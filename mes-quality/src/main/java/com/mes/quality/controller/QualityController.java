@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 质量管理控制器
@@ -66,6 +67,15 @@ public class QualityController {
     @Operation(summary = "查询质检详情")
     public Result<QualityRecord> getDetail(@PathVariable Long id) {
         return Result.ok(qualityService.getDetail(id));
+    }
+
+    /**
+     * 新建质检时可选的关联工单列表
+     */
+    @GetMapping("/workorder-options")
+    @Operation(summary = "关联工单选项")
+    public Result<List<Map<String, Object>>> workOrderOptions() {
+        return Result.ok(qualityService.listWorkOrderOptions());
     }
 
     /**

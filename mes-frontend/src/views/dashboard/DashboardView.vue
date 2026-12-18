@@ -4,8 +4,8 @@
     <div class="dashboard-header">
       <div class="welcome-section">
         <h1 class="welcome-title">
-          欢迎回来, <span class="username">{{ userStore.userInfo?.username || '管理员' }}</span>
-          <span class="welcome-time">{{ currentDate }} · {{ currentTime }}</span>
+          <span class="welcome-greet">{{ greeting }}，<span class="username">{{ userStore.userInfo?.username || '管理员' }}</span></span>
+          <span class="welcome-time"><el-icon><Timer /></el-icon>{{ currentDate }} · {{ currentTime }}</span>
         </h1>
       </div>
       <div class="header-actions">
@@ -13,9 +13,11 @@
           <el-icon><MagicStick /></el-icon>
           {{ aiLoading ? 'AI 分析中' : 'AI 洞察' }}
         </el-button>
-        <el-button circle class="refresh-btn" :loading="loading" @click="refresh">
-          <el-icon><Refresh /></el-icon>
-        </el-button>
+        <el-tooltip content="刷新工作台数据" placement="bottom">
+          <el-button circle class="refresh-btn" :loading="loading" aria-label="刷新工作台数据" @click="refresh">
+            <el-icon><Refresh /></el-icon>
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -68,92 +70,143 @@
               :key="stat.label"
               class="stat-card"
               :class="`stat-theme-${stat.theme}`"
+              :title="stat.hint"
               :style="{ animationDelay: `${index * 0.06}s` }"
             >
               <div class="stat-glow"></div>
               <div class="stat-icon">
-                <el-icon :size="18"><component :is="stat.iconComp" /></el-icon>
+                <el-icon :size="17"><component :is="stat.iconComp" /></el-icon>
               </div>
               <div class="stat-content">
                 <div class="stat-value">{{ displayValue(index) }}</div>
                 <div class="stat-label">{{ stat.label }}</div>
+                <div class="stat-hint">{{ stat.hint }}</div>
               </div>
             </div>
           </template>
         </div>
 
-        <!-- AI 智能洞察（紧凑） -->
-        <div class="ai-insight-panel" :class="{ 'is-loading': aiLoading, 'has-content': !!aiContent }">
-          <div class="ai-insight-glow"></div>
+        <!-- AI 智能洞察 -->
+        <div class="ai-insight-panel" :class="[`ai-status-${aiStatus}`, { 'is-loading': aiLoading, 'has-content': !!aiContent }]">
           <div class="ai-insight-head">
             <div class="ai-insight-brand">
-              <span class="ai-orbit"><el-icon :size="14"><MagicStick /></el-icon></span>
+              <span class="ai-mark"><el-icon :size="15"><MagicStick /></el-icon></span>
               <span class="ai-insight-title">AI 生产智能洞察</span>
-              <span v-if="aiOnline" class="ai-live-badge"><i></i> LIVE</span>
-              <span v-else class="ai-off-badge">AI 服务未连接</span>
+              <span class="ai-status-pill" :class="aiStatus" :title="aiMetaTitle"><i></i>{{ aiStatusLabel }}</span>
             </div>
             <div class="ai-insight-actions">
-              <el-switch v-model="autoInsight" size="small" inline-prompt active-text="自动" />
-              <el-button text size="small" class="ai-regen" :disabled="aiLoading" @click="generateInsight(true)">
-                <el-icon><Refresh /></el-icon>
-              </el-button>
+              <span class="ai-auto-wrap" title="数据加载完成后自动生成 AI 洞察">
+                <span class="ai-auto-label">自动</span>
+                <el-switch v-model="autoInsight" size="small" aria-label="自动生成 AI 洞察" />
+              </span>
             </div>
           </div>
           <div class="ai-insight-body">
             <div v-if="aiLoading" class="ai-thinking">
-              <div class="ai-thinking-dots"><i></i><i></i><i></i></div>
-              <span>AI 分析中…</span>
+              <div class="ai-thinking-head">
+                <span class="ai-thinking-pulse"></span>
+                <span>AI 正在分析实时生产数据…</span>
+              </div>
+              <div class="ai-skeleton">
+                <div v-for="i in 3" :key="i" class="ai-skeleton-row">
+                  <span class="sk-line w35"></span>
+                  <span class="sk-line w90"></span>
+                </div>
+              </div>
             </div>
             <template v-else-if="aiContent">
               <!-- 打字机阶段 -->
               <div v-if="typing" class="ai-insight-text">
                 <span v-html="renderInsight"></span><span class="type-cursor">▍</span>
               </div>
-              <!-- 完成阶段：条目卡片 -->
-              <div v-else class="insight-cards">
+              <!-- 完成阶段：简洁要点列表 -->
+              <div v-else class="insight-list">
                 <div
                   v-for="(item, i) in insightItems"
                   :key="i"
-                  class="insight-card"
-                  :style="{ animationDelay: `${i * 0.12}s` }"
+                  class="insight-row"
+                  :title="item.text"
                 >
-                  <div class="ic-icon" :class="`ic-${item.theme}`">
-                    <el-icon :size="14"><component :is="item.icon" /></el-icon>
+                  <div class="ir-head">
+                    <span class="ir-dot" :class="`tone-${item.theme}`"></span>
+                    <span class="ir-title">{{ item.title }}</span>
                   </div>
-                  <div class="ic-body">
-                    <div class="ic-title">{{ item.title }}</div>
-                    <div class="ic-text">{{ item.text }}</div>
-                  </div>
+                  <p class="ir-text">{{ item.text }}</p>
                 </div>
               </div>
             </template>
-            <div v-else class="ai-insight-empty">
-              <el-icon :size="16"><MagicStick /></el-icon>
-              点击「AI 洞察」分析当前生产状态
+            <div v-else class="ai-empty">
+              <div class="ai-empty-head">
+                <span class="ai-empty-title">{{ aiStatus === 'offline' ? 'AI 服务暂不可用' : '选择分析方向，立即生成洞察' }}</span>
+                <span class="ai-empty-sub">
+                  {{ aiStatus === 'offline'
+                    ? '请确认 AI 服务已启动，或稍后重新尝试'
+                    : `基于当前 ${devices.length} 台设备与 ${onlineServices}/${services.length} 项系统服务实时数据` }}
+                </span>
+              </div>
+              <div class="ai-suggest-list">
+                <button
+                  v-for="s in suggestionCards"
+                  :key="s.title"
+                  type="button"
+                  class="ai-suggest"
+                  :disabled="aiLoading"
+                  @click="askInsight(s.prompt, true)"
+                >
+                  <span class="ai-suggest-icon" :class="s.theme"><el-icon><component :is="s.icon" /></el-icon></span>
+                  <span class="ai-suggest-body">
+                    <b>{{ s.title }}</b>
+                    <small>{{ s.text }}</small>
+                  </span>
+                  <el-icon class="ai-suggest-go"><ArrowRight /></el-icon>
+                </button>
+              </div>
+              <button v-if="aiStatus === 'offline'" type="button" class="ai-retry-btn" @click="generateInsight(true)">
+                重新尝试连接
+              </button>
             </div>
           </div>
 
-          <!-- 底部：元信息 + 快捷追问 -->
+          <!-- 底部：快捷追问 + 自定义提问 -->
           <div class="ai-insight-foot">
-            <div class="aif-meta">
-              <span class="aif-model"><i></i>{{ AI_MODEL }}</span>
-              <template v-if="lastInsightAt">
-                <span class="aif-sep">·</span>
-                <span class="aif-time">{{ lastInsightAt }}</span>
-                <span class="aif-sep">·</span>
-                <span class="aif-ms">{{ insightMs }}ms</span>
-              </template>
+            <div class="aif-row">
+              <div v-if="aiContent && !aiLoading && !typing" class="aif-quick">
+                <span class="aif-quick-label">追问</span>
+                <button
+                  v-for="q in followUps"
+                  :key="q.text"
+                  type="button"
+                  class="quick-chip"
+                  @click="quickAsk(q.text)"
+                >
+                  {{ q.text }}
+                </button>
+              </div>
+              <div class="aif-meta">
+                <span class="aif-model">{{ AI_MODEL }}</span>
+                <span v-if="lastInsightAt" class="aif-time">{{ lastInsightAt }}</span>
+              </div>
             </div>
-            <div v-if="!aiLoading" class="aif-quick">
-              <span
-                v-for="q in followUps"
-                :key="q.text"
-                class="quick-chip"
-                @click="quickAsk(q.text)"
+            <div class="ai-ask-bar">
+              <el-icon class="ai-ask-icon"><ChatDotRound /></el-icon>
+              <input
+                v-model="askText"
+                class="ai-ask-input"
+                type="text"
+                maxlength="80"
+                :disabled="aiLoading || typing"
+                placeholder="继续追问 AI，如：分析 DEV-003 温度异常"
+                @keydown.enter.prevent="submitAsk"
+              />
+              <button
+                type="button"
+                class="ai-ask-send"
+                :disabled="aiLoading || typing || !askText.trim()"
+                aria-label="发送问题"
+                @click="submitAsk"
               >
-                <el-icon :size="10"><MagicStick /></el-icon>
-                {{ q.text }}
-              </span>
+                <el-icon><Promotion /></el-icon>
+              </button>
             </div>
           </div>
         </div>
@@ -161,7 +214,7 @@
 
       <!-- 3D 工厂总览（孪生 + 趋势 + 状态分布三合一） -->
       <div class="right-col">
-        <FactoryTwin :devices="devices" :trend-option="productionChart" :status-option="statusChart" />
+        <FactoryTwin :devices="devices" :trend-option="productionChart" :status-option="statusChart" :loading="loading" />
       </div>
     </div>
 
@@ -177,45 +230,75 @@
             <span class="summary-item online"><span class="summary-dot"></span>{{ onlineCount }} 运行中</span>
             <span class="summary-item idle"><span class="summary-dot"></span>{{ idleCount }} 空闲</span>
             <span class="summary-item alarm"><span class="summary-dot"></span>{{ alarmCount }} 告警</span>
+            <span class="summary-item maintenance"><span class="summary-dot"></span>{{ maintenanceCount }} 维护中</span>
           </div>
           <router-link class="more-link" to="/device">
             查看全部 <el-icon :size="12"><ArrowRight /></el-icon>
           </router-link>
         </div>
       </div>
-      <div class="device-strip">
-        <template v-if="loading && !devices.length">
-          <div v-for="i in 8" :key="i" class="device-skeleton">
-            <el-skeleton animated>
-              <template #template>
-                <el-skeleton-item variant="rect" style="height: 64px; border-radius: var(--radius-md)" />
-              </template>
-            </el-skeleton>
-          </div>
-        </template>
-        <template v-else-if="devices.length">
-          <div
-            v-for="(device, index) in devices.slice(0, 10)"
-            :key="device.id || index"
-            class="mini-device"
-            :class="`md-${(device.status || 'offline').toLowerCase()}`"
-            :style="{ animationDelay: `${index * 0.04}s` }"
-            @click="goDevice(device)"
-          >
-            <span class="md-dot"></span>
-            <div class="md-body">
-              <div class="md-name">{{ device.deviceName || device.deviceCode || `设备${index + 1}` }}</div>
-              <div class="md-meta">
-                <span class="md-temp">{{ Math.round(device.temperature ?? 0) }}°C</span>
-                <span class="md-util">{{ Math.round(device.speed || 0) }}rpm</span>
-              </div>
+      <div class="device-strip-wrap" :class="{ 'can-left': stripCanLeft, 'can-right': stripCanRight }">
+        <button
+          v-if="stripCanLeft"
+          type="button"
+          class="strip-nav strip-nav--left"
+          aria-label="向左滚动设备列表"
+          @click="scrollDeviceStrip(-1)"
+        >
+          <el-icon><ArrowLeft /></el-icon>
+        </button>
+        <div
+          ref="deviceStripRef"
+          class="device-strip"
+          @scroll.passive="updateStripScrollState"
+          @wheel="handleStripWheel"
+        >
+          <template v-if="loading && !devices.length">
+            <div v-for="i in 8" :key="i" class="device-skeleton">
+              <el-skeleton animated>
+                <template #template>
+                  <el-skeleton-item variant="rect" style="height: 64px; border-radius: var(--radius-md)" />
+                </template>
+              </el-skeleton>
             </div>
-            <span class="md-status">{{ statusText(device.status) }}</span>
+          </template>
+          <template v-else-if="devices.length">
+            <div
+              v-for="(device, index) in devices.slice(0, 10)"
+              :key="device.id || index"
+              class="mini-device"
+              :class="`md-${(device.status || 'offline').toLowerCase()}`"
+              :title="`${device.deviceName || device.deviceCode || '设备'}（${device.deviceCode || '-'}）· ${statusText(device.status)} · 点击查看详情`"
+              :style="{ animationDelay: `${index * 0.04}s` }"
+              @click="goDevice(device)"
+            >
+              <span class="md-dot"></span>
+              <div class="md-body">
+                <div class="md-name">{{ device.deviceName || device.deviceCode || `设备${index + 1}` }}</div>
+                <div class="md-meta">
+                  <span class="md-temp" :class="{ over: isTempOver(device.temperature) }">{{ fmtTemp(device.temperature) }}</span>
+                  <span class="md-util">{{ Math.round(device.speed || 0) }}rpm</span>
+                </div>
+              </div>
+              <span class="md-status">{{ statusText(device.status) }}</span>
+            </div>
+          </template>
+          <div v-else class="empty-state">
+            <el-icon :size="40"><Monitor /></el-icon>
+            <span>暂无设备数据</span>
           </div>
-        </template>
-        <div v-else class="empty-state">
-          <el-icon :size="40"><Monitor /></el-icon>
-          <span>暂无设备数据</span>
+        </div>
+        <button
+          v-if="stripCanRight"
+          type="button"
+          class="strip-nav strip-nav--right"
+          aria-label="向右滚动设备列表"
+          @click="scrollDeviceStrip(1)"
+        >
+          <el-icon><ArrowRight /></el-icon>
+        </button>
+        <div v-if="stripScrollable" class="strip-progress" aria-hidden="true">
+          <span class="strip-progress-thumb" :style="stripThumbStyle"></span>
         </div>
       </div>
     </div>
@@ -223,22 +306,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { getDeviceStatus, toList } from '@/api/dashboard'
 import { llmChat } from '@/api/services'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
+import { useSettingsStore } from '@/stores/settings'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import FactoryTwin from '@/components/dashboard/FactoryTwin.vue'
-import { Refresh, Monitor, ArrowRight, MagicStick, Cpu, Timer, CircleCheck, VideoPause, Warning, WarningFilled, Lightning, AlarmClock, Star } from '@element-plus/icons-vue'
+import { Refresh, Monitor, ArrowRight, ArrowLeft, MagicStick, Cpu, Timer, CircleCheck, VideoPause, Warning, WarningFilled, DataAnalysis, TrendCharts, ChatDotRound, Promotion } from '@element-plus/icons-vue'
 import { renderSafeMarkdown } from '@/utils/markdown'
 
 const router = useRouter()
 const themeStore = useThemeStore()
 const chartTheme = useChartTheme()
 const userStore = useUserStore()
+const settingsStore = useSettingsStore()
+const settings = settingsStore.settings
 
 const statusText = (s: string) =>
   ({ ONLINE: '运行中', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护' } as Record<string, string>)[s] || '空闲'
@@ -251,17 +337,69 @@ const loading = ref(false)
 const error = ref('')
 const currentTime = ref('')
 const currentDate = ref('')
+const greeting = ref('你好')
 const devices = ref<any[]>([])
+
+/* ===== 设备横向滚动：隐藏原生滚动条，改用箭头按钮 + 细进度指示 ===== */
+const deviceStripRef = ref<HTMLElement | null>(null)
+const stripScrollable = ref(false)
+const stripCanLeft = ref(false)
+const stripCanRight = ref(false)
+const stripThumb = ref({ width: 0, left: 0 })
+const stripThumbStyle = computed(() => ({
+  width: `${stripThumb.value.width}%`,
+  left: `${stripThumb.value.left}%`,
+}))
+
+const updateStripScrollState = () => {
+  const el = deviceStripRef.value
+  if (!el) return
+  const max = el.scrollWidth - el.clientWidth
+  stripScrollable.value = max > 4
+  stripCanLeft.value = el.scrollLeft > 4
+  stripCanRight.value = el.scrollLeft < max - 4
+  if (!stripScrollable.value) {
+    stripThumb.value = { width: 0, left: 0 }
+    return
+  }
+  const widthPct = Math.min(100, Math.max(14, (el.clientWidth / el.scrollWidth) * 100))
+  const maxLeft = 100 - widthPct
+  const ratio = max > 0 ? Math.min(1, Math.max(0, el.scrollLeft / max)) : 0
+  stripThumb.value = { width: widthPct, left: ratio * maxLeft }
+}
+
+const scrollDeviceStrip = (direction: number) => {
+  const el = deviceStripRef.value
+  if (!el) return
+  const step = Math.max(220, Math.round(el.clientWidth * 0.72))
+  el.scrollBy({ left: direction * step, behavior: 'smooth' })
+}
+
+const handleStripWheel = (e: WheelEvent) => {
+  const el = deviceStripRef.value
+  if (!el || el.scrollWidth <= el.clientWidth + 4) return
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+  e.preventDefault()
+  el.scrollLeft += e.deltaY
+}
+
+watch(
+  () => [devices.value.length, loading.value] as const,
+  () => nextTick(updateStripScrollState),
+  { immediate: true }
+)
 
 /* ===== 统计与图表 ===== */
 const onlineCount = computed(() => devices.value.filter(d => d.status === 'ONLINE').length)
 const idleCount = computed(() => devices.value.filter(d => d.status === 'OFFLINE').length)
 const alarmCount = computed(() => devices.value.filter(d => d.status === 'ALARM').length)
+const maintenanceCount = computed(() => devices.value.filter(d => d.status === 'MAINTENANCE').length)
+const runRate = computed(() => (devices.value.length ? Math.round((onlineCount.value / devices.value.length) * 100) : 0))
 
 /* ===== 数字滚动动画 ===== */
 const animatedValues = ref<number[]>([0, 0, 0, 0])
 const targetValues = computed<number[]>(() => [
-  devices.value.length, onlineCount.value, idleCount.value, alarmCount.value,
+  devices.value.length, onlineCount.value, idleCount.value, alarmCount.value + maintenanceCount.value,
 ])
 let countTimer: number | null = null
 
@@ -339,19 +477,57 @@ const probeService = async (svc: SvcStatus) => {
   }
 }
 
-const probeAllServices = () => {
-  services.value.forEach(probeService)
-}
+const probeAllServices = () => Promise.all(services.value.map(probeService))
 
 /* ===== AI 智能洞察 ===== */
 const aiContent = ref('')
 const aiLoading = ref(false)
-const aiOnline = ref(false)
+const aiStatus = ref<'idle' | 'loading' | 'online' | 'offline'>('idle')
+const aiStatusLabel = computed(() => {
+  const map: Record<'idle' | 'loading' | 'online' | 'offline', string> = {
+    idle: '待分析',
+    loading: '分析中',
+    online: '在线',
+    offline: '未连接',
+  }
+  return map[aiStatus.value]
+})
 const autoInsight = ref(true)
 const typing = ref(false)
 const typedLen = ref(0)
+const askText = ref('')
 let typeTimer: number | null = null
-let insightTimer: number | null = null
+
+const submitAsk = () => {
+  const text = askText.value.trim()
+  if (!text || aiLoading.value || typing.value) return
+  askText.value = ''
+  askInsight(`请基于当前数据回答：${text}。回答简洁明了，控制在 120 字以内。`, true)
+}
+
+const suggestionCards = [
+  {
+    title: '生产状态总览',
+    text: '分析设备运行、空闲与异常分布',
+    prompt: '请分析当前生产状态，指出需要重点关注的设备与问题',
+    icon: DataAnalysis,
+    theme: 'primary',
+  },
+  {
+    title: '告警与维护处置',
+    text: '梳理告警及维护设备，给出处置优先级',
+    prompt: '请分析当前告警与维护设备，按优先级给出处置建议',
+    icon: WarningFilled,
+    theme: 'warning',
+  },
+  {
+    title: '产能与效率洞察',
+    text: '评估设备利用率并定位瓶颈',
+    prompt: '请评估当前产线设备利用率与产能瓶颈，并给出改进建议',
+    icon: TrendCharts,
+    theme: 'cyan',
+  },
+]
 
 const renderedContent = computed(() => renderSafeMarkdown(aiContent.value || ''))
 const renderInsight = computed(() => {
@@ -378,47 +554,71 @@ const startTyping = (text: string) => {
   }, 24)
 }
 
-/* ===== 洞察条目解析（按主题配图标） ===== */
-const INSIGHT_STYLE: { match: RegExp; icon: any; theme: string }[] = [
-  { match: /健康|风险|温度|过热|故障/, icon: WarningFilled, theme: 'danger' },
-  { match: /产能|瓶颈|效率|利用|产量/, icon: Lightning, theme: 'violet' },
-  { match: /告警|处置|优先|异常/, icon: AlarmClock, theme: 'warning' },
-  { match: /趋势|预测|维护|改进/, icon: Star, theme: 'cyan' },
+/* ===== 洞察要点解析（按风险程度着色，中性为主） ===== */
+const INSIGHT_STYLE: { match: RegExp; theme: string; label: string }[] = [
+  { match: /健康|风险|温度|过热|故障/, theme: 'danger', label: '设备健康风险' },
+  { match: /告警|异常/, theme: 'warning', label: '告警与异常' },
+  { match: /产能|瓶颈|效率|利用|产量|速度/, theme: 'neutral', label: '产能与效率' },
+  { match: /维护|趋势|预测|改进/, theme: 'neutral', label: '维护与改进建议' },
 ]
 
+const cleanInsightText = (text: string) =>
+  text
+    .replace(/\r/g, '')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/\*\*/g, '')
+    .replace(/^\s*[-*•]\s+/gm, '')
+    .replace(/^\s*[/:：]\s*/, '')
+    .trim()
+
 const makeInsightItem = (title: string, text: string) => {
-  const t = text.trim().replace(/^\*\*|\*\*$/g, '').replace(/^\s*[/:：]\s*/, '')
-  const found = INSIGHT_STYLE.find(x => x.match.test(title + t))
+  const raw = cleanInsightText(text)
+  // 识别「标题：正文」结构，生成语义化标题；否则按内容归类为业务要点标题
+  let displayTitle = title.replace(/^[\s:：]+/, '').trim()
+  let body = raw
+  let hasCustomTitle = false
+  const m = raw.match(/^([^：:\n]{2,18})[：:]\s*([\s\S]+)$/)
+  if (m) {
+    const head = m[1].replace(/^洞察[一二三四五六七八九十]+[\s：:]*/, '').replace(/^[\s\-*•]+/, '').trim()
+    const rest = m[2].trim()
+    if (head && rest) {
+      displayTitle = head
+      body = rest
+      hasCustomTitle = true
+    }
+  }
+  const found = INSIGHT_STYLE.find(x => x.match.test(displayTitle + ' ' + body))
+  if (!hasCustomTitle && (!displayTitle || /^洞察[一二三四五六七八九十]+$/.test(displayTitle))) {
+    displayTitle = found?.label || '生产要点'
+  }
   return {
-    title: title.replace(/^\s*[:：]\s*/, ''),
-    text: t,
-    icon: found?.icon ?? Star,
-    theme: found?.theme ?? 'primary',
+    title: displayTitle,
+    text: body,
+    theme: found?.theme ?? 'neutral',
   }
 }
 
 const insightItems = computed(() => {
   const text = aiContent.value || ''
-  const items: { title: string; text: string; icon: any; theme: string }[] = []
+  const items: { title: string; text: string; theme: string }[] = []
+  const pushItem = (title: string, seg: string) => {
+    if (!seg.trim()) return
+    const item = makeInsightItem(title, seg)
+    // 过滤模型输出中仅含标点/换行的空段落（避免出现空白洞察卡片）
+    if (!item.text || !/[\u4e00-\u9fa5A-Za-z0-9]/.test(item.text)) return
+    items.push(item)
+  }
   const re = /洞察[一二三四五六七八九十]+/g
   let lastIdx = 0
   let lastTitle = '智能洞察'
   let m: RegExpExecArray | null
   while ((m = re.exec(text)) !== null) {
-    if (m.index > lastIdx) {
-      const seg = text.slice(lastIdx, m.index)
-      if (seg.trim()) items.push(makeInsightItem(lastTitle, seg))
-    }
+    if (m.index > lastIdx) pushItem(lastTitle, text.slice(lastIdx, m.index))
     lastTitle = m[0]
     lastIdx = re.lastIndex
   }
-  if (lastIdx < text.length) {
-    const seg = text.slice(lastIdx)
-    if (seg.trim()) items.push(makeInsightItem(lastTitle, seg))
-  }
-  if (!items.length && text.trim()) {
-    items.push(makeInsightItem('智能洞察', text))
-  }
+  if (lastIdx < text.length) pushItem(lastTitle, text.slice(lastIdx))
+  if (!items.length && cleanInsightText(text)) pushItem('智能洞察', text)
   return items
 })
 
@@ -426,6 +626,12 @@ const insightItems = computed(() => {
 const lastInsightAt = ref('')
 const insightMs = ref(0)
 const AI_MODEL = 'glm-4-flash'
+const aiMetaTitle = computed(() => {
+  const parts = [`模型 ${AI_MODEL}`]
+  if (lastInsightAt.value) parts.push(`最近洞察 ${lastInsightAt.value}`)
+  if (insightMs.value) parts.push(`耗时 ${insightMs.value}ms`)
+  return parts.join(' · ')
+})
 
 const buildInsightContext = () => {
   const svcSummary = services.value.map(s => `${s.name}(${s.status === 'up' ? '在线' : s.status === 'down' ? '离线' : '未知'}${s.latency >= 0 ? '/' + s.latency + 'ms' : ''})`).join('、')
@@ -437,6 +643,7 @@ const buildInsightContext = () => {
       online: onlineCount.value,
       idle: idleCount.value,
       alarm: alarmCount.value,
+      maintenance: maintenanceCount.value,
     },
     devices: devices.value.slice(0, 8).map(d => ({
       code: d.deviceCode,
@@ -450,6 +657,7 @@ const buildInsightContext = () => {
 const askInsight = async (message: string, manual = false) => {
   if (aiLoading.value) return
   aiLoading.value = true
+  aiStatus.value = 'loading'
   const t0 = performance.now()
   try {
     const res = await llmChat({
@@ -459,16 +667,16 @@ const askInsight = async (message: string, manual = false) => {
     })
     if (res && res.success && res.content) {
       aiContent.value = res.content
-      aiOnline.value = true
+      aiStatus.value = 'online'
       lastInsightAt.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
       insightMs.value = Math.round(performance.now() - t0)
       startTyping(res.content)
     } else {
-      aiOnline.value = false
+      aiStatus.value = 'offline'
       aiContent.value = ''
     }
   } catch (e: any) {
-    aiOnline.value = false
+    aiStatus.value = 'offline'
     aiContent.value = ''
     if (manual) {
       error.value = 'AI 洞察生成失败：' + (e?.message || 'AI 服务未连接')
@@ -508,15 +716,22 @@ const quickAsk = (text: string) => {
 interface Stat {
   label: string
   value: number
+  hint: string
   iconComp: any
   theme: 'primary' | 'success' | 'warning' | 'info'
 }
 
 const stats = computed<Stat[]>(() => [
-  { label: '设备总数', value: devices.value.length, iconComp: Monitor, theme: 'primary' },
-  { label: '运行中', value: onlineCount.value, iconComp: CircleCheck, theme: 'success' },
-  { label: '空闲', value: idleCount.value, iconComp: VideoPause, theme: 'info' },
-  { label: '告警', value: alarmCount.value, iconComp: Warning, theme: 'warning' },
+  { label: '设备总数', value: devices.value.length, hint: '状态实时同步', iconComp: Monitor, theme: 'primary' },
+  { label: '运行中', value: onlineCount.value, hint: `运行率 ${runRate.value}%`, iconComp: CircleCheck, theme: 'success' },
+  { label: '空闲待机', value: idleCount.value, hint: '可随时安排排产', iconComp: VideoPause, theme: 'info' },
+  {
+    label: '异常设备',
+    value: alarmCount.value + maintenanceCount.value,
+    hint: `告警 ${alarmCount.value} · 维护 ${maintenanceCount.value}`,
+    iconComp: Warning,
+    theme: 'warning',
+  },
 ])
 
 const productionChart = ref({})
@@ -529,50 +744,164 @@ const chartColors: Record<string, string> = {
   '运行中': '#10b981', '空闲': '#06b6d4', '告警': '#ef4444', '维护中': '#f59e0b'
 }
 
+const fmtTemp = (t: any) => {
+  if (t === null || t === undefined || Number.isNaN(Number(t))) return '--'
+  return `${Math.round(Number(t))}°C`
+}
+const isTempOver = (t: any) => {
+  const n = Number(t)
+  const limit = Number(settings.tempThreshold) || 70
+  return t !== null && t !== undefined && Number.isFinite(n) && n > limit
+}
+
 const updateTime = () => {
   const now = new Date()
+  const hour = now.getHours()
+  greeting.value =
+    hour < 6 ? '夜深了' : hour < 12 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : hour < 23 ? '晚上好' : '夜深了'
   currentTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   currentDate.value = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 }
 
 const getChartTheme = () => {
   const t = chartTheme.value
-  const bgColor = t.isDark ? 'rgba(20,20,35,0.9)' : 'rgba(255,255,255,0.9)'
+  const bgColor = t.isDark ? 'rgba(19, 20, 23, 0.96)' : 'rgba(255, 255, 255, 0.96)'
   return { ...t, bgColor, borderColor: t.lineColor }
 }
 
+const escChartText = (value: any) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c] || c)
+
 const updateCharts = () => {
-  const { bgColor, borderColor, textColor, lineColor, labelColor, splitLineColor } = getChartTheme()
-  const names = devices.value.map(d => d.deviceCode || d.deviceName || '设备')
-  const speeds = devices.value.map(d => d.speed || 0)
+  const { isDark, bgColor, borderColor, textColor, lineColor, labelColor, splitLineColor } = getChartTheme()
+  const total = devices.value.length
+
+  /* ===== 设备转速对比：柱状图（按状态着色 + 均值参考线） ===== */
+  const speedRows = devices.value
+    .map((d, i) => {
+      const code = String(d.deviceCode || '')
+      return {
+        code,
+        shortLabel: code ? code.replace(/^DEV-?/i, '') : `设备${i + 1}`,
+        name: d.deviceName || code || `设备${i + 1}`,
+        speed: Math.max(0, Number(d.speed) || 0),
+        temperature: d.temperature,
+        status: d.status,
+      }
+    })
+    .sort((a, b) => b.speed - a.speed)
 
   productionChart.value = {
-    tooltip: { trigger: 'axis', backgroundColor: bgColor, borderColor, textStyle: { color: textColor } },
-    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
-    xAxis: { type: 'category', data: names, axisLine: { lineStyle: { color: lineColor } }, axisLabel: { color: labelColor } },
-    yAxis: { type: 'value', axisLine: { lineStyle: { color: lineColor } }, axisLabel: { color: labelColor }, splitLine: { lineStyle: { color: splitLineColor } } },
+    title: total === 0
+      ? {
+          text: '暂无设备数据',
+          left: 'center',
+          top: 'middle',
+          textAlign: 'center',
+          textStyle: { color: labelColor, fontSize: 12, fontWeight: 400 },
+        }
+      : { text: '' },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: {
+        type: 'shadow',
+        shadowStyle: { color: isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.03)' },
+      },
+      backgroundColor: bgColor,
+      borderColor,
+      textStyle: { color: textColor },
+      formatter: (params: any) => {
+        const p = Array.isArray(params) ? params[0] : params
+        const meta = p?.data || {}
+        const statusName = statusMap[meta.status] || '空闲'
+        const lines = [
+          `<div style="font-weight:600;margin-bottom:2px">${escChartText(meta.deviceName || p?.name || '')}${meta.code ? ` <span style="opacity:.65">${escChartText(meta.code)}</span>` : ''}</div>`,
+          `<div>转速 <b>${p?.value ?? 0}</b> rpm<span style="opacity:.7;margin-left:8px">${escChartText(statusName)}</span></div>`,
+        ]
+        const temp = Number(meta.temperature)
+        if (meta.temperature != null && Number.isFinite(temp)) {
+          lines.push(`<div style="margin-top:2px">温度 ${Math.round(temp)}°C</div>`)
+        }
+        return lines.join('')
+      },
+    },
+    grid: { left: '2%', right: '4%', bottom: '2%', top: '14%', containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: speedRows.map((r) => r.shortLabel),
+      axisLine: { lineStyle: { color: lineColor } },
+      axisTick: { show: false },
+      axisLabel: { color: labelColor, fontSize: 9, interval: 0, margin: 5 },
+    },
+    yAxis: {
+      type: 'value',
+      splitNumber: 3,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: labelColor, fontSize: 9 },
+      splitLine: { lineStyle: { color: splitLineColor } },
+    },
     series: [{
-      data: speeds, type: 'line', smooth: true, symbol: 'circle', symbolSize: 8,
-      lineStyle: { color: '#3b82f6', width: 3 },
-      itemStyle: { color: '#3b82f6' },
-      areaStyle: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(59, 130, 246,0.4)' }, { offset: 1, color: 'rgba(59, 130, 246,0)' }] }
-    }]
+      name: '转速',
+      type: 'bar',
+      barMaxWidth: 16,
+      data: speedRows.map((r) => ({
+        value: r.speed,
+        deviceName: r.name,
+        code: r.code,
+        temperature: r.temperature,
+        status: r.status,
+        itemStyle: {
+          color: chartColors[statusMap[r.status] || '空闲'] || '#3b82f6',
+          borderRadius: [3, 3, 0, 0],
+        },
+      })),
+      emphasis: { itemStyle: { opacity: 0.82 } },
+      markLine: {
+        silent: true,
+        symbol: 'none',
+        data: [{ type: 'average', name: '均值' }],
+        lineStyle: { color: labelColor, type: 'dashed', width: 1, opacity: 0.55 },
+        label: { show: true, position: 'insideEndTop', formatter: '均值', color: labelColor, fontSize: 8 },
+      },
+    }],
   }
 
+  /* ===== 设备状态分布：无标签环形图（外部图例 + 中心总数由组件渲染） ===== */
   const counts: Record<string, number> = {}
-  devices.value.forEach(d => {
+  devices.value.forEach((d) => {
     const name = statusMap[d.status] || '空闲'
     counts[name] = (counts[name] || 0) + 1
   })
+  const statusOrder = ['运行中', '空闲', '告警', '维护中']
+  const pieData = statusOrder
+    .filter((name) => (counts[name] || 0) > 0)
+    .map((name) => ({ name, value: counts[name], itemStyle: { color: chartColors[name] } }))
 
   statusChart.value = {
-    tooltip: { trigger: 'item', backgroundColor: bgColor, borderColor, textStyle: { color: textColor } },
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: bgColor,
+      borderColor,
+      textStyle: { color: textColor },
+      formatter: '{b}: {c} 台 ({d}%)',
+    },
     series: [{
-      type: 'pie', radius: ['45%', '70%'], center: ['50%', '50%'],
-      data: Object.entries(counts).filter(([, v]) => v > 0).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: chartColors[k] } })),
-      label: { show: true, color: textColor, fontSize: 13 },
-      emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,0,0,0.5)' } }
-    }]
+      type: 'pie',
+      radius: ['58%', '82%'],
+      center: ['50%', '50%'],
+      startAngle: 90,
+      minAngle: 8,
+      avoidLabelOverlap: false,
+      label: { show: false },
+      labelLine: { show: false },
+      itemStyle: {
+        borderColor: isDark ? '#1e2024' : '#eff0f2',
+        borderWidth: 2,
+      },
+      emphasis: { scale: true, scaleSize: 3 },
+      data: pieData,
+    }],
   }
 }
 
@@ -597,36 +926,72 @@ const refresh = async () => {
 let timeInterval: ReturnType<typeof setInterval>
 let healthInterval: ReturnType<typeof setInterval>
 let wsUnsubscribe: (() => void) | null = null
+let dashPollTimer: number | null = null
+let stripResizeObserver: ResizeObserver | null = null
 
-onMounted(() => {
-  updateTime()
-  timeInterval = setInterval(updateTime, 1000)
-  healthInterval = setInterval(probeAllServices, 15000)
-
-  wsService.connect()
-  wsUnsubscribe = wsService.subscribe((data) => {
+const setupDashboardWs = () => {
+  if (wsUnsubscribe) {
+    wsUnsubscribe()
+    wsUnsubscribe = null
+  }
+  if (!settings.wsPush) return
+  wsUnsubscribe = wsService.subscribe((data: any) => {
     if (data.devices) {
       devices.value = data.devices
       updateCharts()
       runCountUp()
     }
   })
+}
 
-  refresh()
-  probeAllServices()
+const setupDashboardPolling = () => {
+  if (dashPollTimer) {
+    clearInterval(dashPollTimer)
+    dashPollTimer = null
+  }
+  const sec = Number(settings.autoRefresh)
+  if (sec > 0) {
+    dashPollTimer = window.setInterval(() => {
+      if (!document.hidden) refresh()
+    }, sec * 1000)
+  }
+}
 
-  // 首次加载后自动生成一次 AI 洞察
-  insightTimer = window.setTimeout(() => {
-    if (autoInsight.value) generateInsight()
-  }, 6000)
+watch(
+  () => [settings.wsPush, settings.autoRefresh],
+  () => {
+    setupDashboardWs()
+    setupDashboardPolling()
+  }
+)
+
+onMounted(async () => {
+  updateTime()
+  timeInterval = setInterval(updateTime, 1000)
+  healthInterval = setInterval(probeAllServices, 15000)
+
+  setupDashboardWs()
+  setupDashboardPolling()
+
+  nextTick(updateStripScrollState)
+  if (typeof ResizeObserver !== 'undefined' && deviceStripRef.value) {
+    stripResizeObserver = new ResizeObserver(() => updateStripScrollState())
+    stripResizeObserver.observe(deviceStripRef.value)
+  }
+
+  // 数据与系统健康检查就绪后再触发 AI 洞察，避免初始误报「AI 服务未连接」
+  await Promise.allSettled([refresh(), probeAllServices()])
+  if (autoInsight.value) generateInsight()
 })
 
 onUnmounted(() => {
   clearInterval(timeInterval)
   clearInterval(healthInterval)
-  if (insightTimer) clearTimeout(insightTimer)
+  if (dashPollTimer) clearInterval(dashPollTimer)
   if (typeTimer) clearInterval(typeTimer)
   if (countTimer) clearInterval(countTimer)
+  stripResizeObserver?.disconnect()
+  stripResizeObserver = null
   wsUnsubscribe?.()
 })
 
@@ -654,30 +1019,43 @@ watch(() => themeStore.isDark, () => {
 .welcome-section { animation: fadeIn 0.4s ease; min-width: 0; }
 .welcome-title {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
   color: var(--text-primary);
   font-size: 22px;
   font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
+  line-height: 1.25;
 }
+.welcome-greet { white-space: nowrap; }
 .username {
   color: var(--accent);
 }
 .welcome-time {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: var(--bg-card);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.header-actions { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+.welcome-time .el-icon { font-size: 13px; color: var(--text-muted); }
+.header-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.header-actions :deep(.el-button) { height: 38px; border-radius: 10px; }
 
 .ai-glow-btn {
   background: var(--accent) !important;
   border: none !important;
   color: #fff !important;
   font-weight: 600;
+  padding: 0 16px;
   box-shadow: none;
   transition: filter var(--transition-normal);
 }
@@ -686,7 +1064,9 @@ watch(() => themeStore.isDark, () => {
 }
 
 .refresh-btn {
-  width: 40px; height: 40px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   background: var(--bg-card) !important;
   border: 1px solid var(--border-light) !important;
   color: var(--text-secondary) !important;
@@ -779,7 +1159,7 @@ watch(() => themeStore.isDark, () => {
 /* ===== 主体网格 ===== */
 .main-grid {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 340px 1fr;
   gap: 12px;
   flex: 1;
   min-height: 0;
@@ -808,8 +1188,8 @@ watch(() => themeStore.isDark, () => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 9px;
+  padding: 10px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-md);
@@ -828,24 +1208,33 @@ watch(() => themeStore.isDark, () => {
 .stat-theme-warning .stat-glow { background: #f59e0b; }
 .stat-theme-info .stat-glow { background: #06b6d4; }
 .stat-icon {
-  width: 36px; height: 36px;
+  width: 34px; height: 34px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 10px;
+  border-radius: 9px;
   flex-shrink: 0;
 }
 .stat-theme-primary .stat-icon { background: var(--accent-light); color: var(--accent); }
 .stat-theme-success .stat-icon { background: var(--success-light); color: var(--success); }
 .stat-theme-warning .stat-icon { background: var(--warning-light); color: var(--warning); }
 .stat-theme-info .stat-icon { background: var(--info-light); color: var(--info); }
-.stat-content { min-width: 0; }
+.stat-content { min-width: 0; flex: 1; }
 .stat-value {
-  font-size: 24px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
-.stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.stat-label { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+.stat-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .stat-skeleton { width: 100%; }
 
 /* ===== AI 洞察面板（紧凑） ===== */
@@ -865,71 +1254,105 @@ watch(() => themeStore.isDark, () => {
 .ai-insight-panel::before { display: none; }
 .ai-insight-panel.is-loading { border-color: var(--border-color); }
 .ai-insight-panel.has-content { border-color: var(--border-color); }
-.ai-insight-glow { display: none; }
 .ai-insight-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin-bottom: 6px;
   position: relative;
   flex-shrink: 0;
 }
 .ai-insight-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ai-orbit {
+.ai-mark {
   width: 26px; height: 26px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  color: var(--accent);
   flex-shrink: 0;
 }
-.ai-insight-title { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
-.ai-live-badge {
+.ai-insight-title { font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; letter-spacing: 0.1px; }
+.ai-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: var(--success);
-  padding: 1px 6px;
-  border: 1px solid var(--success);
-  border-radius: 20px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--text-tertiary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
   flex-shrink: 0;
+  white-space: nowrap;
 }
-.ai-live-badge i {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--success);
-  animation: pulse-green 1.6s ease-in-out infinite;
-}
-.ai-off-badge {
-  font-size: 10px;
-  color: var(--danger);
-  padding: 1px 6px;
-  border: 1px solid var(--danger);
-  border-radius: 20px;
-  flex-shrink: 0;
-}
+.ai-status-pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.ai-status-pill.online { color: var(--success); background: var(--success-light); border-color: rgba(16, 185, 129, 0.24); }
+.ai-status-pill.online i { animation: pulse-green 1.8s ease-in-out infinite; }
+.ai-status-pill.loading { color: var(--accent); background: var(--accent-light); border-color: rgba(59, 130, 246, 0.26); }
+.ai-status-pill.loading i { animation: pulse-green 1s ease-in-out infinite; }
+.ai-status-pill.offline { color: var(--danger); background: var(--danger-light); border-color: rgba(239, 68, 68, 0.24); }
 .ai-insight-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-.ai-regen { color: var(--accent); font-size: 12px; padding: 2px !important; }
+.ai-auto-wrap { display: inline-flex; align-items: center; gap: 5px; cursor: help; }
+.ai-auto-label { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
 
-.ai-insight-body { position: relative; overflow-y: auto; flex: 1; min-height: 0; }
+.ai-insight-body {
+  position: relative;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .ai-thinking {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
-  color: var(--text-secondary);
-  font-size: 12px;
 }
-.ai-thinking-dots { display: flex; gap: 4px; }
-.ai-thinking-dots i {
-  width: 6px; height: 6px;
+.ai-thinking-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.ai-thinking-pulse {
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  animation: bounce-dot 1.2s ease-in-out infinite;
+  animation: pulse-green 1.2s ease-in-out infinite;
+  flex-shrink: 0;
 }
-.ai-thinking-dots i:nth-child(2) { animation-delay: 0.15s; }
-.ai-thinking-dots i:nth-child(3) { animation-delay: 0.3s; }
+.ai-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ai-skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+}
+.sk-line {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--border-light);
+  animation: skPulse 1.4s ease-in-out infinite;
+}
+.sk-line.w35 { width: 34%; height: 8px; }
+.sk-line.w90 { width: 88%; }
+@keyframes skPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
 .ai-insight-text {
   font-size: 12.5px;
   line-height: 1.75;
@@ -939,65 +1362,55 @@ watch(() => themeStore.isDark, () => {
 .ai-insight-text :deep(ol), .ai-insight-text :deep(ul) { padding-left: 18px; margin: 2px 0; }
 .type-cursor { color: var(--accent); animation: blink 0.9s step-end infinite; }
 
-/* ===== 洞察条目卡片 ===== */
-.insight-cards {
+/* ===== 洞察要点列表（克制的中性信息条） ===== */
+.insight-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
-.insight-card {
+.insight-row {
   display: flex;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: var(--radius-md);
-  background: var(--bg-hover);
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg-input);
   border: 1px solid var(--border-light);
-  animation: insightIn 0.45s ease both;
-  transition: all var(--transition-fast);
-  position: relative;
-  overflow: hidden;
+  transition: border-color 0.16s ease;
 }
-.insight-card::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 2px;
-  opacity: 0.9;
+.insight-row:hover {
+  border-color: var(--border-color);
 }
-.insight-card:hover {
-  transform: translateX(3px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-sm);
+.ir-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
-.ic-icon {
-  width: 30px; height: 30px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 9px;
+.ir-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
   flex-shrink: 0;
 }
-.ic-icon :deep(.el-icon) { font-size: 14px; }
-.ic-danger { background: var(--danger-light); color: var(--danger); }
-.ic-warning { background: var(--warning-light); color: var(--warning); }
-.ic-violet { background: rgba(10, 132, 255, 0.14); color: #0a84ff; }
-.ic-cyan { background: var(--info-light); color: var(--info); }
-.ic-primary { background: var(--accent-light); color: var(--accent); }
-
-.insight-card:has(.ic-danger)::before { background: var(--danger); }
-.insight-card:has(.ic-warning)::before { background: var(--warning); }
-.insight-card:has(.ic-violet)::before { background: #0a84ff; }
-.insight-card:has(.ic-cyan)::before { background: var(--info); }
-.insight-card:has(.ic-primary)::before { background: var(--accent); }
-
-.ic-body { flex: 1; min-width: 0; }
-.ic-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 2px;
-}
-.ic-text {
+.ir-dot.tone-danger { background: var(--danger); }
+.ir-dot.tone-warning { background: var(--warning); }
+.ir-title {
+  flex: 1;
+  min-width: 0;
   font-size: 11.5px;
-  line-height: 1.6;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ir-text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1005,91 +1418,241 @@ watch(() => themeStore.isDark, () => {
   overflow: hidden;
 }
 
-@keyframes insightIn {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 /* ===== 洞察底部信息栏 ===== */
 .ai-insight-foot {
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 6px;
   border-top: 1px dashed var(--border-light);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
+}
+.aif-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
 }
 .aif-meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--text-muted);
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .aif-model {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--accent);
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-family: Consolas, monospace;
+  font-size: 9.5px;
   font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  letter-spacing: 0.2px;
 }
-.aif-model i {
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
-}
-.aif-sep { opacity: 0.5; }
-.aif-ms { font-family: Consolas, monospace; }
 
 .aif-quick {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 5px;
   flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.aif-quick-label {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .quick-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
-  border-radius: 14px;
-  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1.5;
   color: var(--text-secondary);
-  background: var(--bg-hover);
+  background: var(--bg-input);
   border: 1px solid var(--border-light);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
   user-select: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 150px;
+  max-width: 130px;
 }
-.quick-chip .el-icon { color: var(--accent); flex-shrink: 0; }
 .quick-chip:hover {
   color: var(--accent);
-  border-color: var(--accent);
+  border-color: rgba(59, 130, 246, 0.4);
   background: var(--accent-light);
-  transform: translateY(-1px);
 }
-.ai-insight-empty {
+
+.ai-ask-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-muted);
+  height: 32px;
+  padding: 0 5px 0 10px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.ai-ask-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+.ai-ask-icon { font-size: 13px; color: var(--text-muted); flex-shrink: 0; }
+.ai-ask-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 11.5px;
+  padding: 0;
+}
+.ai-ask-input::placeholder { color: var(--text-muted); }
+.ai-ask-input:disabled { opacity: 0.55; cursor: not-allowed; }
+.ai-ask-send {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.16s ease, opacity 0.16s ease;
+}
+.ai-ask-send:hover:not(:disabled) { background: var(--accent-hover); }
+.ai-ask-send:disabled { opacity: 0.35; cursor: not-allowed; }
+.ai-ask-send .el-icon { font-size: 12px; }
+.ai-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+}
+.ai-empty-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ai-empty-title {
   font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
-.ai-insight-empty .el-icon { color: var(--accent); }
+.ai-empty-sub {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+.ai-suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-suggest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-hover);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.ai-suggest:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  transform: translateX(2px);
+}
+.ai-suggest:disabled { opacity: 0.5; cursor: not-allowed; }
+.ai-suggest-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  background: var(--bg-card);
+  color: var(--accent);
+  border: 1px solid var(--border-light);
+}
+.ai-suggest-icon.warning { color: var(--warning); }
+.ai-suggest-icon.cyan { color: var(--info); }
+.ai-suggest-icon.danger { color: var(--danger); }
+.ai-suggest-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ai-suggest-body b {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.ai-suggest-body small {
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-suggest-go {
+  font-size: 12px;
+  color: var(--text-muted);
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.ai-suggest:hover .ai-suggest-go { color: var(--accent); opacity: 1; }
+.ai-retry-btn {
+  align-self: flex-start;
+  border: 1px solid var(--border-color);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.ai-retry-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-@keyframes orbit-glow {
-  0%, 100% { box-shadow: 0 0 12px rgba(59, 130, 246, 0.5); }
-  50% { box-shadow: 0 0 22px rgba(10, 132, 255, 0.75); }
-}
-@keyframes bounce-dot {
-  0%, 100% { transform: translateY(0); opacity: 0.5; }
-  50% { transform: translateY(-4px); opacity: 1; }
-}
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
@@ -1132,13 +1695,89 @@ watch(() => themeStore.isDark, () => {
 .summary-item.online .summary-dot { background: var(--success); }
 .summary-item.idle .summary-dot { background: var(--info); }
 .summary-item.alarm .summary-dot { background: var(--danger); }
+.summary-item.maintenance .summary-dot { background: var(--warning); }
+
+.device-strip-wrap { position: relative; }
+.device-strip-wrap::before,
+.device-strip-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 9px;
+  width: 44px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.device-strip-wrap::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bg-card), transparent);
+}
+.device-strip-wrap::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bg-card), transparent);
+}
+.device-strip-wrap.can-left::before,
+.device-strip-wrap.can-right::after { opacity: 1; }
 
 .device-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: flex;
   gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.device-strip::-webkit-scrollbar { display: none; }
+
+.strip-nav {
+  position: absolute;
+  top: calc((100% - 9px) / 2);
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+.strip-nav:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+.strip-nav .el-icon { font-size: 13px; }
+.strip-nav--left { left: -6px; }
+.strip-nav--right { right: -6px; }
+
+.strip-progress {
+  position: relative;
+  height: 3px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--border-light);
+  overflow: hidden;
+}
+.strip-progress-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0.45;
+  transition: left 0.12s ease, width 0.18s ease;
 }
 .mini-device {
+  flex: 0 0 186px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1176,11 +1815,13 @@ watch(() => themeStore.isDark, () => {
 }
 .md-meta {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   font-size: 10.5px;
   color: var(--text-muted);
   margin-top: 1px;
+  font-variant-numeric: tabular-nums;
 }
+.md-temp.over { color: var(--warning); font-weight: 700; }
 .md-status {
   font-size: 10px;
   color: var(--text-muted);
@@ -1191,9 +1832,9 @@ watch(() => themeStore.isDark, () => {
 .md-alarm .md-status { color: var(--danger); font-weight: 600; }
 .md-maintenance .md-status { color: var(--warning); }
 
-.device-skeleton { width: 100%; }
+.device-skeleton { flex: 0 0 186px; width: 186px; }
 .empty-state {
-  grid-column: 1 / -1;
+  width: 100%;
   display: flex; flex-direction: column; align-items: center; gap: 8px;
   padding: 20px 0;
   color: var(--text-muted);
@@ -1208,13 +1849,23 @@ watch(() => themeStore.isDark, () => {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* 小屏降级 */
+/* 响应式 */
 @media (max-width: 1280px) {
-  .main-grid { grid-template-columns: 280px 1fr; }
-  .device-strip { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .main-grid { grid-template-columns: 300px 1fr; }
+  .sys-health-panel { flex-wrap: wrap; row-gap: 8px; }
+  .sys-health-grid { flex-wrap: wrap; overflow-x: visible; }
 }
 @media (max-width: 1024px) {
-  .main-grid { grid-template-columns: 1fr; }
-  .right-col { min-height: 420px; }
+  .dashboard { height: auto; }
+  .main-grid { grid-template-columns: 1fr; flex: none; }
+  .left-col { overflow: visible; }
+  .right-col { height: 520px; min-height: 520px; }
+  .ai-insight-panel { min-height: 260px; }
+}
+@media (max-width: 640px) {
+  .dashboard-header { flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+  .right-col { height: 600px; min-height: 600px; }
+  .section-header { flex-wrap: wrap; gap: 6px; }
+  .device-summary { flex-wrap: wrap; }
 }
 </style>

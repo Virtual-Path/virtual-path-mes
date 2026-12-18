@@ -10,6 +10,11 @@ export const useThemeStore = defineStore('theme', () => {
     isDark.value = !isDark.value
     applyTheme()
   }
+
+  const setTheme = (dark: boolean) => {
+    isDark.value = dark
+    applyTheme()
+  }
   
   const applyTheme = () => {
     const html = document.documentElement
@@ -31,5 +36,5 @@ export const useThemeStore = defineStore('theme', () => {
     applyTheme()
   }
   
-  return { isDark, toggleTheme, applyTheme, initTheme }
+  return { isDark, toggleTheme, setTheme, applyTheme, initTheme }
 })

@@ -7,6 +7,7 @@ import com.mes.quality.entity.QualityRecord;
 import com.mes.quality.entity.Traceability;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 质量管理服务接口
@@ -73,4 +74,9 @@ public interface QualityService {
      * @return 分页结果
      */
     PageResult<QualityRecord> queryPage(int current, int size, String checkType, String result, String keyword);
+
+    /**
+     * 关联工单下拉选项（工单ID字符串化避免前端精度丢失）
+     */
+    List<Map<String, Object>> listWorkOrderOptions();
 }

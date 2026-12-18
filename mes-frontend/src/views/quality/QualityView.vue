@@ -21,15 +21,23 @@
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.sn" placeholder="产品序列号..." clearable class="search-input">
+      <el-input
+        v-model="searchForm.sn"
+        placeholder="搜索产品序列号..."
+        clearable
+        class="search-input"
+        @keyup.enter="handleSearch"
+        @clear="handleSearch"
+      >
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="searchForm.result" placeholder="结果" clearable class="status-select">
+      <el-select v-model="searchForm.result" placeholder="全部结果" clearable class="status-select" @change="handleSearch">
+        <el-option label="待检" value="PENDING" />
         <el-option label="合格" value="PASSED" />
         <el-option label="不合格" value="FAILED" />
         <el-option label="返工" value="REWORK" />
       </el-select>
-      <el-button type="primary" @click="loadData">查询</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
     </div>
 
@@ -88,7 +96,10 @@
             {{ resultOf(row.checkResult).text }}
           </span>
           <div class="card-actions" @click.stop>
-            <el-button type="primary" size="small" link @click="handleDetail(row)">追溯</el-button>
+            <el-tooltip v-if="!settings.traceability" content="质量追溯已在系统设置中关闭" placement="top">
+              <span><el-button type="primary" size="small" link disabled>追溯</el-button></span>
+            </el-tooltip>
+            <el-button v-else type="primary" size="small" link @click="handleDetail(row)">追溯</el-button>
             <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="success" size="small" link @click="handlePass(row)">合格</el-button>
             <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="danger" size="small" link @click="handleFail(row)">不合格</el-button>
             <el-button v-if="canDelete(row)" type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
@@ -113,19 +124,47 @@
       />
     </div>
 
-    <el-dialog v-model="createVisible" title="新建质检" width="420px">
-      <el-form :model="createForm" label-width="80px">
-        <el-form-item label="产品SN">
-          <el-input v-model="createForm.sn" placeholder="请输入产品序列号" />
+    <el-dialog v-model="createVisible" title="新建质检" width="480px" :close-on-click-modal="false">
+      <el-form :model="createForm" label-width="84px">
+        <el-form-item label="关联工单" required>
+          <el-select
+            v-model="createForm.workOrderId"
+            filterable
+            placeholder="请选择关联工单"
+            :loading="workOrderLoading"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="wo in workOrderOptions"
+              :key="wo.id"
+              :label="`${wo.orderNo || wo.id} · ${wo.productName || ''}`"
+              :value="wo.id"
+            >
+              <div class="wo-option">
+                <span class="wo-code">{{ wo.orderNo || wo.id }}</span>
+                <span class="wo-name">{{ wo.productName || '-' }}</span>
+                <span class="wo-status">{{ workOrderStatusText(wo.status) }}</span>
+              </div>
+            </el-option>
+          </el-select>
+          <div v-if="selectedWorkOrder" class="form-hint">
+            产品型号：{{ selectedWorkOrder.productModel || '-' }} · 状态：{{ workOrderStatusText(selectedWorkOrder.status) }}
+          </div>
+          <div v-else-if="!workOrderLoading && workOrderOptions.length === 0 && createVisible" class="form-hint">
+            暂无可关联工单，请先在工单管理中创建工单
+          </div>
         </el-form-item>
-        <el-form-item label="检验类型">
+        <el-form-item label="产品SN" required>
+          <el-input v-model="createForm.sn" placeholder="请输入产品序列号" maxlength="100" clearable @keyup.enter="submitCreate" />
+        </el-form-item>
+        <el-form-item label="检验类型" required>
           <el-select v-model="createForm.checkType" placeholder="请选择" style="width: 100%">
-            <el-option label="IPQC" value="IPQC" />
-            <el-option label="FQC" value="FQC" />
-            <el-option label="OQC" value="OQC" />
+            <el-option label="IPQC · 制程检验" value="IPQC" />
+            <el-option label="FQC · 最终检验" value="FQC" />
+            <el-option label="OQC · 出货检验" value="OQC" />
           </el-select>
         </el-form-item>
-        <el-form-item label="检验结果">
+        <el-form-item label="检验结果" required>
           <el-select v-model="createForm.checkResult" placeholder="请选择" style="width: 100%">
             <el-option label="待检" value="PENDING" />
             <el-option label="合格" value="PASSED" />
@@ -134,8 +173,9 @@
           </el-select>
         </el-form-item>
         <el-form-item label="缺陷描述">
-          <el-input v-model="createForm.defectDesc" type="textarea" :rows="2" />
+          <el-input v-model="createForm.defectDesc" type="textarea" :rows="2" placeholder="检验不合格或返工时建议填写" maxlength="500" />
         </el-form-item>
+        <div class="create-hint">默认检验类型取自系统设置：{{ settings.defaultQcType }}</div>
       </el-form>
       <template #footer>
         <el-button @click="createVisible = false">取消</el-button>
@@ -199,9 +239,16 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getQualityPage, passQuality, failQuality, deleteQualityRecord, createQualityRecord, forwardTrace } from '@/api/services'
+import { getQualityPage, passQuality, failQuality, deleteQualityRecord, createQualityRecord, forwardTrace, getQualityWorkOrderOptions } from '@/api/services'
 import { CircleCheck, Plus, Search, Document, Grid, Clock, MagicStick, Warning, DataAnalysis } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
+import { useSettingsStore } from '@/stores/settings'
+import { useNotificationStore } from '@/stores/notification'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
+
+const settingsStore = useSettingsStore()
+const settings = settingsStore.settings
+const noticeStore = useNotificationStore()
 
 /* ===== 页面级 AI 助手（质量管理） ===== */
 const aiVisible = ref(false)
@@ -236,11 +283,26 @@ const failVisible = ref(false)
 const failTarget = ref<any>(null)
 const failReason = ref('')
 const tableData = ref<any[]>([])
+const workOrderOptions = ref<any[]>([])
+const workOrderLoading = ref(false)
 
 const searchForm = reactive({ sn: '', result: '' })
 const pagination = reactive({ page: 1, size: 12, total: 0 })
 
-const createForm = reactive({ sn: '', checkType: '', checkResult: '', defectDesc: '' })
+const createForm = reactive({ workOrderId: '' as string | number, sn: '', checkType: '', checkResult: 'PENDING', defectDesc: '' })
+const selectedWorkOrder = computed(() =>
+  workOrderOptions.value.find((wo: any) => String(wo.id) === String(createForm.workOrderId))
+)
+
+const workOrderStatusText = (status: string) =>
+  ({
+    CREATED: '已创建',
+    ISSUED: '已下发',
+    IN_PRODUCTION: '生产中',
+    PENDING_QC: '待质检',
+    COMPLETED: '已完成',
+    CLOSED: '已关闭',
+  } as Record<string, string>)[status] || status || '-'
 
 const traceData = ref<any>({ sn: '', workOrderCode: '', qualityResult: '', qualityTime: '', steps: [] })
 
@@ -271,21 +333,60 @@ const loadData = async () => {
   finally { loading.value = false }
 }
 
+const handleSearch = () => {
+  pagination.page = 1
+  loadData()
+}
+
 const handleReset = () => { searchForm.sn = ''; searchForm.result = ''; pagination.page = 1; loadData() }
 
+const loadWorkOrderOptions = async () => {
+  workOrderLoading.value = true
+  try {
+    const res: any = await getQualityWorkOrderOptions()
+    workOrderOptions.value = Array.isArray(res?.data) ? res.data : []
+  } catch (e: any) {
+    ElMessage.warning(e?.message || '关联工单列表加载失败')
+  } finally {
+    workOrderLoading.value = false
+  }
+}
+
 const handleCreate = () => {
-  Object.assign(createForm, { sn: '', checkType: '', checkResult: '', defectDesc: '' })
+  Object.assign(createForm, {
+    workOrderId: '',
+    sn: '',
+    checkType: settings.defaultQcType || 'IPQC',
+    checkResult: 'PENDING',
+    defectDesc: '',
+  })
   createVisible.value = true
+  loadWorkOrderOptions()
 }
 
 const submitCreate = async () => {
-  if (!createForm.sn) { ElMessage.warning('请输入产品序列号'); return }
+  if (!createForm.workOrderId) { ElMessage.warning('请选择关联工单'); return }
+  if (!createForm.sn.trim()) { ElMessage.warning('请输入产品序列号'); return }
   if (!createForm.checkType) { ElMessage.warning('请选择检验类型'); return }
   if (!createForm.checkResult) { ElMessage.warning('请选择检验结果'); return }
   createLoading.value = true
   try {
-    await createQualityRecord(createForm)
+    await createQualityRecord({
+      workOrderId: createForm.workOrderId,
+      workOrderNo: selectedWorkOrder.value?.orderNo || '',
+      sn: createForm.sn.trim(),
+      checkType: createForm.checkType,
+      checkResult: createForm.checkResult,
+      defectDesc: createForm.defectDesc,
+    })
     ElMessage.success('创建成功')
+    if (String(createForm.checkResult).toUpperCase() === 'FAILED') {
+      noticeStore.notifyQuality(
+        '质检不合格',
+        `产品 ${createForm.sn}（${createForm.checkType}）质检不合格${createForm.defectDesc ? '：' + createForm.defectDesc : ''}`,
+        { toast: true }
+      )
+    }
     createVisible.value = false
     loadData()
   } catch (e: any) { ElMessage.error(e?.message || '创建失败') }
@@ -293,6 +394,10 @@ const submitCreate = async () => {
 }
 
 const handleDetail = async (row: any) => {
+  if (!settings.traceability) {
+    ElMessage.warning('质量追溯已在系统设置中关闭')
+    return
+  }
   try {
     const res = await forwardTrace(row.sn)
     const d = res.data || {}
@@ -324,6 +429,11 @@ const submitFail = async () => {
   try {
     await failQuality(failTarget.value.id, failReason.value.trim())
     ElMessage.success('已标记为不合格')
+    noticeStore.notifyQuality(
+      '质检不合格',
+      `产品 ${failTarget.value?.sn || ''} 被标记为不合格：${failReason.value.trim()}`,
+      { toast: true }
+    )
     failVisible.value = false
     loadData()
   } catch (e: any) { ElMessage.error(e?.message || '操作失败') }
@@ -338,6 +448,8 @@ const handleDelete = (row: any) => {
     }).catch(() => {})
 }
 
+useAutoRefresh(loadData)
+
 onMounted(() => { loadData() })
 </script>
 
@@ -348,6 +460,52 @@ onMounted(() => { loadData() })
 
 .search-input { width: 220px; }
 .status-select { width: 130px; }
+
+.create-hint {
+  margin: -4px 0 0 84px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.form-hint {
+  width: 100%;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+.wo-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.wo-code {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.wo-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wo-status {
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  padding: 0 6px;
+  line-height: 1.6;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
 .quality-card {
   display: flex;

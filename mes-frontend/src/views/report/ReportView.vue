@@ -13,12 +13,12 @@
           <el-icon><MagicStick /></el-icon>
           AI 助手
         </el-button>
-        <el-button type="primary" @click="handleExport">
+        <el-button type="primary" :disabled="!tableData.length" @click="handleExport">
           <el-icon><Download /></el-icon>
           导出
         </el-button>
-        <el-button @click="loadData">
-          <el-icon><Refresh /></el-icon>
+        <el-button :loading="loading" @click="loadData">
+          <el-icon v-if="!loading"><Refresh /></el-icon>
           刷新
         </el-button>
       </div>
@@ -33,17 +33,18 @@
         end-placeholder="结束日期"
         value-format="YYYY-MM-DD"
         class="date-picker"
+        @change="handleSearch"
       />
-      <el-select v-model="searchForm.dimension" class="dimension-select">
+      <el-select v-model="searchForm.dimension" class="dimension-select" @change="handleSearch">
         <el-option label="按日统计" value="day" />
         <el-option label="按工位" value="workstation" />
         <el-option label="按工单" value="workOrder" />
       </el-select>
-      <el-button type="primary" @click="loadData">
-        <el-icon><Search /></el-icon>
+      <el-button type="primary" :loading="loading" @click="handleSearch">
+        <el-icon v-if="!loading"><Search /></el-icon>
         查询
       </el-button>
-      <el-button @click="handleReset">重置</el-button>
+      <el-button :disabled="loading" @click="handleReset">重置</el-button>
     </div>
 
     <div class="stats-row">
@@ -441,9 +442,15 @@ const updateChart = () => {
   }
 }
 
+const handleSearch = () => {
+  pagination.page = 1
+  loadData()
+}
+
 const handleReset = () => {
   searchForm.dateRange = []
   searchForm.dimension = 'day'
+  pagination.page = 1
   loadData()
 }
 

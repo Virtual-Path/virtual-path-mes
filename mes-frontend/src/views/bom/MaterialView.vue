@@ -14,11 +14,12 @@
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.keyword" placeholder="搜索物料名称或编码" clearable class="search-input" prefix-icon="Search" @keyup.enter="loadData" @clear="loadData" />
-      <el-select v-model="searchForm.materialType" placeholder="物料类型" clearable style="width:140px" @change="loadData">
-        <el-option label="全部" value="" /><el-option label="原材料" value="RAW" /><el-option label="半成品" value="SEMI" /><el-option label="成品" value="FINISHED" /><el-option label="辅助材料" value="SUPPLY" />
+      <el-input v-model="searchForm.keyword" placeholder="搜索物料名称或编码..." clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
+      <el-select v-model="searchForm.materialType" placeholder="全部类型" clearable style="width:140px" @change="handleSearch">
+        <el-option label="原材料" value="RAW" /><el-option label="半成品" value="SEMI" /><el-option label="成品" value="FINISHED" /><el-option label="辅助材料" value="SUPPLY" />
       </el-select>
-      <el-button type="primary" @click="loadData">查询</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
+      <el-button @click="handleReset">重置</el-button>
       <span class="result-count">共 <b>{{ pagination.total }}</b> 种物料</span>
     </div>
 
@@ -73,29 +74,29 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑物料' : '新建物料'" width="560px" top="8vh">
-      <el-form :model="form" label-width="80px">
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑物料' : '新建物料'" width="620px" top="8vh" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="materialFormRef" :model="form" :rules="rules" label-width="84px" @submit.prevent>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="物料编码" required><el-input v-model="form.materialCode" placeholder="如 RAW-001" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="物料名称" required><el-input v-model="form.materialName" placeholder="请输入名称" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="物料编码" prop="materialCode" required><el-input v-model="form.materialCode" placeholder="如 RAW-001" maxlength="50" clearable /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="物料名称" prop="materialName" required><el-input v-model="form.materialName" placeholder="请输入名称" maxlength="100" clearable /></el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="类型" required><el-select v-model="form.materialType" style="width:100%"><el-option label="原材料" value="RAW" /><el-option label="半成品" value="SEMI" /><el-option label="成品" value="FINISHED" /><el-option label="辅助材料" value="SUPPLY" /></el-select></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="单位" required><el-select v-model="form.unit" style="width:100%" allow-create filterable><el-option label="个" value="pcs" /><el-option label="张" value="sheet" /><el-option label="kg" value="kg" /><el-option label="米" value="m" /><el-option label="件" value="件" /><el-option label="桶" value="pail" /></el-select></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="类型" prop="materialType" required><el-select v-model="form.materialType" style="width:100%"><el-option label="原材料" value="RAW" /><el-option label="半成品" value="SEMI" /><el-option label="成品" value="FINISHED" /><el-option label="辅助材料" value="SUPPLY" /></el-select></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="单位" prop="unit" required><el-select v-model="form.unit" style="width:100%" allow-create filterable><el-option label="个" value="pcs" /><el-option label="张" value="sheet" /><el-option label="kg" value="kg" /><el-option label="米" value="m" /><el-option label="件" value="件" /><el-option label="桶" value="pail" /></el-select></el-form-item></el-col>
         </el-row>
-        <el-form-item label="规格型号"><el-input v-model="form.spec" placeholder="如 1200x800x2mm" /></el-form-item>
+        <el-form-item label="规格型号" prop="spec"><el-input v-model="form.spec" placeholder="如 1200x800x2mm" maxlength="100" clearable /></el-form-item>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="单价"><el-input-number v-model="form.defaultPrice" :precision="2" :min="0" style="width:100%" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="启用" value="ACTIVE" /><el-option label="停用" value="INACTIVE" /></el-select></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="单价" prop="defaultPrice"><el-input-number v-model="form.defaultPrice" :precision="2" :min="0" controls-position="right" style="width:100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="状态" prop="status"><el-select v-model="form.status" style="width:100%"><el-option label="启用" value="ACTIVE" /><el-option label="停用" value="INACTIVE" /></el-select></el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="最低库存"><el-input-number v-model="form.minStock" :min="0" style="width:100%" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="最高库存"><el-input-number v-model="form.maxStock" :min="0" style="width:100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="最低库存" prop="minStock"><el-input-number v-model="form.minStock" :min="0" :precision="2" controls-position="right" style="width:100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item label="最高库存" prop="maxStock"><el-input-number v-model="form.maxStock" :min="0" :precision="2" controls-position="right" style="width:100%" /></el-form-item></el-col>
         </el-row>
-        <el-form-item label="备注"><el-input v-model="form.description" type="textarea" :rows="2" /></el-form-item>
+        <el-form-item label="备注" prop="description"><el-input v-model="form.description" type="textarea" :rows="2" maxlength="300" show-word-limit placeholder="可选，填写物料说明" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button :disabled="saving" @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="handleSubmit">保存</el-button>
       </template>
     </el-dialog>
@@ -112,9 +113,30 @@ const loading = ref(false)
 const saving = ref(false)
 const tableData = ref<any[]>([])
 const dialogVisible = ref(false)
+const materialFormRef = ref()
 const searchForm = reactive({ keyword: '', materialType: '' })
 const pagination = reactive({ page: 1, size: 20, total: 0 })
 const form = reactive<any>({})
+const rules = {
+  materialCode: [{ required: true, message: '请输入物料编码', trigger: 'blur' }],
+  materialName: [{ required: true, message: '请输入物料名称', trigger: 'blur' }],
+  materialType: [{ required: true, message: '请选择物料类型', trigger: 'change' }],
+  unit: [{ required: true, message: '请选择单位', trigger: 'change' }]
+}
+const resetForm = () => {
+  materialFormRef.value?.clearValidate?.()
+  saving.value = false
+}
+const handleSearch = () => {
+  pagination.page = 1
+  loadData()
+}
+const handleReset = () => {
+  searchForm.keyword = ''
+  searchForm.materialType = ''
+  pagination.page = 1
+  loadData()
+}
 
 const typeMap: Record<string, string> = { RAW: 'warning', SEMI: 'primary', FINISHED: 'success', SUPPLY: 'info' }
 function typeLabel(v: string) { const m: Record<string, string> = { RAW: '原材料', SEMI: '半成品', FINISHED: '成品', SUPPLY: '辅助材料' }; return m[v] || v }
@@ -134,17 +156,42 @@ async function loadData() {
 function handleCreate() {
   Object.assign(form, { materialCode: '', materialName: '', materialType: 'RAW', unit: 'pcs', spec: '', defaultPrice: 0, minStock: 0, maxStock: 0, status: 'ACTIVE', description: '' })
   dialogVisible.value = true
+  materialFormRef.value?.clearValidate?.()
 }
 
-function handleEdit(row: any) { Object.assign(form, { ...row }); dialogVisible.value = true }
+function handleEdit(row: any) {
+  Object.assign(form, {
+    id: row.id,
+    materialCode: row.materialCode || '',
+    materialName: row.materialName || '',
+    materialType: row.materialType || 'RAW',
+    unit: row.unit || 'pcs',
+    spec: row.spec || '',
+    defaultPrice: row.defaultPrice ?? 0,
+    minStock: row.minStock ?? 0,
+    maxStock: row.maxStock ?? 0,
+    status: row.status || 'ACTIVE',
+    description: row.description || '',
+  })
+  dialogVisible.value = true
+  materialFormRef.value?.clearValidate?.()
+}
 
 async function handleSubmit() {
+  if (saving.value) return
+  const valid = await materialFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
   saving.value = true
   try {
-    if (form.id) { await request({ url: `/dashboard/material/${form.id}`, method: 'put', data: form }); ElMessage.success('更新成功') }
-    else { await request({ url: '/dashboard/material', method: 'post', data: form }); ElMessage.success('创建成功') }
+    const payload = {
+      ...form,
+      materialCode: form.materialCode?.trim(),
+      materialName: form.materialName?.trim(),
+    }
+    if (form.id) { await request({ url: `/dashboard/material/${form.id}`, method: 'put', data: payload }); ElMessage.success('更新成功') }
+    else { await request({ url: '/dashboard/material', method: 'post', data: payload }); ElMessage.success('创建成功') }
     dialogVisible.value = false; loadData()
-  } catch (e: any) { ElMessage.error(e?.message || '保存失败') }
+  } catch (e: any) { ElMessage.error(e?.response?.data?.message || e?.message || '保存失败') }
   finally { saving.value = false }
 }
 

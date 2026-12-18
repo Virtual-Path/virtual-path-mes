@@ -23,6 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mes.workorder.mapper.WorkOrderMapper;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -42,7 +46,19 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
     public WorkOrder create(CreateWorkOrderDTO dto) {
         WorkOrder workOrder = new WorkOrder();
         workOrder.setDeleted(0);
-        workOrder.setOrderNo(generateOrderNo());
+        String manualOrderNo = dto.getOrderNo() == null ? null : dto.getOrderNo().trim();
+        if (manualOrderNo != null && !manualOrderNo.isEmpty()) {
+            Long exists = this.lambdaQuery()
+                    .eq(WorkOrder::getOrderNo, manualOrderNo)
+                    .eq(WorkOrder::getDeleted, 0)
+                    .count();
+            if (exists != null && exists > 0) {
+                throw new BizException(ErrorCode.PARAM_ERROR.getCode(), "工单号 " + manualOrderNo + " 已存在");
+            }
+            workOrder.setOrderNo(manualOrderNo);
+        } else {
+            workOrder.setOrderNo(generateOrderNo());
+        }
         workOrder.setProductName(dto.getProductName());
         workOrder.setProductModel(dto.getProductModel());
         workOrder.setPlanQuantity(dto.getPlanQuantity());
@@ -174,21 +190,118 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         report.setSnStart(dto.getSnStart());
         report.setSnEnd(dto.getSnEnd());
         report.setRemark(dto.getRemark());
+        boolean auditRequired = Boolean.TRUE.equals(dto.getAuditRequired());
+        report.setAuditStatus(auditRequired ? "PENDING" : "APPROVED");
+        if (!auditRequired) {
+            report.setAuditTime(LocalDateTime.now());
+        }
         workReportMapper.insert(report);
 
+        if (!auditRequired) {
+            applyReportTotals(wo, dto.getReportQuantity());
+        }
+        return report;
+    }
+
+    /** 将报工数量计入工单完成量，达到计划量时自动进入待质检状态 */
+    private void applyReportTotals(WorkOrder wo, int reportQuantity) {
         // 原子更新已完成数量，避免并发报工时的读改写竞态（{0} 占位符参数化，杜绝拼接注入）
         var incrementWrapper = new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<WorkOrder>()
-                .setSql("completed_quantity = completed_quantity + {0}", dto.getReportQuantity())
-                .eq("id", dto.getWorkOrderId())
+                .setSql("completed_quantity = completed_quantity + {0}", reportQuantity)
+                .eq("id", wo.getId())
                 .eq("deleted", 0);
         workOrderMapper.update(null, incrementWrapper);
 
         // 重新读取最新进度，判断是否达到计划量
-        wo = getByIdOrThrow(dto.getWorkOrderId());
-        if (wo.getCompletedQuantity() >= wo.getPlanQuantity()) {
-            transitionStatus(wo, WorkOrderStatusEnum.PENDING_QC);
-            updateById(wo);
+        WorkOrder latest = getByIdOrThrow(wo.getId());
+        if (latest.getCompletedQuantity() >= latest.getPlanQuantity()
+                && WorkOrderStatusEnum.IN_PRODUCTION.getCode().equals(latest.getStatus())) {
+            transitionStatus(latest, WorkOrderStatusEnum.PENDING_QC);
+            updateById(latest);
         }
+    }
+
+    @Override
+    public List<Map<String, Object>> listPendingReports() {
+        LambdaQueryWrapper<WorkReport> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(WorkReport::getAuditStatus, "PENDING")
+                .orderByDesc(WorkReport::getReportTime);
+        List<WorkReport> reports = workReportMapper.selectList(wrapper);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (WorkReport r : reports) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", String.valueOf(r.getId()));
+            item.put("workOrderId", r.getWorkOrderId() == null ? null : String.valueOf(r.getWorkOrderId()));
+            item.put("reportQuantity", r.getReportQuantity());
+            item.put("qualifiedQuantity", r.getQualifiedQuantity());
+            item.put("defectiveQuantity", r.getDefectiveQuantity());
+            item.put("reportTime", r.getReportTime());
+            item.put("remark", r.getRemark());
+            item.put("auditStatus", r.getAuditStatus());
+            WorkOrder wo = r.getWorkOrderId() == null ? null : this.getById(r.getWorkOrderId());
+            if (wo != null) {
+                item.put("orderNo", wo.getOrderNo());
+                item.put("productName", wo.getProductName());
+                item.put("planQuantity", wo.getPlanQuantity());
+                item.put("completedQuantity", wo.getCompletedQuantity());
+                item.put("orderStatus", wo.getStatus());
+            }
+            result.add(item);
+        }
+        return result;
+    }
+
+    @Override
+    public List<WorkReport> listReports(Long workOrderId) {
+        getByIdOrThrow(workOrderId);
+        LambdaQueryWrapper<WorkReport> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(WorkReport::getWorkOrderId, workOrderId)
+                .orderByDesc(WorkReport::getReportTime);
+        return workReportMapper.selectList(wrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public WorkReport approveReport(Long reportId) {
+        WorkReport report = workReportMapper.selectById(reportId);
+        if (report == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR.getCode(), "报工记录不存在");
+        }
+        if (!"PENDING".equals(report.getAuditStatus())) {
+            throw new BizException(ErrorCode.PARAM_ERROR.getCode(), "该报工记录已审核，请勿重复操作");
+        }
+        WorkOrder wo = getByIdOrThrow(report.getWorkOrderId());
+        if (!WorkOrderStatusEnum.IN_PRODUCTION.getCode().equals(wo.getStatus())
+                && !WorkOrderStatusEnum.PENDING_QC.getCode().equals(wo.getStatus())) {
+            throw new BizException(ErrorCode.WORKORDER_STATUS_ERROR.getCode(), "当前工单状态不允许审核通过报工");
+        }
+        report.setAuditStatus("APPROVED");
+        report.setAuditBy(getCurrentUserId());
+        report.setAuditTime(LocalDateTime.now());
+        report.setUpdateTime(LocalDateTime.now());
+        workReportMapper.updateById(report);
+        applyReportTotals(wo, report.getReportQuantity());
+        log.info("报工审核通过: reportId={}, workOrderId={}, qty={}", reportId, report.getWorkOrderId(), report.getReportQuantity());
+        return report;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public WorkReport rejectReport(Long reportId, String remark) {
+        WorkReport report = workReportMapper.selectById(reportId);
+        if (report == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR.getCode(), "报工记录不存在");
+        }
+        if (!"PENDING".equals(report.getAuditStatus())) {
+            throw new BizException(ErrorCode.PARAM_ERROR.getCode(), "该报工记录已审核，请勿重复操作");
+        }
+        report.setAuditStatus("REJECTED");
+        report.setAuditRemark(remark == null ? null : remark.trim());
+        report.setAuditBy(getCurrentUserId());
+        report.setAuditTime(LocalDateTime.now());
+        report.setUpdateTime(LocalDateTime.now());
+        workReportMapper.updateById(report);
+        log.info("报工审核驳回: reportId={}, remark={}", reportId, remark);
         return report;
     }
 

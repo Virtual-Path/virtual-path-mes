@@ -103,12 +103,19 @@
         />
         <el-input
           v-model="searchKeyword"
-          placeholder="搜索告警..."
-          style="width: 190px"
+          placeholder="搜索告警编码、信息或设备..."
+          style="width: 220px"
           clearable
         >
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
+        <el-button
+          v-if="statusFilter || levelFilter || searchKeyword || dateRange"
+          size="default"
+          @click="resetFilters"
+        >
+          重置筛选
+        </el-button>
         <div v-if="selectedRows.length" class="batch-actions">
           <el-button size="small" type="primary" plain @click="batchAck">
             <el-icon><Check /></el-icon>
@@ -242,8 +249,8 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="resolveDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitResolve">确认解决</el-button>
+        <el-button :disabled="resolveSubmitting" @click="resolveDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="resolveSubmitting" @click="submitResolve">确认解决</el-button>
       </template>
     </el-dialog>
 
@@ -325,6 +332,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getAllAlarms, acknowledgeAlarm, resolveAlarm, deleteAlarm, llmChat } from '@/api/services'
 import {
@@ -370,6 +378,7 @@ const dateRange = ref<[Date, Date] | null>(null)
 const currentPage = ref(1)
 const pageSize = ref(10)
 const resolveDialogVisible = ref(false)
+const resolveSubmitting = ref(false)
 const resolveFormRef = ref()
 const resolveForm = reactive({ remarks: '' })
 const resolveRules = {
@@ -616,9 +625,24 @@ const loadAlarms = async () => {
   }
 }
 
+useAutoRefresh(loadAlarms)
+
 const filterStatus = (status: string) => {
   statusFilter.value = status
+  currentPage.value = 1
 }
+
+const resetFilters = () => {
+  statusFilter.value = ''
+  levelFilter.value = ''
+  searchKeyword.value = ''
+  dateRange.value = null
+  currentPage.value = 1
+}
+
+watch([levelFilter, searchKeyword, dateRange], () => {
+  currentPage.value = 1
+})
 
 /* ===== 操作 ===== */
 const selectedRows = ref<any[]>([])
@@ -679,12 +703,13 @@ const batchResolve = async () => {
 }
 
 const submitResolve = async () => {
-  if (!resolveFormRef.value) return
+  if (!resolveFormRef.value || resolveSubmitting.value) return
   try {
     await resolveFormRef.value.validate()
   } catch {
     return
   }
+  resolveSubmitting.value = true
   try {
     await resolveAlarm(currentAlarm.value.id, userStore.userInfo?.username || 'unknown', resolveForm.remarks)
     ElMessage.success('告警已解决')
@@ -693,6 +718,8 @@ const submitResolve = async () => {
     loadAlarms()
   } catch (e: any) {
     ElMessage.error(e?.message || '解决告警失败，请稍后重试')
+  } finally {
+    resolveSubmitting.value = false
   }
 }
 
@@ -727,15 +754,11 @@ const exportCsv = () => {
 }
 
 /* ===== 生命周期 ===== */
-let autoRefreshTimer: number | null = null
-
 onMounted(() => {
   loadAlarms()
-  autoRefreshTimer = window.setInterval(loadAlarms, 10000)
 })
 
 onUnmounted(() => {
-  if (autoRefreshTimer) clearInterval(autoRefreshTimer)
   if (countTimer) clearInterval(countTimer)
 })
 </script>

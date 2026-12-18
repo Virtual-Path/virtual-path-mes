@@ -373,6 +373,13 @@ body {
   color: var(--text-tertiary);
 }
 
+/* 统一弹窗/表单交互细节：长表单滚动、标签层级、隐藏禁用态干扰 */
+.el-dialog { max-width: calc(100vw - 32px); }
+.el-dialog__body { max-height: 72vh; overflow-y: auto; }
+.el-form-item__label { color: var(--text-secondary); font-weight: 500; }
+.el-textarea__inner { resize: vertical; }
+.form-hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.55; margin-top: 4px; }
+
 /* ---------- 5. Loading / Skeleton / Empty ---------- */
 .el-loading-mask {
   background-color: var(--el-mask-color) !important;
@@ -814,4 +821,62 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- 17. 紧凑模式（系统设置 → 外观 → 紧凑模式） ---------- */
+html.compact-mode .sidebar:not(.collapsed) { width: 204px; }
+html.compact-mode .topbar { height: 42px; padding: 0 16px; }
+html.compact-mode .tabbar { height: 30px; padding: 0 12px; }
+html.compact-mode .content-area { padding: 12px 14px; }
+html.compact-mode .content-area > .dt-page { margin: -14px; }
+html.compact-mode .page-header { margin-bottom: 12px; gap: 12px; }
+html.compact-mode .page-title,
+html.compact-mode .page-title h1 { font-size: 19px; }
+html.compact-mode .page-title .el-icon {
+  width: 32px; height: 32px; border-radius: 8px; font-size: 17px !important;
+}
+html.compact-mode .page-desc { padding-left: 44px; font-size: 12px; line-height: 1.45; }
+html.compact-mode .filter-bar { padding: 8px 10px; margin-bottom: 12px; gap: 8px; }
+html.compact-mode .search-bar { gap: 8px; margin-bottom: 12px; }
+html.compact-mode .el-table th.el-table__cell,
+html.compact-mode .el-table td.el-table__cell { padding: 7px 0 !important; }
+html.compact-mode .el-table .cell { padding: 0 10px !important; }
+html.compact-mode .card-grid { gap: 12px; }
+html.compact-mode .stats-grid { gap: 10px; margin-bottom: 12px; }
+html.compact-mode .pagination-wrapper { margin-top: 12px; }
+html.compact-mode .el-card__body { padding: 14px !important; }
+html.compact-mode .el-dialog__header { padding: 14px 18px !important; }
+html.compact-mode .el-dialog__body { padding: 14px 18px !important; }
+html.compact-mode .el-dialog__footer { padding: 10px 18px !important; }
+html.compact-mode .el-drawer__header { padding: 14px 18px !important; }
+html.compact-mode .el-drawer__body { padding: 14px 18px !important; }
+html.compact-mode .el-form-item { margin-bottom: 14px; }
+html.compact-mode .sidebar-footer { padding: 5px 2px 6px; font-size: 9px; }
+html.compact-mode .sidebar-footer .sf-dot,
+html.compact-mode .sidebar-footer .sf-copy { display: none; }
+html.compact-mode .brand-info { gap: 1px; }
+html.compact-mode .brand-kicker { font-size: 8px; }
+
+/* ---------- 18. 关闭动画（系统设置 → 外观 → 动画效果） ---------- */
+html.no-animation *,
+html.no-animation *::before,
+html.no-animation *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+html.no-animation .page-fade-enter-active,
+html.no-animation .page-fade-leave-active,
+html.no-animation .page-fade-enter-from,
+html.no-animation .page-fade-leave-to {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+html.no-animation .fade-slide-enter-active,
+html.no-animation .fade-slide-leave-active {
+  transition: none !important;
 }

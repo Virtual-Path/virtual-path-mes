@@ -12,6 +12,10 @@ import java.time.LocalDateTime;
 
 @Data
 public class CreateWorkOrderDTO {
+    /** 手动指定的工单编号（关闭「工单自动编号」时使用；为空则由服务端自动生成） */
+    @Size(max = 50, message = "工单号过长")
+    private String orderNo;
+
     @NotBlank(message = "产品名称不能为空")
     @Size(max = 100, message = "产品名称过长")
     private String productName;

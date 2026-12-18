@@ -118,15 +118,15 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="450px" class="theme-dialog">
-      <el-form :model="form" label-width="100px">
-        <el-form-item label="生产线编码">
-          <el-input v-model="form.lineCode" placeholder="如: LINE-001" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="460px" class="theme-dialog" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent>
+        <el-form-item label="生产线编码" prop="lineCode">
+          <el-input v-model="form.lineCode" placeholder="如: LINE-001" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="生产线名称">
-          <el-input v-model="form.lineName" placeholder="如: 总装生产线" />
+        <el-form-item label="生产线名称" prop="lineName">
+          <el-input v-model="form.lineName" placeholder="如: 总装生产线" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item label="状态" prop="status">
           <el-select v-model="form.status" style="width: 100%">
             <el-option label="正常" value="NORMAL" />
             <el-option label="停用" value="STOPPED" />
@@ -134,8 +134,8 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -163,7 +163,17 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增生产线')
+const formRef = ref()
+const submitting = ref(false)
 const form = ref<Partial<ProductionLine>>({ id: 0, lineCode: '', lineName: '', status: 'NORMAL' })
+const rules = {
+  lineCode: [{ required: true, message: '请输入生产线编码', trigger: 'blur' }],
+  lineName: [{ required: true, message: '请输入生产线名称', trigger: 'blur' }]
+}
+const resetForm = () => {
+  formRef.value?.clearValidate?.()
+  submitting.value = false
+}
 
 const normalCount = computed(() => list.value.filter(r => r.status === 'NORMAL').length)
 const stoppedCount = computed(() => list.value.filter(r => r.status === 'STOPPED').length)
@@ -205,31 +215,40 @@ const handleCreate = () => {
   form.value = { status: 'NORMAL' }
   dialogTitle.value = '新增生产线'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: ProductionLine) => {
   form.value = { ...row }
   dialogTitle.value = '编辑生产线'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
-  if (!form.value.lineCode || !form.value.lineName) {
-    ElMessage.warning('请填写编码和名称')
-    return
-  }
+  if (submitting.value) return
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
+    const payload = {
+      ...form.value,
+      lineCode: form.value.lineCode?.trim(),
+      lineName: form.value.lineName?.trim(),
+    }
     if (form.value.id) {
-      await updateProductionLine(form.value)
+      await updateProductionLine(payload)
       ElMessage.success('更新成功')
     } else {
-      await createProductionLine(form.value)
+      await createProductionLine(payload)
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 

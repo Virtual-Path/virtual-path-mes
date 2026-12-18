@@ -22,4 +22,9 @@ public class WorkReport extends BaseEntity {
     private String snStart;
     private String snEnd;
     private String remark;
+    /** 审核状态：PENDING / APPROVED / REJECTED */
+    private String auditStatus;
+    private String auditRemark;
+    private Long auditBy;
+    private LocalDateTime auditTime;
 }

@@ -76,39 +76,39 @@
     </div>
 
     <!-- 权限编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="权限名称">
-          <el-input v-model="form.permissionName" placeholder="请输入权限名称" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="88px" @submit.prevent>
+        <el-form-item label="权限名称" prop="permissionName">
+          <el-input v-model="form.permissionName" placeholder="请输入权限名称" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="权限编码">
-          <el-input v-model="form.permissionCode" placeholder="请输入权限编码" :disabled="!!form.id" />
+        <el-form-item label="权限编码" prop="permissionCode">
+          <el-input v-model="form.permissionCode" placeholder="如: workorder:view" maxlength="80" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="权限类型">
+        <el-form-item label="权限类型" prop="permissionType">
           <el-select v-model="form.permissionType" style="width: 100%">
             <el-option label="菜单" value="MENU" />
             <el-option label="按钮" value="BUTTON" />
             <el-option label="API" value="API" />
           </el-select>
         </el-form-item>
-        <el-form-item label="父级权限">
-          <el-select v-model="form.parentId" placeholder="请选择父级权限" clearable style="width: 100%">
+        <el-form-item label="父级权限" prop="parentId">
+          <el-select v-model="form.parentId" placeholder="顶级权限" clearable filterable style="width: 100%">
             <el-option v-for="p in topPermissions" :key="p.id" :label="p.permissionName" :value="p.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="路径">
-          <el-input v-model="form.path" placeholder="请输入路径" />
+        <el-form-item label="路径" prop="path">
+          <el-input v-model="form.path" placeholder="请输入路径" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="排序">
-          <el-input-number v-model="form.sort" :min="0" />
+        <el-form-item label="排序" prop="sort">
+          <el-input-number v-model="form.sort" :min="0" controls-position="right" style="width: 160px" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -136,7 +136,18 @@ const permissions = ref<Permission[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增权限')
+const formRef = ref()
+const submitting = ref(false)
 const form = ref<Partial<Permission>>({})
+const rules = {
+  permissionName: [{ required: true, message: '请输入权限名称', trigger: 'blur' }],
+  permissionCode: [{ required: true, message: '请输入权限编码', trigger: 'blur' }],
+  permissionType: [{ required: true, message: '请选择权限类型', trigger: 'change' }]
+}
+const resetForm = () => {
+  formRef.value?.clearValidate?.()
+  submitting.value = false
+}
 
 const topPermissions = computed(() => permissions.value.filter(p => !p.parentId || p.parentId === 0))
 
@@ -167,31 +178,49 @@ const handleCreate = () => {
   form.value = { parentId: 0, sort: 0, status: 1, permissionType: 'MENU' }
   dialogTitle.value = '新增权限'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: Permission) => {
-  form.value = { ...row }
+  form.value = {
+    id: row.id,
+    permissionName: row.permissionName || '',
+    permissionCode: row.permissionCode || '',
+    permissionType: row.permissionType || 'MENU',
+    parentId: row.parentId ?? 0,
+    path: row.path || '',
+    sort: row.sort ?? 0,
+    status: row.status ?? 1,
+  }
   dialogTitle.value = '编辑权限'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
-  if (!form.value.permissionName || !form.value.permissionCode) {
-    ElMessage.warning('请填写权限名称和编码')
-    return
-  }
+  if (submitting.value) return
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
+    const payload = {
+      ...form.value,
+      permissionName: form.value.permissionName?.trim(),
+      permissionCode: form.value.permissionCode?.trim(),
+    }
     if (form.value.id) {
-      await updatePermission(form.value)
+      await updatePermission(payload)
       ElMessage.success('更新成功')
     } else {
-      await createPermission(form.value)
+      await createPermission(payload)
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 

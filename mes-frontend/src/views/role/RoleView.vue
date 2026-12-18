@@ -94,29 +94,29 @@
     </div>
 
     <!-- 角色编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="角色名称">
-          <el-input v-model="form.roleName" placeholder="请输入角色名称" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @closed="resetRoleForm">
+      <el-form ref="roleFormRef" :model="form" :rules="roleRules" label-width="84px" @submit.prevent>
+        <el-form-item label="角色名称" prop="roleName">
+          <el-input v-model="form.roleName" placeholder="请输入角色名称" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="角色编码">
-          <el-input v-model="form.roleCode" placeholder="请输入角色编码" :disabled="!!form.id" />
+        <el-form-item label="角色编码" prop="roleCode">
+          <el-input v-model="form.roleCode" placeholder="如: QC_LEADER" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="form.description" type="textarea" :rows="3" />
+        <el-form-item label="描述" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="可选，描述该角色的职责范围" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
 
     <!-- 权限分配弹窗 -->
-    <el-dialog v-model="permissionVisible" title="分配权限" width="600px" top="8vh">
+    <el-dialog v-model="permissionVisible" title="分配权限" width="600px" top="8vh" :close-on-click-modal="false">
       <div class="permission-tree">
         <el-tree
           ref="treeRef"
@@ -128,8 +128,8 @@
         />
       </div>
       <template #footer>
-        <el-button @click="permissionVisible = false">取消</el-button>
-        <el-button type="primary" @click="handlePermissionSubmit">确定</el-button>
+        <el-button :disabled="permissionSubmitting" @click="permissionVisible = false">取消</el-button>
+        <el-button type="primary" :loading="permissionSubmitting" @click="handlePermissionSubmit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -152,6 +152,9 @@ const dialogTitle = ref('新增角色')
 const permissionVisible = ref(false)
 const currentRoleId = ref<number | null>(null)
 const treeRef = ref()
+const roleFormRef = ref()
+const submitting = ref(false)
+const permissionSubmitting = ref(false)
 
 const form = reactive({
   id: null as number | null,
@@ -160,6 +163,16 @@ const form = reactive({
   description: '',
   status: 1
 })
+
+const roleRules = {
+  roleName: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
+  roleCode: [{ required: true, message: '请输入角色编码', trigger: 'blur' }]
+}
+
+const resetRoleForm = () => {
+  roleFormRef.value?.clearValidate?.()
+  submitting.value = false
+}
 
 const enabledCount = computed(() => roles.value.filter(r => r.status === 1).length)
 const disabledCount = computed(() => roles.value.filter(r => r.status === 0).length)
@@ -210,32 +223,47 @@ const handleCreate = () => {
   Object.assign(form, { id: null, roleName: '', roleCode: '', description: '', status: 1 })
   dialogTitle.value = '新增角色'
   dialogVisible.value = true
+  roleFormRef.value?.clearValidate?.()
 }
 
 const handleEdit = (role: any) => {
-  Object.assign(form, role)
+  Object.assign(form, {
+    id: role.id ?? null,
+    roleName: role.roleName || '',
+    roleCode: role.roleCode || '',
+    description: role.description || '',
+    status: role.status ?? 1,
+  })
   dialogTitle.value = '编辑角色'
   dialogVisible.value = true
+  roleFormRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
-  if (!form.roleName || !form.roleCode) {
-    ElMessage.warning('请填写角色名称和编码')
-    return
-  }
+  if (submitting.value) return
+  const valid = await roleFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
+    const payload = {
+      ...form,
+      roleName: form.roleName.trim(),
+      roleCode: form.roleCode.trim().toUpperCase(),
+      description: form.description.trim(),
+    }
     if (form.id) {
-      await updateRole(form.id, form)
+      await updateRole(form.id, payload)
       ElMessage.success('更新成功')
     } else {
-      await createRole(form)
+      await createRole(payload)
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
     loadRoles()
-  } catch {
-    ElMessage.error('操作失败')
-    dialogVisible.value = false
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -245,22 +273,27 @@ const handlePermission = async (role: any) => {
     const res = await getRolePermissions(role.id)
     checkedPermissions.value = res.data || []
   } catch {
-    checkedPermissions.value = [11, 21, 22, 31]
+    checkedPermissions.value = []
+    ElMessage.error('加载角色权限失败')
   }
   permissionVisible.value = true
 }
 
 const handlePermissionSubmit = async () => {
+  if (permissionSubmitting.value) return
   const tree = treeRef.value
   if (!tree) return
+  permissionSubmitting.value = true
   const checkedKeys = [...(tree.getCheckedKeys() || []), ...(tree.getHalfCheckedKeys() || [])]
   try {
     await assignRolePermissions(currentRoleId.value!, checkedKeys)
     ElMessage.success('权限分配成功')
-  } catch {
-    ElMessage.error('权限分配失败')
+    permissionVisible.value = false
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || '权限分配失败')
+  } finally {
+    permissionSubmitting.value = false
   }
-  permissionVisible.value = false
 }
 
 const handleDelete = (role: any) => {

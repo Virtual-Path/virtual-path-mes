@@ -16,6 +16,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @Slf4j
 @RestController
 @RequestMapping("/workorder")
@@ -90,6 +93,35 @@ public class WorkOrderController {
     @RequirePermission("workorder:edit")
     public Result<WorkReport> submitReport(@Valid @RequestBody SubmitReportDTO dto) {
         return Result.ok(workOrderService.submitReport(dto));
+    }
+
+    @GetMapping("/{id}/reports")
+    @Operation(summary = "查询工单报工记录")
+    @RequirePermission("workorder:view")
+    public Result<List<WorkReport>> reports(@PathVariable Long id) {
+        return Result.ok(workOrderService.listReports(id));
+    }
+
+    @GetMapping("/report/pending")
+    @Operation(summary = "待审核报工列表")
+    @RequirePermission("workorder:view")
+    public Result<List<Map<String, Object>>> pendingReports() {
+        return Result.ok(workOrderService.listPendingReports());
+    }
+
+    @PostMapping("/report/{id}/approve")
+    @Operation(summary = "报工审核通过")
+    @RequirePermission("workorder:edit")
+    public Result<WorkReport> approveReport(@PathVariable Long id) {
+        return Result.ok(workOrderService.approveReport(id));
+    }
+
+    @PostMapping("/report/{id}/reject")
+    @Operation(summary = "报工审核驳回")
+    @RequirePermission("workorder:edit")
+    public Result<WorkReport> rejectReport(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
+        String remark = body == null ? null : body.get("remark");
+        return Result.ok(workOrderService.rejectReport(id, remark));
     }
 
     @GetMapping("/page")

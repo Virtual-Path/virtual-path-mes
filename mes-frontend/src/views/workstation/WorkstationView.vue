@@ -136,20 +136,20 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="450px" class="theme-dialog">
-      <el-form :model="form" label-width="100px">
-        <el-form-item label="工位编码">
-          <el-input v-model="form.workstationCode" placeholder="如: WS-001" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="460px" class="theme-dialog" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent>
+        <el-form-item label="工位编码" prop="workstationCode">
+          <el-input v-model="form.workstationCode" placeholder="如: WS-001" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="工位名称">
-          <el-input v-model="form.workstationName" placeholder="如: 加工工位1" />
+        <el-form-item label="工位名称" prop="workstationName">
+          <el-input v-model="form.workstationName" placeholder="如: 加工工位1" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="所属生产线">
-          <el-select v-model="form.productionLineId" placeholder="请选择生产线" style="width: 100%">
+        <el-form-item label="所属生产线" prop="productionLineId">
+          <el-select v-model="form.productionLineId" filterable placeholder="请选择生产线" style="width: 100%">
             <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item label="状态" prop="status">
           <el-select v-model="form.status" style="width: 100%">
             <el-option label="空闲" value="IDLE" />
             <el-option label="运行中" value="RUNNING" />
@@ -158,8 +158,8 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -196,7 +196,24 @@ const currentPage = ref(1)
 const pageSize = ref(10)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增工位')
+const formRef = ref()
+const submitting = ref(false)
 const form = ref<Partial<Workstation>>({ id: 0, workstationCode: '', workstationName: '', productionLineId: 0, status: 'IDLE' })
+const rules = {
+  workstationCode: [{ required: true, message: '请输入工位编码', trigger: 'blur' }],
+  workstationName: [{ required: true, message: '请输入工位名称', trigger: 'blur' }],
+  productionLineId: [{
+    validator: (_r: any, value: any, cb: any) => {
+      if (!value) cb(new Error('请选择所属生产线'))
+      else cb()
+    },
+    trigger: 'change'
+  }]
+}
+const resetForm = () => {
+  formRef.value?.clearValidate?.()
+  submitting.value = false
+}
 
 const statusMap: Record<string, string> = {
   IDLE: '空闲',
@@ -261,31 +278,40 @@ const handleCreate = () => {
   form.value = { status: 'IDLE' }
   dialogTitle.value = '新增工位'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: Workstation) => {
   form.value = { ...row }
   dialogTitle.value = '编辑工位'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
-  if (!form.value.workstationCode || !form.value.workstationName || !form.value.productionLineId) {
-    ElMessage.warning('请填写编码、名称并选择生产线')
-    return
-  }
+  if (submitting.value) return
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
+    const payload = {
+      ...form.value,
+      workstationCode: form.value.workstationCode?.trim(),
+      workstationName: form.value.workstationName?.trim(),
+    }
     if (form.value.id) {
-      await updateWorkstation(form.value)
+      await updateWorkstation(payload)
       ElMessage.success('更新成功')
     } else {
-      await createWorkstation(form.value)
+      await createWorkstation(payload)
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 

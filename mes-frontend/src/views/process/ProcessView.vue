@@ -21,14 +21,21 @@
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.keyword" placeholder="模板名称..." clearable class="search-input">
+      <el-input
+        v-model="searchForm.keyword"
+        placeholder="搜索模板名称 / 编码 / 型号..."
+        clearable
+        class="search-input"
+        @keyup.enter="handleSearch"
+        @clear="handleSearch"
+      >
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="searchForm.status" placeholder="状态" clearable class="status-select">
+      <el-select v-model="searchForm.status" placeholder="全部状态" clearable class="status-select" @change="handleSearch">
         <el-option label="草稿" value="DRAFT" />
         <el-option label="已发布" value="PUBLISHED" />
       </el-select>
-      <el-button type="primary" @click="loadData">查询</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
     </div>
 
@@ -106,27 +113,27 @@
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="480px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" :close-on-click-modal="false" @closed="resetTemplateForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="88px" @submit.prevent>
         <el-form-item label="模板名称" prop="templateName">
-          <el-input v-model="form.templateName" placeholder="请输入模板名称" />
+          <el-input v-model="form.templateName" placeholder="请输入模板名称" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
         <el-form-item label="模板编码" prop="templateCode">
-          <el-input v-model="form.templateCode" placeholder="请输入模板编码" :disabled="!!form.id" />
+          <el-input v-model="form.templateCode" placeholder="如: CNC-001" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
         <el-form-item label="产品型号" prop="productModel">
-          <el-input v-model="form.productModel" placeholder="请输入产品型号" />
+          <el-input v-model="form.productModel" placeholder="请输入产品型号" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
         <el-form-item label="版本" prop="version">
-          <el-input-number v-model="form.version" :min="1" style="width: 100%" />
+          <el-input-number v-model="form.version" :min="1" :step="1" controls-position="right" style="width: 160px" />
         </el-form-item>
         <el-form-item label="描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" />
+          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="可选，描述模板的适用范围和注意事项" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
 
@@ -192,33 +199,63 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="paramDialogVisible" :title="paramForm.id ? '编辑参数' : '新增参数'" width="460px">
-      <el-form :model="paramForm" label-width="80px">
-        <el-form-item label="参数名称"><el-input v-model="paramForm.paramName" placeholder="如: 主轴转速" /></el-form-item>
-        <el-form-item label="参数编码"><el-input v-model="paramForm.paramCode" placeholder="如: SPINDLE_SPEED" /></el-form-item>
-        <el-form-item label="默认值"><el-input v-model="paramForm.paramValue" placeholder="可选" /></el-form-item>
-        <el-form-item label="下限"><el-input-number v-model="paramForm.minValue" style="width: 100%" /></el-form-item>
-        <el-form-item label="上限"><el-input-number v-model="paramForm.maxValue" style="width: 100%" /></el-form-item>
-        <el-form-item label="单位"><el-input v-model="paramForm.unit" placeholder="如: rpm / ℃ / mm" /></el-form-item>
-        <el-form-item label="排序"><el-input-number v-model="paramForm.sortOrder" :min="1" style="width: 100%" /></el-form-item>
+    <el-dialog v-model="paramDialogVisible" :title="paramForm.id ? '编辑参数' : '新增参数'" width="520px" :close-on-click-modal="false" @closed="resetParamForm">
+      <el-form ref="paramFormRef" :model="paramForm" :rules="paramRules" label-width="88px" @submit.prevent>
+        <el-form-item label="参数名称" prop="paramName">
+          <el-input v-model="paramForm.paramName" placeholder="如: 主轴转速" maxlength="50" clearable @keyup.enter="handleSubmitParam" />
+        </el-form-item>
+        <el-form-item label="参数编码" prop="paramCode">
+          <el-input v-model="paramForm.paramCode" placeholder="如: SPINDLE_SPEED" maxlength="50" clearable @keyup.enter="handleSubmitParam" />
+        </el-form-item>
+        <el-form-item label="默认值" prop="paramValue">
+          <el-input v-model="paramForm.paramValue" placeholder="可选" maxlength="50" clearable />
+        </el-form-item>
+        <div class="form-row-2">
+          <el-form-item label="下限" prop="minValue">
+            <el-input-number v-model="paramForm.minValue" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="上限" prop="maxValue">
+            <el-input-number v-model="paramForm.maxValue" controls-position="right" style="width: 100%" />
+          </el-form-item>
+        </div>
+        <div class="form-row-2">
+          <el-form-item label="单位" prop="unit">
+            <el-input v-model="paramForm.unit" placeholder="如: rpm / ℃ / mm" maxlength="20" clearable />
+          </el-form-item>
+          <el-form-item label="排序" prop="sortOrder">
+            <el-input-number v-model="paramForm.sortOrder" :min="1" controls-position="right" style="width: 100%" />
+          </el-form-item>
+        </div>
       </el-form>
       <template #footer>
-        <el-button @click="paramDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitParam">确定</el-button>
+        <el-button :disabled="paramSubmitting" @click="paramDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="paramSubmitting" @click="handleSubmitParam">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="stepDialogVisible" :title="stepForm.id ? '编辑工序' : '新增工序'" width="460px">
-      <el-form :model="stepForm" label-width="80px">
-        <el-form-item label="工序名称"><el-input v-model="stepForm.stepName" placeholder="如: 粗加工" /></el-form-item>
-        <el-form-item label="工序序号"><el-input-number v-model="stepForm.stepNo" :min="1" style="width: 100%" /></el-form-item>
-        <el-form-item label="执行顺序"><el-input-number v-model="stepForm.sequence" :min="1" style="width: 100%" /></el-form-item>
-        <el-form-item label="工时(分)"><el-input-number v-model="stepForm.durationMin" :min="0" style="width: 100%" /></el-form-item>
-        <el-form-item label="描述"><el-input v-model="stepForm.stepDesc" type="textarea" :rows="2" /></el-form-item>
+    <el-dialog v-model="stepDialogVisible" :title="stepForm.id ? '编辑工序' : '新增工序'" width="520px" :close-on-click-modal="false" @closed="resetStepForm">
+      <el-form ref="stepFormRef" :model="stepForm" :rules="stepRules" label-width="88px" @submit.prevent>
+        <el-form-item label="工序名称" prop="stepName">
+          <el-input v-model="stepForm.stepName" placeholder="如: 粗加工" maxlength="50" clearable @keyup.enter="handleSubmitStep" />
+        </el-form-item>
+        <div class="form-row-2">
+          <el-form-item label="工序序号" prop="stepNo">
+            <el-input-number v-model="stepForm.stepNo" :min="1" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="执行顺序" prop="sequence">
+            <el-input-number v-model="stepForm.sequence" :min="1" controls-position="right" style="width: 100%" />
+          </el-form-item>
+        </div>
+        <el-form-item label="工时(分)" prop="durationMin">
+          <el-input-number v-model="stepForm.durationMin" :min="0" controls-position="right" style="width: 160px" />
+        </el-form-item>
+        <el-form-item label="描述" prop="stepDesc">
+          <el-input v-model="stepForm.stepDesc" type="textarea" :rows="2" maxlength="300" show-word-limit placeholder="可选" />
+        </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="stepDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitStep">确定</el-button>
+        <el-button :disabled="stepSubmitting" @click="stepDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="stepSubmitting" @click="handleSubmitStep">确定</el-button>
       </template>
     </el-dialog>
 
@@ -245,7 +282,7 @@
       </div>
       <template #footer>
         <el-button @click="checkVisible = false">关闭</el-button>
-        <el-button type="primary" @click="handleDoCheck">开始校验</el-button>
+        <el-button type="primary" :loading="checking" @click="handleDoCheck">开始校验</el-button>
       </template>
     </el-dialog>
 
@@ -306,6 +343,12 @@ const aiContext = computed(() => ({
 const searchForm = reactive({ keyword: '', status: '' })
 const pagination = reactive({ page: 1, size: 12, total: 0 })
 const formRef = ref()
+const paramFormRef = ref()
+const stepFormRef = ref()
+const submitting = ref(false)
+const paramSubmitting = ref(false)
+const stepSubmitting = ref(false)
+const checking = ref(false)
 
 const form = reactive({
   id: null as number | null,
@@ -320,6 +363,33 @@ const rules = {
   templateName: [{ required: true, message: '请输入模板名称', trigger: 'blur' }],
   templateCode: [{ required: true, message: '请输入模板编码', trigger: 'blur' }],
   productModel: [{ required: true, message: '请输入产品型号', trigger: 'blur' }]
+}
+const paramRules = {
+  paramName: [{ required: true, message: '请输入参数名称', trigger: 'blur' }],
+  paramCode: [{ required: true, message: '请输入参数编码', trigger: 'blur' }],
+  maxValue: [{
+    validator: (_r: any, value: any, cb: any) => {
+      if (value != null && paramForm.minValue != null && Number(value) < Number(paramForm.minValue)) {
+        cb(new Error('上限不能小于下限'))
+      } else cb()
+    },
+    trigger: 'change'
+  }]
+}
+const stepRules = {
+  stepName: [{ required: true, message: '请输入工序名称', trigger: 'blur' }]
+}
+const resetTemplateForm = () => {
+  formRef.value?.clearValidate?.()
+  submitting.value = false
+}
+const resetParamForm = () => {
+  paramFormRef.value?.clearValidate?.()
+  paramSubmitting.value = false
+}
+const resetStepForm = () => {
+  stepFormRef.value?.clearValidate?.()
+  stepSubmitting.value = false
 }
 
 // ===== 参数管理 =====
@@ -356,6 +426,11 @@ const loadData = async () => {
   finally { loading.value = false }
 }
 
+const handleSearch = () => {
+  pagination.page = 1
+  loadData()
+}
+
 const handleReset = () => { searchForm.keyword = ''; searchForm.status = ''; pagination.page = 1; loadData() }
 
 const handleCreate = () => {
@@ -363,22 +438,42 @@ const handleCreate = () => {
   Object.assign(form, { templateName: '', templateCode: '', productModel: '', version: 1, description: '' })
   dialogTitle.value = '新建模板'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: any) => {
   form.id = row.id
-  Object.assign(form, row)
+  Object.assign(form, {
+    templateName: row.templateName || '',
+    templateCode: row.templateCode || '',
+    productModel: row.productModel || '',
+    version: row.version ?? 1,
+    description: row.description || '',
+  })
   dialogTitle.value = '编辑模板'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
+  if (submitting.value) return
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
-    if (form.id) { await updateTemplate(form.id, form); ElMessage.success('更新成功') }
-    else { await createTemplate(form); ElMessage.success('创建成功') }
+    const payload = {
+      templateName: form.templateName.trim(),
+      templateCode: form.templateCode.trim(),
+      productModel: form.productModel.trim(),
+      version: form.version,
+      description: form.description,
+    }
+    if (form.id) { await updateTemplate(form.id, payload); ElMessage.success('更新成功') }
+    else { await createTemplate(payload); ElMessage.success('创建成功') }
     dialogVisible.value = false
     loadData()
   } catch (error: any) { ElMessage.error(error?.message || '操作失败') }
+  finally { submitting.value = false }
 }
 
 const handleDetail = async (row: any) => {
@@ -426,6 +521,8 @@ const handleParamCheck = async (row: any) => {
 }
 
 const handleDoCheck = async () => {
+  if (checking.value) return
+  checking.value = true
   try {
     const res = await checkParameters({ templateId: checkParams.value[0]?.templateId, paramValues: checkForm })
     const data = res?.data
@@ -434,6 +531,8 @@ const handleDoCheck = async () => {
     }
   } catch (e: any) {
     checkResult.value = { passed: false, errors: [(e?.message || '校验不通过').replace(/^[^:]+:\s*/, '')], details: [] }
+  } finally {
+    checking.value = false
   }
 }
 
@@ -444,18 +543,29 @@ const openParamDialog = (row: any) => {
     Object.assign(paramForm, { id: null, paramName: '', paramCode: '', paramValue: '', minValue: null, maxValue: null, unit: '', sortOrder: (detail.value?.parameters?.length || 0) + 1 })
   }
   paramDialogVisible.value = true
+  paramFormRef.value?.clearValidate?.()
 }
 
 const handleSubmitParam = async () => {
+  if (paramSubmitting.value) return
+  const valid = await paramFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  paramSubmitting.value = true
   const tplId = detail.value.template?.id
   try {
-    if (paramForm.id) { await updateTemplateParameter(paramForm.id, paramForm) }
-    else { await addTemplateParameter(tplId, paramForm) }
+    const payload = {
+      ...paramForm,
+      paramName: paramForm.paramName.trim(),
+      paramCode: paramForm.paramCode.trim(),
+    }
+    if (paramForm.id) { await updateTemplateParameter(paramForm.id, payload) }
+    else { await addTemplateParameter(tplId, payload) }
     ElMessage.success(paramForm.id ? '参数已更新' : '参数已添加')
     paramDialogVisible.value = false
     const res = await getTemplateDetailInfo(tplId)
     detail.value = res?.data || {}
   } catch (e: any) { ElMessage.error(e?.message || '保存参数失败') }
+  finally { paramSubmitting.value = false }
 }
 
 const handleDeleteParam = async (row: any) => {
@@ -475,18 +585,25 @@ const openStepDialog = (row: any) => {
     Object.assign(stepForm, { id: null, stepName: '', stepNo: (detail.value?.steps?.length || 0) + 1, sequence: (detail.value?.steps?.length || 0) + 1, durationMin: null, stepDesc: '' })
   }
   stepDialogVisible.value = true
+  stepFormRef.value?.clearValidate?.()
 }
 
 const handleSubmitStep = async () => {
+  if (stepSubmitting.value) return
+  const valid = await stepFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  stepSubmitting.value = true
   const tplId = detail.value.template?.id
   try {
-    if (stepForm.id) { await updateTemplateStep(stepForm.id, stepForm) }
-    else { await addTemplateStep(tplId, stepForm) }
+    const payload = { ...stepForm, stepName: stepForm.stepName.trim() }
+    if (stepForm.id) { await updateTemplateStep(stepForm.id, payload) }
+    else { await addTemplateStep(tplId, payload) }
     ElMessage.success(stepForm.id ? '工序已更新' : '工序已添加')
     stepDialogVisible.value = false
     const res = await getTemplateDetailInfo(tplId)
     detail.value = res?.data || {}
   } catch (e: any) { ElMessage.error(e?.message || '保存工序失败') }
+  finally { stepSubmitting.value = false }
 }
 
 const handleDeleteStep = async (row: any) => {
@@ -523,8 +640,16 @@ onMounted(() => { loadData() })
 
 .create-btn { height: 36px; padding: 0 16px; border-radius: var(--radius-md); }
 
-.search-input { width: 200px; }
-.status-select { width: 120px; }
+.search-input { width: 240px; }
+.status-select { width: 130px; }
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 10px;
+}
+@media (max-width: 640px) {
+  .form-row-2 { grid-template-columns: 1fr; }
+}
 
 .template-card {
   background: var(--bg-card);

@@ -9,6 +9,11 @@
         <p class="page-desc">生产工单 · 进度跟踪 · 报工管理</p>
       </div>
       <div class="header-right">
+        <el-button v-if="settings.reportApproval" class="audit-btn" @click="openAudit">
+          <el-icon><CircleCheck /></el-icon>
+          报工审核
+          <span v-if="pendingReports.length" class="audit-count">{{ pendingReports.length }}</span>
+        </el-button>
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
           AI 助手
@@ -21,10 +26,23 @@
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.keyword" placeholder="工单编号..." clearable class="search-input">
+      <el-input
+        v-model="searchForm.keyword"
+        placeholder="搜索工单编号 / 产品名称..."
+        clearable
+        class="search-input"
+        @keyup.enter="handleSearch"
+        @clear="handleSearch"
+      >
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="searchForm.status" placeholder="状态" clearable class="status-select">
+      <el-select
+        v-model="searchForm.status"
+        placeholder="全部状态"
+        clearable
+        class="status-select"
+        @change="handleSearch"
+      >
         <el-option label="已创建" value="CREATED" />
         <el-option label="已下发" value="ISSUED" />
         <el-option label="生产中" value="IN_PRODUCTION" />
@@ -32,7 +50,7 @@
         <el-option label="已完成" value="COMPLETED" />
         <el-option label="已关闭" value="CLOSED" />
       </el-select>
-      <el-button type="primary" @click="loadData">查询</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
     </div>
 
@@ -63,6 +81,7 @@
               {{ priorityText(row.priority) }}
             </span>
           </div>
+          <div class="card-model">型号：{{ row.productModel || '-' }}</div>
           <div class="card-meta">
             <span class="meta-item">
               <el-icon><Coin /></el-icon>
@@ -134,51 +153,76 @@
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px" :close-on-click-modal="false" @closed="resetFormValidation">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="88px">
+        <el-form-item v-if="form.id" label="工单编号">
+          <el-input v-model="form.orderNo" disabled />
+        </el-form-item>
+        <el-form-item v-if="!settings.autoOrderNo && !form.id" label="工单编号" prop="orderNo">
+          <el-input v-model="form.orderNo" placeholder="请输入手动工单编号，如 WO-2026-001" maxlength="50" clearable />
+        </el-form-item>
         <el-form-item label="产品名称" prop="productName">
-          <el-input v-model="form.productName" placeholder="请输入产品名称" />
+          <el-input v-model="form.productName" placeholder="请输入产品名称" maxlength="100" clearable />
         </el-form-item>
         <el-form-item label="产品型号" prop="productModel">
-          <el-input v-model="form.productModel" placeholder="请输入产品型号" />
+          <el-input v-model="form.productModel" placeholder="请输入产品型号" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="计划数量" prop="planQuantity">
-          <el-input-number v-model="form.planQuantity" :min="1" style="width: 100%" />
-        </el-form-item>
-        <el-form-item label="工位" prop="workstationId">
-          <el-select v-model="form.workstationId" placeholder="请选择" style="width: 100%">
-            <el-option v-for="ws in workstationOptions" :key="ws.id" :label="ws.workstationName || ws.name" :value="ws.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="工艺模板" prop="processTemplateId">
-          <el-select v-model="form.processTemplateId" placeholder="请选择" style="width: 100%">
-            <el-option v-for="tpl in templateOptions" :key="tpl.id" :label="tpl.templateName" :value="tpl.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="优先级" prop="priority">
-          <el-select v-model="form.priority" style="width: 100%">
-            <el-option label="低" value="LOW" />
-            <el-option label="中" value="MEDIUM" />
-            <el-option label="高" value="HIGH" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="计划开始" prop="plannedStartTime">
-          <el-date-picker v-model="form.plannedStartTime" type="datetime" placeholder="选择开始时间" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
-        </el-form-item>
-        <el-form-item label="计划结束" prop="plannedEndTime">
-          <el-date-picker v-model="form.plannedEndTime" type="datetime" placeholder="选择结束时间" value-format="YYYY-MM-DDTHH:mm:ss" style="width: 100%" />
-        </el-form-item>
+        <div class="form-row-2">
+          <el-form-item label="计划数量" prop="planQuantity">
+            <el-input-number v-model="form.planQuantity" :min="1" :step="1" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="优先级" prop="priority">
+            <el-select v-model="form.priority" style="width: 100%">
+              <el-option label="高优先级" value="HIGH" />
+              <el-option label="中优先级" value="MEDIUM" />
+              <el-option label="低优先级" value="LOW" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-row-2">
+          <el-form-item label="工位" prop="workstationId">
+            <el-select v-model="form.workstationId" filterable clearable placeholder="请选择工位" style="width: 100%">
+              <el-option v-for="ws in workstationOptions" :key="ws.id" :label="ws.workstationName || ws.name" :value="ws.id" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="工艺模板" prop="processTemplateId">
+            <el-select v-model="form.processTemplateId" filterable clearable placeholder="请选择模板" style="width: 100%">
+              <el-option v-for="tpl in templateOptions" :key="tpl.id" :label="tpl.templateName" :value="tpl.id" />
+            </el-select>
+          </el-form-item>
+        </div>
+        <div class="form-row-2">
+          <el-form-item label="计划开始" prop="plannedStartTime">
+            <el-date-picker
+              v-model="form.plannedStartTime"
+              type="datetime"
+              placeholder="选择开始时间"
+              value-format="YYYY-MM-DDTHH:mm:ss"
+              style="width: 100%"
+              @change="onPlanStartChange"
+            />
+          </el-form-item>
+          <el-form-item label="计划结束" prop="plannedEndTime">
+            <el-date-picker
+              v-model="form.plannedEndTime"
+              type="datetime"
+              placeholder="选择结束时间"
+              value-format="YYYY-MM-DDTHH:mm:ss"
+              style="width: 100%"
+            />
+          </el-form-item>
+        </div>
         <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" :rows="2" />
+          <el-input v-model="form.remark" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="可选，填写工单说明或注意事项" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="formSubmitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="formSubmitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="工单详情" width="560px">
+    <el-dialog v-model="detailVisible" title="工单详情" width="720px">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="工单编号">{{ detailData.orderNo }}</el-descriptions-item>
         <el-descriptions-item label="状态">
@@ -197,36 +241,125 @@
         <el-descriptions-item label="工艺模板">
           {{ templateName(detailData.processTemplateId) }}
         </el-descriptions-item>
-        <el-descriptions-item label="计划开始">{{ detailData.plannedStartTime || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="计划结束">{{ detailData.plannedEndTime || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="实际开始">{{ detailData.actualStartTime || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="实际结束">{{ detailData.actualEndTime || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="排产顺序">{{ detailData.sortOrder ?? 0 }}</el-descriptions-item>
+        <el-descriptions-item label="计划开始">{{ fmtDateTime(detailData.plannedStartTime) }}</el-descriptions-item>
+        <el-descriptions-item label="计划结束">{{ fmtDateTime(detailData.plannedEndTime) }}</el-descriptions-item>
+        <el-descriptions-item label="实际开始">{{ fmtDateTime(detailData.actualStartTime) }}</el-descriptions-item>
+        <el-descriptions-item label="实际结束">{{ fmtDateTime(detailData.actualEndTime) }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ fmtDateTime(detailData.createTime) }}</el-descriptions-item>
+        <el-descriptions-item label="更新时间">{{ fmtDateTime(detailData.updateTime) }}</el-descriptions-item>
         <el-descriptions-item label="备注" :span="2">{{ detailData.remark || '-' }}</el-descriptions-item>
       </el-descriptions>
+
+      <div class="detail-reports">
+        <div class="detail-reports-head">
+          <span class="detail-reports-title">报工记录</span>
+          <span class="detail-reports-count">{{ reportList.length }} 条</span>
+        </div>
+        <div v-if="reportsLoading" class="reports-empty">正在加载报工记录…</div>
+        <div v-else-if="!reportList.length" class="reports-empty">暂无报工记录</div>
+        <div v-else class="report-list">
+          <div v-for="r in reportList" :key="r.id" class="report-item">
+            <div class="report-item-top">
+              <span class="report-time">{{ fmtReportTime(r.reportTime) }}</span>
+              <span :class="['status-tag', `status-tag--${auditStatusOf(r).tag}`]">{{ auditStatusOf(r).text }}</span>
+            </div>
+            <div class="report-item-meta">
+              <span>报工 <b>{{ r.reportQuantity }}</b></span>
+              <span class="ok">良品 <b>{{ r.qualifiedQuantity ?? '-' }}</b></span>
+              <span class="bad">不良 <b>{{ r.defectiveQuantity ?? 0 }}</b></span>
+              <span v-if="r.snStart || r.snEnd">SN {{ r.snStart || '-' }}<template v-if="r.snEnd"> ~ {{ r.snEnd }}</template></span>
+            </div>
+            <div v-if="r.remark" class="report-remark">备注：{{ r.remark }}</div>
+          </div>
+        </div>
+      </div>
       <template #footer>
         <el-button @click="detailVisible = false">关闭</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="reportVisible" title="提交报工" width="400px">
-      <el-form :model="reportForm" label-width="80px">
+    <el-dialog v-model="reportVisible" title="提交报工" width="460px" :close-on-click-modal="false">
+      <el-form :model="reportForm" label-width="84px">
+        <div class="report-order-bar">
+          <span class="report-order-no">{{ reportForm.orderNo }}</span>
+          <span>计划 {{ reportForm.planQuantity }} · 已完成 {{ reportForm.completedQuantity }} · 剩余 <b>{{ reportForm.remaining }}</b></span>
+        </div>
         <el-form-item label="报工数量">
-          <el-input-number v-model="reportForm.reportQuantity" :min="1" :max="reportForm.remaining" style="width: 100%" />
-          <div class="form-hint">剩余可报 {{ reportForm.remaining }}</div>
+          <div class="report-qty-row">
+            <el-input-number
+              v-model="reportForm.reportQuantity"
+              :min="1"
+              :max="Math.max(1, reportForm.remaining)"
+              controls-position="right"
+              style="flex: 1"
+              @change="onReportQuantityChange"
+            />
+            <el-button v-if="reportForm.remaining > 0" link type="primary" @click="fillRemaining">全部报工</el-button>
+          </div>
         </el-form-item>
-        <el-form-item label="良品数量">
-          <el-input-number v-model="reportForm.qualifiedQuantity" :min="0" :max="reportForm.reportQuantity" style="width: 100%" />
+        <div class="form-row-2">
+          <el-form-item label="良品数量">
+            <el-input-number v-model="reportForm.qualifiedQuantity" :min="0" :max="reportForm.reportQuantity" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item label="不良数量">
+            <el-input-number v-model="reportForm.defectiveQuantity" :min="0" :max="reportForm.reportQuantity" controls-position="right" style="width: 100%" @change="onDefectiveChange" />
+          </el-form-item>
+        </div>
+        <el-form-item label="SN起始">
+          <el-input v-model="reportForm.sn" placeholder="可选，用于质量追溯" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="不良数量">
-          <el-input-number v-model="reportForm.defectiveQuantity" :min="0" :max="reportForm.reportQuantity" style="width: 100%" />
+        <el-form-item label="SN结束">
+          <el-input v-model="reportForm.snEnd" placeholder="可选，批量报工序列号区间" maxlength="100" clearable />
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="reportForm.remark" type="textarea" :rows="2" />
+          <el-input v-model="reportForm.remark" type="textarea" :rows="2" maxlength="500" placeholder="可选" />
         </el-form-item>
+        <div v-if="settings.reportApproval || (settings.autoMarkDefect && reportForm.defectiveQuantity > 0)" class="report-hint-box">
+          <span v-if="settings.reportApproval">提交后进入待审核状态，审核通过后才计入完成数量</span>
+          <span v-if="settings.autoMarkDefect && reportForm.defectiveQuantity > 0">存在不良数量，提交后将自动生成一条不合格质检记录</span>
+        </div>
       </el-form>
       <template #footer>
-        <el-button @click="reportVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmitReport">提交</el-button>
+        <el-button :disabled="reportSubmitting" @click="reportVisible = false">取消</el-button>
+        <el-button type="primary" :loading="reportSubmitting" @click="handleSubmitReport">提交</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="auditVisible" title="报工审核" width="720px">
+      <div v-if="auditLoading" class="audit-loading">
+        <el-icon class="is-loading"><Loading /></el-icon>
+        加载待审核报工...
+      </div>
+      <div v-else-if="!pendingReports.length" class="audit-empty">
+        <el-icon :size="30"><CircleCheck /></el-icon>
+        <p>暂无待审核的报工记录</p>
+      </div>
+      <div v-else class="audit-list">
+        <div v-for="r in pendingReports" :key="r.id" class="audit-item">
+          <div class="audit-main">
+            <div class="audit-top">
+              <span class="audit-order">{{ r.orderNo || '工单 #' + r.workOrderId }}</span>
+              <span class="audit-time">{{ fmtReportTime(r.reportTime) }}</span>
+            </div>
+            <div class="audit-product">{{ r.productName || '-' }}</div>
+            <div class="audit-meta">
+              <span>报工 <b>{{ r.reportQuantity }}</b></span>
+              <span class="ok">良品 <b>{{ r.qualifiedQuantity ?? '-' }}</b></span>
+              <span class="bad">不良 <b>{{ r.defectiveQuantity ?? 0 }}</b></span>
+              <span>进度 {{ r.completedQuantity || 0 }} / {{ r.planQuantity || 0 }}</span>
+            </div>
+            <div v-if="r.remark" class="audit-remark">备注：{{ r.remark }}</div>
+          </div>
+          <div class="audit-actions">
+            <el-button size="small" type="success" plain :loading="auditSubmitting === r.id" @click="handleApproveReport(r)">通过</el-button>
+            <el-button size="small" type="danger" plain :disabled="auditSubmitting === r.id" @click="handleRejectReport(r)">驳回</el-button>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="auditVisible = false">关闭</el-button>
+        <el-button :loading="auditLoading" @click="loadPendingReports">刷新</el-button>
       </template>
     </el-dialog>
 
@@ -243,20 +376,31 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getWorkOrderPage, getWorkOrderDetail, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage } from '@/api/services'
+import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport } from '@/api/services'
+import { createQualityRecord } from '@/api/services'
 import { getWorkstationList } from '@/api/dashboard'
-import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts } from '@element-plus/icons-vue'
+import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts, Loading } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { onDataChanged } from '@/utils/events'
+import { useSettingsStore } from '@/stores/settings'
+import { useNotificationStore } from '@/stores/notification'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
+
+const settingsStore = useSettingsStore()
+const settings = settingsStore.settings
+const noticeStore = useNotificationStore()
 
 const loading = ref(false)
+const formSubmitting = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新建工单')
 const detailVisible = ref(false)
 const reportVisible = ref(false)
 const detailData = ref<any>({})
+const reportList = ref<any[]>([])
+const reportsLoading = ref(false)
 const tableData = ref<any[]>([])
 const workstationOptions = ref<any[]>([])
 const templateOptions = ref<any[]>([])
@@ -291,6 +435,7 @@ const formRef = ref()
 
 const form = reactive({
   id: null as number | null,
+  orderNo: '',
   productName: '',
   productModel: '',
   planQuantity: 100,
@@ -308,9 +453,21 @@ const reportForm = reactive({
   reportQuantity: 1,
   qualifiedQuantity: 1,
   defectiveQuantity: 0,
+  sn: '',
+  snEnd: '',
   remark: '',
-  remaining: 0
+  remaining: 0,
+  planQuantity: 0,
+  completedQuantity: 0
 })
+const reportSubmitting = ref(false)
+
+/* ===== 报工审核 ===== */
+const pendingReports = ref<any[]>([])
+const auditVisible = ref(false)
+const auditLoading = ref(false)
+const auditSubmitting = ref<string | number | null>(null)
+const fmtReportTime = (t: any) => String(t || '').replace('T', ' ').substring(0, 16)
 
 const statusConfig: Record<string, { tag: string; text: string }> = {
   CREATED: { tag: 'info', text: '已创建' },
@@ -322,11 +479,31 @@ const statusConfig: Record<string, { tag: string; text: string }> = {
 }
 
 const rules = {
+  orderNo: [{
+    validator: (_rule: any, value: string, callback: any) => {
+      if (!settings.autoOrderNo && !form.id && !String(value || '').trim()) {
+        callback(new Error('请输入工单编号'))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'blur'
+  }],
   productName: [{ required: true, message: '请输入产品名称', trigger: 'blur' }],
   productModel: [{ required: true, message: '请输入产品型号', trigger: 'blur' }],
   planQuantity: [{ required: true, message: '请输入计划数量', trigger: 'blur' }],
   workstationId: [{ required: true, message: '请选择工位', trigger: 'change' }],
-  processTemplateId: [{ required: true, message: '请选择工艺模板', trigger: 'change' }]
+  processTemplateId: [{ required: true, message: '请选择工艺模板', trigger: 'change' }],
+  plannedEndTime: [{
+    validator: (_rule: any, value: string, callback: any) => {
+      if (value && form.plannedStartTime && new Date(value).getTime() <= new Date(form.plannedStartTime).getTime()) {
+        callback(new Error('计划结束时间必须晚于计划开始时间'))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'change'
+  }]
 }
 
 const getProgress = (row: any) => {
@@ -337,9 +514,20 @@ const priorityText = (p: string) => ({ HIGH: '高优先级', MEDIUM: '中优先�
 const canStart = (row: any) => row.status === 'ISSUED'
 const canDelete = (row: any) => row.status === 'CREATED' || row.status === 'CLOSED'
 const canEdit = (row: any) => row.status === 'CREATED'
-const canReport = (row: any) => row.status === 'IN_PRODUCTION' || row.status === 'PENDING_QC'
+const canReport = (row: any) => row.status === 'IN_PRODUCTION'
 const canComplete = (row: any) => row.status === 'IN_PRODUCTION' || row.status === 'PENDING_QC'
-const canClose = (row: any) => row.status !== 'CLOSED' && row.status !== 'PENDING_QC'
+const canClose = (row: any) => row.status !== 'CLOSED'
+
+const fmtDateTime = (t: any) => (t ? String(t).replace('T', ' ').substring(0, 19) : '-')
+const auditStatusConfig: Record<string, { text: string; tag: string }> = {
+  PENDING: { text: '待审核', tag: 'warning' },
+  APPROVED: { text: '已通过', tag: 'success' },
+  REJECTED: { text: '已驳回', tag: 'danger' }
+}
+const auditStatusOf = (r: any) => {
+  const key = String(r?.auditStatus || 'APPROVED').toUpperCase()
+  return auditStatusConfig[key] || auditStatusConfig.APPROVED
+}
 
 const workstationName = (id: any) => {
   if (!id) return '-'
@@ -359,7 +547,8 @@ const loadOptions = async () => {
   } catch { /* 静默 */ }
   try {
     const tpl = await getTemplatePage({ current: 1, size: 200 })
-    templateOptions.value = tpl?.data?.records || []
+    // Long 类型 id 经后端序列化为字符串，这里统一为数字以匹配表单/设置中的模板 id
+    templateOptions.value = (tpl?.data?.records || []).map((t: any) => ({ ...t, id: Number(t.id) }))
   } catch { /* 静默 */ }
 }
 
@@ -373,18 +562,57 @@ const loadData = async () => {
   finally { loading.value = false }
 }
 
-const handleReset = () => { searchForm.keyword = ''; searchForm.status = ''; pagination.page = 1; loadData() }
+const handleSearch = () => {
+  pagination.page = 1
+  loadData()
+}
+
+const handleReset = () => {
+  searchForm.keyword = ''
+  searchForm.status = ''
+  pagination.page = 1
+  loadData()
+}
+
+const resetFormValidation = () => {
+  formRef.value?.clearValidate?.()
+  formSubmitting.value = false
+}
+
+const onPlanStartChange = () => {
+  if (form.plannedEndTime) formRef.value?.validateField?.('plannedEndTime').catch(() => {})
+}
+
+const defaultTemplateId = () => {
+  const id = settings.defaultTemplate
+  if (id === null || id === undefined || Number(id) <= 0) return null
+  const found = templateOptions.value.find((t: any) => Number(t.id) === Number(id))
+  return found ? Number(found.id) : null
+}
 
 const handleCreate = () => {
   form.id = null
-  Object.assign(form, { productName: '', productModel: '', planQuantity: 100, workstationId: null, processTemplateId: null, priority: 'MEDIUM', plannedStartTime: '', plannedEndTime: '', remark: '' })
+  Object.assign(form, {
+    orderNo: '',
+    productName: '',
+    productModel: '',
+    planQuantity: 100,
+    workstationId: null,
+    processTemplateId: defaultTemplateId(),
+    priority: 'MEDIUM',
+    plannedStartTime: '',
+    plannedEndTime: '',
+    remark: ''
+  })
   dialogTitle.value = '新建工单'
   dialogVisible.value = true
+  nextTick(() => formRef.value?.clearValidate?.())
 }
 
 const handleEdit = (row: any) => {
   form.id = row.id
   Object.assign(form, {
+    orderNo: row.orderNo || '',
     productName: row.productName,
     productModel: row.productModel,
     planQuantity: row.planQuantity,
@@ -397,46 +625,75 @@ const handleEdit = (row: any) => {
   })
   dialogTitle.value = '编辑工单'
   dialogVisible.value = true
+  nextTick(() => formRef.value?.clearValidate?.())
 }
 
 const handleSubmit = async () => {
+  if (formSubmitting.value) return
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  formSubmitting.value = true
   try {
     if (form.id) {
       await updateWorkOrder(form.id, {
-        productName: form.productName,
-        productModel: form.productModel,
+        productName: form.productName.trim(),
+        productModel: form.productModel.trim(),
         planQuantity: form.planQuantity,
         workstationId: form.workstationId,
         processTemplateId: form.processTemplateId,
         priority: form.priority,
-        plannedStartTime: form.plannedStartTime,
-        plannedEndTime: form.plannedEndTime,
-        remark: form.remark
+        plannedStartTime: form.plannedStartTime || null,
+        plannedEndTime: form.plannedEndTime || null,
+        remark: form.remark,
       })
       ElMessage.success('更新成功')
     } else {
-      await createWorkOrder(form)
+      await createWorkOrder({
+        ...form,
+        productName: form.productName.trim(),
+        productModel: form.productModel.trim(),
+        orderNo: settings.autoOrderNo ? undefined : form.orderNo.trim(),
+        plannedStartTime: form.plannedStartTime || null,
+        plannedEndTime: form.plannedEndTime || null,
+      })
       ElMessage.success('创建成功')
+      noticeStore.notifyOrder('新建工单', `已创建工单：${form.productName}（计划 ${form.planQuantity} 件）`)
     }
     dialogVisible.value = false
     loadData()
   } catch (error: any) { ElMessage.error(error?.message || '保存失败') }
+  finally { formSubmitting.value = false }
 }
 
 const handleDetail = async (row: any) => {
+  detailData.value = row
+  reportList.value = []
+  detailVisible.value = true
+  reportsLoading.value = true
   try {
-    const res = await getWorkOrderDetail(row.id)
-    detailData.value = res?.data || row
+    const [detailRes, reportsRes] = await Promise.allSettled([
+      getWorkOrderDetail(row.id),
+      getWorkOrderReports(row.id),
+    ])
+    if (detailRes.status === 'fulfilled') {
+      detailData.value = detailRes.value?.data || row
+    }
+    if (reportsRes.status === 'fulfilled') {
+      const list = reportsRes.value?.data
+      reportList.value = Array.isArray(list) ? list : []
+    }
   } catch {
     detailData.value = row
+  } finally {
+    reportsLoading.value = false
   }
-  detailVisible.value = true
 }
 
 const handleStart = async (row: any) => {
   try { 
     await startWorkOrder(row.id); 
     ElMessage.success('工单已开始'); 
+    noticeStore.notifyOrder('工单开始生产', `工单 ${row.orderNo} 已开始生产`)
     loadData() 
   } catch (e: any) { 
     ElMessage.error(e?.message || '操作失败，请先下发工单') 
@@ -447,6 +704,7 @@ const handleIssue = async (row: any) => {
   try { 
     await issueWorkOrder(row.id); 
     ElMessage.success('工单已下发'); 
+    noticeStore.notifyOrder('工单已下发', `工单 ${row.orderNo}（${row.productName}）已下发至工位`)
     loadData() 
   } catch (e: any) { 
     ElMessage.error(e?.message || '下发失败') 
@@ -458,6 +716,7 @@ const handleClose = async (row: any) => {
     await ElMessageBox.confirm(`确定关闭工单 "${row.orderNo}" 吗？关闭后不可再操作`, '确认关闭', { type: 'warning' })
     await closeWorkOrder(row.id)
     ElMessage.success('工单已关闭')
+    noticeStore.notifyOrder('工单已关闭', `工单 ${row.orderNo} 已关闭`)
     loadData()
   } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '关闭失败') }
 }
@@ -476,13 +735,51 @@ const handleComplete = async (row: any) => {
     await ElMessageBox.confirm(`确定完成工单 "${row.orderNo}" 吗？`, '确认', { type: 'warning' })
     await completeWorkOrder(row.id)
     ElMessage.success('工单已完成')
+    noticeStore.notifyOrder('工单已完成', `工单 ${row.orderNo}（${row.productName}）已完成`)
     loadData()
   } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '操作失败') }
 }
 
 const handleReport = (row: any) => {
-  Object.assign(reportForm, { workOrderId: row.id, orderNo: row.orderNo, reportQuantity: 1, qualifiedQuantity: 1, defectiveQuantity: 0, remark: '', remaining: (row.planQuantity || 0) - (row.completedQuantity || 0) })
+  const remaining = (row.planQuantity || 0) - (row.completedQuantity || 0)
+  if (remaining <= 0) {
+    ElMessage.warning('该工单已达到计划数量，无需继续报工')
+    return
+  }
+  Object.assign(reportForm, {
+    workOrderId: row.id,
+    orderNo: row.orderNo,
+    reportQuantity: 1,
+    qualifiedQuantity: 1,
+    defectiveQuantity: 0,
+    sn: '',
+    snEnd: '',
+    remark: '',
+    remaining,
+    planQuantity: row.planQuantity || 0,
+    completedQuantity: row.completedQuantity || 0
+  })
   reportVisible.value = true
+}
+
+const onReportQuantityChange = (val: number | undefined) => {
+  const qty = Math.max(0, Number(val) || 0)
+  if (reportForm.defectiveQuantity > qty) reportForm.defectiveQuantity = qty
+  reportForm.qualifiedQuantity = Math.max(0, qty - reportForm.defectiveQuantity)
+}
+
+const onDefectiveChange = (val: number | undefined) => {
+  const defective = Math.max(0, Math.min(reportForm.reportQuantity, Number(val) || 0))
+  reportForm.defectiveQuantity = defective
+  reportForm.qualifiedQuantity = Math.max(0, reportForm.reportQuantity - defective)
+}
+
+const fillRemaining = () => {
+  const qty = Math.max(0, reportForm.remaining)
+  if (!qty) return
+  reportForm.reportQuantity = qty
+  reportForm.defectiveQuantity = Math.min(reportForm.defectiveQuantity, qty)
+  reportForm.qualifiedQuantity = qty - reportForm.defectiveQuantity
 }
 
 const handleCommand = (cmd: string, row: any) => {
@@ -495,6 +792,59 @@ const handleCommand = (cmd: string, row: any) => {
   else if (cmd === 'delete') handleDelete(row)
 }
 
+/** 不良品自动标记：报工存在不良数量时，按设置自动生成一条不合格质检记录 */
+const autoCreateDefectRecord = async (payload: {
+  workOrderId: any
+  orderNo: string
+  sn?: string
+  defectiveQuantity: number
+  remark?: string
+}) => {
+  if (!settings.autoMarkDefect || !payload.defectiveQuantity || payload.defectiveQuantity <= 0) return
+  try {
+    const sn = payload.sn && payload.sn.trim()
+      ? payload.sn.trim()
+      : `${payload.orderNo || 'WO'}-${Date.now().toString().slice(-6)}`
+    await createQualityRecord({
+      workOrderId: payload.workOrderId,
+      workOrderNo: payload.orderNo,
+      sn,
+      checkType: settings.defaultQcType || 'IPQC',
+      checkResult: 'FAILED',
+      defectType: '报工不良',
+      defectDesc: `工单 ${payload.orderNo || payload.workOrderId} 报工发现 ${payload.defectiveQuantity} 件不良${payload.remark ? '：' + payload.remark : ''}`
+    })
+    ElMessage.warning(`已自动生成不良质检记录（SN: ${sn}）`)
+    noticeStore.notifyQuality(
+      '自动标记不良品',
+      `工单 ${payload.orderNo || payload.workOrderId} 发现 ${payload.defectiveQuantity} 件不良，已生成质检记录 ${sn}`,
+      { toast: true }
+    )
+  } catch (e: any) {
+    console.error('自动生成质检记录失败:', e)
+  }
+}
+
+/** 报工自动结单：累计完成数量达到计划数量后自动完成工单 */
+const tryAutoComplete = async (workOrderId: any, orderNo?: string) => {
+  if (!settings.autoCompleteOrder) return
+  try {
+    const res: any = await getWorkOrderDetail(workOrderId)
+    const latest = res?.data || res
+    if (!latest) return
+    const plan = Number(latest.planQuantity || 0)
+    const completed = Number(latest.completedQuantity || 0)
+    const status = String(latest.status || '')
+    if (plan > 0 && completed >= plan && (status === 'IN_PRODUCTION' || status === 'PENDING_QC')) {
+      await completeWorkOrder(workOrderId)
+      ElMessage.success('已达到计划数量，工单自动结单')
+      noticeStore.notifyOrder('工单自动结单', `工单 ${latest.orderNo || orderNo || workOrderId} 达到计划数量，已自动完成`)
+    }
+  } catch (e: any) {
+    ElMessage.warning(e?.message || '自动结单失败，请手动完成工单')
+  }
+}
+
 const handleSubmitReport = async () => {
   if (!reportForm.reportQuantity || reportForm.reportQuantity <= 0) {
     ElMessage.warning('请输入报工数量'); return
@@ -505,19 +855,141 @@ const handleSubmitReport = async () => {
   if (reportForm.qualifiedQuantity + reportForm.defectiveQuantity !== reportForm.reportQuantity) {
     ElMessage.warning('良品数量 + 不良数量 必须等于报工数量'); return
   }
+  reportSubmitting.value = true
   try {
-    await submitReport({ workOrderId: reportForm.workOrderId, reportQuantity: reportForm.reportQuantity, qualifiedQuantity: reportForm.qualifiedQuantity, defectiveQuantity: reportForm.defectiveQuantity, remark: reportForm.remark })
-    ElMessage.success('报工成功')
+    await submitReport({
+      workOrderId: reportForm.workOrderId,
+      reportQuantity: reportForm.reportQuantity,
+      qualifiedQuantity: reportForm.qualifiedQuantity,
+      defectiveQuantity: reportForm.defectiveQuantity,
+      snStart: reportForm.sn.trim() || undefined,
+      snEnd: reportForm.snEnd.trim() || undefined,
+      remark: reportForm.remark,
+      auditRequired: settings.reportApproval
+    })
+    const orderNo = reportForm.orderNo
+    const workOrderId = reportForm.workOrderId
+    if (settings.reportApproval) {
+      ElMessage.success('报工已提交，等待主管审核')
+      noticeStore.notifyOrder(
+        '报工待审核',
+        `工单 ${orderNo} 提交报工 ${reportForm.reportQuantity} 件（良品 ${reportForm.qualifiedQuantity}，不良 ${reportForm.defectiveQuantity}），等待审核`
+      )
+    } else {
+      ElMessage.success('报工成功')
+      noticeStore.notifyOrder(
+        '报工完成',
+        `工单 ${orderNo} 报工 ${reportForm.reportQuantity} 件（良品 ${reportForm.qualifiedQuantity}，不良 ${reportForm.defectiveQuantity}）`
+      )
+      await autoCreateDefectRecord({
+        workOrderId,
+        orderNo,
+        sn: reportForm.sn,
+        defectiveQuantity: reportForm.defectiveQuantity,
+        remark: reportForm.remark
+      })
+      await tryAutoComplete(workOrderId, orderNo)
+    }
     reportVisible.value = false
     loadData()
+    if (settings.reportApproval) loadPendingReports()
   } catch (e: any) { ElMessage.error(e?.message || '报工失败') }
+  finally { reportSubmitting.value = false }
+}
+
+/* ===== 报工审核队列 ===== */
+const loadPendingReports = async () => {
+  if (!settings.reportApproval) {
+    pendingReports.value = []
+    return
+  }
+  auditLoading.value = true
+  try {
+    const res: any = await getPendingReports()
+    pendingReports.value = res?.data || []
+  } catch {
+    pendingReports.value = []
+  } finally {
+    auditLoading.value = false
+  }
+}
+
+const openAudit = () => {
+  auditVisible.value = true
+  loadPendingReports()
+}
+
+const handleApproveReport = async (r: any) => {
+  auditSubmitting.value = r.id
+  try {
+    await approveReport(r.id)
+    ElMessage.success(`工单 ${r.orderNo || ''} 报工审核已通过`)
+    noticeStore.notifyOrder(
+      '报工审核通过',
+      `工单 ${r.orderNo || r.workOrderId} 报工 ${r.reportQuantity} 件已通过审核，计入完成数量`
+    )
+    await loadPendingReports()
+    await loadData()
+    await tryAutoComplete(r.workOrderId, r.orderNo)
+    await autoCreateDefectRecord({
+      workOrderId: r.workOrderId,
+      orderNo: r.orderNo,
+      defectiveQuantity: Number(r.defectiveQuantity || 0),
+      remark: r.remark
+    })
+    loadData()
+  } catch (e: any) {
+    ElMessage.error(e?.message || '审核失败')
+  } finally {
+    auditSubmitting.value = null
+  }
+}
+
+const handleRejectReport = async (r: any) => {
+  try {
+    const { value } = await ElMessageBox.prompt('请输入驳回原因（可选）', `驳回报工 - ${r.orderNo || ''}`, {
+      confirmButtonText: '确认驳回',
+      cancelButtonText: '取消',
+      inputType: 'textarea',
+      inputPlaceholder: '如：数量与实际不符'
+    })
+    auditSubmitting.value = r.id
+    await rejectReport(r.id, { remark: value || '' })
+    ElMessage.success('已驳回报工')
+    noticeStore.notifyOrder(
+      '报工审核驳回',
+      `工单 ${r.orderNo || r.workOrderId} 的报工 ${r.reportQuantity} 件被驳回${value ? '：' + value : ''}`
+    )
+    await loadPendingReports()
+  } catch (e: any) {
+    if (e !== 'cancel' && e !== 'close') ElMessage.error(e?.message || '驳回失败')
+  } finally {
+    auditSubmitting.value = null
+  }
 }
 
 let offDataChanged: (() => void) | null = null
 
+watch(
+  () => settings.reportApproval,
+  (enabled) => {
+    if (enabled) loadPendingReports()
+    else {
+      pendingReports.value = []
+      auditVisible.value = false
+    }
+  }
+)
+
+useAutoRefresh(() => {
+  loadData()
+  if (settings.reportApproval) loadPendingReports()
+})
+
 onMounted(() => {
   loadData()
   loadOptions()
+  if (settings.reportApproval) loadPendingReports()
   // AI 助手创建工单等操作后自动刷新列表
   offDataChanged = onDataChanged('workorder', () => loadData())
 })
@@ -582,7 +1054,15 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
+}
+.card-model {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  margin-bottom: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-product {
@@ -676,5 +1156,187 @@ onUnmounted(() => {
   color: var(--text-muted);
   line-height: 1.6;
   margin-top: 4px;
+}
+
+.audit-btn { position: relative; }
+.audit-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.report-hint-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 2px 0 0 80px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.55;
+}
+
+.audit-loading,
+.audit-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 16px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.audit-empty .el-icon { color: var(--success); }
+.audit-empty p { margin: 0; }
+
+.audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.audit-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+}
+.audit-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.audit-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.audit-order {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: 'SF Mono', Consolas, monospace;
+}
+.audit-time { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+.audit-product { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.audit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.audit-meta b { color: var(--text-primary); font-weight: 600; }
+.audit-meta .ok b { color: var(--success); }
+.audit-meta .bad b { color: var(--danger); }
+.audit-remark { font-size: 12px; color: var(--text-tertiary); line-height: 1.5; word-break: break-word; }
+.audit-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+/* ===== 表单 UX ===== */
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.detail-reports {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+.detail-reports-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.detail-reports-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.detail-reports-count {
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  background: var(--bg-hover);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.reports-empty {
+  padding: 16px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  border: 1px dashed var(--border-light);
+  border-radius: 10px;
+}
+.report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.report-item {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.report-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.report-time { font-size: 11px; color: var(--text-muted); font-family: 'SF Mono', Consolas, monospace; }
+.report-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.report-item-meta b { color: var(--text-primary); }
+.report-item-meta .ok b { color: var(--success); }
+.report-item-meta .bad b { color: var(--danger); }
+.report-remark { font-size: 11.5px; color: var(--text-tertiary); line-height: 1.5; }
+
+.report-order-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 11px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+.report-order-no {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.report-order-bar b { color: var(--text-primary); }
+.report-qty-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.report-hint-box { margin-left: 84px; }
+
+@media (max-width: 640px) {
+  .form-row-2 { grid-template-columns: 1fr; }
+  .report-hint-box { margin-left: 0; }
 }
 </style>

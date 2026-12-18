@@ -37,6 +37,22 @@ export function submitReport(data: any) {
   return request({ url: '/workorder/report', method: 'post', data })
 }
 
+export function getPendingReports() {
+  return request({ url: '/workorder/report/pending', method: 'get' })
+}
+
+export function approveReport(id: string | number) {
+  return request({ url: `/workorder/report/${id}/approve`, method: 'post' })
+}
+
+export function rejectReport(id: string | number, data: { remark?: string }) {
+  return request({ url: `/workorder/report/${id}/reject`, method: 'post', data })
+}
+
+export function getWorkOrderReports(id: string | number) {
+  return request({ url: `/workorder/${id}/reports`, method: 'get' })
+}
+
 export function deleteWorkOrder(id: string | number) {
   return request({ url: `/workorder/${id}`, method: 'delete' })
 }
@@ -115,6 +131,10 @@ export function getQualityPage(params: any) {
 
 export function createQualityRecord(data: any) {
   return request({ url: '/quality/record', method: 'post', data })
+}
+
+export function getQualityWorkOrderOptions() {
+  return request({ url: '/quality/workorder-options', method: 'get' })
 }
 
 export function passQuality(id: number) {

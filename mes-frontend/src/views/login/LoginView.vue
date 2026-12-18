@@ -55,7 +55,7 @@
       </div>
 
       <div class="brand-footer">
-        <p>© 2026 Virtual Path MES · MES v1.0.50</p>
+        <p>© 2026 {{ APP_NAME }} · MES v{{ APP_VERSION }}</p>
       </div>
     </div>
 
@@ -158,6 +158,7 @@ import { ElMessage, FormInstance } from 'element-plus'
 import { Monitor, MagicStick, Connection, DataAnalysis, User, Lock, Key, Bell } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
+import { APP_NAME, APP_VERSION } from '@/utils/appMeta'
 
 const router = useRouter()
 const userStore = useUserStore()

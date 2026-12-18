@@ -14,15 +14,15 @@
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.keyword" placeholder="搜索BOM编号或名称" clearable class="search-input" prefix-icon="Search" @keyup.enter="loadData" @clear="loadData" />
-      <el-select v-model="searchForm.status" placeholder="状态" clearable style="width:140px" @change="loadData">
-        <el-option label="全部" value="" />
+      <el-input v-model="searchForm.keyword" placeholder="搜索BOM编号或名称..." clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
+      <el-select v-model="searchForm.status" placeholder="全部状态" clearable style="width:140px" @change="handleSearch">
         <el-option label="草稿" value="DRAFT" />
         <el-option label="已验证" value="VALIDATED" />
         <el-option label="已发布" value="PUBLISHED" />
         <el-option label="已发布(旧)" value="RELEASED" />
       </el-select>
-      <el-button type="primary" @click="loadData">查询</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
+      <el-button @click="handleReset">重置</el-button>
       <span class="result-count">共 <b>{{ pagination.total }}</b> 条 BOM</span>
     </div>
 
@@ -74,44 +74,55 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑BOM' : '新建BOM'" width="560px" top="10vh">
-      <el-form ref="bomFormRef" :model="form" :rules="bomRules" label-width="100px">
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑BOM' : '新建BOM'" width="600px" top="10vh" :close-on-click-modal="false" @closed="resetBomForm">
+      <el-form ref="bomFormRef" :model="form" :rules="bomRules" label-width="96px" @submit.prevent>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="BOM编号" prop="bomCode" required>
-              <el-input v-model="form.bomCode" placeholder="如 BOM-001" />
+              <el-input v-model="form.bomCode" placeholder="如 BOM-001" maxlength="50" clearable />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="BOM名称" prop="bomName" required>
-              <el-input v-model="form.bomName" placeholder="请输入名称" />
+              <el-input v-model="form.bomName" placeholder="请输入名称" maxlength="100" clearable />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="产品ID" prop="productId" required>
-              <el-input-number v-model="form.productId" :min="1" style="width:100%" />
+              <el-input-number v-model="form.productId" :min="1" :step="1" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="产出数量">
-              <el-input-number v-model="form.productQuantity" :min="0" :precision="2" style="width:100%" />
+            <el-form-item label="产出数量" prop="productQuantity">
+              <el-input-number v-model="form.productQuantity" :min="0" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="状态">
-          <el-select v-model="form.status" style="width:100%">
-            <el-option label="草稿" value="DRAFT" />
-            <el-option label="已发布" value="RELEASED" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="form.description" type="textarea" :rows="3" />
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="版本" prop="version">
+              <el-input v-model="form.version" placeholder="如 V1.0" maxlength="20" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态" prop="status">
+              <el-select v-model="form.status" style="width:100%">
+                <el-option label="草稿" value="DRAFT" />
+                <el-option label="已验证" value="VALIDATED" />
+                <el-option label="已发布" value="PUBLISHED" />
+                <el-option label="已发布(旧)" value="RELEASED" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="描述" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="可选，填写 BOM 说明" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button :disabled="saving" @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="handleSubmit">保存</el-button>
       </template>
     </el-dialog>
@@ -151,43 +162,43 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="itemFormVisible" :title="editingItemIndex >= 0 ? '编辑物料行项' : '添加物料行项'" width="480px" top="12vh">
-      <el-form :model="itemForm" label-width="90px">
-        <el-form-item label="物料" required>
+    <el-dialog v-model="itemFormVisible" :title="editingItemIndex >= 0 ? '编辑物料行项' : '添加物料行项'" width="500px" top="12vh" :close-on-click-modal="false" @closed="itemFormRef?.clearValidate?.()">
+      <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="90px" @submit.prevent>
+        <el-form-item label="物料" prop="materialId" required>
           <el-select v-model="itemForm.materialId" filterable placeholder="搜索选择物料" style="width:100%" @change="onMaterialChange">
             <el-option v-for="m in materials" :key="m.id" :label="`${m.materialCode} - ${m.materialName}`" :value="m.id" />
           </el-select>
         </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="数量" required>
-              <el-input-number v-model="itemForm.quantity" :min="0" :precision="2" style="width:100%" />
+            <el-form-item label="数量" prop="quantity" required>
+              <el-input-number v-model="itemForm.quantity" :min="0.01" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="单位">
-              <el-input v-model="itemForm.unit" placeholder="个/kg/m" />
+            <el-form-item label="单位" prop="unit">
+              <el-input v-model="itemForm.unit" placeholder="个/kg/m" maxlength="20" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="损耗率">
-              <el-input-number v-model="itemForm.scrapRate" :min="0" :max="1" :step="0.01" :precision="2" style="width:100%" />
+            <el-form-item label="损耗率" prop="scrapRate">
+              <el-input-number v-model="itemForm.scrapRate" :min="0" :max="1" :step="0.01" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="工序序号">
-              <el-input-number v-model="itemForm.sequence" :min="0" :step="1" style="width:100%" />
+            <el-form-item label="工序序号" prop="sequence">
+              <el-input-number v-model="itemForm.sequence" :min="0" :step="1" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="备注">
-          <el-input v-model="itemForm.remark" type="textarea" :rows="2" />
+        <el-form-item label="备注" prop="remark">
+          <el-input v-model="itemForm.remark" type="textarea" :rows="2" maxlength="200" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="itemFormVisible = false">取消</el-button>
+        <el-button :disabled="itemSaving" @click="itemFormVisible = false">取消</el-button>
         <el-button type="primary" :loading="itemSaving" @click="handleItemSubmit">保存</el-button>
       </template>
     </el-dialog>
@@ -219,6 +230,31 @@ const itemForm = reactive<any>({})
 const editingItemIndex = ref(-1)
 
 const bomFormRef = ref()
+const itemFormRef = ref()
+const itemRules = {
+  materialId: [{ required: true, message: '请选择物料', trigger: 'change' }],
+  quantity: [{
+    validator: (_r: any, value: any, cb: any) => {
+      if (value === null || value === undefined || Number(value) <= 0) cb(new Error('数量必须大于 0'))
+      else cb()
+    },
+    trigger: 'change'
+  }]
+}
+const resetBomForm = () => {
+  bomFormRef.value?.clearValidate?.()
+  saving.value = false
+}
+const handleSearch = () => {
+  pagination.page = 1
+  loadData()
+}
+const handleReset = () => {
+  searchForm.keyword = ''
+  searchForm.status = ''
+  pagination.page = 1
+  loadData()
+}
 const bomRules = {
   bomCode: [
     { required: true, message: '请输入BOM编号', trigger: 'blur' },
@@ -280,14 +316,26 @@ async function loadData() {
 function handleCreate() {
   Object.assign(form, { bomCode: '', bomName: '', productId: null, productQuantity: 1, status: 'DRAFT', description: '', version: 'V1.0' })
   dialogVisible.value = true
+  bomFormRef.value?.clearValidate?.()
 }
 
 function handleEdit(row: any) {
-  Object.assign(form, { ...row })
+  Object.assign(form, {
+    id: row.id,
+    bomCode: row.bomCode || '',
+    bomName: row.bomName || '',
+    productId: row.productId ?? null,
+    productQuantity: row.productQuantity ?? 1,
+    status: row.status || 'DRAFT',
+    description: row.description || '',
+    version: row.version || 'V1.0',
+  })
   dialogVisible.value = true
+  bomFormRef.value?.clearValidate?.()
 }
 
 async function handleSubmit() {
+  if (saving.value) return
   if (!bomFormRef.value) return
   try {
     await bomFormRef.value.validate()
@@ -361,20 +409,28 @@ function handleAddItem() {
   Object.assign(itemForm, { materialId: null, quantity: 1, unit: '', scrapRate: 0, sequence: 0, remark: '' })
   editingItemIndex.value = -1
   itemFormVisible.value = true
+  itemFormRef.value?.clearValidate?.()
 }
 
 function handleEditItem(row: any, index: number) {
-  Object.assign(itemForm, { ...row })
+  Object.assign(itemForm, {
+    id: row.id,
+    materialId: row.materialId ?? null,
+    quantity: row.quantity ?? 1,
+    unit: row.unit || '',
+    scrapRate: row.scrapRate ?? 0,
+    sequence: row.sequence ?? 0,
+    remark: row.remark || '',
+  })
   editingItemIndex.value = index
   itemFormVisible.value = true
+  itemFormRef.value?.clearValidate?.()
 }
 
 async function handleItemSubmit() {
-  if (!currentBom.value?.id) return
-  if (!itemForm.materialId || !itemForm.quantity) {
-    ElMessage.warning('请填写物料ID和数量')
-    return
-  }
+  if (!currentBom.value?.id || itemSaving.value) return
+  const valid = await itemFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
   itemSaving.value = true
   try {
     if (editingItemIndex.value >= 0) {

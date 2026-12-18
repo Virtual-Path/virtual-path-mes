@@ -10,6 +10,7 @@ import com.mes.quality.dto.TraceStepVO;
 import com.mes.quality.entity.QualityRecord;
 import com.mes.quality.entity.Traceability;
 import com.mes.quality.mapper.QualityRecordMapper;
+import com.mes.quality.mapper.QualityWorkOrderMapper;
 import com.mes.quality.mapper.TraceabilityMapper;
 import com.mes.quality.service.QualityService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -34,6 +36,12 @@ public class QualityServiceImpl implements QualityService {
 
     private final QualityRecordMapper qualityRecordMapper;
     private final TraceabilityMapper traceabilityMapper;
+    private final QualityWorkOrderMapper qualityWorkOrderMapper;
+
+    @Override
+    public List<Map<String, Object>> listWorkOrderOptions() {
+        return qualityWorkOrderMapper.selectWorkOrderOptions();
+    }
 
     /**
      * 创建质检记录

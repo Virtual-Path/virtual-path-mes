@@ -16,6 +16,7 @@ import './styles/table-modern.scss'
 import './styles/ui-refresh.scss'
 import './utils/echarts'
 import { vPermission } from './directives/permission'
+import { useSettingsStore } from './stores/settings'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -30,4 +31,8 @@ app.use(pinia)
 app.use(router)
 app.use(ElementPlus)
 app.directive('permission', vPermission)
+
+// 先应用本地缓存的外观 / 日志偏好，避免首屏闪烁
+useSettingsStore(pinia).initSettings()
+
 app.mount('#app')

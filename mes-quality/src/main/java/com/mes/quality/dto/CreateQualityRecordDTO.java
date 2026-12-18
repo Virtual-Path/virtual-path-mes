@@ -41,9 +41,9 @@ public class CreateQualityRecordDTO {
     @Pattern(regexp = "^(IPQC|FQC|OQC|巡检|首检|终检)$", message = "检验类型只能是 IPQC/FQC/OQC")
     private String checkType;
 
-    @Schema(description = "检验结果: PASSED/FAILED/REWORK")
+    @Schema(description = "检验结果: PENDING/PASSED/FAILED/REWORK")
     @NotBlank(message = "检验结果不能为空")
-    @Pattern(regexp = "^(PASSED|FAILED|REWORK|PASS|FAIL)$", message = "检验结果只能是 PASSED/FAILED/REWORK")
+    @Pattern(regexp = "^(PENDING|PASSED|FAILED|REWORK|PASS|FAIL)$", message = "检验结果只能是 PENDING/PASSED/FAILED/REWORK")
     private String checkResult;
 
     @Schema(description = "缺陷类型")

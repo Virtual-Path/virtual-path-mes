@@ -74,38 +74,38 @@
     </div>
 
     <!-- 菜单编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="菜单名称">
-          <el-input v-model="form.menuName" placeholder="请输入菜单名称" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="88px" @submit.prevent>
+        <el-form-item label="菜单名称" prop="menuName">
+          <el-input v-model="form.menuName" placeholder="请输入菜单名称" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="菜单编码">
-          <el-input v-model="form.menuCode" placeholder="请输入菜单编码" :disabled="!!form.id" />
+        <el-form-item label="菜单编码" prop="menuCode">
+          <el-input v-model="form.menuCode" placeholder="如: workorder" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="路由路径">
-          <el-input v-model="form.path" placeholder="请输入路由路径" />
+        <el-form-item label="路由路径" prop="path">
+          <el-input v-model="form.path" placeholder="如: /workorder" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="组件">
-          <el-input v-model="form.component" placeholder="请输入组件路径" />
+        <el-form-item label="组件" prop="component">
+          <el-input v-model="form.component" placeholder="如: views/workorder/WorkOrderView" maxlength="120" clearable />
         </el-form-item>
-        <el-form-item label="图标">
-          <el-input v-model="form.icon" placeholder="如: Monitor / Connection" />
+        <el-form-item label="图标" prop="icon">
+          <el-input v-model="form.icon" placeholder="如: Monitor / Connection" maxlength="50" clearable />
         </el-form-item>
-        <el-form-item label="父级菜单">
-          <el-select v-model="form.parentId" placeholder="请选择父级菜单" clearable style="width: 100%">
+        <el-form-item label="父级菜单" prop="parentId">
+          <el-select v-model="form.parentId" placeholder="顶级菜单" clearable filterable style="width: 100%">
             <el-option v-for="m in topMenus" :key="m.id" :label="m.menuName" :value="m.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="排序">
-          <el-input-number v-model="form.sort" :min="0" />
+        <el-form-item label="排序" prop="sort">
+          <el-input-number v-model="form.sort" :min="0" controls-position="right" style="width: 160px" />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -134,7 +134,17 @@ const menus = ref<MenuItem[]>([])
 const loading = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增菜单')
+const formRef = ref()
+const submitting = ref(false)
 const form = ref<Partial<MenuItem>>({})
+const rules = {
+  menuName: [{ required: true, message: '请输入菜单名称', trigger: 'blur' }],
+  menuCode: [{ required: true, message: '请输入菜单编码', trigger: 'blur' }]
+}
+const resetForm = () => {
+  formRef.value?.clearValidate?.()
+  submitting.value = false
+}
 
 const topMenus = computed(() => menus.value.filter(m => !m.parentId || m.parentId === 0))
 
@@ -159,31 +169,50 @@ const handleCreate = () => {
   form.value = { parentId: 0, sort: 0, status: 1 }
   dialogTitle.value = '新增菜单'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: MenuItem) => {
-  form.value = { ...row }
+  form.value = {
+    id: row.id,
+    menuName: row.menuName || '',
+    menuCode: row.menuCode || '',
+    path: row.path || '',
+    component: row.component || '',
+    icon: row.icon || '',
+    parentId: row.parentId ?? 0,
+    sort: row.sort ?? 0,
+    status: row.status ?? 1,
+  }
   dialogTitle.value = '编辑菜单'
   dialogVisible.value = true
+  formRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
-  if (!form.value.menuName || !form.value.menuCode) {
-    ElMessage.warning('请填写菜单名称和编码')
-    return
-  }
+  if (submitting.value) return
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
+    const payload = {
+      ...form.value,
+      menuName: form.value.menuName?.trim(),
+      menuCode: form.value.menuCode?.trim(),
+    }
     if (form.value.id) {
-      await updateMenu(form.value)
+      await updateMenu(payload)
       ElMessage.success('更新成功')
     } else {
-      await createMenu(form.value)
+      await createMenu(payload)
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 

@@ -8,14 +8,26 @@
         </div>
         <p class="page-desc">系统用户与权限分配</p>
       </div>
-      <el-button type="primary" @click="handleCreate">
+      <el-button type="primary" class="create-btn" @click="handleCreate">
         <el-icon><Plus /></el-icon>
         新增用户
       </el-button>
     </div>
 
+    <div class="filter-bar">
+      <el-input v-model="keyword" placeholder="搜索用户名、昵称或部门..." clearable class="search-input">
+        <template #prefix><el-icon><Search /></el-icon></template>
+      </el-input>
+      <el-select v-model="statusFilter" placeholder="全部状态" clearable class="status-select">
+        <el-option label="正常" :value="1" />
+        <el-option label="禁用" :value="0" />
+      </el-select>
+      <el-button @click="handleReset">重置</el-button>
+      <span class="filter-count">共 {{ filteredUsers.length }} 位用户</span>
+    </div>
+
     <div class="user-list">
-      <div v-for="user in users" :key="user.id" class="user-card">
+      <div v-for="user in filteredUsers" :key="user.id" class="user-card">
         <div class="user-header">
           <div class="user-avatar" :class="getAvatarClass(user.username)">
             {{ user.username?.charAt(0)?.toUpperCase() || 'U' }}
@@ -51,55 +63,62 @@
           </div>
         </div>
       </div>
+      <div v-if="!filteredUsers.length" class="empty-state">
+        <el-icon :size="42"><User /></el-icon>
+        <span>没有找到匹配的用户</span>
+      </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="用户名">
-          <el-input v-model="form.username" placeholder="请输入用户名" :disabled="!!form.id" />
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @closed="resetUserForm">
+      <el-form ref="userFormRef" :model="form" :rules="userRules" label-width="84px" @submit.prevent>
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="form.username" placeholder="请输入用户名" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="昵称">
-          <el-input v-model="form.nickname" placeholder="请输入昵称" />
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="form.nickname" placeholder="请输入昵称" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="邮箱">
-          <el-input v-model="form.email" placeholder="请输入邮箱" />
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="部门">
-          <el-input v-model="form.department" placeholder="请输入部门" />
+        <el-form-item label="部门" prop="department">
+          <el-input v-model="form.department" placeholder="请输入部门" maxlength="50" clearable />
         </el-form-item>
-        <el-form-item label="职位">
-          <el-input v-model="form.position" placeholder="请输入职位" />
+        <el-form-item label="职位" prop="position">
+          <el-input v-model="form.position" placeholder="请输入职位" maxlength="50" clearable />
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="roleVisible" title="分配角色" width="400px">
-      <el-form label-width="60px">
-        <el-form-item label="角色">
-          <el-select v-model="selectedRoleId" placeholder="请选择角色">
+    <el-dialog v-model="roleVisible" title="分配角色" width="420px" :close-on-click-modal="false">
+      <el-form ref="roleFormRef" :model="roleForm" :rules="roleRules" label-width="64px" @submit.prevent>
+        <el-form-item label="用户">
+          <span class="role-user-name">{{ currentUserName || '-' }}</span>
+        </el-form-item>
+        <el-form-item label="角色" prop="roleId">
+          <el-select v-model="roleForm.roleId" filterable placeholder="请选择角色" style="width: 100%">
             <el-option v-for="role in roles" :key="role.id" :label="role.roleName" :value="role.id" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="roleVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleRoleSubmit">确定</el-button>
+        <el-button :disabled="roleSubmitting" @click="roleVisible = false">取消</el-button>
+        <el-button type="primary" :loading="roleSubmitting" @click="handleRoleSubmit">确定</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Search, User } from '@element-plus/icons-vue'
 import { getUserList, createUser, updateUser, deleteUser, assignUserRole, getRoleList } from '@/api/system'
 
 interface UserItem {
@@ -123,12 +142,18 @@ interface Role {
 
 const users = ref<UserItem[]>([])
 const roles = ref<Role[]>([])
+const keyword = ref('')
+const statusFilter = ref<number | ''>('')
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增用户')
 const roleVisible = ref(false)
 const currentUserId = ref<number | null>(null)
-const selectedRoleId = ref<number | null>(null)
+const currentUserName = ref('')
+const submitting = ref(false)
+const roleSubmitting = ref(false)
+const userFormRef = ref()
+const roleFormRef = ref()
 
 const form = reactive({
   id: null as number | null,
@@ -139,6 +164,47 @@ const form = reactive({
   position: '',
   status: 1
 })
+
+const roleForm = reactive({ roleId: null as number | null })
+
+const userRules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
+  email: [{
+    validator: (_r: any, value: string, cb: any) => {
+      if (!value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) cb()
+      else cb(new Error('邮箱格式不正确'))
+    },
+    trigger: 'blur'
+  }]
+}
+const roleRules = {
+  roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
+}
+
+const filteredUsers = computed(() => {
+  let arr = users.value
+  if (statusFilter.value !== '') arr = arr.filter((u) => u.status === statusFilter.value)
+  const kw = keyword.value.trim().toLowerCase()
+  if (kw) {
+    arr = arr.filter((u) =>
+      `${u.username || ''} ${u.nickname || ''} ${u.department || ''} ${u.position || ''} ${u.email || ''}`
+        .toLowerCase()
+        .includes(kw)
+    )
+  }
+  return arr
+})
+
+const handleReset = () => {
+  keyword.value = ''
+  statusFilter.value = ''
+}
+
+const resetUserForm = () => {
+  userFormRef.value?.clearValidate?.()
+  submitting.value = false
+}
 
 const loadUsers = async () => {
   try {
@@ -170,45 +236,75 @@ const handleCreate = () => {
   Object.assign(form, { id: null, username: '', nickname: '', email: '', department: '', position: '', status: 1 })
   dialogTitle.value = '新增用户'
   dialogVisible.value = true
+  userFormRef.value?.clearValidate?.()
 }
 
 const handleEdit = (user: UserItem) => {
-  Object.assign(form, user)
+  Object.assign(form, {
+    id: user.id ?? null,
+    username: user.username || '',
+    nickname: user.nickname || '',
+    email: user.email || '',
+    department: user.department || '',
+    position: user.position || '',
+    status: user.status ?? 1,
+  })
   dialogTitle.value = '编辑用户'
   dialogVisible.value = true
+  userFormRef.value?.clearValidate?.()
 }
 
 const handleSubmit = async () => {
+  if (submitting.value) return
+  const valid = await userFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  submitting.value = true
   try {
+    const payload = {
+      ...form,
+      username: form.username.trim(),
+      nickname: form.nickname.trim(),
+      email: form.email.trim(),
+    }
     if (form.id) {
-      await updateUser(form.id, form)
+      await updateUser(form.id, payload)
       ElMessage.success('更新成功')
     } else {
-      await createUser(form)
+      await createUser(payload)
       ElMessage.success('创建成功')
     }
     dialogVisible.value = false
     loadUsers()
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 
 const handleRole = (user: UserItem) => {
   currentUserId.value = user.id || null
-  selectedRoleId.value = user.roleId || null
+  currentUserName.value = user.nickname || user.username || ''
+  roleForm.roleId = user.roleId ?? null
   roleVisible.value = true
+  roleFormRef.value?.clearValidate?.()
 }
 
 const handleRoleSubmit = async () => {
+  if (roleSubmitting.value) return
+  const valid = await roleFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  roleSubmitting.value = true
   try {
-    await assignUserRole(currentUserId.value!, { roleId: selectedRoleId.value })
+    await assignUserRole(currentUserId.value!, { roleId: roleForm.roleId })
     ElMessage.success('角色分配成功')
+    roleVisible.value = false
+    loadUsers()
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || e?.message || '角色分配失败')
+  } finally {
+    roleSubmitting.value = false
   }
-  roleVisible.value = false
-  loadUsers()
 }
 
 const handleDelete = (user: UserItem) => {
@@ -236,6 +332,23 @@ onMounted(() => {
   min-height: 100%;
 }
 
+
+.create-btn { height: 36px; padding: 0 16px; border-radius: var(--radius-md); }
+.filter-count { margin-left: auto; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+.search-input { width: 250px; }
+.status-select { width: 130px; }
+.empty-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+.role-user-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
 
 .user-list {
   display: grid;

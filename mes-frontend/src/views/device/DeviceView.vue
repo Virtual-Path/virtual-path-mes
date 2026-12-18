@@ -23,6 +23,9 @@
         <el-button text size="small" class="dt-btn-ai" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon> AI 助手
         </el-button>
+        <el-tooltip v-if="!settings.deviceControl" content="远程启停已在系统设置 → 设备管理中关闭" placement="bottom">
+          <span class="dt-ctrl-lock"><el-icon><Lock /></el-icon>控制已禁用</span>
+        </el-tooltip>
         <el-button text size="small" class="dt-btn-refresh" @click="refresh"><el-icon><Refresh /></el-icon></el-button>
       </div>
     </header>
@@ -88,7 +91,7 @@
       <div v-if="viewMode === 'list'" class="dt-list-wrap">
         <div v-if="filteredDevices.length === 0" class="dt-empty"><el-empty description="暂无设备数据" :image-size="80" /></div>
         <div v-else class="dt-list-grid">
-          <div v-for="(d,i) in pagedDevices" :key="d.id || i" class="dc-card" :class="{ 'dc-card--live': d.status === 'running' }" @click="handleDetail(d)">
+          <div v-for="(d,i) in pagedDevices" :key="d.id || i" class="dc-card" :class="{ 'dc-card--live': d.status === 'running', 'dc-card--stale': d.heartbeatOverdue }" @click="handleDetail(d)">
             <div class="dc-card-top">
               <div class="dc-card-info">
                 <span class="dc-card-name">{{ d.name }}</span>
@@ -100,7 +103,7 @@
             </div>
             <div class="dc-card-metrics">
               <div class="dc-metric">
-                <span class="dc-m-val" :class="{ warn: d.temperature > 55, hot: d.temperature > 70, 'dc-flash': d.tempFlash }">{{ fmtTemp(d.temperature) }}</span>
+                <span class="dc-m-val" :class="{ warn: isTempWarn(d.temperature), hot: isTempHot(d.temperature), 'dc-flash': d.tempFlash }">{{ fmtTemp(d.temperature) }}</span>
                 <span class="dc-m-unit">°C 温度</span>
               </div>
               <div class="dc-metric">
@@ -129,13 +132,13 @@
                 <polyline :points="sparkPoints(d.spark)" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
               <span v-else class="dc-spark-empty">等待数据...</span>
-              <span class="dc-spark-time"><el-icon size="11"><Timer /></el-icon> {{ d.heartbeatText || '--' }}</span>
+              <span class="dc-spark-time" :class="{ overdue: d.heartbeatOverdue }"><el-icon size="11"><Timer /></el-icon> {{ d.heartbeatText || '--' }}</span>
             </div>
             <div class="dc-card-foot" @click.stop>
-              <el-tooltip v-if="d.status==='running'" content="停止设备" placement="top">
+              <el-tooltip v-if="settings.deviceControl && d.status==='running'" content="停止设备" placement="top">
                 <el-button size="small" circle type="danger" plain @click="handleStop(d)"><el-icon><VideoPause /></el-icon></el-button>
               </el-tooltip>
-              <el-tooltip v-if="d.status==='idle'" content="启动设备" placement="top">
+              <el-tooltip v-if="settings.deviceControl && d.status==='idle'" content="启动设备" placement="top">
                 <el-button size="small" circle type="success" plain @click="handleStart(d)"><el-icon><VideoPlay /></el-icon></el-button>
               </el-tooltip>
               <el-tooltip content="故障预测" placement="top">
@@ -503,13 +506,16 @@ import { useThemeStore } from '@/stores/theme'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import { Monitor, Refresh, Search, TrendCharts, Warning, Grid, View, Cpu,
- VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis } from '@element-plus/icons-vue'
+ VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis, Lock } from '@element-plus/icons-vue'
 import DigitalTwinScene from '@/components/device/DigitalTwinScene.vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { renderSafeMarkdown } from '@/utils/markdown'
 import { useUserStore } from '@/stores/user'
+import { useSettingsStore } from '@/stores/settings'
 
 const themeStore = useThemeStore()
+const settingsStore = useSettingsStore()
+const settings = settingsStore.settings
 const chartTheme = useChartTheme()
 const deviceList = ref<any[]>([])
 const alarmList = ref<any[]>([])
@@ -586,8 +592,8 @@ const kpis = computed(() => {
   return { total, running, fault, util: avg + '%' }
 })
 
-let refreshInterval: number
-const wsUnsubscribe = ref<(() => void) | null>(null)
+let refreshInterval: number | null = null
+let wsUnsubscribe: (() => void) | null = null
 
 const stats = ref([
   { label: '设备总数', value: 0, icon: 'Monitor', theme: 'primary' },
@@ -633,11 +639,45 @@ const heartbeatText = (lastHeartbeat?: string) => {
   } catch { return '--' }
 }
 
+const threshold = () => {
+  const v = Number(settings.tempThreshold)
+  return Number.isFinite(v) && v > 0 ? v : 70
+}
+const isTempWarn = (t: any) => {
+  const n = Number(t)
+  return t !== null && t !== undefined && Number.isFinite(n) && n > threshold()
+}
+const isTempHot = (t: any) => {
+  const n = Number(t)
+  return t !== null && t !== undefined && Number.isFinite(n) && n > threshold() + 15
+}
+
+/** 心跳状态：超过「设备心跳超时」设置后标记为心跳超时 */
+const heartbeatState = (lastHeartbeat?: string) => {
+  if (!lastHeartbeat) return { text: '--', overdue: false }
+  try {
+    const diff = Date.now() - new Date(lastHeartbeat).getTime()
+    const timeoutMs = Math.max(10, Number(settings.heartbeatTimeout) || 60) * 1000
+    if (diff > timeoutMs) {
+      const mins = Math.floor(diff / 60000)
+      return {
+        text: mins >= 1 ? `心跳超时 ${mins}m` : `心跳超时 ${Math.floor(diff / 1000)}s`,
+        overdue: true
+      }
+    }
+    return { text: heartbeatText(lastHeartbeat), overdue: false }
+  } catch {
+    return { text: '--', overdue: false }
+  }
+}
+
 const applyLiveFx = (devices: any[]) => {
   const now = Date.now()
   devices.forEach(d => {
-    // 心跳相对时间
-    d.heartbeatText = heartbeatText(d.heartbeatRaw ?? d.lastHeartbeat)
+    // 心跳相对时间 / 超时判定
+    const hb = heartbeatState(d.heartbeatRaw ?? d.lastHeartbeat)
+    d.heartbeatText = hb.text
+    d.heartbeatOverdue = hb.overdue
     // 数值闪烁：与上次取值比较
     const prev = prevValues.get(d.code)
     if (prev) {
@@ -686,23 +726,30 @@ const calculateRuntime = (lastHeartbeat: string) => {
   try { const h = Math.floor((Date.now() - new Date(lastHeartbeat).getTime()) / 3600000); return h < 1 ? '<1h' : `${h}h` } catch { return '0h' }
 }
 
+const mapDeviceItem = (item: any, i: number) => ({
+  id: item.id, name: item.deviceName || item.deviceCode || `设备${i + 1}`, code: item.deviceCode || '',
+  status: item.status === 'ONLINE' ? 'running' : item.status === 'OFFLINE' ? 'idle' : item.status === 'ALARM' ? 'fault' : 'maintenance',
+  utilization: item.speed && item.speed > 0 ? Math.round(item.speed / 15) + '%' : '0%',
+  runtime: item.lastHeartbeat ? calculateRuntime(item.lastHeartbeat) : '0h',
+  temperature: item.temperature ?? null,
+  speed: item.speed ?? 0, power: item.speed && item.speed > 0 ? Math.round(item.speed * 0.02 + 5) : 0,
+  efficiency: item.efficiency ?? 0,
+  heartbeatRaw: item.lastHeartbeat,
+})
+
+const applyDevicePayload = (items: any[]) => {
+  deviceList.value = items.map(mapDeviceItem)
+  applyLiveFx(deviceList.value)
+  updateCharts()
+}
+
 const fetchDeviceData = async () => {
   try {
     const [deviceRes, alarmRes] = await Promise.all([getDeviceStatus(), getAlarmDevices()])
     const devices = toList<any>(deviceRes)
     const alarms = toList<any>(alarmRes)
 
-    deviceList.value = devices.map((item: any, i: number) => ({
-      id: item.id, name: item.deviceName || item.deviceCode || `设备${i + 1}`, code: item.deviceCode || '',
-      status: item.status === 'ONLINE' ? 'running' : item.status === 'OFFLINE' ? 'idle' : item.status === 'ALARM' ? 'fault' : 'maintenance',
-      utilization: item.speed && item.speed > 0 ? Math.round(item.speed / 15) + '%' : '0%',
-      runtime: item.lastHeartbeat ? calculateRuntime(item.lastHeartbeat) : '0h',
-      temperature: item.temperature ?? null,
-      speed: item.speed ?? 0, power: item.speed && item.speed > 0 ? Math.round(item.speed * 0.02 + 5) : 0,
-      efficiency: item.efficiency ?? 0,
-      heartbeatRaw: item.lastHeartbeat,
-    }))
-    applyLiveFx(deviceList.value)
+    applyDevicePayload(devices)
 
     alarmList.value = alarms
 
@@ -927,8 +974,14 @@ const removeHistory = async (h: any, e: Event) => {
   } catch { /* ignore */ }
 }
 const handleDetail = (d: any) => { detailData.value = d; detailVisible.value = true }
-const handleStart = async (d: any) => { try { await startDevice(d.id || d.code); ElMessage.success('启动成功'); fetchDeviceData() } catch { ElMessage.error('启动失败') } }
-const handleStop = async (d: any) => { try { await stopDevice(d.id || d.code); ElMessage.success('停止成功'); fetchDeviceData() } catch { ElMessage.error('停止失败') } }
+const handleStart = async (d: any) => {
+  if (!settings.deviceControl) { ElMessage.warning('远程设备控制已在系统设置中关闭'); return }
+  try { await startDevice(d.id || d.code); ElMessage.success('启动成功'); fetchDeviceData() } catch { ElMessage.error('启动失败') }
+}
+const handleStop = async (d: any) => {
+  if (!settings.deviceControl) { ElMessage.warning('远程设备控制已在系统设置中关闭'); return }
+  try { await stopDevice(d.id || d.code); ElMessage.success('停止成功'); fetchDeviceData() } catch { ElMessage.error('停止失败') }
+}
 
 const handleCardPredict = (d: any) => { detailData.value = d; handlePredict(d) }
 const handleCardAI = (d: any, type: string) => { detailData.value = d; openAiDialog(type) }
@@ -1117,6 +1170,48 @@ watch(() => route.query.device, () => {
   if (route.query.device) selectDeviceFromQuery()
 })
 
+/* ===== 设置联动：WebSocket 推送 / 自动刷新 / 告警阈值 ===== */
+const setupDeviceWs = () => {
+  if (wsUnsubscribe) {
+    wsUnsubscribe()
+    wsUnsubscribe = null
+  }
+  if (!settings.wsPush) return
+  wsUnsubscribe = wsService.subscribe((data: any) => {
+    if (data.devices) applyDevicePayload(data.devices)
+  })
+}
+
+const setupDevicePolling = () => {
+  if (refreshInterval) {
+    clearInterval(refreshInterval)
+    refreshInterval = null
+  }
+  const sec = Number(settings.autoRefresh)
+  if (sec > 0) {
+    refreshInterval = window.setInterval(() => {
+      if (!document.hidden) fetchDeviceData()
+    }, sec * 1000)
+  }
+}
+
+watch(
+  () => [settings.wsPush, settings.autoRefresh],
+  () => {
+    setupDeviceWs()
+    setupDevicePolling()
+  }
+)
+
+watch(
+  () => [settings.heartbeatTimeout, settings.tempThreshold],
+  () => {
+    if (deviceList.value.length) {
+      applyLiveFx(deviceList.value)
+    }
+  }
+)
+
 onMounted(() => {
   fetchDeviceData()
   loadAnalysisHistory()
@@ -1130,33 +1225,20 @@ onMounted(() => {
       }
     })
   }
-  refreshInterval = window.setInterval(fetchDeviceData, 5000)
-  wsService.connect()
-  wsUnsubscribe.value = wsService.subscribe((data: any) => {
-    if (data.devices) {
-      deviceList.value = data.devices.map((item: any, i: number) => ({
-        id: item.id, name: item.deviceName || item.deviceCode || `设备${i + 1}`, code: item.deviceCode || '',
-        status: item.status === 'ONLINE' ? 'running' : item.status === 'OFFLINE' ? 'idle' : item.status === 'ALARM' ? 'fault' : 'maintenance',
-        utilization: item.speed && item.speed > 0 ? Math.round(item.speed / 15) + '%' : '0%',
-        runtime: item.lastHeartbeat ? calculateRuntime(item.lastHeartbeat) : '0h',
-        temperature: item.temperature ?? null,
-        speed: item.speed ?? 0, power: item.speed && item.speed > 0 ? Math.round(item.speed * 0.02 + 5) : 0,
-        efficiency: item.efficiency ?? 0,
-        heartbeatRaw: item.lastHeartbeat,
-      }))
-      applyLiveFx(deviceList.value)
-      updateCharts()
-    }
-  })
+  setupDevicePolling()
+  setupDeviceWs()
 })
 
 onUnmounted(() => {
-  clearInterval(refreshInterval)
+  if (refreshInterval) clearInterval(refreshInterval)
   if (historyRefreshTimer.value) {
     clearInterval(historyRefreshTimer.value)
     historyRefreshTimer.value = null
   }
-  wsUnsubscribe.value?.()
+  if (wsUnsubscribe) {
+    wsUnsubscribe()
+    wsUnsubscribe = null
+  }
 })
 watch(() => themeStore.isDark, () => updateCharts())
 watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
@@ -1338,8 +1420,22 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 .dc-spark-svg { flex: 1; height: 22px; display: block; }
 .dc-spark-empty { flex: 1; font-size: 10px; color: var(--text-muted); opacity: .6; }
 .dc-spark-time { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text-muted); flex-shrink: 0; }
+.dc-spark-time.overdue { color: var(--warning); font-weight: 600; }
 .dc-card-top-right { display: flex; align-items: center; gap: 6px; }
 .dc-card--live { border-color: var(--accent-light); }
+.dc-card--stale { border-color: rgba(245, 158, 11, 0.34); }
+.dt-ctrl-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--warning);
+  background: var(--warning-light);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
 
 .dc-card-foot {
   display: flex;

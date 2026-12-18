@@ -32,4 +32,7 @@ public class SubmitReportDTO {
 
     @Size(max = 500, message = "备注过长")
     private String remark;
+
+    /** 是否需要主管审核（由「报工审核」系统设置控制）：true 时暂不计入完成数量 */
+    private Boolean auditRequired;
 }
