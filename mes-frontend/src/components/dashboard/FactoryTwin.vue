@@ -4,28 +4,28 @@
       <div class="ft-head-left">
         <span class="ft-title">
           <el-icon :size="16"><Cpu /></el-icon>
-          3D 工厂总览
+          {{ $t('3D 工厂总览') }}
         </span>
-        <span class="ft-live"><i></i> 实时孪生</span>
+        <span class="ft-live"><i></i> {{ $t('实时孪生') }}</span>
       </div>
       <div class="ft-kpis">
         <div class="ft-kpi ft-kpi-rate">
-          <span class="ft-kpi-label">在线率</span>
+          <span class="ft-kpi-label">{{ $t('在线率') }}</span>
           <div class="ft-kpi-row">
             <span class="ft-kpi-val ok">{{ devices.length ? onlineRate + '%' : '--' }}</span>
             <span class="ft-kpi-bar"><i :style="{ width: onlineRate + '%' }"></i></span>
           </div>
         </div>
         <div class="ft-kpi">
-          <span class="ft-kpi-label">平均温度</span>
+          <span class="ft-kpi-label">{{ $t('平均温度') }}</span>
           <span class="ft-kpi-val">{{ avgTemp }}<em v-if="hasTemp">°C</em></span>
         </div>
         <div class="ft-kpi">
-          <span class="ft-kpi-label">最高温度</span>
+          <span class="ft-kpi-label">{{ $t('最高温度') }}</span>
           <span class="ft-kpi-val" :class="{ warn: maxTempOver }">{{ maxTemp }}<em v-if="hasTemp">°C</em></span>
         </div>
         <div class="ft-kpi">
-          <span class="ft-kpi-label">平均转速</span>
+          <span class="ft-kpi-label">{{ $t('平均转速') }}</span>
           <span class="ft-kpi-val">{{ avgSpeedText }}</span>
         </div>
       </div>
@@ -36,8 +36,8 @@
       <Factory3D :devices="devices" :loading="loading" class="ft-3d" />
       <div class="ft-overlay-card" :class="{ 'has-alert': hasAlerts }">
         <div class="ft-oc-head">
-          <span class="ft-oc-title"><span class="ft-oc-dot"></span>{{ hasAlerts ? '异常设备' : '设备状态' }}</span>
-          <span class="ft-oc-count">{{ hasAlerts ? abnormalCount + ' 台需关注' : '全部正常' }}</span>
+          <span class="ft-oc-title"><span class="ft-oc-dot"></span>{{ hasAlerts ? $t('异常设备') : $t('设备状态') }}</span>
+          <span class="ft-oc-count">{{ hasAlerts ? $t('{n} 台需关注', { n: abnormalCount }) : $t('全部正常') }}</span>
         </div>
         <div v-if="hasAlerts" class="ft-oc-list">
           <button
@@ -45,7 +45,7 @@
             :key="d.deviceCode || d.id"
             type="button"
             class="ft-oc-row"
-            :title="`${d.deviceName || d.deviceCode} · ${statusLabel(d.status)} · 点击查看设备详情`"
+            :title="$t('{name} · {status} · 点击查看设备详情', { name: d.deviceName || d.deviceCode, status: statusLabel(d.status) })"
             @click="goDevice(d)"
           >
             <span class="ft-oc-tag" :class="(d.status || '').toLowerCase()">{{ statusLabel(d.status) }}</span>
@@ -53,10 +53,10 @@
             <span class="ft-oc-temp">{{ fmtTemp(d.temperature) }}</span>
           </button>
           <button v-if="abnormalCount > abnormalList.length" type="button" class="ft-oc-more" @click="router.push('/device')">
-            还有 {{ abnormalCount - abnormalList.length }} 台异常 · 查看全部
+            {{ $t('还有 {n} 台异常 · 查看全部', { n: abnormalCount - abnormalList.length }) }}
           </button>
         </div>
-        <div v-else class="ft-oc-ok">{{ loading && !devices.length ? '正在同步设备状态…' : '全部设备运行正常' }}</div>
+        <div v-else class="ft-oc-ok">{{ loading && !devices.length ? $t('正在同步设备状态…') : $t('全部设备运行正常') }}</div>
       </div>
     </div>
 
@@ -66,9 +66,9 @@
         <div class="ft-chart-head">
           <div class="ft-chart-title">
             <el-icon :size="13"><TrendCharts /></el-icon>
-            设备转速对比
+            {{ $t('设备转速对比') }}
           </div>
-          <span class="ft-chart-meta">均速 {{ avgSpeedText }}</span>
+          <span class="ft-chart-meta">{{ $t('均速 {value}', { value: avgSpeedText }) }}</span>
         </div>
         <ChartMini :option="trendOption" :height="'130px'" />
       </div>
@@ -76,16 +76,16 @@
         <div class="ft-chart-head">
           <div class="ft-chart-title">
             <el-icon :size="13"><PieChart /></el-icon>
-            设备状态分布
+            {{ $t('设备状态分布') }}
           </div>
-          <span class="ft-chart-meta">运行率 {{ devices.length ? onlineRate + '%' : '--' }}</span>
+          <span class="ft-chart-meta">{{ $t('运行率 {value}', { value: devices.length ? onlineRate + '%' : '--' }) }}</span>
         </div>
         <div class="ft-status-wrap">
           <div class="ft-donut-chart">
             <ChartMini :option="statusOption" :height="'130px'" />
             <div class="ft-donut-center">
               <b>{{ devices.length }}</b>
-              <span>设备总数</span>
+              <span>{{ $t('设备总数') }}</span>
             </div>
           </div>
           <div class="ft-status-legend">
@@ -93,11 +93,11 @@
               v-for="s in statusBreakdown"
               :key="s.key"
               class="ft-legend-row"
-              :title="`${s.label} ${s.count} 台，占比 ${s.pct}%`"
+              :title="$t('{label} {count} 台，占比 {pct}%', { label: s.label, count: s.count, pct: s.pct })"
             >
               <span class="ft-legend-dot" :style="{ background: s.color }"></span>
               <span class="ft-legend-name">{{ s.label }}</span>
-              <span class="ft-legend-val">{{ s.count }} 台<em> · {{ s.pct }}%</em></span>
+              <span class="ft-legend-val">{{ $t('{n} 台', { n: s.count }) }}<em> · {{ s.pct }}%</em></span>
             </div>
           </div>
         </div>
@@ -109,6 +109,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { Cpu, TrendCharts, PieChart } from '@element-plus/icons-vue'
 import Factory3D from './Factory3D.vue'
 import ChartMini from '@/components/common/ChartMini.vue'
@@ -122,6 +123,7 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const settingsStore = useSettingsStore()
 
 const numberOf = (v: any) => {
@@ -176,7 +178,7 @@ const statusBreakdown = computed(() => {
   })
   return STATUS_META.map((m) => {
     const count = counts[m.key] || 0
-    return { ...m, count, pct: total ? Math.round((count / total) * 100) : 0 }
+    return { ...m, label: t(m.label), count, pct: total ? Math.round((count / total) * 100) : 0 }
   })
 })
 
@@ -188,7 +190,7 @@ const abnormalCount = computed(
 )
 const hasAlerts = computed(() => abnormalCount.value > 0)
 const statusLabel = (s: string) =>
-  ({ ONLINE: '运行', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护' } as Record<string, string>)[s] || '未知'
+  t(({ ONLINE: '运行', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护' } as Record<string, string>)[s] || '未知')
 const fmtTemp = (t: any) => {
   const n = numberOf(t)
   return n === null ? '-' : `${Math.round(n)}°C`

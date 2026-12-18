@@ -4,18 +4,18 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><CircleCheck /></el-icon>
-          <h1>质量管理</h1>
+          <h1>{{ $t('质量管理') }}</h1>
         </div>
-        <p class="page-desc">质量检验 · 不良品追踪 · 全程追溯</p>
+        <p class="page-desc">{{ $t('质量检验 · 不良品追踪 · 全程追溯') }}</p>
       </div>
       <div class="header-right">
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
-          AI 助手
+          {{ $t('AI 助手') }}
         </el-button>
         <el-button type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
-          新建质检
+          {{ $t('新建质检') }}
         </el-button>
       </div>
     </div>
@@ -23,7 +23,7 @@
     <div class="filter-bar">
       <el-input
         v-model="searchForm.sn"
-        placeholder="搜索产品序列号..."
+        :placeholder="$t('搜索产品序列号...')"
         clearable
         class="search-input"
         @keyup.enter="handleSearch"
@@ -31,14 +31,14 @@
       >
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="searchForm.result" placeholder="全部结果" clearable class="status-select" @change="handleSearch">
-        <el-option label="待检" value="PENDING" />
-        <el-option label="合格" value="PASSED" />
-        <el-option label="不合格" value="FAILED" />
-        <el-option label="返工" value="REWORK" />
+      <el-select v-model="searchForm.result" :placeholder="$t('全部结果')" clearable class="status-select" @change="handleSearch">
+        <el-option :label="$t('待检')" value="PENDING" />
+        <el-option :label="$t('合格')" value="PASSED" />
+        <el-option :label="$t('不合格')" value="FAILED" />
+        <el-option :label="$t('返工')" value="REWORK" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
-      <el-button @click="handleReset">重置</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
     </div>
 
     <div v-if="loading" class="card-grid">
@@ -64,28 +64,28 @@
           <div class="quality-info">
             <el-icon class="info-icon"><Document /></el-icon>
             <div class="info-content">
-              <span class="info-label">工单</span>
+              <span class="info-label">{{ $t('工单') }}</span>
               <span class="info-value">{{ row.workOrderNo || '-' }}</span>
             </div>
           </div>
           <div class="quality-info">
             <el-icon class="info-icon"><Grid /></el-icon>
             <div class="info-content">
-              <span class="info-label">检验类型</span>
-              <span class="info-value">{{ row.checkType || '-' }}</span>
+              <span class="info-label">{{ $t('检验类型') }}</span>
+              <span class="info-value">{{ checkTypeText(row.checkType) }}</span>
             </div>
           </div>
           <div class="quality-info">
             <el-icon class="info-icon"><Clock /></el-icon>
             <div class="info-content">
-              <span class="info-label">检验时间</span>
+              <span class="info-label">{{ $t('检验时间') }}</span>
               <span class="info-value mono">{{ row.checkTime?.replace('T', ' ').substring(0, 16) || '-' }}</span>
             </div>
           </div>
           <div v-if="row.defectDesc" class="quality-info defect-info">
             <el-icon class="info-icon danger"><Warning /></el-icon>
             <div class="info-content">
-              <span class="info-label">缺陷描述</span>
+              <span class="info-label">{{ $t('缺陷描述') }}</span>
               <span class="info-value defect-text" :title="row.defectDesc">{{ row.defectDesc }}</span>
             </div>
           </div>
@@ -96,20 +96,20 @@
             {{ resultOf(row.checkResult).text }}
           </span>
           <div class="card-actions" @click.stop>
-            <el-tooltip v-if="!settings.traceability" content="质量追溯已在系统设置中关闭" placement="top">
-              <span><el-button type="primary" size="small" link disabled>追溯</el-button></span>
+            <el-tooltip v-if="!settings.traceability" :content="$t('质量追溯已在系统设置中关闭')" placement="top">
+              <span><el-button type="primary" size="small" link disabled>{{ $t('追溯') }}</el-button></span>
             </el-tooltip>
-            <el-button v-else type="primary" size="small" link @click="handleDetail(row)">追溯</el-button>
-            <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="success" size="small" link @click="handlePass(row)">合格</el-button>
-            <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="danger" size="small" link @click="handleFail(row)">不合格</el-button>
-            <el-button v-if="canDelete(row)" type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
+            <el-button v-else type="primary" size="small" link @click="handleDetail(row)">{{ $t('追溯') }}</el-button>
+            <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="success" size="small" link @click="handlePass(row)">{{ $t('合格') }}</el-button>
+            <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="danger" size="small" link @click="handleFail(row)">{{ $t('不合格') }}</el-button>
+            <el-button v-if="canDelete(row)" type="danger" size="small" link @click="handleDelete(row)">{{ $t('删除') }}</el-button>
           </div>
         </div>
       </div>
       
       <div v-if="tableData.length === 0 && !loading" class="empty-state">
         <el-icon size="48"><CircleCheck /></el-icon>
-        <p>暂无质检数据</p>
+        <p>{{ $t('暂无质检数据') }}</p>
       </div>
     </div>
     <div class="pagination-wrapper">
@@ -124,13 +124,13 @@
       />
     </div>
 
-    <el-dialog v-model="createVisible" title="新建质检" width="480px" :close-on-click-modal="false">
+    <el-dialog v-model="createVisible" :title="$t('新建质检')" width="480px" :close-on-click-modal="false">
       <el-form :model="createForm" label-width="84px">
-        <el-form-item label="关联工单" required>
+        <el-form-item :label="$t('关联工单')" required>
           <el-select
             v-model="createForm.workOrderId"
             filterable
-            placeholder="请选择关联工单"
+            :placeholder="$t('请选择关联工单')"
             :loading="workOrderLoading"
             style="width: 100%"
           >
@@ -148,79 +148,79 @@
             </el-option>
           </el-select>
           <div v-if="selectedWorkOrder" class="form-hint">
-            产品型号：{{ selectedWorkOrder.productModel || '-' }} · 状态：{{ workOrderStatusText(selectedWorkOrder.status) }}
+            {{ $t('产品型号：{model} · 状态：{status}', { model: selectedWorkOrder.productModel || '-', status: workOrderStatusText(selectedWorkOrder.status) }) }}
           </div>
           <div v-else-if="!workOrderLoading && workOrderOptions.length === 0 && createVisible" class="form-hint">
-            暂无可关联工单，请先在工单管理中创建工单
+            {{ $t('暂无可关联工单，请先在工单管理中创建工单') }}
           </div>
         </el-form-item>
-        <el-form-item label="产品SN" required>
-          <el-input v-model="createForm.sn" placeholder="请输入产品序列号" maxlength="100" clearable @keyup.enter="submitCreate" />
+        <el-form-item :label="$t('产品SN')" required>
+          <el-input v-model="createForm.sn" :placeholder="$t('请输入产品序列号')" maxlength="100" clearable @keyup.enter="submitCreate" />
         </el-form-item>
-        <el-form-item label="检验类型" required>
-          <el-select v-model="createForm.checkType" placeholder="请选择" style="width: 100%">
-            <el-option label="IPQC · 制程检验" value="IPQC" />
-            <el-option label="FQC · 最终检验" value="FQC" />
-            <el-option label="OQC · 出货检验" value="OQC" />
+        <el-form-item :label="$t('检验类型')" required>
+          <el-select v-model="createForm.checkType" :placeholder="$t('请选择')" style="width: 100%">
+            <el-option :label="$t('IPQC · 制程检验')" value="IPQC" />
+            <el-option :label="$t('FQC · 最终检验')" value="FQC" />
+            <el-option :label="$t('OQC · 出货检验')" value="OQC" />
           </el-select>
         </el-form-item>
-        <el-form-item label="检验结果" required>
-          <el-select v-model="createForm.checkResult" placeholder="请选择" style="width: 100%">
-            <el-option label="待检" value="PENDING" />
-            <el-option label="合格" value="PASSED" />
-            <el-option label="不合格" value="FAILED" />
-            <el-option label="返工" value="REWORK" />
+        <el-form-item :label="$t('检验结果')" required>
+          <el-select v-model="createForm.checkResult" :placeholder="$t('请选择')" style="width: 100%">
+            <el-option :label="$t('待检')" value="PENDING" />
+            <el-option :label="$t('合格')" value="PASSED" />
+            <el-option :label="$t('不合格')" value="FAILED" />
+            <el-option :label="$t('返工')" value="REWORK" />
           </el-select>
         </el-form-item>
-        <el-form-item label="缺陷描述">
-          <el-input v-model="createForm.defectDesc" type="textarea" :rows="2" placeholder="检验不合格或返工时建议填写" maxlength="500" />
+        <el-form-item :label="$t('缺陷描述')">
+          <el-input v-model="createForm.defectDesc" type="textarea" :rows="2" :placeholder="$t('检验不合格或返工时建议填写')" maxlength="500" />
         </el-form-item>
-        <div class="create-hint">默认检验类型取自系统设置：{{ settings.defaultQcType }}</div>
+        <div class="create-hint">{{ $t('默认检验类型取自系统设置：{type}', { type: settings.defaultQcType }) }}</div>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" :loading="createLoading" @click="submitCreate">创建</el-button>
+        <el-button @click="createVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="createLoading" @click="submitCreate">{{ $t('创建') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="traceVisible" title="质量追溯" width="680px">
+    <el-dialog v-model="traceVisible" :title="$t('质量追溯')" width="680px">
       <el-descriptions :column="2" border>
-        <el-descriptions-item label="产品SN">{{ traceData.sn || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="工单编号">{{ traceData.workOrderCode || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="质检结果">
+        <el-descriptions-item :label="$t('产品SN')">{{ traceData.sn || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('工单编号')">{{ traceData.workOrderCode || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('质检结果')">
           <span v-if="traceData.qualityResult" :class="['status-tag', `status-tag--${resultOf(traceData.qualityResult).tag}`]">
             {{ resultOf(traceData.qualityResult).text }}
           </span>
           <span v-else>-</span>
         </el-descriptions-item>
-        <el-descriptions-item label="质检时间">{{ traceData.qualityTime?.substring(0, 16) || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('质检时间')">{{ traceData.qualityTime?.substring(0, 16) || '-' }}</el-descriptions-item>
       </el-descriptions>
-      <el-divider>生产工序链路（{{ traceData.steps?.length || 0 }}）</el-divider>
+      <el-divider>{{ $t('生产工序链路（{count}）', { count: traceData.steps?.length || 0 }) }}</el-divider>
       <div class="timeline-wrap">
         <el-timeline v-if="traceData.steps?.length">
           <el-timeline-item v-for="(step, i) in traceData.steps" :key="i" :timestamp="step.createTime?.substring(0, 16) || '-'" placement="top">
-            <div class="step-name">{{ step.processStep || '工序 ' + (i + 1) }}</div>
-            <div class="step-operator">操作员ID：{{ step.operatorId ?? '-' }} 物料批次：{{ step.materialBatchNo || '-' }} 设备ID：{{ step.equipmentId ?? '-' }}</div>
-            <div v-if="step.paramSnapshot" class="step-param">参数快照：{{ step.paramSnapshot }}</div>
+            <div class="step-name">{{ step.processStep || $t('工序 {n}', { n: i + 1 }) }}</div>
+            <div class="step-operator">{{ $t('操作员ID：{operator} 物料批次：{batch} 设备ID：{equipment}', { operator: step.operatorId ?? '-', batch: step.materialBatchNo || '-', equipment: step.equipmentId ?? '-' }) }}</div>
+            <div v-if="step.paramSnapshot" class="step-param">{{ $t('参数快照：{snapshot}', { snapshot: step.paramSnapshot }) }}</div>
           </el-timeline-item>
         </el-timeline>
-        <el-empty v-else description="暂无追溯数据（该SN未产生工艺链路记录）" :image-size="60" />
+        <el-empty v-else :description="$t('暂无追溯数据（该SN未产生工艺链路记录）')" :image-size="60" />
       </div>
       <template #footer>
-        <el-button @click="traceVisible = false">关闭</el-button>
+        <el-button @click="traceVisible = false">{{ $t('关闭') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="failVisible" title="质检不通过" width="440px">
+    <el-dialog v-model="failVisible" :title="$t('质检不通过')" width="440px">
       <el-form label-width="80px">
-        <el-form-item label="产品SN">{{ failTarget?.sn }}</el-form-item>
-        <el-form-item label="不合格原因" required>
-          <el-input v-model="failReason" type="textarea" :rows="3" placeholder="请填写不合格原因（必填）" />
+        <el-form-item :label="$t('产品SN')">{{ failTarget?.sn }}</el-form-item>
+        <el-form-item :label="$t('不合格原因')" required>
+          <el-input v-model="failReason" type="textarea" :rows="3" :placeholder="$t('请填写不合格原因（必填）')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="failVisible = false">取消</el-button>
-        <el-button type="danger" :loading="failLoading" @click="submitFail">确定</el-button>
+        <el-button @click="failVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="danger" :loading="failLoading" @click="submitFail">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
@@ -238,6 +238,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getQualityPage, passQuality, failQuality, deleteQualityRecord, createQualityRecord, forwardTrace, getQualityWorkOrderOptions } from '@/api/services'
 import { CircleCheck, Plus, Search, Document, Grid, Clock, MagicStick, Warning, DataAnalysis } from '@element-plus/icons-vue'
@@ -249,19 +250,31 @@ import { useAutoRefresh } from '@/composables/useAutoRefresh'
 const settingsStore = useSettingsStore()
 const settings = settingsStore.settings
 const noticeStore = useNotificationStore()
+const { t } = useI18n()
+
+/** 兼容历史数据中直接存入中文的检验类型，其余类型原样展示 */
+function checkTypeText(v: string | null | undefined) {
+  if (!v) return '-'
+  const map: Record<string, string> = { '巡检': '巡检', '首检': '首检', '全检': '全检', '抽检': '抽检' }
+  return map[v] ? t(map[v]) : v
+}
 
 /* ===== 页面级 AI 助手（质量管理） ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: DataAnalysis, text: '分析质检不良趋势与缺陷分布' },
-  { icon: Warning, text: '定位高频不合格SN与缺陷原因' },
-  { icon: MagicStick, text: '给出质量改善建议（PDCA）' },
-  { icon: Search, text: '根据当前筛选做质量总结' },
-]
+const aiScenarios = computed(() => [
+  { icon: DataAnalysis, text: t('分析质检不良趋势与缺陷分布') },
+  { icon: Warning, text: t('定位高频不合格SN与缺陷原因') },
+  { icon: MagicStick, text: t('给出质量改善建议（PDCA）') },
+  { icon: Search, text: t('根据当前筛选做质量总结') },
+])
 const aiContext = computed(() => ({
-  page: '质量管理',
+  page: t('质量管理'),
   filters: { sn: searchForm.sn || null, result: searchForm.result || null },
-  summary: `当前页面显示 ${tableData.value.length} 条质检记录（筛选：${searchForm.result || '全部结果'}${searchForm.sn ? '，SN ' + searchForm.sn : ''}）。记录列表：` +
+  summary: t('当前页面显示 {count} 条质检记录（筛选：{result}{sn}）。记录列表：', {
+    count: tableData.value.length,
+    result: searchForm.result || t('全部结果'),
+    sn: searchForm.sn ? t('，SN {sn}', { sn: searchForm.sn }) : '',
+  }) +
     tableData.value.map((r: any) => ({
       sn: r.sn,
       workOrderNo: r.workOrderNo,
@@ -294,31 +307,32 @@ const selectedWorkOrder = computed(() =>
   workOrderOptions.value.find((wo: any) => String(wo.id) === String(createForm.workOrderId))
 )
 
+const workOrderStatusLabels = computed<Record<string, string>>(() => ({
+  CREATED: t('已创建'),
+  ISSUED: t('已下发'),
+  IN_PRODUCTION: t('生产中'),
+  PENDING_QC: t('待质检'),
+  COMPLETED: t('已完成'),
+  CLOSED: t('已关闭'),
+}))
 const workOrderStatusText = (status: string) =>
-  ({
-    CREATED: '已创建',
-    ISSUED: '已下发',
-    IN_PRODUCTION: '生产中',
-    PENDING_QC: '待质检',
-    COMPLETED: '已完成',
-    CLOSED: '已关闭',
-  } as Record<string, string>)[status] || status || '-'
+  workOrderStatusLabels.value[status] || status || '-'
 
 const traceData = ref<any>({ sn: '', workOrderCode: '', qualityResult: '', qualityTime: '', steps: [] })
 
-const resultConfig: Record<string, { tag: string; text: string }> = {
-  PASSED: { tag: 'success', text: '合格' },
-  PASS: { tag: 'success', text: '合格' },
-  OK: { tag: 'success', text: '合格' },
-  FAILED: { tag: 'danger', text: '不合格' },
-  FAIL: { tag: 'danger', text: '不合格' },
-  REWORK: { tag: 'warning', text: '返工' },
-  PENDING: { tag: 'info', text: '待检' }
-}
+const resultConfig = computed<Record<string, { tag: string; text: string }>>(() => ({
+  PASSED: { tag: 'success', text: t('合格') },
+  PASS: { tag: 'success', text: t('合格') },
+  OK: { tag: 'success', text: t('合格') },
+  FAILED: { tag: 'danger', text: t('不合格') },
+  FAIL: { tag: 'danger', text: t('不合格') },
+  REWORK: { tag: 'warning', text: t('返工') },
+  PENDING: { tag: 'info', text: t('待检') }
+}))
 
 function resultOf(value: any) {
   const key = String(value || '').toUpperCase()
-  return resultConfig[key] || { tag: 'info', text: value || '未知' }
+  return resultConfig.value[key] || { tag: 'info', text: value || t('未知') }
 }
 
 const canDelete = (row: any) => ['PASSED', 'PASS', 'FAILED', 'FAIL'].includes(String(row.checkResult || '').toUpperCase())
@@ -346,7 +360,7 @@ const loadWorkOrderOptions = async () => {
     const res: any = await getQualityWorkOrderOptions()
     workOrderOptions.value = Array.isArray(res?.data) ? res.data : []
   } catch (e: any) {
-    ElMessage.warning(e?.message || '关联工单列表加载失败')
+    ElMessage.warning(e?.message || t('关联工单列表加载失败'))
   } finally {
     workOrderLoading.value = false
   }
@@ -365,10 +379,10 @@ const handleCreate = () => {
 }
 
 const submitCreate = async () => {
-  if (!createForm.workOrderId) { ElMessage.warning('请选择关联工单'); return }
-  if (!createForm.sn.trim()) { ElMessage.warning('请输入产品序列号'); return }
-  if (!createForm.checkType) { ElMessage.warning('请选择检验类型'); return }
-  if (!createForm.checkResult) { ElMessage.warning('请选择检验结果'); return }
+  if (!createForm.workOrderId) { ElMessage.warning(t('请选择关联工单')); return }
+  if (!createForm.sn.trim()) { ElMessage.warning(t('请输入产品序列号')); return }
+  if (!createForm.checkType) { ElMessage.warning(t('请选择检验类型')); return }
+  if (!createForm.checkResult) { ElMessage.warning(t('请选择检验结果')); return }
   createLoading.value = true
   try {
     await createQualityRecord({
@@ -379,23 +393,27 @@ const submitCreate = async () => {
       checkResult: createForm.checkResult,
       defectDesc: createForm.defectDesc,
     })
-    ElMessage.success('创建成功')
+    ElMessage.success(t('创建成功'))
     if (String(createForm.checkResult).toUpperCase() === 'FAILED') {
       noticeStore.notifyQuality(
-        '质检不合格',
-        `产品 ${createForm.sn}（${createForm.checkType}）质检不合格${createForm.defectDesc ? '：' + createForm.defectDesc : ''}`,
+        t('质检不合格'),
+        t('产品 {sn}（{type}）质检不合格{remark}', {
+          sn: createForm.sn,
+          type: createForm.checkType,
+          remark: createForm.defectDesc ? t('：{remark}', { remark: createForm.defectDesc }) : '',
+        }),
         { toast: true }
       )
     }
     createVisible.value = false
     loadData()
-  } catch (e: any) { ElMessage.error(e?.message || '创建失败') }
+  } catch (e: any) { ElMessage.error(e?.message || t('创建失败')) }
   finally { createLoading.value = false }
 }
 
 const handleDetail = async (row: any) => {
   if (!settings.traceability) {
-    ElMessage.warning('质量追溯已在系统设置中关闭')
+    ElMessage.warning(t('质量追溯已在系统设置中关闭'))
     return
   }
   try {
@@ -409,12 +427,12 @@ const handleDetail = async (row: any) => {
       steps: d.steps || []
     }
     traceVisible.value = true
-  } catch { ElMessage.error('加载追溯信息失败') }
+  } catch { ElMessage.error(t('加载追溯信息失败')) }
 }
 
 const handlePass = async (row: any) => {
-  try { await passQuality(row.id); ElMessage.success('已标记为合格'); loadData() }
-  catch { ElMessage.error('操作失败') }
+  try { await passQuality(row.id); ElMessage.success(t('已标记为合格')); loadData() }
+  catch { ElMessage.error(t('操作失败')) }
 }
 
 const handleFail = (row: any) => {
@@ -424,27 +442,27 @@ const handleFail = (row: any) => {
 }
 
 const submitFail = async () => {
-  if (!failReason.value.trim()) { ElMessage.warning('请填写不合格原因'); return }
+  if (!failReason.value.trim()) { ElMessage.warning(t('请填写不合格原因')); return }
   failLoading.value = true
   try {
     await failQuality(failTarget.value.id, failReason.value.trim())
-    ElMessage.success('已标记为不合格')
+    ElMessage.success(t('已标记为不合格'))
     noticeStore.notifyQuality(
-      '质检不合格',
-      `产品 ${failTarget.value?.sn || ''} 被标记为不合格：${failReason.value.trim()}`,
+      t('质检不合格'),
+      t('产品 {sn} 被标记为不合格：{reason}', { sn: failTarget.value?.sn || '', reason: failReason.value.trim() }),
       { toast: true }
     )
     failVisible.value = false
     loadData()
-  } catch (e: any) { ElMessage.error(e?.message || '操作失败') }
+  } catch (e: any) { ElMessage.error(e?.message || t('操作失败')) }
   finally { failLoading.value = false }
 }
 
 const handleDelete = (row: any) => {
-  ElMessageBox.confirm(`确定删除质检记录 "${row.sn}" 吗？`, '删除确认', { type: 'warning' })
+  ElMessageBox.confirm(t('确定删除质检记录 "{sn}" 吗？', { sn: row.sn }), t('删除确认'), { type: 'warning' })
     .then(async () => {
-      try { await deleteQualityRecord(String(row.id)); ElMessage.success('删除成功'); loadData() }
-      catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '删除失败') }
+      try { await deleteQualityRecord(String(row.id)); ElMessage.success(t('删除成功')); loadData() }
+      catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('删除失败')) }
     }).catch(() => {})
 }
 

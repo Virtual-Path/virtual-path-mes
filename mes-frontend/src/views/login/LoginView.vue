@@ -20,35 +20,35 @@
             <h1>MES</h1>
           </div>
         </div>
-        <p class="brand-slogan">虚拟路径MES系统</p>
+        <p class="brand-slogan">{{ $t('虚拟路径MES系统') }}</p>
 
         <div class="feature-list">
           <div class="feature-item">
             <span class="fi-icon"><el-icon><Monitor /></el-icon></span>
             <div class="fi-text">
-              <b>数字孪生监控</b>
-              <span>3D 工厂实时孪生 · 设备状态一屏总览</span>
+              <b>{{ $t('数字孪生监控') }}</b>
+              <span>{{ $t('3D 工厂实时孪生 · 设备状态一屏总览') }}</span>
             </div>
           </div>
           <div class="feature-item">
             <span class="fi-icon"><el-icon><MagicStick /></el-icon></span>
             <div class="fi-text">
-              <b>AI 智能洞察</b>
-              <span>生产风险预测 · 告警根因分析 · 智能问答</span>
+              <b>{{ $t('AI 智能洞察') }}</b>
+              <span>{{ $t('生产风险预测 · 告警根因分析 · 智能问答') }}</span>
             </div>
           </div>
           <div class="feature-item">
             <span class="fi-icon"><el-icon><Connection /></el-icon></span>
             <div class="fi-text">
-              <b>全链路追溯</b>
-              <span>工单 · 工艺 · 质检 · 报表闭环管理</span>
+              <b>{{ $t('全链路追溯') }}</b>
+              <span>{{ $t('工单 · 工艺 · 质检 · 报表闭环管理') }}</span>
             </div>
           </div>
           <div class="feature-item">
             <span class="fi-icon"><el-icon><DataAnalysis /></el-icon></span>
             <div class="fi-text">
-              <b>实时数据流</b>
-              <span>MQTT · Kafka · WebSocket 秒级推送</span>
+              <b>{{ $t('实时数据流') }}</b>
+              <span>{{ $t('MQTT · Kafka · WebSocket 秒级推送') }}</span>
             </div>
           </div>
         </div>
@@ -61,18 +61,23 @@
 
     <!-- ===== 右侧登录区 ===== -->
     <div class="login-right">
+      <div class="login-lang" role="group" :aria-label="$t('界面语言')">
+        <button type="button" :class="{ on: locale === 'zh-CN' }" @click="changeLanguage('zh-CN')">中文</button>
+        <span class="lang-sep">/</span>
+        <button type="button" :class="{ on: locale === 'en-US' }" @click="changeLanguage('en-US')">EN</button>
+      </div>
       <div class="login-box">
         <div class="login-header">
-          <h2>系统登录</h2>
-          <p>Virtual Path MES 制造执行系统</p>
+          <h2>{{ $t('系统登录') }}</h2>
+          <p>{{ $t('Virtual Path MES 制造执行系统') }}</p>
         </div>
 
         <!-- 系统状态提示 -->
         <div class="sys-status" :class="sysOnline ? 'ok' : 'down'">
           <i></i>
-          <span v-if="sysChecking">正在检测系统状态…</span>
-          <span v-else-if="sysOnline">系统服务正常 · 响应 {{ sysLatency }}ms</span>
-          <span v-else>后端服务未启动或不可达，请先启动 mes-auth</span>
+          <span v-if="sysChecking">{{ $t('正在检测系统状态…') }}</span>
+          <span v-else-if="sysOnline">{{ $t('系统服务正常 · 响应 {ms}ms', { ms: sysLatency }) }}</span>
+          <span v-else>{{ $t('后端服务未启动或不可达，请先启动 mes-auth') }}</span>
         </div>
 
         <!-- 企业公告 -->
@@ -91,7 +96,7 @@
           @keyup.enter="handleLogin"
         >
           <el-form-item prop="username">
-            <el-input v-model="form.username" placeholder="工号 / 用户名" size="large" autocomplete="username">
+            <el-input v-model="form.username" :placeholder="$t('工号 / 用户名')" size="large" autocomplete="username">
               <template #prefix><el-icon><User /></el-icon></template>
             </el-input>
           </el-form-item>
@@ -100,7 +105,7 @@
             <el-input
               v-model="form.password"
               type="password"
-              placeholder="密码"
+              :placeholder="$t('密码')"
               size="large"
               show-password
               autocomplete="current-password"
@@ -113,7 +118,7 @@
             <div class="captcha-row">
               <el-input
                 v-model="form.captcha"
-                placeholder="验证码"
+                :placeholder="$t('验证码')"
                 size="large"
                 class="captcha-input"
               >
@@ -124,15 +129,15 @@
                 class="captcha-canvas"
                 width="112"
                 height="40"
-                title="点击刷新验证码"
+                :title="$t('点击刷新验证码')"
                 @click="drawCaptcha"
               ></canvas>
             </div>
           </el-form-item>
 
           <div class="form-options">
-            <el-checkbox v-model="rememberMe">记住我</el-checkbox>
-            <span class="admin-tip">账号由管理员统一开通</span>
+            <el-checkbox v-model="rememberMe">{{ $t('记住我') }}</el-checkbox>
+            <span class="admin-tip">{{ $t('账号由管理员统一开通') }}</span>
           </div>
 
           <el-button
@@ -142,7 +147,7 @@
             class="login-btn"
             @click="handleLogin"
           >
-            {{ loading ? '登录中...' : '登 录' }}
+            {{ loading ? $t('登录中...') : $t('登 录') }}
           </el-button>
         </el-form>
 
@@ -154,15 +159,23 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, FormInstance } from 'element-plus'
 import { Monitor, MagicStick, Connection, DataAnalysis, User, Lock, Key, Bell } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
+import { useSettingsStore } from '@/stores/settings'
 import { APP_NAME, APP_VERSION } from '@/utils/appMeta'
 
 const router = useRouter()
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 const themeStore = useThemeStore()
+const settingsStore = useSettingsStore()
+
+const changeLanguage = (lang: string) => {
+  settingsStore.setLanguage(lang)
+}
 
 const loginFormRef = ref<FormInstance>()
 const loading = ref(false)
@@ -174,14 +187,14 @@ const captchaText = ref('')
 const form = reactive({ username: '', password: '', captcha: '' })
 
 /* ===== 企业公告（轮播） ===== */
-const notices = [
-  '【通知】本周五 18:00 进行系统例行维护，请提前保存工作数据',
-  '【安全】禁止将账号借予他人使用，账号操作全程留痕审计',
-  '【生产】8 月排产计划已下发，请各班组在排产看板确认',
-  '【质量】上月一次合格率 98.6%，较上月提升 0.4 个百分点',
-]
+const notices = computed(() => [
+  t('【通知】本周五 18:00 进行系统例行维护，请提前保存工作数据'),
+  t('【安全】禁止将账号借予他人使用，账号操作全程留痕审计'),
+  t('【生产】8 月排产计划已下发，请各班组在排产看板确认'),
+  t('【质量】上月一次合格率 98.6%，较上月提升 0.4 个百分点'),
+])
 const noticeIndex = ref(0)
-const currentNotice = computed(() => notices[noticeIndex.value])
+const currentNotice = computed(() => notices.value[noticeIndex.value % notices.value.length] || '')
 let noticeTimer: number | null = null
 
 /* ===== 图形验证码（canvas） ===== */
@@ -261,17 +274,17 @@ const probeSystem = async () => {
 }
 
 /* ===== 校验 ===== */
-const rules = {
+const rules = computed(() => ({
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 2, max: 20, message: '长度 2-20 个字符', trigger: 'blur' },
+    { required: true, message: t('请输入用户名'), trigger: 'blur' },
+    { min: 2, max: 20, message: t('长度 2-20 个字符'), trigger: 'blur' },
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 8, max: 32, message: '长度 8-32 个字符', trigger: 'blur' },
+    { required: true, message: t('请输入密码'), trigger: 'blur' },
+    { min: 8, max: 32, message: t('长度 8-32 个字符'), trigger: 'blur' },
   ],
-  captcha: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
-}
+  captcha: [{ required: true, message: t('请输入验证码'), trigger: 'blur' }],
+}))
 
 const handleLogin = async () => {
   if (!loginFormRef.value) return
@@ -280,7 +293,7 @@ const handleLogin = async () => {
 
     // 验证码校验（忽略大小写）
     if (form.captcha.trim().toUpperCase() !== captchaText.value.toUpperCase()) {
-      ElMessage.error('验证码错误')
+      ElMessage.error(t('验证码错误'))
       form.captcha = ''
       drawCaptcha()
       return
@@ -289,11 +302,11 @@ const handleLogin = async () => {
     loading.value = true
     try {
       await userStore.login(form.username, form.password, rememberMe.value)
-      ElMessage.success('登录成功')
+      ElMessage.success(t('登录成功'))
       localStorage.setItem('mes-last-username', form.username)
       router.push('/')
     } catch (error: any) {
-      ElMessage.error(error?.response?.data?.message || error?.message || '登录失败')
+      ElMessage.error(error?.response?.data?.message || error?.message || t('登录失败'))
       drawCaptcha()
     } finally {
       loading.value = false
@@ -306,7 +319,7 @@ onMounted(() => {
   probeSystem()
   sysTimer = window.setInterval(probeSystem, 15000)
   noticeTimer = window.setInterval(() => {
-    noticeIndex.value = (noticeIndex.value + 1) % notices.length
+    noticeIndex.value = (noticeIndex.value + 1) % notices.value.length
   }, 6000)
   const last = localStorage.getItem('mes-last-username')
   if (last) form.username = last
@@ -441,6 +454,44 @@ onUnmounted(() => {
 }
 
 /* ===== 右侧登录区（主题兼容） ===== */
+.login-right {
+  position: relative;
+}
+
+.login-lang {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+.login-lang button {
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.login-lang button:hover { color: var(--text-primary); }
+.login-lang button.on {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.login-lang .lang-sep { color: var(--text-muted); font-size: 11px; }
+
 .login-right {
   flex: 1;
   display: flex;

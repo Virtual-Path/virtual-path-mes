@@ -4,22 +4,22 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon size="24"><DataAnalysis /></el-icon>
-          <h1>生产报表</h1>
+          <h1>{{ $t('生产报表') }}</h1>
         </div>
-        <p class="page-desc">产量统计 · 良品率分析 · OEE监控</p>
+        <p class="page-desc">{{ $t('产量统计 · 良品率分析 · OEE监控') }}</p>
       </div>
       <div class="header-actions">
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
-          AI 助手
+          {{ $t('AI 助手') }}
         </el-button>
         <el-button type="primary" :disabled="!tableData.length" @click="handleExport">
           <el-icon><Download /></el-icon>
-          导出
+          {{ $t('导出') }}
         </el-button>
         <el-button :loading="loading" @click="loadData">
           <el-icon v-if="!loading"><Refresh /></el-icon>
-          刷新
+          {{ $t('刷新') }}
         </el-button>
       </div>
     </div>
@@ -28,23 +28,23 @@
       <el-date-picker
         v-model="searchForm.dateRange"
         type="daterange"
-        range-separator="至"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
+        :range-separator="$t('至')"
+        :start-placeholder="$t('开始日期')"
+        :end-placeholder="$t('结束日期')"
         value-format="YYYY-MM-DD"
         class="date-picker"
         @change="handleSearch"
       />
       <el-select v-model="searchForm.dimension" class="dimension-select" @change="handleSearch">
-        <el-option label="按日统计" value="day" />
-        <el-option label="按工位" value="workstation" />
-        <el-option label="按工单" value="workOrder" />
+        <el-option :label="$t('按日统计')" value="day" />
+        <el-option :label="$t('按工位')" value="workstation" />
+        <el-option :label="$t('按工单')" value="workOrder" />
       </el-select>
       <el-button type="primary" :loading="loading" @click="handleSearch">
         <el-icon v-if="!loading"><Search /></el-icon>
-        查询
+        {{ $t('查询') }}
       </el-button>
-      <el-button :disabled="loading" @click="handleReset">重置</el-button>
+      <el-button :disabled="loading" @click="handleReset">{{ $t('重置') }}</el-button>
     </div>
 
     <div class="stats-row">
@@ -54,7 +54,7 @@
         </div>
         <div class="stat-content">
           <div class="stat-value">{{ stat.value }}</div>
-          <div class="stat-label">{{ stat.label }}</div>
+          <div class="stat-label">{{ $t(stat.label) }}</div>
         </div>
       </div>
     </div>
@@ -64,15 +64,15 @@
         <div class="card-header">
           <span class="card-title">
             <el-icon><TrendCharts /></el-icon>
-            产量与良品率趋势
+            {{ $t('产量与良品率趋势') }}
           </span>
         </div>
         <div class="chart-container">
           <v-chart v-if="hasProductionData" :option="outputChart" autoresize style="height: 300px" />
           <div v-else class="chart-empty">
             <span class="chart-empty-icon"><el-icon :size="28"><TrendCharts /></el-icon></span>
-            <p>当前筛选范围内暂无产量数据</p>
-            <span>可调整日期范围或统计维度后重新查询</span>
+            <p>{{ $t('当前筛选范围内暂无产量数据') }}</p>
+            <span>{{ $t('可调整日期范围或统计维度后重新查询') }}</span>
           </div>
         </div>
       </div>
@@ -80,15 +80,15 @@
         <div class="card-header">
           <span class="card-title">
             <el-icon><Odometer /></el-icon>
-            质量概览
+            {{ $t('质量概览') }}
           </span>
         </div>
         <div class="chart-container">
           <v-chart v-if="hasChartData && oeeSummary.avgOee > 0" :option="qualityGauge" autoresize style="height: 300px" />
           <div v-else class="chart-empty">
             <span class="chart-empty-icon"><el-icon :size="28"><Odometer /></el-icon></span>
-            <p>暂无质量统计结果</p>
-            <span>产生质检与报工记录后将展示良品率</span>
+            <p>{{ $t('暂无质量统计结果') }}</p>
+            <span>{{ $t('产生质检与报工记录后将展示良品率') }}</span>
           </div>
         </div>
       </div>
@@ -98,9 +98,9 @@
       <div class="card-header">
         <span class="card-title">
           <el-icon><PieChart /></el-icon>
-          OEE 分解（可用率 × 性能率 × 质量率）
+          {{ $t('OEE 分解（可用率 × 性能率 × 质量率）') }}
         </span>
-        <span class="oee-total">综合OEE：<b :class="getOeeClass(oeeSummary.avgOee)">{{ oeeSummary.avgOee.toFixed(1) }}%</b></span>
+        <span class="oee-total">{{ $t('综合OEE：') }}<b :class="getOeeClass(oeeSummary.avgOee)">{{ oeeSummary.avgOee.toFixed(1) }}%</b></span>
       </div>
       <div class="oee-bars">
         <div v-for="item in oeeItems" :key="item.label" class="oee-item">
@@ -119,9 +119,9 @@
       <div class="section-header">
         <span class="section-title">
           <el-icon><List /></el-icon>
-          生产明细
+          {{ $t('生产明细') }}
         </span>
-        <span class="data-count">共 {{ totalRows }} 条记录</span>
+        <span class="data-count">{{ $t('共 {n} 条记录', { n: totalRows }) }}</span>
       </div>
       
       <div class="table-wrapper">
@@ -131,37 +131,37 @@
           stripe
           class="modern-table"
         >
-          <el-table-column :prop="searchForm.dimension === 'day' ? 'date' : 'date'" label="统计维度" min-width="120" align="center">
+          <el-table-column :prop="searchForm.dimension === 'day' ? 'date' : 'date'" :label="$t('统计维度')" min-width="120" align="center">
             <template #default="{ row }">
               <span class="date-cell">{{ row.date }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="output" label="产量" min-width="90" align="center">
+          <el-table-column prop="output" :label="$t('产量')" min-width="90" align="center">
             <template #default="{ row }">
               <span class="number-cell primary">{{ row.output || 0 }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="qualified" label="良品数" min-width="90" align="center">
+          <el-table-column prop="qualified" :label="$t('良品数')" min-width="90" align="center">
             <template #default="{ row }">
               <span class="number-cell success">{{ row.qualified || 0 }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="defective" label="不良数" min-width="90" align="center">
+          <el-table-column prop="defective" :label="$t('不良数')" min-width="90" align="center">
             <template #default="{ row }">
               <span class="number-cell danger">{{ row.defective || 0 }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="可用率A" min-width="90" align="center">
+          <el-table-column :label="$t('可用率A')" min-width="90" align="center">
             <template #default="{ row }">
               <span class="number-cell" :class="getOeeClass(row.availability)">{{ row.availability ? row.availability.toFixed(1) + '%' : '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="性能率P" min-width="90" align="center">
+          <el-table-column :label="$t('性能率P')" min-width="90" align="center">
             <template #default="{ row }">
               <span class="number-cell" :class="getOeeClass(row.performance)">{{ row.performance ? row.performance.toFixed(1) + '%' : '-' }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="质量率Q" min-width="90" align="center">
+          <el-table-column :label="$t('质量率Q')" min-width="90" align="center">
             <template #default="{ row }">
               <span class="number-cell" :class="getOeeClass(row.quality)">{{ row.quality ? row.quality.toFixed(1) + '%' : '-' }}</span>
             </template>
@@ -173,7 +173,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column label="良品率" min-width="120" align="center">
+          <el-table-column :label="$t('良品率')" min-width="120" align="center">
             <template #default="{ row }">
               <div class="rate-cell">
                 <div class="rate-bar">
@@ -186,7 +186,7 @@
         </el-table>
       </div>
       
-      <el-empty v-if="!loading && tableData.length === 0" description="暂无生产数据" />
+      <el-empty v-if="!loading && tableData.length === 0" :description="$t('暂无生产数据')" />
       
       <div v-if="tableData.length > 0" class="pagination-wrapper">
         <el-pagination
@@ -212,13 +212,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { getProductionReport } from '@/api/services'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { DataAnalysis, Download, Refresh, TrendCharts, List, Search, Odometer, PieChart, MagicStick, Warning } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 
+const { t, locale } = useI18n()
 const chartTheme = useChartTheme()
 const loading = ref(false)
 const tableData = ref<any[]>([])
@@ -227,17 +229,17 @@ const pagination = reactive({ page: 1, size: 10 })
 
 /* ===== 页面级 AI 助手（生产报表） ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: DataAnalysis, text: '解读当前生产报表数据' },
-  { icon: Warning, text: '预警产量/OEE异常波动' },
-  { icon: TrendCharts, text: '分析生产趋势与影响因素' },
-  { icon: MagicStick, text: '给出产能提升建议' },
-]
+const aiScenarios = computed(() => [
+  { icon: DataAnalysis, text: t('解读当前生产报表数据') },
+  { icon: Warning, text: t('预警产量/OEE异常波动') },
+  { icon: TrendCharts, text: t('分析生产趋势与影响因素') },
+  { icon: MagicStick, text: t('给出产能提升建议') },
+])
 const aiContext = computed(() => ({
-  page: '生产报表',
+  page: t('生产报表'),
   filters: { dimension: searchForm.dimension, dateRange: searchForm.dateRange },
   summary: {
-    stats: stats.value.map((s: any) => ({ label: s.label, value: s.value })),
+    stats: stats.value.map((s: any) => ({ label: t(s.label), value: s.value })),
     oee: { avgOee: oeeSummary.avgOee, availability: oeeSummary.avgAvailability, performance: oeeSummary.avgPerformance, quality: oeeSummary.avgQuality },
     rows: tableData.value.map((r: any) => ({
       date: r.date, workstation: r.workstationName || r.workStationName, workOrder: r.workOrderNo,
@@ -258,9 +260,9 @@ const hasProductionData = computed(() =>
 
 const oeeSummary = reactive({ avgOee: 0, avgAvailability: 0, avgPerformance: 0, avgQuality: 0 })
 const oeeItems = computed(() => [
-  { label: '可用率 (Availability)', value: oeeSummary.avgAvailability },
-  { label: '性能率 (Performance)', value: oeeSummary.avgPerformance },
-  { label: '质量率 (Quality)', value: oeeSummary.avgQuality }
+  { label: t('可用率 (Availability)'), value: oeeSummary.avgAvailability },
+  { label: t('性能率 (Performance)'), value: oeeSummary.avgPerformance },
+  { label: t('质量率 (Quality)'), value: oeeSummary.avgQuality }
 ])
 
 const stats = ref([
@@ -321,15 +323,15 @@ const loadData = async () => {
     updateChart()
   } catch (error) {
     console.error('Failed to load report:', error)
-    ElMessage.error('加载报表失败')
+    ElMessage.error(t('加载报表失败'))
   } finally {
     loading.value = false
   }
 }
 
 const updateChart = () => {
-  const t = chartTheme.value
-  const { isDark, textColor, lineColor, splitLineColor } = t
+  const ct = chartTheme.value
+  const { isDark, textColor, lineColor, splitLineColor } = ct
   const bgColor = isDark ? 'rgba(20,20,35,0.9)' : 'rgba(255,255,255,0.9)'
   const borderColor = lineColor
 
@@ -341,7 +343,7 @@ const updateChart = () => {
       textStyle: { color: textColor },
       axisPointer: { type: 'shadow' }
     },
-    legend: { data: ['产量', '良品', 'OEE', '良品率'], textStyle: { color: textColor, fontSize: 12 }, top: 0 },
+    legend: { data: [t('产量'), t('良品'), 'OEE', t('良品率')], textStyle: { color: textColor, fontSize: 12 }, top: 0 },
     grid: { left: '3%', right: '5%', bottom: '3%', top: '14%', containLabel: true },
     xAxis: { 
       type: 'category', 
@@ -351,13 +353,13 @@ const updateChart = () => {
     },
     yAxis: [
       { 
-        type: 'value', name: '数量',
+        type: 'value', name: t('数量'),
         axisLine: { lineStyle: { color: lineColor } },
         axisLabel: { color: textColor },
         splitLine: { lineStyle: { color: splitLineColor } }
       },
       {
-        type: 'value', name: '比率(%)', min: 0, max: 100,
+        type: 'value', name: t('比率(%)'), min: 0, max: 100,
         axisLine: { show: false },
         axisLabel: { color: textColor, formatter: '{value}%' },
         splitLine: { show: false }
@@ -365,7 +367,7 @@ const updateChart = () => {
     ],
     series: [
       {
-        name: '产量',
+        name: t('产量'),
         type: 'bar',
         barWidth: '20%',
         data: tableData.value.map(d => d.output),
@@ -375,7 +377,7 @@ const updateChart = () => {
         }
       },
       {
-        name: '良品',
+        name: t('良品'),
         type: 'bar',
         barWidth: '20%',
         data: tableData.value.map(d => d.qualified),
@@ -395,7 +397,7 @@ const updateChart = () => {
         symbolSize: 5
       },
       {
-        name: '良品率',
+        name: t('良品率'),
         type: 'line',
         yAxisIndex: 1,
         smooth: true,
@@ -429,18 +431,22 @@ const updateChart = () => {
         radius: '85%', center: ['30%', '52%'],
         ...gaugeCommon,
         progress: { show: true, width: 10, itemStyle: { color: '#10b981' } },
-        data: [{ value: rate, name: '良品率' }]
+        data: [{ value: rate, name: t('良品率') }]
       },
       {
         type: 'gauge', min: 0, max: 100, startAngle: 200, endAngle: -20,
         radius: '85%', center: ['78%', '52%'],
         ...gaugeCommon,
         progress: { show: true, width: 10, itemStyle: { color: '#3b82f6' } },
-        data: [{ value: avgOee, name: '平均OEE' }]
+        data: [{ value: avgOee, name: t('平均OEE') }]
       }
     ]
   }
 }
+
+watch(locale, () => {
+  updateChart()
+})
 
 const handleSearch = () => {
   pagination.page = 1
@@ -456,10 +462,10 @@ const handleReset = () => {
 
 const handleExport = () => {
   if (!tableData.value || tableData.value.length === 0) {
-    ElMessage.warning('无数据可导出')
+    ElMessage.warning(t('无数据可导出'))
     return
   }
-  const headers = ['统计维度', '产量', '良品数', '不良数', '可用率A(%)', '性能率P(%)', '质量率Q(%)', 'OEE(%)', '良品率(%)']
+  const headers = [t('统计维度'), t('产量'), t('良品数'), t('不良数'), `${t('可用率A')}(%)`, `${t('性能率P')}(%)`, `${t('质量率Q')}(%)`, 'OEE(%)', `${t('良品率')}(%)`]
   const rows = tableData.value.map(r => [
     r.date,
     r.output || 0,
@@ -476,10 +482,10 @@ const handleExport = () => {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `生产报表_${new Date().toISOString().slice(0,10)}.csv`
+  a.download = t('生产报表_{date}.csv', { date: new Date().toISOString().slice(0,10) })
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('报表已导出为 CSV')
+  ElMessage.success(t('报表已导出为 CSV'))
 }
 
 onMounted(() => { loadData() })

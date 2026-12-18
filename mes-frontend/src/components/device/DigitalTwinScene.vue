@@ -2,14 +2,14 @@
   <div ref="containerRef" class="twins-scene" @click="onSceneClick" @mousemove="onMouseMove">
     <div v-if="!ready" class="twins-loading">
       <div class="twins-spinner" />
-      <span>加载数字孪生...</span>
+      <span>{{ $t('加载数字孪生...') }}</span>
     </div>
     <!-- HUD -->
     <div class="twins-hud">
-      <div class="hud-badge running">{{ statusCount.running }}<span>运行</span></div>
-      <div class="hud-badge fault">{{ statusCount.fault }}<span>故障</span></div>
-      <div class="hud-badge idle">{{ statusCount.idle }}<span>离线</span></div>
-      <div class="hud-badge maintenance">{{ statusCount.maintenance }}<span>维护</span></div>
+      <div class="hud-badge running">{{ statusCount.running }}<span>{{ $t('运行') }}</span></div>
+      <div class="hud-badge fault">{{ statusCount.fault }}<span>{{ $t('故障') }}</span></div>
+      <div class="hud-badge idle">{{ statusCount.idle }}<span>{{ $t('离线') }}</span></div>
+      <div class="hud-badge maintenance">{{ statusCount.maintenance }}<span>{{ $t('维护') }}</span></div>
     </div>
     <!-- 视角切换 -->
     <div class="twins-views">
@@ -23,21 +23,21 @@
         <div class="panel-header">
           <span class="panel-dot" :style="{ background: statusColor(selectedDevice.status) }" />
           <div class="panel-title-info">
-            <strong>{{ selectedDevice.name || selectedDevice.deviceName || '设备' }}</strong>
+            <strong>{{ selectedDevice.name || selectedDevice.deviceName || $t('设备') }}</strong>
             <span class="panel-code">{{ selectedDevice.code || selectedDevice.deviceCode }}</span>
           </div>
           <span class="panel-status" :class="selectedDevice.status">{{ statusText(selectedDevice.status) }}</span>
-          <span class="panel-close" title="关闭" @click.stop="selectedDevice = null"><el-icon><Close /></el-icon></span>
+          <span class="panel-close" :title="$t('关闭')" @click.stop="selectedDevice = null"><el-icon><Close /></el-icon></span>
         </div>
         <div class="panel-grid">
           <div>
-            <label>温度</label>
+            <label>{{ $t('温度') }}</label>
             <span :class="tempClass(selectedDevice.temperature)">{{ selectedDevice.temperature != null ? Number(selectedDevice.temperature).toFixed(1) : '--' }}°C</span>
           </div>
-          <div><label>转速</label><span>{{ selectedDevice.speed ?? '--' }} rpm</span></div>
-          <div><label>功率</label><span>{{ selectedDevice.power ?? '--' }} kW</span></div>
-          <div><label>利用率</label><span>{{ selectedDevice.utilization || '0%' }}</span></div>
-          <div><label>运行</label><span>{{ selectedDevice.runtime ?? '--' }}</span></div>
+          <div><label>{{ $t('转速') }}</label><span>{{ selectedDevice.speed ?? '--' }} rpm</span></div>
+          <div><label>{{ $t('功率') }}</label><span>{{ selectedDevice.power ?? '--' }} kW</span></div>
+          <div><label>{{ $t('利用率') }}</label><span>{{ selectedDevice.utilization || '0%' }}</span></div>
+          <div><label>{{ $t('运行') }}</label><span>{{ selectedDevice.runtime ?? '--' }}</span></div>
           <div><label>OEE</label><span>{{ selectedDevice.efficiency || '--' }}%</span></div>
         </div>
         <div class="panel-bar-wrap">
@@ -46,18 +46,18 @@
         </div>
         <!-- 温度趋势（实时 sparkline） -->
         <div class="panel-trend">
-          <span class="panel-trend-label">温度趋势 °C</span>
+          <span class="panel-trend-label">{{ $t('温度趋势 °C') }}</span>
           <svg v-if="selectedTrend && selectedTrend.length > 1" :viewBox="`0 0 ${trendW} ${trendH}`" preserveAspectRatio="none" class="panel-trend-svg">
             <polyline :points="trendPoints(selectedTrend)" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             <circle v-if="selectedTrend.length" :cx="lastTrendX(selectedTrend)" :cy="lastTrendY(selectedTrend)" r="3" fill="#f59e0b" />
           </svg>
-          <span v-else class="panel-trend-empty">等待实时数据...</span>
+          <span v-else class="panel-trend-empty">{{ $t('等待实时数据...') }}</span>
         </div>
         <div class="panel-actions">
-          <button title="AI预测" @click="emit('action', { type:'predict', device: selectedDevice })"><Cpu /></button>
-          <button title="SPC分析" @click="emit('action', { type:'spc', device: selectedDevice })"><Histogram /></button>
-          <button title="能耗优化" @click="emit('action', { type:'energy', device: selectedDevice })"><Lightning /></button>
-          <button title="AI建议" @click="emit('action', { type:'llm', device: selectedDevice })"><ChatLineRound /></button>
+          <button :title="$t('AI预测')" @click="emit('action', { type:'predict', device: selectedDevice })"><Cpu /></button>
+          <button :title="$t('SPC分析')" @click="emit('action', { type:'spc', device: selectedDevice })"><Histogram /></button>
+          <button :title="$t('能耗优化')" @click="emit('action', { type:'energy', device: selectedDevice })"><Lightning /></button>
+          <button :title="$t('AI建议')" @click="emit('action', { type:'llm', device: selectedDevice })"><ChatLineRound /></button>
         </div>
       </div>
     </transition>
@@ -66,6 +66,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
@@ -74,6 +75,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { useThemeStore } from '@/stores/theme'
 
 import { Cpu, Histogram, Lightning, ChatLineRound, Close } from '@element-plus/icons-vue'
+const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 
 const props = defineProps<{ devices: any[] }>()
@@ -155,7 +157,10 @@ const CLR: Record<string, number> = {
   MAINTENANCE: cssVar('--warning', 0xf59e0b),
 }
 const ACCENT = () => cssVar('--accent', 0x6366f1)
-const TXT: Record<string, string> = { ONLINE: '正常', FAULT: '故障', OFFLINE: '离线', MAINTENANCE: '维护' }
+const statusLabel = (st: string) => {
+  const m: Record<string, string> = { ONLINE: '正常', FAULT: '故障', OFFLINE: '离线', MAINTENANCE: '维护' }
+  return m[st] ? t(m[st]) : ''
+}
 
 const statusCount = computed(() => {
   const c = { running: 0, fault: 0, idle: 0, maintenance: 0 }
@@ -170,7 +175,7 @@ const statusCount = computed(() => {
 })
 
 function statusColor(s: string) { const st = ST(s); const h = CLR[st]?.toString(16).padStart(6, '0') || '6366f1'; return '#' + h }
-function statusText(s: string) { const st = ST(s); const m: Record<string,string> = { ONLINE: '运行中', FAULT: '故障', OFFLINE: '离线', MAINTENANCE: '维护中' }; return m[st] || st }
+function statusText(s: string) { const st = ST(s); const m: Record<string,string> = { ONLINE: t('运行中'), FAULT: t('故障'), OFFLINE: t('离线'), MAINTENANCE: t('维护中') }; return m[st] || st }
 function tempClass(t: any) {
   const v = parseFloat(t)
   if (isNaN(v)) return ''
@@ -179,11 +184,11 @@ function tempClass(t: any) {
   return 'temp-ok'
 }
 
-const viewPresets = [
-  { key: 'perspective', label: '透视图', icon: 'View' },
-  { key: 'top', label: '俯视图', icon: 'Top' },
-  { key: 'front', label: '前视图', icon: 'Connection' },
-]
+const viewPresets = computed(() => [
+  { key: 'perspective', label: t('透视图'), icon: 'View' },
+  { key: 'top', label: t('俯视图'), icon: 'Top' },
+  { key: 'front', label: t('前视图'), icon: 'Connection' },
+])
 
 // ─── 主题调色板（深/浅主题全套材质色） ───
 function makePalette(dark: boolean) {
@@ -658,9 +663,9 @@ function buildMachine(device: any, dark: boolean, tier: number): THREE.Group {
   }
 
   // ── 数据标签（主题感知，updateNode 实时刷新） ──
-  const devName = device.name || device.deviceName || device.deviceCode || '设备'
+  const devName = device.name || device.deviceName || device.deviceCode || t('设备')
   const dataDiv = labelHtml(
-    `<b>${escHtml(devName)}</b><br><span style="color:${hex(c)}">●</span> ${escHtml(TXT[st] || '')}`,
+    `<b>${escHtml(devName)}</b><br><span style="color:${hex(c)}">●</span> ${escHtml(statusLabel(st))}`,
     hex(c), dark
   )
   dataDiv.position.set(0, 2.75, 0)
@@ -962,12 +967,12 @@ function updateNodes(devices: any[]) {
     // CSS2D 标签实时刷新：名称 + 状态 + 温度 + 转速
     if (n.label) {
       const hx = hex(c)
-      const name = dev.name || dev.deviceName || dev.deviceCode || '设备'
+      const name = dev.name || dev.deviceName || dev.deviceCode || t('设备')
       const temp = dev.temperature != null ? Number(dev.temperature).toFixed(1) : '--'
       const speed = dev.speed ?? '--'
       const el = (n.label as any).element as HTMLElement
       if (el) {
-        el.innerHTML = `<b>${escHtml(name)}</b><br><span style="color:${hx}">●</span> ${escHtml(TXT[st] || '')} · ${escHtml(String(temp))}°C · ${escHtml(String(speed))}rpm`
+        el.innerHTML = `<b>${escHtml(name)}</b><br><span style="color:${hx}">●</span> ${escHtml(statusLabel(st))} · ${escHtml(String(temp))}°C · ${escHtml(String(speed))}rpm`
         el.style.borderColor = hx
       }
     }
@@ -994,6 +999,26 @@ function updateNodes(devices: any[]) {
     }
   })
 }
+
+// ─── 语言切换：刷新 3D 场景内 CSS2D 标签文案 ───
+function refreshDeviceLabels() {
+  if (!S) return
+  deviceNodes.forEach((n, i) => {
+    const dev = lastDevices[i]
+    if (!dev || !n.label) return
+    const st = ST(dev.status)
+    const hx = hex(CLR[st] || 0x6366f1)
+    const name = dev.name || dev.deviceName || dev.deviceCode || t('设备')
+    const temp = dev.temperature != null ? Number(dev.temperature).toFixed(1) : '--'
+    const speed = dev.speed ?? '--'
+    const el = (n.label as any).element as HTMLElement
+    if (el) {
+      el.innerHTML = `<b>${escHtml(name)}</b><br><span style="color:${hx}">●</span> ${escHtml(statusLabel(st))} · ${escHtml(String(temp))}°C · ${escHtml(String(speed))}rpm`
+      el.style.borderColor = hx
+    }
+  })
+}
+watch(locale, () => refreshDeviceLabels())
 
 let resizeObserver: ResizeObserver | null = null
 

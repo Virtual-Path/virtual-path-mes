@@ -4,14 +4,14 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><Location /></el-icon>
-          <h1>工位管理</h1>
+          <h1>{{ $t('工位管理') }}</h1>
         </div>
-        <p class="page-desc">工位配置与管理</p>
+        <p class="page-desc">{{ $t('工位配置与管理') }}</p>
       </div>
       <div class="header-actions">
         <el-button type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
-          新增工位
+          {{ $t('新增工位') }}
         </el-button>
       </div>
     </div>
@@ -23,7 +23,7 @@
         </div>
         <div class="stat-content">
           <div class="stat-value">{{ list.length }}</div>
-          <div class="stat-label">工位总数</div>
+          <div class="stat-label">{{ $t('工位总数') }}</div>
         </div>
       </div>
       <div class="stat-card" :class="{ active: statusFilter === 'IDLE' }" @click="setFilter('IDLE')">
@@ -32,7 +32,7 @@
         </div>
         <div class="stat-content">
           <div class="stat-value">{{ idleCount }}</div>
-          <div class="stat-label">空闲</div>
+          <div class="stat-label">{{ $t('空闲') }}</div>
         </div>
       </div>
       <div class="stat-card" :class="{ active: statusFilter === 'RUNNING' }" @click="setFilter('RUNNING')">
@@ -41,7 +41,7 @@
         </div>
         <div class="stat-content">
           <div class="stat-value">{{ runningCount }}</div>
-          <div class="stat-label">运行中</div>
+          <div class="stat-label">{{ $t('运行中') }}</div>
         </div>
       </div>
       <div class="stat-card" :class="{ active: statusFilter === 'STOPPED' }" @click="setFilter('STOPPED')">
@@ -50,24 +50,24 @@
         </div>
         <div class="stat-content">
           <div class="stat-value">{{ stoppedCount }}</div>
-          <div class="stat-label">停用</div>
+          <div class="stat-label">{{ $t('停用') }}</div>
         </div>
       </div>
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="keyword" placeholder="搜索工位编码或名称..." clearable class="search-input">
+      <el-input v-model="keyword" :placeholder="$t('搜索工位编码或名称...')" clearable class="search-input">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="lineFilter" placeholder="所属生产线" clearable class="line-select">
+      <el-select v-model="lineFilter" :placeholder="$t('所属生产线')" clearable class="line-select">
         <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
       </el-select>
-      <el-select v-model="statusFilter" placeholder="状态" clearable class="status-select">
-        <el-option label="空闲" value="IDLE" />
-        <el-option label="运行中" value="RUNNING" />
-        <el-option label="停用" value="STOPPED" />
+      <el-select v-model="statusFilter" :placeholder="$t('状态')" clearable class="status-select">
+        <el-option :label="$t('空闲')" value="IDLE" />
+        <el-option :label="$t('运行中')" value="RUNNING" />
+        <el-option :label="$t('停用')" value="STOPPED" />
       </el-select>
-      <el-button @click="handleReset">重置</el-button>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
     </div>
 
     <div class="table-panel">
@@ -80,13 +80,13 @@
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="filtered" style="width: 100%" empty-text="暂无工位数据">
-        <el-table-column prop="workstationCode" label="工位编码" width="150">
+      <el-table v-else v-loading="loading" :data="filtered" style="width: 100%" :empty-text="$t('暂无工位数据')">
+        <el-table-column prop="workstationCode" :label="$t('工位编码')" width="150">
           <template #default="{ row }">
             <span class="cell-code">{{ row.workstationCode }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="workstationName" label="工位名称" min-width="160">
+        <el-table-column prop="workstationName" :label="$t('工位名称')" min-width="160">
           <template #default="{ row }">
             <div class="ws-name">
               <span class="name-icon"><el-icon :size="14"><Location /></el-icon></span>
@@ -94,31 +94,31 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="productionLineName" label="所属生产线" width="160">
+        <el-table-column prop="productionLineName" :label="$t('所属生产线')" width="160">
           <template #default="{ row }">
             <span class="line-cell">{{ row.productionLineName || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="110">
+        <el-table-column prop="status" :label="$t('状态')" width="110">
           <template #default="{ row }">
             <span :class="['status-tag', `status-tag--${(row.status || '').toLowerCase()}`]">
               {{ statusMap[row.status] || row.status }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="190">
+        <el-table-column prop="createTime" :label="$t('创建时间')" width="190">
           <template #default="{ row }">
             <span class="time-cell">{{ formatTime(row.createTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column :label="$t('操作')" width="150" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button type="primary" link size="small" @click="handleEdit(row)">
-                <el-icon><Edit /></el-icon>编辑
+                <el-icon><Edit /></el-icon>{{ $t('编辑') }}
               </el-button>
               <el-button type="danger" link size="small" @click="handleDelete(row)">
-                <el-icon><Delete /></el-icon>删除
+                <el-icon><Delete /></el-icon>{{ $t('删除') }}
               </el-button>
             </div>
           </template>
@@ -136,30 +136,30 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="460px" class="theme-dialog" :close-on-click-modal="false" @closed="resetForm">
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="460px" class="theme-dialog" :close-on-click-modal="false" @closed="resetForm">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent>
-        <el-form-item label="工位编码" prop="workstationCode">
-          <el-input v-model="form.workstationCode" placeholder="如: WS-001" maxlength="50" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('工位编码')" prop="workstationCode">
+          <el-input v-model="form.workstationCode" :placeholder="$t('如: WS-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="工位名称" prop="workstationName">
-          <el-input v-model="form.workstationName" placeholder="如: 加工工位1" maxlength="100" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('工位名称')" prop="workstationName">
+          <el-input v-model="form.workstationName" :placeholder="$t('如: 加工工位1')" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="所属生产线" prop="productionLineId">
-          <el-select v-model="form.productionLineId" filterable placeholder="请选择生产线" style="width: 100%">
+        <el-form-item :label="$t('所属生产线')" prop="productionLineId">
+          <el-select v-model="form.productionLineId" filterable :placeholder="$t('请选择生产线')" style="width: 100%">
             <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item :label="$t('状态')" prop="status">
           <el-select v-model="form.status" style="width: 100%">
-            <el-option label="空闲" value="IDLE" />
-            <el-option label="运行中" value="RUNNING" />
-            <el-option label="停用" value="STOPPED" />
+            <el-option :label="$t('空闲')" value="IDLE" />
+            <el-option :label="$t('运行中')" value="RUNNING" />
+            <el-option :label="$t('停用')" value="STOPPED" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -167,9 +167,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Location, VideoPause, Odometer, CircleClose, Search, Edit, Delete } from '@element-plus/icons-vue'
 import { getProductionLineList, getWorkstationList, createWorkstation, updateWorkstation, deleteWorkstation } from '@/api/dashboard'
+
+const { t } = useI18n()
 
 interface Workstation {
   id: number
@@ -199,27 +202,27 @@ const dialogTitle = ref('新增工位')
 const formRef = ref()
 const submitting = ref(false)
 const form = ref<Partial<Workstation>>({ id: 0, workstationCode: '', workstationName: '', productionLineId: 0, status: 'IDLE' })
-const rules = {
-  workstationCode: [{ required: true, message: '请输入工位编码', trigger: 'blur' }],
-  workstationName: [{ required: true, message: '请输入工位名称', trigger: 'blur' }],
+const rules = computed(() => ({
+  workstationCode: [{ required: true, message: t('请输入工位编码'), trigger: 'blur' }],
+  workstationName: [{ required: true, message: t('请输入工位名称'), trigger: 'blur' }],
   productionLineId: [{
     validator: (_r: any, value: any, cb: any) => {
-      if (!value) cb(new Error('请选择所属生产线'))
+      if (!value) cb(new Error(t('请选择所属生产线')))
       else cb()
     },
     trigger: 'change'
   }]
-}
+}))
 const resetForm = () => {
   formRef.value?.clearValidate?.()
   submitting.value = false
 }
 
-const statusMap: Record<string, string> = {
-  IDLE: '空闲',
-  RUNNING: '运行中',
-  STOPPED: '停用'
-}
+const statusMap = computed<Record<string, string>>(() => ({
+  IDLE: t('空闲'),
+  RUNNING: t('运行中'),
+  STOPPED: t('停用')
+}))
 
 const idleCount = computed(() => list.value.filter(r => r.status === 'IDLE').length)
 const runningCount = computed(() => list.value.filter(r => r.status === 'RUNNING').length)
@@ -301,15 +304,15 @@ const handleSubmit = async () => {
     }
     if (form.value.id) {
       await updateWorkstation(payload)
-      ElMessage.success('更新成功')
+      ElMessage.success(t('更新成功'))
     } else {
       await createWorkstation(payload)
-      ElMessage.success('创建成功')
+      ElMessage.success(t('创建成功'))
     }
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('操作失败'))
   } finally {
     submitting.value = false
   }
@@ -317,13 +320,13 @@ const handleSubmit = async () => {
 
 const handleDelete = async (row: Workstation) => {
   try {
-    await ElMessageBox.confirm(`确定删除工位 "${row.workstationName}" 吗?`, '提示', { type: 'warning' })
+    await ElMessageBox.confirm(t('确定删除工位 "{name}" 吗?', { name: row.workstationName }), t('提示'), { type: 'warning' })
     await deleteWorkstation(row.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(t('删除成功'))
     loadData()
   } catch (e: any) {
     if (e !== 'cancel') {
-      ElMessage.error(e.response?.data?.message || '删除失败')
+      ElMessage.error(e.response?.data?.message || t('删除失败'))
     }
   }
 }

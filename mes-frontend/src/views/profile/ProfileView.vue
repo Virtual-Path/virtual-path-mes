@@ -4,9 +4,9 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><User /></el-icon>
-          <h1>个人中心</h1>
+          <h1>{{ $t('个人中心') }}</h1>
         </div>
-        <p class="page-desc">查看和管理个人信息、账号安全与偏好设置</p>
+        <p class="page-desc">{{ $t('查看和管理个人信息、账号安全与偏好设置') }}</p>
       </div>
     </div>
 
@@ -24,25 +24,25 @@
             </div>
           </div>
           <div class="user-info">
-            <h2>{{ userInfo.realName || userInfo.username || '管理员' }}</h2>
-            <p class="user-role">{{ userInfo.role === 'ADMIN' ? '系统管理员' : userInfo.role === 'MANAGER' ? '生产主管' : '生产员工' }}</p>
+            <h2>{{ userInfo.realName || userInfo.username || $t('管理员') }}</h2>
+            <p class="user-role">{{ userInfo.role === 'ADMIN' ? $t('系统管理员') : userInfo.role === 'MANAGER' ? $t('生产主管') : $t('生产员工') }}</p>
             <div class="user-tags">
-              <el-tag type="primary" size="small">{{ userInfo.status === 1 ? '在职' : '离职' }}</el-tag>
-              <el-tag size="small">{{ userInfo.department || '生产部' }}</el-tag>
+              <el-tag type="primary" size="small">{{ userInfo.status === 1 ? $t('在职') : $t('离职') }}</el-tag>
+              <el-tag size="small">{{ userInfo.department || $t('生产部') }}</el-tag>
             </div>
           </div>
           <div class="profile-stats">
             <div class="stat-item">
               <span class="stat-value">156</span>
-              <span class="stat-label">累计工单</span>
+              <span class="stat-label">{{ $t('累计工单') }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-value">98%</span>
-              <span class="stat-label">完成率</span>
+              <span class="stat-label">{{ $t('完成率') }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-value">{{ userInfo.hireDate || '2025-01-15' }}</span>
-              <span class="stat-label">入职时间</span>
+              <span class="stat-label">{{ $t('入职时间') }}</span>
             </div>
           </div>
         </div>
@@ -53,45 +53,45 @@
         <div class="section-header">
           <span class="section-title">
             <el-icon><Document /></el-icon>
-            基本信息
+            {{ $t('基本信息') }}
           </span>
           <el-button type="primary" link @click="editBasicInfo">
             <el-icon><Edit /></el-icon>
-            编辑
+            {{ $t('编辑') }}
           </el-button>
         </div>
         <div class="info-grid">
           <div class="info-item">
-            <span class="info-label">用户名</span>
+            <span class="info-label">{{ $t('用户名') }}</span>
             <span class="info-value">{{ userInfo.username || '-' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">员工编号</span>
+            <span class="info-label">{{ $t('员工编号') }}</span>
             <span class="info-value">{{ userInfo.employeeNo || '-' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">所属部门</span>
+            <span class="info-label">{{ $t('所属部门') }}</span>
             <span class="info-value">{{ userInfo.department || '-' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">岗位</span>
+            <span class="info-label">{{ $t('岗位') }}</span>
             <span class="info-value">{{ userInfo.position || '-' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">手机号码</span>
+            <span class="info-label">{{ $t('手机号码') }}</span>
             <span class="info-value">{{ userInfo.phone || '-' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">电子邮箱</span>
+            <span class="info-label">{{ $t('电子邮箱') }}</span>
             <span class="info-value">{{ userInfo.email || '-' }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">办公地点</span>
-            <span class="info-value">总部工厂 - A栋3楼</span>
+            <span class="info-label">{{ $t('办公地点') }}</span>
+            <span class="info-value">{{ $t('总部工厂 - A栋3楼') }}</span>
           </div>
           <div class="info-item">
-            <span class="info-label">直接上级</span>
-            <span class="info-value">{{ userInfo.managerId ? '张总监' : '-' }}</span>
+            <span class="info-label">{{ $t('直接上级') }}</span>
+            <span class="info-value">{{ userInfo.managerId ? $t('张总监') : '-' }}</span>
           </div>
         </div>
       </div>
@@ -101,7 +101,7 @@
         <div class="section-header">
           <span class="section-title">
             <el-icon><Lock /></el-icon>
-            账号安全
+            {{ $t('账号安全') }}
           </span>
         </div>
         <div class="security-list">
@@ -110,40 +110,40 @@
               <el-icon><Lock /></el-icon>
             </div>
             <div class="security-info">
-              <span class="security-title">登录密码</span>
-              <span class="security-desc">定期修改密码有助于账户安全</span>
+              <span class="security-title">{{ $t('登录密码') }}</span>
+              <span class="security-desc">{{ $t('定期修改密码有助于账户安全') }}</span>
             </div>
-            <el-button type="primary" size="small" @click="showPasswordDialog = true">修改</el-button>
+            <el-button type="primary" size="small" @click="showPasswordDialog = true">{{ $t('修改') }}</el-button>
           </div>
           <div class="security-item">
             <div class="security-icon phone">
               <el-icon><Iphone /></el-icon>
             </div>
             <div class="security-info">
-              <span class="security-title">手机绑定</span>
-              <span class="security-desc">已绑定 138****8888</span>
+              <span class="security-title">{{ $t('手机绑定') }}</span>
+              <span class="security-desc">{{ $t('已绑定 138****8888') }}</span>
             </div>
-            <el-button type="primary" size="small">更换</el-button>
+            <el-button type="primary" size="small">{{ $t('更换') }}</el-button>
           </div>
           <div class="security-item">
             <div class="security-icon email">
               <el-icon><Message /></el-icon>
             </div>
             <div class="security-info">
-              <span class="security-title">邮箱绑定</span>
-              <span class="security-desc">已绑定 admin@smartmes.com</span>
+              <span class="security-title">{{ $t('邮箱绑定') }}</span>
+              <span class="security-desc">{{ $t('已绑定 {email}', { email: 'admin@smartmes.com' }) }}</span>
             </div>
-            <el-button type="primary" size="small">更换</el-button>
+            <el-button type="primary" size="small">{{ $t('更换') }}</el-button>
           </div>
           <div class="security-item">
             <div class="security-icon token">
               <el-icon><Key /></el-icon>
             </div>
             <div class="security-info">
-              <span class="security-title">登录令牌</span>
-              <span class="security-desc">当前登录状态，有效期至 2026-04-13</span>
+              <span class="security-title">{{ $t('登录令牌') }}</span>
+              <span class="security-desc">{{ $t('当前登录状态，有效期至 2026-04-13') }}</span>
             </div>
-            <el-button type="danger" size="small" @click="handleLogoutAll">退出登录</el-button>
+            <el-button type="danger" size="small" @click="handleLogoutAll">{{ $t('退出登录') }}</el-button>
           </div>
         </div>
       </div>
@@ -153,7 +153,7 @@
         <div class="section-header">
           <span class="section-title">
             <el-icon><Operation /></el-icon>
-            快捷操作
+            {{ $t('快捷操作') }}
           </span>
         </div>
         <div class="quick-actions">
@@ -161,87 +161,89 @@
             <div class="action-icon">
               <el-icon><Document /></el-icon>
             </div>
-            <span class="action-text">我的工单</span>
+            <span class="action-text">{{ $t('我的工单') }}</span>
           </div>
           <div class="action-item" @click="router.push('/device')">
             <div class="action-icon">
               <el-icon><Monitor /></el-icon>
             </div>
-            <span class="action-text">设备监控</span>
+            <span class="action-text">{{ $t('设备监控') }}</span>
           </div>
           <div class="action-item" @click="router.push('/settings')">
             <div class="action-icon">
               <el-icon><Setting /></el-icon>
             </div>
-            <span class="action-text">系统设置</span>
+            <span class="action-text">{{ $t('系统设置') }}</span>
           </div>
           <div class="action-item" @click="handleExportData">
             <div class="action-icon">
               <el-icon><Download /></el-icon>
             </div>
-            <span class="action-text">导出数据</span>
+            <span class="action-text">{{ $t('导出数据') }}</span>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 编辑基本信息弹窗 -->
-    <el-dialog v-model="showEditDialog" title="编辑基本信息" width="480px">
+    <el-dialog v-model="showEditDialog" :title="$t('编辑基本信息')" width="480px">
       <el-form :model="editForm" label-width="80px">
-        <el-form-item label="姓名">
-          <el-input v-model="editForm.realName" placeholder="请输入姓名" />
+        <el-form-item :label="$t('姓名')">
+          <el-input v-model="editForm.realName" :placeholder="$t('请输入姓名')" />
         </el-form-item>
-        <el-form-item label="昵称">
-          <el-input v-model="editForm.nickname" placeholder="请输入昵称" />
+        <el-form-item :label="$t('昵称')">
+          <el-input v-model="editForm.nickname" :placeholder="$t('请输入昵称')" />
         </el-form-item>
-        <el-form-item label="部门">
-          <el-input v-model="editForm.department" placeholder="请输入所属部门" />
+        <el-form-item :label="$t('部门')">
+          <el-input v-model="editForm.department" :placeholder="$t('请输入所属部门')" />
         </el-form-item>
-        <el-form-item label="岗位">
-          <el-input v-model="editForm.position" placeholder="请输入岗位" />
+        <el-form-item :label="$t('岗位')">
+          <el-input v-model="editForm.position" :placeholder="$t('请输入岗位')" />
         </el-form-item>
-        <el-form-item label="手机号码">
-          <el-input v-model="editForm.phone" placeholder="请输入手机号码" />
+        <el-form-item :label="$t('手机号码')">
+          <el-input v-model="editForm.phone" :placeholder="$t('请输入手机号码')" />
         </el-form-item>
-        <el-form-item label="电子邮箱">
-          <el-input v-model="editForm.email" placeholder="请输入电子邮箱" />
+        <el-form-item :label="$t('电子邮箱')">
+          <el-input v-model="editForm.email" :placeholder="$t('请输入电子邮箱')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showEditDialog = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSaveBasicInfo">保存</el-button>
+        <el-button @click="showEditDialog = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSaveBasicInfo">{{ $t('保存') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 修改密码弹窗 -->
-    <el-dialog v-model="showPasswordDialog" title="修改密码" width="450px">
+    <el-dialog v-model="showPasswordDialog" :title="$t('修改密码')" width="450px">
       <el-form ref="passwordFormRef" :model="passwordForm" label-width="100px" :rules="passwordRules">
-        <el-form-item label="当前密码" prop="oldPassword">
-          <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入当前密码" />
+        <el-form-item :label="$t('当前密码')" prop="oldPassword">
+          <el-input v-model="passwordForm.oldPassword" type="password" show-password :placeholder="$t('请输入当前密码')" />
         </el-form-item>
-        <el-form-item label="新密码" prop="newPassword">
-          <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="请输入新密码" />
+        <el-form-item :label="$t('新密码')" prop="newPassword">
+          <el-input v-model="passwordForm.newPassword" type="password" show-password :placeholder="$t('请输入新密码')" />
         </el-form-item>
-        <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input v-model="passwordForm.confirmPassword" type="password" show-password placeholder="请确认新密码" />
+        <el-form-item :label="$t('确认密码')" prop="confirmPassword">
+          <el-input v-model="passwordForm.confirmPassword" type="password" show-password :placeholder="$t('请确认新密码')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showPasswordDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleChangePassword">确认修改</el-button>
+        <el-button @click="showPasswordDialog = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" @click="handleChangePassword">{{ $t('确认修改') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getUserInfo, updateProfile, changePassword } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { Camera, Document, Edit, Lock, Iphone, Message, Key, Operation, Monitor, Setting, Download, User } from '@element-plus/icons-vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
 
@@ -271,18 +273,18 @@ const passwordForm = reactive({
   confirmPassword: ''
 })
 
-const passwordRules = {
-  oldPassword: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
+const passwordRules = computed(() => ({
+  oldPassword: [{ required: true, message: t('请输入当前密码'), trigger: 'blur' }],
   newPassword: [
-    { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 8, max: 32, message: '密码长度至少8位', trigger: 'blur' }
+    { required: true, message: t('请输入新密码'), trigger: 'blur' },
+    { min: 8, max: 32, message: t('密码长度至少8位'), trigger: 'blur' }
   ],
   confirmPassword: [
-    { required: true, message: '请确认新密码', trigger: 'blur' },
+    { required: true, message: t('请确认新密码'), trigger: 'blur' },
     {
       validator: (_rule: any, value: string, callback: any) => {
         if (value !== passwordForm.newPassword) {
-          callback(new Error('两次输入的密码不一致'))
+          callback(new Error(t('两次输入的密码不一致')))
         } else {
           callback()
         }
@@ -290,7 +292,7 @@ const passwordRules = {
       trigger: 'blur'
     }
   ]
-}
+}))
 
 const loadUserInfo = async () => {
   try {
@@ -324,11 +326,11 @@ const handleSaveBasicInfo = async () => {
       if (editForm.value[f] !== undefined) payload[f] = editForm.value[f]
     }
     await updateProfile(payload)
-    ElMessage.success('个人信息已更新')
+    ElMessage.success(t('个人信息已更新'))
     showEditDialog.value = false
     loadUserInfo()
   } catch (e: any) {
-    ElMessage.error(e.response?.data?.message || '更新失败')
+    ElMessage.error(e.response?.data?.message || t('更新失败'))
   } finally {
     saving.value = false
   }
@@ -338,18 +340,18 @@ const handleChangePassword = async () => {
   try {
     await passwordFormRef.value?.validate()
     await changePassword(passwordForm)
-    ElMessage.success('密码修改成功')
+    ElMessage.success(t('密码修改成功'))
     showPasswordDialog.value = false
     passwordForm.oldPassword = ''
     passwordForm.newPassword = ''
     passwordForm.confirmPassword = ''
   } catch (e: any) {
-    ElMessage.error(e?.message || '修改失败')
+    ElMessage.error(e?.message || t('修改失败'))
   }
 }
 
 const handleLogoutAll = async () => {
-  ElMessageBox.confirm('确定退出当前登录账号吗？', '提示', { type: 'warning' })
+  ElMessageBox.confirm(t('确定退出当前登录账号吗？'), t('提示'), { type: 'warning' })
     .then(async () => {
       await userStore.logout()
       router.push('/login')
@@ -365,7 +367,7 @@ const handleExportData = () => {
   a.download = `user_${userInfo.value?.username || 'profile'}_${new Date().toISOString().slice(0,10)}.json`
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('用户数据已导出')
+  ElMessage.success(t('用户数据已导出'))
 }
 </script>
 

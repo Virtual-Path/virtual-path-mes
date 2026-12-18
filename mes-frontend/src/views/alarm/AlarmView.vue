@@ -9,32 +9,32 @@
         </div>
         <div class="hero-info">
           <div class="hero-title-row">
-            <span class="hero-title">报警管理中心</span>
+            <span class="hero-title">{{ $t('报警管理中心') }}</span>
             <div class="hero-badge" :class="{ pulse: activeCount > 0 }">
               <el-icon :size="12"><WarningFilled /></el-icon>
-              {{ activeCount > 0 ? `${activeCount} 条活跃` : '运行正常' }}
+              {{ activeCount > 0 ? $t('{n} 条活跃', { n: activeCount }) : $t('运行正常') }}
             </div>
           </div>
-          <span class="hero-sub">设备状态实时监控 · 告警分级处置 · 自动闭环分析</span>
+          <span class="hero-sub">{{ $t('设备状态实时监控 · 告警分级处置 · 自动闭环分析') }}</span>
         </div>
       </div>
       <div class="hero-right">
         <div class="hero-stat" :class="{ offline: !alarms.length && !loading }">
           <span class="hero-stat-dot" :class="{ online: alarms.length > 0 }"></span>
           <div class="hero-stat-info">
-            <span class="hero-stat-label">{{ alarms.length ? '数据实时同步' : '暂无数据' }}</span>
-            <span class="hero-stat-value">自动刷新 10s</span>
+            <span class="hero-stat-label">{{ alarms.length ? $t('数据实时同步') : $t('暂无数据') }}</span>
+            <span class="hero-stat-value">{{ $t('自动刷新 10s') }}</span>
           </div>
         </div>
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
-          AI 助手
+          {{ $t('AI 助手') }}
         </el-button>
         <el-button :disabled="!alarms.length" @click="exportCsv">
           <el-icon><Download /></el-icon>
-          导出
+          {{ $t('导出') }}
         </el-button>
-        <el-button circle title="刷新" @click="loadAlarms">
+        <el-button circle :title="$t('刷新')" @click="loadAlarms">
           <el-icon><Refresh /></el-icon>
         </el-button>
       </div>
@@ -65,14 +65,14 @@
       <div class="chart-card mini">
         <div class="chart-title">
           <el-icon><PieChart /></el-icon>
-          级别分布
+          {{ $t('级别分布') }}
         </div>
         <ChartMini :option="levelChart" :height="'110px'" />
       </div>
       <div class="chart-card mini">
         <div class="chart-title">
           <el-icon><Histogram /></el-icon>
-          今日告警时段
+          {{ $t('今日告警时段') }}
         </div>
         <ChartMini :option="hourChart" :height="'110px'" />
       </div>
@@ -81,29 +81,29 @@
     <!-- ===== 筛选栏 ===== -->
     <div class="filter-bar">
       <div class="filters-left">
-        <span class="fchip" :class="{ on: statusFilter === '' }" @click="filterStatus('')">全部</span>
-        <span class="fchip" :class="{ on: statusFilter === 'ACTIVE' }" @click="filterStatus('ACTIVE')">活跃</span>
-        <span class="fchip" :class="{ on: statusFilter === 'ACKNOWLEDGED' }" @click="filterStatus('ACKNOWLEDGED')">已确认</span>
-        <span class="fchip" :class="{ on: statusFilter === 'RESOLVED' }" @click="filterStatus('RESOLVED')">已解决</span>
+        <span class="fchip" :class="{ on: statusFilter === '' }" @click="filterStatus('')">{{ $t('全部') }}</span>
+        <span class="fchip" :class="{ on: statusFilter === 'ACTIVE' }" @click="filterStatus('ACTIVE')">{{ $t('活跃') }}</span>
+        <span class="fchip" :class="{ on: statusFilter === 'ACKNOWLEDGED' }" @click="filterStatus('ACKNOWLEDGED')">{{ $t('已确认') }}</span>
+        <span class="fchip" :class="{ on: statusFilter === 'RESOLVED' }" @click="filterStatus('RESOLVED')">{{ $t('已解决') }}</span>
         <span class="fsep"></span>
-        <span class="fchip lvl" :class="{ on: levelFilter === '' }" @click="levelFilter = ''">全部级别</span>
-        <span class="fchip lvl critical" :class="{ on: levelFilter === 'CRITICAL' }" @click="levelFilter = 'CRITICAL'">严重</span>
-        <span class="fchip lvl major" :class="{ on: levelFilter === 'MAJOR' }" @click="levelFilter = 'MAJOR'">警告</span>
-        <span class="fchip lvl minor" :class="{ on: levelFilter === 'MINOR' }" @click="levelFilter = 'MINOR'">提示</span>
+        <span class="fchip lvl" :class="{ on: levelFilter === '' }" @click="levelFilter = ''">{{ $t('全部级别') }}</span>
+        <span class="fchip lvl critical" :class="{ on: levelFilter === 'CRITICAL' }" @click="levelFilter = 'CRITICAL'">{{ $t('严重') }}</span>
+        <span class="fchip lvl major" :class="{ on: levelFilter === 'MAJOR' }" @click="levelFilter = 'MAJOR'">{{ $t('警告') }}</span>
+        <span class="fchip lvl minor" :class="{ on: levelFilter === 'MINOR' }" @click="levelFilter = 'MINOR'">{{ $t('提示') }}</span>
       </div>
       <div class="filters-right">
         <el-date-picker
           v-model="dateRange"
           type="daterange"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
+          :range-separator="$t('至')"
+          :start-placeholder="$t('开始日期')"
+          :end-placeholder="$t('结束日期')"
           size="default"
           value-format="YYYY-MM-DD"
         />
         <el-input
           v-model="searchKeyword"
-          placeholder="搜索告警编码、信息或设备..."
+          :placeholder="$t('搜索告警编码、信息或设备...')"
           style="width: 220px"
           clearable
         >
@@ -114,16 +114,16 @@
           size="default"
           @click="resetFilters"
         >
-          重置筛选
+          {{ $t('重置筛选') }}
         </el-button>
         <div v-if="selectedRows.length" class="batch-actions">
           <el-button size="small" type="primary" plain @click="batchAck">
             <el-icon><Check /></el-icon>
-            批量确认 ({{ selectedRows.length }})
+            {{ $t('批量确认 ({n})', { n: selectedRows.length }) }}
           </el-button>
           <el-button size="small" type="success" plain @click="batchResolve">
             <el-icon><CircleCheck /></el-icon>
-            批量解决
+            {{ $t('批量解决') }}
           </el-button>
         </div>
       </div>
@@ -133,13 +133,13 @@
     <div class="alarm-table-panel">
       <el-alert
         v-if="loadError"
-        title="告警数据加载失败（后端服务未启动或不可达）"
+        :title="$t('告警数据加载失败（后端服务未启动或不可达）')"
         type="error"
         show-icon
         class="load-error-bar"
       >
         <template #default>
-          <el-button size="small" @click="loadAlarms">重试</el-button>
+          <el-button size="small" @click="loadAlarms">{{ $t('重试') }}</el-button>
         </template>
       </el-alert>
       <el-table
@@ -147,12 +147,12 @@
         :data="pagedAlarms"
         :row-class-name="rowClass"
         style="width: 100%"
-        empty-text="暂无告警记录"
+        :empty-text="$t('暂无告警记录')"
         @row-click="openDetail"
         @selection-change="(rows: any[]) => selectedRows = rows"
       >
         <el-table-column type="selection" width="42" />
-        <el-table-column prop="alarmCode" label="告警编码" width="160" sortable>
+        <el-table-column prop="alarmCode" :label="$t('告警编码')" width="160" sortable>
           <template #default="{ row }">
             <div class="alarm-code">
               <el-icon :size="13" class="code-icon"><BellFilled /></el-icon>
@@ -160,7 +160,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="message" label="告警信息" min-width="260">
+        <el-table-column prop="message" :label="$t('告警信息')" min-width="260">
           <template #default="{ row }">
             <div class="alarm-msg-cell">
               <div class="alarm-msg-icon" :class="(row.level || 'info').toLowerCase()">
@@ -179,7 +179,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="level" label="级别" width="110" sortable>
+        <el-table-column prop="level" :label="$t('级别')" width="110" sortable>
           <template #default="{ row }">
             <div class="level-pill" :class="(row.level || 'info').toLowerCase()">
               <el-icon :size="12">
@@ -191,14 +191,14 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="110" sortable>
+        <el-table-column prop="status" :label="$t('状态')" width="110" sortable>
           <template #default="{ row }">
             <div class="status-pill" :class="(row.status || '').toLowerCase()">
               <i class="status-dot"></i>{{ getStatusText(row.status) }}
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="occurrenceTime" label="发生时间" width="185" sortable>
+        <el-table-column prop="occurrenceTime" :label="$t('发生时间')" width="185" sortable>
           <template #default="{ row }">
             <div class="time-cell">
               <span class="rel-time" :class="{ hot: isRecent(row.occurrenceTime) }">{{ relTime(row.occurrenceTime) }}</span>
@@ -206,20 +206,20 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column :label="$t('操作')" width="170" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons" @click.stop>
               <el-button v-if="row.status === 'ACTIVE'" type="primary" link size="small" @click="handleAck(row)">
                 <el-icon><Check /></el-icon>
-                确认
+                {{ $t('确认') }}
               </el-button>
               <el-button v-if="row.status === 'ACKNOWLEDGED'" type="success" link size="small" @click="handleResolve(row)">
                 <el-icon><CircleCheck /></el-icon>
-                解决
+                {{ $t('解决') }}
               </el-button>
               <el-button link size="small" @click="openDetail(row)">
                 <el-icon><View /></el-icon>
-                详情
+                {{ $t('详情') }}
               </el-button>
               <el-button v-if="row.status !== 'RESOLVED'" type="danger" link size="small" @click="handleDelete(row)">
                 <el-icon><Delete /></el-icon>
@@ -241,21 +241,21 @@
     </div>
 
     <!-- ===== 解决弹窗 ===== -->
-    <el-dialog v-model="resolveDialogVisible" title="解决告警" width="440px">
+    <el-dialog v-model="resolveDialogVisible" :title="$t('解决告警')" width="440px">
       <el-form ref="resolveFormRef" :model="resolveForm" :rules="resolveRules" label-width="80px">
-        <el-form-item label="告警">{{ currentAlarm.alarmCode }} - {{ currentAlarm.message }}</el-form-item>
-        <el-form-item label="解决备注" prop="remarks" required>
-          <el-input v-model="resolveForm.remarks" type="textarea" rows="4" placeholder="请描述解决方案和处理结果..." />
+        <el-form-item :label="$t('告警')">{{ currentAlarm.alarmCode }} - {{ currentAlarm.message }}</el-form-item>
+        <el-form-item :label="$t('解决备注')" prop="remarks" required>
+          <el-input v-model="resolveForm.remarks" type="textarea" rows="4" :placeholder="$t('请描述解决方案和处理结果...')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="resolveSubmitting" @click="resolveDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="resolveSubmitting" @click="submitResolve">确认解决</el-button>
+        <el-button :disabled="resolveSubmitting" @click="resolveDialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="resolveSubmitting" @click="submitResolve">{{ $t('确认解决') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- ===== 详情抽屉 ===== -->
-    <el-drawer v-model="detailVisible" :title="detailAlarm?.alarmCode || '告警详情'" size="420px">
+    <el-drawer v-model="detailVisible" :title="detailAlarm?.alarmCode || $t('告警详情')" size="420px">
       <div v-if="detailAlarm" class="alarm-detail">
         <div class="detail-hero" :class="`lvl-${(detailAlarm.level || 'minor').toLowerCase()}`">
           <div class="detail-level">
@@ -267,35 +267,35 @@
 
         <div class="detail-grid">
           <div class="dg-item">
-            <span class="dg-label">告警编码</span>
+            <span class="dg-label">{{ $t('告警编码') }}</span>
             <span class="dg-value">{{ detailAlarm.alarmCode || '-' }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">设备</span>
+            <span class="dg-label">{{ $t('设备') }}</span>
             <span class="dg-value">{{ detailAlarm.deviceName || detailAlarm.deviceCode || '-' }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">状态</span>
+            <span class="dg-label">{{ $t('状态') }}</span>
             <span class="dg-value">{{ getStatusText(detailAlarm.status) }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">发生时间</span>
+            <span class="dg-label">{{ $t('发生时间') }}</span>
             <span class="dg-value">{{ formatTime(detailAlarm.occurrenceTime) }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">确认人</span>
+            <span class="dg-label">{{ $t('确认人') }}</span>
             <span class="dg-value">{{ detailAlarm.ackUser || '-' }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">确认时间</span>
+            <span class="dg-label">{{ $t('确认时间') }}</span>
             <span class="dg-value">{{ detailAlarm.ackTime ? formatTime(detailAlarm.ackTime) : '-' }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">解决人</span>
+            <span class="dg-label">{{ $t('解决人') }}</span>
             <span class="dg-value">{{ detailAlarm.resolveUser || '-' }}</span>
           </div>
           <div class="dg-item">
-            <span class="dg-label">解决备注</span>
+            <span class="dg-label">{{ $t('解决备注') }}</span>
             <span class="dg-value">{{ detailAlarm.remarks || '-' }}</span>
           </div>
         </div>
@@ -303,17 +303,17 @@
         <div class="detail-ai">
           <div class="dai-head">
             <el-icon><MagicStick /></el-icon>
-            AI 告警分析
+            {{ $t('AI 告警分析') }}
             <el-button size="small" type="primary" plain :loading="aiAnalyzing" @click="analyzeAlarm">
-              {{ aiAnalyzing ? '分析中...' : aiAdvice ? '重新分析' : '开始分析' }}
+              {{ aiAnalyzing ? $t('分析中...') : aiAdvice ? $t('重新分析') : $t('开始分析') }}
             </el-button>
           </div>
           <div v-if="aiAnalyzing" class="dai-thinking">
             <div class="ai-thinking-dots"><i></i><i></i><i></i></div>
-            <span>AI 正在分析告警根因…</span>
+            <span>{{ $t('AI 正在分析告警根因…') }}</span>
           </div>
           <div v-else-if="aiAdvice" class="dai-result" v-html="aiAdviceHtml"></div>
-          <div v-else class="dai-empty">基于设备孪生数据与知识库，生成根因分析与处置建议</div>
+          <div v-else class="dai-empty">{{ $t('基于设备孪生数据与知识库，生成根因分析与处置建议') }}</div>
         </div>
       </div>
     </el-drawer>
@@ -344,20 +344,23 @@ import AiAssistant from '@/components/ai/AiAssistant.vue'
 import ChartMini from '@/components/common/ChartMini.vue'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { renderSafeMarkdown } from '@/utils/markdown'
+import { useI18n } from 'vue-i18n'
+import { withAiLanguage, pickPrompt } from '@/i18n'
 
+const { t, locale } = useI18n()
 const userStore = useUserStore()
 const chartTheme = useChartTheme()
 
 /* ===== 页面级 AI 助手 ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: DataAnalysis, text: '分析当前告警分布与根因' },
-  { icon: Warning, text: '定位最高频告警设备与类型' },
-  { icon: MagicStick, text: '给出告警处置优先级建议' },
-  { icon: Search, text: '总结告警趋势与改进方向' },
-]
+const aiScenarios = computed(() => [
+  { icon: DataAnalysis, text: t('分析当前告警分布与根因') },
+  { icon: Warning, text: t('定位最高频告警设备与类型') },
+  { icon: MagicStick, text: t('给出告警处置优先级建议') },
+  { icon: Search, text: t('总结告警趋势与改进方向') },
+])
 const aiContext = computed(() => ({
-  page: '报警中心',
+  page: t('报警中心'),
   summary: {
     counts: { active: activeCount.value, acknowledged: ackCount.value, resolved: resolvedCount.value, total: totalCount.value },
     alarms: filteredAlarms.value.slice(0, 50).map((a: any) => ({
@@ -381,12 +384,12 @@ const resolveDialogVisible = ref(false)
 const resolveSubmitting = ref(false)
 const resolveFormRef = ref()
 const resolveForm = reactive({ remarks: '' })
-const resolveRules = {
+const resolveRules = computed(() => ({
   remarks: [
-    { required: true, message: '请填写解决备注', trigger: 'blur' },
-    { min: 5, max: 500, message: '备注长度 5-500 字符', trigger: 'blur' }
+    { required: true, message: t('请填写解决备注'), trigger: 'blur' },
+    { min: 5, max: 500, message: t('备注长度 5-500 字符'), trigger: 'blur' }
   ]
-}
+}))
 const currentAlarm = ref<any>({})
 
 /* ===== 详情抽屉 + AI 分析 ===== */
@@ -408,7 +411,10 @@ const analyzeAlarm = async () => {
   try {
     const a = detailAlarm.value
     const res = await llmChat({
-      message: '请对这条工业设备告警进行专业分析，输出：1) 可能根因（2-3条） 2) 处置建议（按优先级） 3) 预防措施。简明扼要。',
+      message: withAiLanguage(pickPrompt(
+        '请对这条工业设备告警进行专业分析，输出：1) 可能根因（2-3条） 2) 处置建议（按优先级） 3) 预防措施。简明扼要。',
+        'Please perform a professional analysis of this industrial equipment alarm and output: 1) Possible root causes (2-3 items) 2) Handling suggestions (by priority) 3) Preventive measures. Be concise.'
+      )),
       context: {
         alarm: {
           code: a.alarmCode, message: a.message, level: a.level,
@@ -421,10 +427,10 @@ const analyzeAlarm = async () => {
     if (res && res.success && res.content) {
       aiAdvice.value = res.content
     } else {
-      aiAdvice.value = '**AI 服务暂不可用**，请确认 mes-ai-service 已启动并配置智谱 API Key。'
+      aiAdvice.value = t('**AI 服务暂不可用**，请确认 mes-ai-service 已启动并配置智谱 API Key。')
     }
   } catch (e: any) {
-    aiAdvice.value = '**AI 分析失败**：' + (e?.message || '网络错误')
+    aiAdvice.value = t('**AI 分析失败**：{msg}', { msg: e?.message || t('网络错误') })
   } finally {
     aiAnalyzing.value = false
   }
@@ -437,10 +443,10 @@ const resolvedCount = computed(() => alarms.value.filter(a => a.status === 'RESO
 const totalCount = computed(() => alarms.value.length)
 
 const statCards = computed(() => [
-  { label: '活跃告警', value: activeCount.value, icon: WarningFilled, theme: 'danger', filter: 'ACTIVE' },
-  { label: '已确认', value: ackCount.value, icon: Warning, theme: 'warning', filter: 'ACKNOWLEDGED' },
-  { label: '已解决', value: resolvedCount.value, icon: CircleCheck, theme: 'success', filter: 'RESOLVED' },
-  { label: '告警总数', value: totalCount.value, icon: List, theme: 'primary', filter: '' },
+  { label: t('活跃告警'), value: activeCount.value, icon: WarningFilled, theme: 'danger', filter: 'ACTIVE' },
+  { label: t('已确认'), value: ackCount.value, icon: Warning, theme: 'warning', filter: 'ACKNOWLEDGED' },
+  { label: t('已解决'), value: resolvedCount.value, icon: CircleCheck, theme: 'success', filter: 'RESOLVED' },
+  { label: t('告警总数'), value: totalCount.value, icon: List, theme: 'primary', filter: '' },
 ])
 
 /* 数字滚动 */
@@ -503,14 +509,17 @@ const pagedAlarms = computed(() => {
 
 /* ===== 图表 ===== */
 const levelChart = computed(() => {
-  const t = chartTheme.value
+  const ct = chartTheme.value
+  const critical = t('严重')
+  const warning = t('警告')
+  const info = t('提示')
   const levelMap: Record<string, string> = {
-    CRITICAL: '严重', MAJOR: '警告', MINOR: '提示', WARNING: '警告', INFO: '提示', HIGH: '严重',
+    CRITICAL: critical, MAJOR: warning, MINOR: info, WARNING: warning, INFO: info, HIGH: critical,
   }
-  const colors: Record<string, string> = { 严重: '#ef4444', 警告: '#f59e0b', 提示: '#3b82f6' }
+  const colors: Record<string, string> = { [critical]: '#ef4444', [warning]: '#f59e0b', [info]: '#3b82f6' }
   const counts: Record<string, number> = {}
   alarms.value.forEach(a => {
-    const k = levelMap[(a.level || '').toUpperCase()] || '提示'
+    const k = levelMap[(a.level || '').toUpperCase()] || info
     counts[k] = (counts[k] || 0) + 1
   })
   return {
@@ -520,7 +529,7 @@ const levelChart = computed(() => {
       radius: ['55%', '78%'],
       center: ['50%', '50%'],
       data: Object.entries(counts).map(([k, v]) => ({ name: k, value: v, itemStyle: { color: colors[k] } })),
-      label: { show: true, color: t.textColor, fontSize: 10, formatter: '{b} {c}' },
+      label: { show: true, color: ct.textColor, fontSize: 10, formatter: '{b} {c}' },
       labelLine: { length: 6, length2: 4 },
     }],
   }
@@ -574,14 +583,14 @@ const rowClass = ({ row }: { row: any }) => {
 
 const getLevelText = (level: string) => {
   const map: Record<string, string> = {
-    CRITICAL: '严重', MAJOR: '警告', MINOR: '提示',
-    WARNING: '警告', INFO: '提示', HIGH: '严重', LOW: '提示',
+    CRITICAL: t('严重'), MAJOR: t('警告'), MINOR: t('提示'),
+    WARNING: t('警告'), INFO: t('提示'), HIGH: t('严重'), LOW: t('提示'),
   }
-  return map[(level || '').toUpperCase()] || '提示'
+  return map[(level || '').toUpperCase()] || t('提示')
 }
 
 const getStatusText = (status: string) => {
-  const map: Record<string, string> = { ACTIVE: '活跃', ACKNOWLEDGED: '已确认', RESOLVED: '已解决' }
+  const map: Record<string, string> = { ACTIVE: t('活跃'), ACKNOWLEDGED: t('已确认'), RESOLVED: t('已解决') }
   return map[status] || status || '-'
 }
 
@@ -589,7 +598,7 @@ const formatTime = (time: string) => {
   if (!time) return '-'
   const d = new Date(time)
   if (Number.isNaN(d.getTime())) return time
-  return d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString(locale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 const relTime = (time: string) => {
@@ -597,9 +606,9 @@ const relTime = (time: string) => {
   const d = new Date(time).getTime()
   if (Number.isNaN(d)) return ''
   const diff = Date.now() - d
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3600_000) return Math.floor(diff / 60_000) + ' 分钟前'
-  if (diff < 86400_000) return Math.floor(diff / 3600_000) + ' 小时前'
+  if (diff < 60_000) return t('刚刚')
+  if (diff < 3600_000) return t('{n} 分钟前', { n: Math.floor(diff / 60_000) })
+  if (diff < 86400_000) return t('{n} 小时前', { n: Math.floor(diff / 3600_000) })
   return ''
 }
 
@@ -649,30 +658,30 @@ const selectedRows = ref<any[]>([])
 
 const handleAck = async (row: any) => {
   try {
-    await ElMessageBox.confirm('确认此告警?', '提示', { type: 'info' })
+    await ElMessageBox.confirm(t('确认此告警?'), t('提示'), { type: 'info' })
     await acknowledgeAlarm(row.id, userStore.userInfo?.username || 'unknown')
-    ElMessage.success('告警已确认')
+    ElMessage.success(t('告警已确认'))
     loadAlarms()
   } catch (e: any) {
     if (e !== 'cancel') {
-      ElMessage.error('操作失败')
+      ElMessage.error(t('操作失败'))
     }
   }
 }
 
 const batchAck = async () => {
   try {
-    await ElMessageBox.confirm(`批量确认 ${selectedRows.value.length} 条告警?`, '提示', { type: 'info' })
+    await ElMessageBox.confirm(t('批量确认 {n} 条告警?', { n: selectedRows.value.length }), t('提示'), { type: 'info' })
     for (const row of selectedRows.value) {
       if (row.status === 'ACTIVE') {
         await acknowledgeAlarm(row.id, userStore.userInfo?.username || 'unknown')
       }
     }
-    ElMessage.success('批量确认完成')
+    ElMessage.success(t('批量确认完成'))
     selectedRows.value = []
     loadAlarms()
   } catch (e: any) {
-    if (e !== 'cancel') ElMessage.error('操作失败')
+    if (e !== 'cancel') ElMessage.error(t('操作失败'))
   }
 }
 
@@ -684,21 +693,21 @@ const handleResolve = async (row: any) => {
 
 const batchResolve = async () => {
   try {
-    const { value } = await ElMessageBox.prompt('批量解决备注（可留空）', '批量解决', {
-      inputValue: '批量处理',
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    const { value } = await ElMessageBox.prompt(t('批量解决备注（可留空）'), t('批量解决'), {
+      inputValue: t('批量处理'),
+      confirmButtonText: t('确定'),
+      cancelButtonText: t('取消'),
     })
     for (const row of selectedRows.value) {
       if (row.status === 'ACKNOWLEDGED') {
-        await resolveAlarm(row.id, userStore.userInfo?.username || 'unknown', value || '批量处理')
+        await resolveAlarm(row.id, userStore.userInfo?.username || 'unknown', value || t('批量处理'))
       }
     }
-    ElMessage.success('批量解决完成')
+    ElMessage.success(t('批量解决完成'))
     selectedRows.value = []
     loadAlarms()
   } catch (e: any) {
-    if (e !== 'cancel') ElMessage.error('操作失败')
+    if (e !== 'cancel') ElMessage.error(t('操作失败'))
   }
 }
 
@@ -712,12 +721,12 @@ const submitResolve = async () => {
   resolveSubmitting.value = true
   try {
     await resolveAlarm(currentAlarm.value.id, userStore.userInfo?.username || 'unknown', resolveForm.remarks)
-    ElMessage.success('告警已解决')
+    ElMessage.success(t('告警已解决'))
     resolveDialogVisible.value = false
     resolveForm.remarks = ''
     loadAlarms()
   } catch (e: any) {
-    ElMessage.error(e?.message || '解决告警失败，请稍后重试')
+    ElMessage.error(e?.message || t('解决告警失败，请稍后重试'))
   } finally {
     resolveSubmitting.value = false
   }
@@ -725,18 +734,18 @@ const submitResolve = async () => {
 
 const handleDelete = async (row: any) => {
   try {
-    await ElMessageBox.confirm('删除后无法恢复,确定删除?', '警告', { type: 'warning' })
+    await ElMessageBox.confirm(t('删除后无法恢复,确定删除?'), t('警告'), { type: 'warning' })
     await deleteAlarm(row.id)
-    ElMessage.success('已删除')
+    ElMessage.success(t('已删除'))
     loadAlarms()
   } catch (e: any) {
-    if (e !== 'cancel') ElMessage.error('操作失败')
+    if (e !== 'cancel') ElMessage.error(t('操作失败'))
   }
 }
 
 /* ===== 导出 CSV ===== */
 const exportCsv = () => {
-  const header = ['告警编码', '告警信息', '级别', '设备', '状态', '发生时间']
+  const header = [t('告警编码'), t('告警信息'), t('级别'), t('设备'), t('状态'), t('发生时间')]
   const rows = filteredAlarms.value.map(a => [
     a.alarmCode || '', (a.message || '').replace(/,/g, '，'),
     getLevelText(a.level), a.deviceName || a.deviceCode || '-',
@@ -747,10 +756,10 @@ const exportCsv = () => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `告警记录_${new Date().toISOString().slice(0, 10)}.csv`
+  link.download = t('告警记录_{date}.csv', { date: new Date().toISOString().slice(0, 10) })
   link.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已导出 CSV')
+  ElMessage.success(t('已导出 CSV'))
 }
 
 /* ===== 生命周期 ===== */

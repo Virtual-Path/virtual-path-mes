@@ -4,23 +4,23 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><Document /></el-icon>
-          <h1>工单管理</h1>
+          <h1>{{ $t('工单管理') }}</h1>
         </div>
-        <p class="page-desc">生产工单 · 进度跟踪 · 报工管理</p>
+        <p class="page-desc">{{ $t('生产工单 · 进度跟踪 · 报工管理') }}</p>
       </div>
       <div class="header-right">
         <el-button v-if="settings.reportApproval" class="audit-btn" @click="openAudit">
           <el-icon><CircleCheck /></el-icon>
-          报工审核
+          {{ $t('报工审核') }}
           <span v-if="pendingReports.length" class="audit-count">{{ pendingReports.length }}</span>
         </el-button>
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
-          AI 助手
+          {{ $t('AI 助手') }}
         </el-button>
         <el-button type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
-          新建工单
+          {{ $t('新建工单') }}
         </el-button>
       </div>
     </div>
@@ -28,7 +28,7 @@
     <div class="filter-bar">
       <el-input
         v-model="searchForm.keyword"
-        placeholder="搜索工单编号 / 产品名称..."
+        :placeholder="$t('搜索工单编号 / 产品名称...')"
         clearable
         class="search-input"
         @keyup.enter="handleSearch"
@@ -38,20 +38,20 @@
       </el-input>
       <el-select
         v-model="searchForm.status"
-        placeholder="全部状态"
+        :placeholder="$t('全部状态')"
         clearable
         class="status-select"
         @change="handleSearch"
       >
-        <el-option label="已创建" value="CREATED" />
-        <el-option label="已下发" value="ISSUED" />
-        <el-option label="生产中" value="IN_PRODUCTION" />
-        <el-option label="待质检" value="PENDING_QC" />
-        <el-option label="已完成" value="COMPLETED" />
-        <el-option label="已关闭" value="CLOSED" />
+        <el-option :label="$t('已创建')" value="CREATED" />
+        <el-option :label="$t('已下发')" value="ISSUED" />
+        <el-option :label="$t('生产中')" value="IN_PRODUCTION" />
+        <el-option :label="$t('待质检')" value="PENDING_QC" />
+        <el-option :label="$t('已完成')" value="COMPLETED" />
+        <el-option :label="$t('已关闭')" value="CLOSED" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
-      <el-button @click="handleReset">重置</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
     </div>
 
     <div v-if="loading" class="card-grid">
@@ -81,21 +81,21 @@
               {{ priorityText(row.priority) }}
             </span>
           </div>
-          <div class="card-model">型号：{{ row.productModel || '-' }}</div>
+          <div class="card-model">{{ $t('型号：{model}', { model: row.productModel || '-' }) }}</div>
           <div class="card-meta">
             <span class="meta-item">
               <el-icon><Coin /></el-icon>
-              <span>计划: {{ row.planQuantity }}</span>
+              <span>{{ $t('计划: {qty}', { qty: row.planQuantity }) }}</span>
             </span>
             <span class="meta-item">
               <el-icon><CircleCheck /></el-icon>
-              <span>完成: {{ row.completedQuantity || 0 }}</span>
+              <span>{{ $t('完成: {qty}', { qty: row.completedQuantity || 0 }) }}</span>
             </span>
           </div>
           
           <div class="card-progress">
             <div class="progress-info">
-              <span class="progress-label">进度</span>
+              <span class="progress-label">{{ $t('进度') }}</span>
               <span class="progress-value">{{ getProgress(row) }}%</span>
             </div>
             <div class="progress-bar">
@@ -114,20 +114,20 @@
             {{ statusConfig[row.status]?.text }}
           </span>
           <div class="card-actions" @click.stop>
-            <el-button size="small" link @click="handleDetail(row)">详情</el-button>
+            <el-button size="small" link @click="handleDetail(row)">{{ $t('详情') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd: string) => handleCommand(cmd, row)">
               <el-button size="small" link>
                 <el-icon><MoreFilled /></el-icon>
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item v-if="row.status === 'CREATED'" command="issue">下发</el-dropdown-item>
-                  <el-dropdown-item v-if="canStart(row)" command="start">开始生产</el-dropdown-item>
-                  <el-dropdown-item v-if="canReport(row)" command="report">报工</el-dropdown-item>
-                  <el-dropdown-item v-if="canComplete(row)" command="complete">完成</el-dropdown-item>
-                  <el-dropdown-item v-if="canClose(row)" command="close">关闭</el-dropdown-item>
-                  <el-dropdown-item v-if="canEdit(row)" command="edit" divided>编辑</el-dropdown-item>
-                  <el-dropdown-item v-if="canDelete(row)" command="delete" :class="'danger-item'">删除</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 'CREATED'" command="issue">{{ $t('下发') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="canStart(row)" command="start">{{ $t('开始生产') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="canReport(row)" command="report">{{ $t('报工') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="canComplete(row)" command="complete">{{ $t('完成') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="canClose(row)" command="close">{{ $t('关闭') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="canEdit(row)" command="edit" divided>{{ $t('编辑') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="canDelete(row)" command="delete" :class="'danger-item'">{{ $t('删除') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -137,7 +137,7 @@
       
       <div v-if="tableData.length === 0 && !loading" class="empty-state">
         <el-icon size="48"><Document /></el-icon>
-        <p>暂无工单数据</p>
+        <p>{{ $t('暂无工单数据') }}</p>
       </div>
     </div>
 
@@ -153,111 +153,111 @@
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px" :close-on-click-modal="false" @closed="resetFormValidation">
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="600px" :close-on-click-modal="false" @closed="resetFormValidation">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="88px">
-        <el-form-item v-if="form.id" label="工单编号">
+        <el-form-item v-if="form.id" :label="$t('工单编号')">
           <el-input v-model="form.orderNo" disabled />
         </el-form-item>
-        <el-form-item v-if="!settings.autoOrderNo && !form.id" label="工单编号" prop="orderNo">
-          <el-input v-model="form.orderNo" placeholder="请输入手动工单编号，如 WO-2026-001" maxlength="50" clearable />
+        <el-form-item v-if="!settings.autoOrderNo && !form.id" :label="$t('工单编号')" prop="orderNo">
+          <el-input v-model="form.orderNo" :placeholder="$t('请输入手动工单编号，如 WO-2026-001')" maxlength="50" clearable />
         </el-form-item>
-        <el-form-item label="产品名称" prop="productName">
-          <el-input v-model="form.productName" placeholder="请输入产品名称" maxlength="100" clearable />
+        <el-form-item :label="$t('产品名称')" prop="productName">
+          <el-input v-model="form.productName" :placeholder="$t('请输入产品名称')" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="产品型号" prop="productModel">
-          <el-input v-model="form.productModel" placeholder="请输入产品型号" maxlength="100" clearable />
+        <el-form-item :label="$t('产品型号')" prop="productModel">
+          <el-input v-model="form.productModel" :placeholder="$t('请输入产品型号')" maxlength="100" clearable />
         </el-form-item>
         <div class="form-row-2">
-          <el-form-item label="计划数量" prop="planQuantity">
+          <el-form-item :label="$t('计划数量')" prop="planQuantity">
             <el-input-number v-model="form.planQuantity" :min="1" :step="1" controls-position="right" style="width: 100%" />
           </el-form-item>
-          <el-form-item label="优先级" prop="priority">
+          <el-form-item :label="$t('优先级')" prop="priority">
             <el-select v-model="form.priority" style="width: 100%">
-              <el-option label="高优先级" value="HIGH" />
-              <el-option label="中优先级" value="MEDIUM" />
-              <el-option label="低优先级" value="LOW" />
+              <el-option :label="$t('高优先级')" value="HIGH" />
+              <el-option :label="$t('中优先级')" value="MEDIUM" />
+              <el-option :label="$t('低优先级')" value="LOW" />
             </el-select>
           </el-form-item>
         </div>
         <div class="form-row-2">
-          <el-form-item label="工位" prop="workstationId">
-            <el-select v-model="form.workstationId" filterable clearable placeholder="请选择工位" style="width: 100%">
+          <el-form-item :label="$t('工位')" prop="workstationId">
+            <el-select v-model="form.workstationId" filterable clearable :placeholder="$t('请选择工位')" style="width: 100%">
               <el-option v-for="ws in workstationOptions" :key="ws.id" :label="ws.workstationName || ws.name" :value="ws.id" />
             </el-select>
           </el-form-item>
-          <el-form-item label="工艺模板" prop="processTemplateId">
-            <el-select v-model="form.processTemplateId" filterable clearable placeholder="请选择模板" style="width: 100%">
+          <el-form-item :label="$t('工艺模板')" prop="processTemplateId">
+            <el-select v-model="form.processTemplateId" filterable clearable :placeholder="$t('请选择模板')" style="width: 100%">
               <el-option v-for="tpl in templateOptions" :key="tpl.id" :label="tpl.templateName" :value="tpl.id" />
             </el-select>
           </el-form-item>
         </div>
         <div class="form-row-2">
-          <el-form-item label="计划开始" prop="plannedStartTime">
+          <el-form-item :label="$t('计划开始')" prop="plannedStartTime">
             <el-date-picker
               v-model="form.plannedStartTime"
               type="datetime"
-              placeholder="选择开始时间"
+              :placeholder="$t('选择开始时间')"
               value-format="YYYY-MM-DDTHH:mm:ss"
               style="width: 100%"
               @change="onPlanStartChange"
             />
           </el-form-item>
-          <el-form-item label="计划结束" prop="plannedEndTime">
+          <el-form-item :label="$t('计划结束')" prop="plannedEndTime">
             <el-date-picker
               v-model="form.plannedEndTime"
               type="datetime"
-              placeholder="选择结束时间"
+              :placeholder="$t('选择结束时间')"
               value-format="YYYY-MM-DDTHH:mm:ss"
               style="width: 100%"
             />
           </el-form-item>
         </div>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="可选，填写工单说明或注意事项" />
+        <el-form-item :label="$t('备注')" prop="remark">
+          <el-input v-model="form.remark" type="textarea" :rows="3" maxlength="500" show-word-limit :placeholder="$t('可选，填写工单说明或注意事项')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="formSubmitting" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="formSubmitting" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="formSubmitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="formSubmitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="工单详情" width="720px">
+    <el-dialog v-model="detailVisible" :title="$t('工单详情')" width="720px">
       <el-descriptions :column="2" border>
-        <el-descriptions-item label="工单编号">{{ detailData.orderNo }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
+        <el-descriptions-item :label="$t('工单编号')">{{ detailData.orderNo }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('状态')">
           <span :class="['status-tag', `status-tag--${statusConfig[detailData.status]?.tag}`]">
             {{ statusConfig[detailData.status]?.text }}
           </span>
         </el-descriptions-item>
-        <el-descriptions-item label="产品名称">{{ detailData.productName }}</el-descriptions-item>
-        <el-descriptions-item label="产品型号">{{ detailData.productModel || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="计划数量">{{ detailData.planQuantity }}</el-descriptions-item>
-        <el-descriptions-item label="已完成">{{ detailData.completedQuantity || 0 }}</el-descriptions-item>
-        <el-descriptions-item label="优先级">{{ priorityText(detailData.priority) }}</el-descriptions-item>
-        <el-descriptions-item label="工位">
+        <el-descriptions-item :label="$t('产品名称')">{{ detailData.productName }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('产品型号')">{{ detailData.productModel || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('计划数量')">{{ detailData.planQuantity }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('已完成')">{{ detailData.completedQuantity || 0 }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('优先级')">{{ priorityText(detailData.priority) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('工位')">
           {{ workstationName(detailData.workstationId) }}
         </el-descriptions-item>
-        <el-descriptions-item label="工艺模板">
+        <el-descriptions-item :label="$t('工艺模板')">
           {{ templateName(detailData.processTemplateId) }}
         </el-descriptions-item>
-        <el-descriptions-item label="排产顺序">{{ detailData.sortOrder ?? 0 }}</el-descriptions-item>
-        <el-descriptions-item label="计划开始">{{ fmtDateTime(detailData.plannedStartTime) }}</el-descriptions-item>
-        <el-descriptions-item label="计划结束">{{ fmtDateTime(detailData.plannedEndTime) }}</el-descriptions-item>
-        <el-descriptions-item label="实际开始">{{ fmtDateTime(detailData.actualStartTime) }}</el-descriptions-item>
-        <el-descriptions-item label="实际结束">{{ fmtDateTime(detailData.actualEndTime) }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ fmtDateTime(detailData.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="更新时间">{{ fmtDateTime(detailData.updateTime) }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{ detailData.remark || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('排产顺序')">{{ detailData.sortOrder ?? 0 }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('计划开始')">{{ fmtDateTime(detailData.plannedStartTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('计划结束')">{{ fmtDateTime(detailData.plannedEndTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('实际开始')">{{ fmtDateTime(detailData.actualStartTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('实际结束')">{{ fmtDateTime(detailData.actualEndTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('创建时间')">{{ fmtDateTime(detailData.createTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('更新时间')">{{ fmtDateTime(detailData.updateTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('备注')" :span="2">{{ detailData.remark || '-' }}</el-descriptions-item>
       </el-descriptions>
 
       <div class="detail-reports">
         <div class="detail-reports-head">
-          <span class="detail-reports-title">报工记录</span>
-          <span class="detail-reports-count">{{ reportList.length }} 条</span>
+          <span class="detail-reports-title">{{ $t('报工记录') }}</span>
+          <span class="detail-reports-count">{{ $t('{n} 条', { n: reportList.length }) }}</span>
         </div>
-        <div v-if="reportsLoading" class="reports-empty">正在加载报工记录…</div>
-        <div v-else-if="!reportList.length" class="reports-empty">暂无报工记录</div>
+        <div v-if="reportsLoading" class="reports-empty">{{ $t('正在加载报工记录…') }}</div>
+        <div v-else-if="!reportList.length" class="reports-empty">{{ $t('暂无报工记录') }}</div>
         <div v-else class="report-list">
           <div v-for="r in reportList" :key="r.id" class="report-item">
             <div class="report-item-top">
@@ -265,27 +265,27 @@
               <span :class="['status-tag', `status-tag--${auditStatusOf(r).tag}`]">{{ auditStatusOf(r).text }}</span>
             </div>
             <div class="report-item-meta">
-              <span>报工 <b>{{ r.reportQuantity }}</b></span>
-              <span class="ok">良品 <b>{{ r.qualifiedQuantity ?? '-' }}</b></span>
-              <span class="bad">不良 <b>{{ r.defectiveQuantity ?? 0 }}</b></span>
+              <span>{{ $t('报工') }} <b>{{ r.reportQuantity }}</b></span>
+              <span class="ok">{{ $t('良品') }} <b>{{ r.qualifiedQuantity ?? '-' }}</b></span>
+              <span class="bad">{{ $t('不良') }} <b>{{ r.defectiveQuantity ?? 0 }}</b></span>
               <span v-if="r.snStart || r.snEnd">SN {{ r.snStart || '-' }}<template v-if="r.snEnd"> ~ {{ r.snEnd }}</template></span>
             </div>
-            <div v-if="r.remark" class="report-remark">备注：{{ r.remark }}</div>
+            <div v-if="r.remark" class="report-remark">{{ $t('备注：{remark}', { remark: r.remark }) }}</div>
           </div>
         </div>
       </div>
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{ $t('关闭') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="reportVisible" title="提交报工" width="460px" :close-on-click-modal="false">
+    <el-dialog v-model="reportVisible" :title="$t('提交报工')" width="460px" :close-on-click-modal="false">
       <el-form :model="reportForm" label-width="84px">
         <div class="report-order-bar">
           <span class="report-order-no">{{ reportForm.orderNo }}</span>
-          <span>计划 {{ reportForm.planQuantity }} · 已完成 {{ reportForm.completedQuantity }} · 剩余 <b>{{ reportForm.remaining }}</b></span>
+          <span>{{ $t('计划 {plan} · 已完成 {completed} · 剩余', { plan: reportForm.planQuantity, completed: reportForm.completedQuantity }) }} <b>{{ reportForm.remaining }}</b></span>
         </div>
-        <el-form-item label="报工数量">
+        <el-form-item :label="$t('报工数量')">
           <div class="report-qty-row">
             <el-input-number
               v-model="reportForm.reportQuantity"
@@ -295,71 +295,71 @@
               style="flex: 1"
               @change="onReportQuantityChange"
             />
-            <el-button v-if="reportForm.remaining > 0" link type="primary" @click="fillRemaining">全部报工</el-button>
+            <el-button v-if="reportForm.remaining > 0" link type="primary" @click="fillRemaining">{{ $t('全部报工') }}</el-button>
           </div>
         </el-form-item>
         <div class="form-row-2">
-          <el-form-item label="良品数量">
+          <el-form-item :label="$t('良品数量')">
             <el-input-number v-model="reportForm.qualifiedQuantity" :min="0" :max="reportForm.reportQuantity" controls-position="right" style="width: 100%" />
           </el-form-item>
-          <el-form-item label="不良数量">
+          <el-form-item :label="$t('不良数量')">
             <el-input-number v-model="reportForm.defectiveQuantity" :min="0" :max="reportForm.reportQuantity" controls-position="right" style="width: 100%" @change="onDefectiveChange" />
           </el-form-item>
         </div>
-        <el-form-item label="SN起始">
-          <el-input v-model="reportForm.sn" placeholder="可选，用于质量追溯" maxlength="100" clearable />
+        <el-form-item :label="$t('SN起始')">
+          <el-input v-model="reportForm.sn" :placeholder="$t('可选，用于质量追溯')" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="SN结束">
-          <el-input v-model="reportForm.snEnd" placeholder="可选，批量报工序列号区间" maxlength="100" clearable />
+        <el-form-item :label="$t('SN结束')">
+          <el-input v-model="reportForm.snEnd" :placeholder="$t('可选，批量报工序列号区间')" maxlength="100" clearable />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="reportForm.remark" type="textarea" :rows="2" maxlength="500" placeholder="可选" />
+        <el-form-item :label="$t('备注')">
+          <el-input v-model="reportForm.remark" type="textarea" :rows="2" maxlength="500" :placeholder="$t('可选')" />
         </el-form-item>
         <div v-if="settings.reportApproval || (settings.autoMarkDefect && reportForm.defectiveQuantity > 0)" class="report-hint-box">
-          <span v-if="settings.reportApproval">提交后进入待审核状态，审核通过后才计入完成数量</span>
-          <span v-if="settings.autoMarkDefect && reportForm.defectiveQuantity > 0">存在不良数量，提交后将自动生成一条不合格质检记录</span>
+          <span v-if="settings.reportApproval">{{ $t('提交后进入待审核状态，审核通过后才计入完成数量') }}</span>
+          <span v-if="settings.autoMarkDefect && reportForm.defectiveQuantity > 0">{{ $t('存在不良数量，提交后将自动生成一条不合格质检记录') }}</span>
         </div>
       </el-form>
       <template #footer>
-        <el-button :disabled="reportSubmitting" @click="reportVisible = false">取消</el-button>
-        <el-button type="primary" :loading="reportSubmitting" @click="handleSubmitReport">提交</el-button>
+        <el-button :disabled="reportSubmitting" @click="reportVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="reportSubmitting" @click="handleSubmitReport">{{ $t('提交') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="auditVisible" title="报工审核" width="720px">
+    <el-dialog v-model="auditVisible" :title="$t('报工审核')" width="720px">
       <div v-if="auditLoading" class="audit-loading">
         <el-icon class="is-loading"><Loading /></el-icon>
-        加载待审核报工...
+        {{ $t('加载待审核报工...') }}
       </div>
       <div v-else-if="!pendingReports.length" class="audit-empty">
         <el-icon :size="30"><CircleCheck /></el-icon>
-        <p>暂无待审核的报工记录</p>
+        <p>{{ $t('暂无待审核的报工记录') }}</p>
       </div>
       <div v-else class="audit-list">
         <div v-for="r in pendingReports" :key="r.id" class="audit-item">
           <div class="audit-main">
             <div class="audit-top">
-              <span class="audit-order">{{ r.orderNo || '工单 #' + r.workOrderId }}</span>
+              <span class="audit-order">{{ r.orderNo || $t('工单 #{id}', { id: r.workOrderId }) }}</span>
               <span class="audit-time">{{ fmtReportTime(r.reportTime) }}</span>
             </div>
             <div class="audit-product">{{ r.productName || '-' }}</div>
             <div class="audit-meta">
-              <span>报工 <b>{{ r.reportQuantity }}</b></span>
-              <span class="ok">良品 <b>{{ r.qualifiedQuantity ?? '-' }}</b></span>
-              <span class="bad">不良 <b>{{ r.defectiveQuantity ?? 0 }}</b></span>
-              <span>进度 {{ r.completedQuantity || 0 }} / {{ r.planQuantity || 0 }}</span>
+              <span>{{ $t('报工') }} <b>{{ r.reportQuantity }}</b></span>
+              <span class="ok">{{ $t('良品') }} <b>{{ r.qualifiedQuantity ?? '-' }}</b></span>
+              <span class="bad">{{ $t('不良') }} <b>{{ r.defectiveQuantity ?? 0 }}</b></span>
+              <span>{{ $t('进度 {done} / {plan}', { done: r.completedQuantity || 0, plan: r.planQuantity || 0 }) }}</span>
             </div>
-            <div v-if="r.remark" class="audit-remark">备注：{{ r.remark }}</div>
+            <div v-if="r.remark" class="audit-remark">{{ $t('备注：{remark}', { remark: r.remark }) }}</div>
           </div>
           <div class="audit-actions">
-            <el-button size="small" type="success" plain :loading="auditSubmitting === r.id" @click="handleApproveReport(r)">通过</el-button>
-            <el-button size="small" type="danger" plain :disabled="auditSubmitting === r.id" @click="handleRejectReport(r)">驳回</el-button>
+            <el-button size="small" type="success" plain :loading="auditSubmitting === r.id" @click="handleApproveReport(r)">{{ $t('通过') }}</el-button>
+            <el-button size="small" type="danger" plain :disabled="auditSubmitting === r.id" @click="handleRejectReport(r)">{{ $t('驳回') }}</el-button>
           </div>
         </div>
       </div>
       <template #footer>
-        <el-button @click="auditVisible = false">关闭</el-button>
-        <el-button :loading="auditLoading" @click="loadPendingReports">刷新</el-button>
+        <el-button @click="auditVisible = false">{{ $t('关闭') }}</el-button>
+        <el-button :loading="auditLoading" @click="loadPendingReports">{{ $t('刷新') }}</el-button>
       </template>
     </el-dialog>
 
@@ -377,6 +377,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport } from '@/api/services'
 import { createQualityRecord } from '@/api/services'
@@ -391,6 +392,7 @@ import { useAutoRefresh } from '@/composables/useAutoRefresh'
 const settingsStore = useSettingsStore()
 const settings = settingsStore.settings
 const noticeStore = useNotificationStore()
+const { t } = useI18n()
 
 const loading = ref(false)
 const formSubmitting = ref(false)
@@ -407,16 +409,20 @@ const templateOptions = ref<any[]>([])
 
 /* ===== 页面级 AI 助手（工单管理） ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: DataAnalysis, text: '分析当前工单的交期风险' },
-  { icon: TrendCharts, text: '生产进度总览与瓶颈分析' },
-  { icon: Warning, text: '排查异常或延期工单' },
-  { icon: MagicStick, text: '评估产线产能负荷' },
-]
+const aiScenarios = computed(() => [
+  { icon: DataAnalysis, text: t('分析当前工单的交期风险') },
+  { icon: TrendCharts, text: t('生产进度总览与瓶颈分析') },
+  { icon: Warning, text: t('排查异常或延期工单') },
+  { icon: MagicStick, text: t('评估产线产能负荷') },
+])
 const aiContext = computed(() => ({
-  page: '工单管理',
+  page: t('工单管理'),
   filters: { status: searchForm.status || null, keyword: searchForm.keyword || null },
-  summary: `当前页面显示 ${tableData.value.length} 个工单（筛选：${searchForm.status || '全部状态'}${searchForm.keyword ? '，关键字 ' + searchForm.keyword : ''}）。工单列表：` +
+  summary: t('当前页面显示 {count} 个工单（筛选：{status}{keyword}）。工单列表：', {
+    count: tableData.value.length,
+    status: searchForm.status || t('全部状态'),
+    keyword: searchForm.keyword ? t('，关键字 {keyword}', { keyword: searchForm.keyword }) : '',
+  }) +
     tableData.value.map((r: any) => ({
       orderNo: r.orderNo,
       product: r.productName,
@@ -469,48 +475,49 @@ const auditLoading = ref(false)
 const auditSubmitting = ref<string | number | null>(null)
 const fmtReportTime = (t: any) => String(t || '').replace('T', ' ').substring(0, 16)
 
-const statusConfig: Record<string, { tag: string; text: string }> = {
-  CREATED: { tag: 'info', text: '已创建' },
-  ISSUED: { tag: 'warning', text: '已下发' },
-  IN_PRODUCTION: { tag: 'primary', text: '生产中' },
-  PENDING_QC: { tag: 'warning', text: '待质检' },
-  COMPLETED: { tag: 'success', text: '已完成' },
-  CLOSED: { tag: 'info', text: '已关闭' }
-}
+const statusConfig = computed<Record<string, { tag: string; text: string }>>(() => ({
+  CREATED: { tag: 'info', text: t('已创建') },
+  ISSUED: { tag: 'warning', text: t('已下发') },
+  IN_PRODUCTION: { tag: 'primary', text: t('生产中') },
+  PENDING_QC: { tag: 'warning', text: t('待质检') },
+  COMPLETED: { tag: 'success', text: t('已完成') },
+  CLOSED: { tag: 'info', text: t('已关闭') }
+}))
 
-const rules = {
+const rules = computed(() => ({
   orderNo: [{
     validator: (_rule: any, value: string, callback: any) => {
       if (!settings.autoOrderNo && !form.id && !String(value || '').trim()) {
-        callback(new Error('请输入工单编号'))
+        callback(new Error(t('请输入工单编号')))
       } else {
         callback()
       }
     },
     trigger: 'blur'
   }],
-  productName: [{ required: true, message: '请输入产品名称', trigger: 'blur' }],
-  productModel: [{ required: true, message: '请输入产品型号', trigger: 'blur' }],
-  planQuantity: [{ required: true, message: '请输入计划数量', trigger: 'blur' }],
-  workstationId: [{ required: true, message: '请选择工位', trigger: 'change' }],
-  processTemplateId: [{ required: true, message: '请选择工艺模板', trigger: 'change' }],
+  productName: [{ required: true, message: t('请输入产品名称'), trigger: 'blur' }],
+  productModel: [{ required: true, message: t('请输入产品型号'), trigger: 'blur' }],
+  planQuantity: [{ required: true, message: t('请输入计划数量'), trigger: 'blur' }],
+  workstationId: [{ required: true, message: t('请选择工位'), trigger: 'change' }],
+  processTemplateId: [{ required: true, message: t('请选择工艺模板'), trigger: 'change' }],
   plannedEndTime: [{
     validator: (_rule: any, value: string, callback: any) => {
       if (value && form.plannedStartTime && new Date(value).getTime() <= new Date(form.plannedStartTime).getTime()) {
-        callback(new Error('计划结束时间必须晚于计划开始时间'))
+        callback(new Error(t('计划结束时间必须晚于计划开始时间')))
       } else {
         callback()
       }
     },
     trigger: 'change'
   }]
-}
+}))
 
 const getProgress = (row: any) => {
   if (!row.planQuantity) return 0
   return Math.round(((row.completedQuantity || 0) / row.planQuantity) * 100)
 }
-const priorityText = (p: string) => ({ HIGH: '高优先级', MEDIUM: '中优先级', LOW: '低优先级' } as any)[p] || '中优先级'
+const priorityMap = computed<Record<string, string>>(() => ({ HIGH: t('高优先级'), MEDIUM: t('中优先级'), LOW: t('低优先级') }))
+const priorityText = (p: string) => priorityMap.value[p] || t('中优先级')
 const canStart = (row: any) => row.status === 'ISSUED'
 const canDelete = (row: any) => row.status === 'CREATED' || row.status === 'CLOSED'
 const canEdit = (row: any) => row.status === 'CREATED'
@@ -519,25 +526,25 @@ const canComplete = (row: any) => row.status === 'IN_PRODUCTION' || row.status =
 const canClose = (row: any) => row.status !== 'CLOSED'
 
 const fmtDateTime = (t: any) => (t ? String(t).replace('T', ' ').substring(0, 19) : '-')
-const auditStatusConfig: Record<string, { text: string; tag: string }> = {
-  PENDING: { text: '待审核', tag: 'warning' },
-  APPROVED: { text: '已通过', tag: 'success' },
-  REJECTED: { text: '已驳回', tag: 'danger' }
-}
+const auditStatusConfig = computed<Record<string, { text: string; tag: string }>>(() => ({
+  PENDING: { text: t('待审核'), tag: 'warning' },
+  APPROVED: { text: t('已通过'), tag: 'success' },
+  REJECTED: { text: t('已驳回'), tag: 'danger' }
+}))
 const auditStatusOf = (r: any) => {
   const key = String(r?.auditStatus || 'APPROVED').toUpperCase()
-  return auditStatusConfig[key] || auditStatusConfig.APPROVED
+  return auditStatusConfig.value[key] || auditStatusConfig.value.APPROVED
 }
 
 const workstationName = (id: any) => {
   if (!id) return '-'
   const ws = workstationOptions.value.find((w: any) => w.id === id)
-  return ws ? (ws.workstationName || ws.name) : `工位#${id}`
+  return ws ? (ws.workstationName || ws.name) : t('工位#{id}', { id })
 }
 const templateName = (id: any) => {
   if (!id) return '-'
-  const tpl = templateOptions.value.find((t: any) => t.id === id)
-  return tpl ? tpl.templateName : `模板#${id}`
+  const tpl = templateOptions.value.find((item: any) => item.id === id)
+  return tpl ? tpl.templateName : t('模板#{id}', { id })
 }
 
 const loadOptions = async () => {
@@ -646,7 +653,7 @@ const handleSubmit = async () => {
         plannedEndTime: form.plannedEndTime || null,
         remark: form.remark,
       })
-      ElMessage.success('更新成功')
+      ElMessage.success(t('更新成功'))
     } else {
       await createWorkOrder({
         ...form,
@@ -656,12 +663,15 @@ const handleSubmit = async () => {
         plannedStartTime: form.plannedStartTime || null,
         plannedEndTime: form.plannedEndTime || null,
       })
-      ElMessage.success('创建成功')
-      noticeStore.notifyOrder('新建工单', `已创建工单：${form.productName}（计划 ${form.planQuantity} 件）`)
+      ElMessage.success(t('创建成功'))
+      noticeStore.notifyOrder(
+        t('新建工单'),
+        t('已创建工单：{product}（计划 {qty} 件）', { product: form.productName, qty: form.planQuantity })
+      )
     }
     dialogVisible.value = false
     loadData()
-  } catch (error: any) { ElMessage.error(error?.message || '保存失败') }
+  } catch (error: any) { ElMessage.error(error?.message || t('保存失败')) }
   finally { formSubmitting.value = false }
 }
 
@@ -690,60 +700,60 @@ const handleDetail = async (row: any) => {
 }
 
 const handleStart = async (row: any) => {
-  try { 
-    await startWorkOrder(row.id); 
-    ElMessage.success('工单已开始'); 
-    noticeStore.notifyOrder('工单开始生产', `工单 ${row.orderNo} 已开始生产`)
-    loadData() 
-  } catch (e: any) { 
-    ElMessage.error(e?.message || '操作失败，请先下发工单') 
+  try {
+    await startWorkOrder(row.id)
+    ElMessage.success(t('工单已开始'))
+    noticeStore.notifyOrder(t('工单开始生产'), t('工单 {orderNo} 已开始生产', { orderNo: row.orderNo }))
+    loadData()
+  } catch (e: any) {
+    ElMessage.error(e?.message || t('操作失败，请先下发工单'))
   }
 }
 
 const handleIssue = async (row: any) => {
-  try { 
-    await issueWorkOrder(row.id); 
-    ElMessage.success('工单已下发'); 
-    noticeStore.notifyOrder('工单已下发', `工单 ${row.orderNo}（${row.productName}）已下发至工位`)
-    loadData() 
-  } catch (e: any) { 
-    ElMessage.error(e?.message || '下发失败') 
+  try {
+    await issueWorkOrder(row.id)
+    ElMessage.success(t('工单已下发'))
+    noticeStore.notifyOrder(t('工单已下发'), t('工单 {orderNo}（{product}）已下发至工位', { orderNo: row.orderNo, product: row.productName }))
+    loadData()
+  } catch (e: any) {
+    ElMessage.error(e?.message || t('下发失败'))
   }
 }
 
 const handleClose = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`确定关闭工单 "${row.orderNo}" 吗？关闭后不可再操作`, '确认关闭', { type: 'warning' })
+    await ElMessageBox.confirm(t('确定关闭工单 "{orderNo}" 吗？关闭后不可再操作', { orderNo: row.orderNo }), t('确认关闭'), { type: 'warning' })
     await closeWorkOrder(row.id)
-    ElMessage.success('工单已关闭')
-    noticeStore.notifyOrder('工单已关闭', `工单 ${row.orderNo} 已关闭`)
+    ElMessage.success(t('工单已关闭'))
+    noticeStore.notifyOrder(t('工单已关闭'), t('工单 {orderNo} 已关闭', { orderNo: row.orderNo }))
     loadData()
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '关闭失败') }
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('关闭失败')) }
 }
 
 const handleDelete = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`确定删除工单 "${row.orderNo}" 吗？`, '确认删除', { type: 'warning' })
+    await ElMessageBox.confirm(t('确定删除工单 "{orderNo}" 吗？', { orderNo: row.orderNo }), t('确认删除'), { type: 'warning' })
     await deleteWorkOrder(row.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(t('删除成功'))
     loadData()
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '删除失败') }
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('删除失败')) }
 }
 
 const handleComplete = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`确定完成工单 "${row.orderNo}" 吗？`, '确认', { type: 'warning' })
+    await ElMessageBox.confirm(t('确定完成工单 "{orderNo}" 吗？', { orderNo: row.orderNo }), t('确认'), { type: 'warning' })
     await completeWorkOrder(row.id)
-    ElMessage.success('工单已完成')
-    noticeStore.notifyOrder('工单已完成', `工单 ${row.orderNo}（${row.productName}）已完成`)
+    ElMessage.success(t('工单已完成'))
+    noticeStore.notifyOrder(t('工单已完成'), t('工单 {orderNo}（{product}）已完成', { orderNo: row.orderNo, product: row.productName }))
     loadData()
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '操作失败') }
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('操作失败')) }
 }
 
 const handleReport = (row: any) => {
   const remaining = (row.planQuantity || 0) - (row.completedQuantity || 0)
   if (remaining <= 0) {
-    ElMessage.warning('该工单已达到计划数量，无需继续报工')
+    ElMessage.warning(t('该工单已达到计划数量，无需继续报工'))
     return
   }
   Object.assign(reportForm, {
@@ -811,13 +821,21 @@ const autoCreateDefectRecord = async (payload: {
       sn,
       checkType: settings.defaultQcType || 'IPQC',
       checkResult: 'FAILED',
-      defectType: '报工不良',
-      defectDesc: `工单 ${payload.orderNo || payload.workOrderId} 报工发现 ${payload.defectiveQuantity} 件不良${payload.remark ? '：' + payload.remark : ''}`
+      defectType: t('报工不良'),
+      defectDesc: t('工单 {orderNo} 报工发现 {count} 件不良{remark}', {
+        orderNo: payload.orderNo || payload.workOrderId,
+        count: payload.defectiveQuantity,
+        remark: payload.remark ? t('：{remark}', { remark: payload.remark }) : '',
+      })
     })
-    ElMessage.warning(`已自动生成不良质检记录（SN: ${sn}）`)
+    ElMessage.warning(t('已自动生成不良质检记录（SN: {sn}）', { sn }))
     noticeStore.notifyQuality(
-      '自动标记不良品',
-      `工单 ${payload.orderNo || payload.workOrderId} 发现 ${payload.defectiveQuantity} 件不良，已生成质检记录 ${sn}`,
+      t('自动标记不良品'),
+      t('工单 {orderNo} 发现 {count} 件不良，已生成质检记录 {sn}', {
+        orderNo: payload.orderNo || payload.workOrderId,
+        count: payload.defectiveQuantity,
+        sn,
+      }),
       { toast: true }
     )
   } catch (e: any) {
@@ -837,23 +855,26 @@ const tryAutoComplete = async (workOrderId: any, orderNo?: string) => {
     const status = String(latest.status || '')
     if (plan > 0 && completed >= plan && (status === 'IN_PRODUCTION' || status === 'PENDING_QC')) {
       await completeWorkOrder(workOrderId)
-      ElMessage.success('已达到计划数量，工单自动结单')
-      noticeStore.notifyOrder('工单自动结单', `工单 ${latest.orderNo || orderNo || workOrderId} 达到计划数量，已自动完成`)
+      ElMessage.success(t('已达到计划数量，工单自动结单'))
+      noticeStore.notifyOrder(
+        t('工单自动结单'),
+        t('工单 {orderNo} 达到计划数量，已自动完成', { orderNo: latest.orderNo || orderNo || workOrderId })
+      )
     }
   } catch (e: any) {
-    ElMessage.warning(e?.message || '自动结单失败，请手动完成工单')
+    ElMessage.warning(e?.message || t('自动结单失败，请手动完成工单'))
   }
 }
 
 const handleSubmitReport = async () => {
   if (!reportForm.reportQuantity || reportForm.reportQuantity <= 0) {
-    ElMessage.warning('请输入报工数量'); return
+    ElMessage.warning(t('请输入报工数量')); return
   }
   if (reportForm.reportQuantity > reportForm.remaining) {
-    ElMessage.warning(`报工数量不能超过剩余量 ${reportForm.remaining}`); return
+    ElMessage.warning(t('报工数量不能超过剩余量 {remaining}', { remaining: reportForm.remaining })); return
   }
   if (reportForm.qualifiedQuantity + reportForm.defectiveQuantity !== reportForm.reportQuantity) {
-    ElMessage.warning('良品数量 + 不良数量 必须等于报工数量'); return
+    ElMessage.warning(t('良品数量 + 不良数量 必须等于报工数量')); return
   }
   reportSubmitting.value = true
   try {
@@ -870,16 +891,26 @@ const handleSubmitReport = async () => {
     const orderNo = reportForm.orderNo
     const workOrderId = reportForm.workOrderId
     if (settings.reportApproval) {
-      ElMessage.success('报工已提交，等待主管审核')
+      ElMessage.success(t('报工已提交，等待主管审核'))
       noticeStore.notifyOrder(
-        '报工待审核',
-        `工单 ${orderNo} 提交报工 ${reportForm.reportQuantity} 件（良品 ${reportForm.qualifiedQuantity}，不良 ${reportForm.defectiveQuantity}），等待审核`
+        t('报工待审核'),
+        t('工单 {orderNo} 提交报工 {qty} 件（良品 {good}，不良 {bad}），等待审核', {
+          orderNo,
+          qty: reportForm.reportQuantity,
+          good: reportForm.qualifiedQuantity,
+          bad: reportForm.defectiveQuantity,
+        })
       )
     } else {
-      ElMessage.success('报工成功')
+      ElMessage.success(t('报工成功'))
       noticeStore.notifyOrder(
-        '报工完成',
-        `工单 ${orderNo} 报工 ${reportForm.reportQuantity} 件（良品 ${reportForm.qualifiedQuantity}，不良 ${reportForm.defectiveQuantity}）`
+        t('报工完成'),
+        t('工单 {orderNo} 报工 {qty} 件（良品 {good}，不良 {bad}）', {
+          orderNo,
+          qty: reportForm.reportQuantity,
+          good: reportForm.qualifiedQuantity,
+          bad: reportForm.defectiveQuantity,
+        })
       )
       await autoCreateDefectRecord({
         workOrderId,
@@ -893,7 +924,7 @@ const handleSubmitReport = async () => {
     reportVisible.value = false
     loadData()
     if (settings.reportApproval) loadPendingReports()
-  } catch (e: any) { ElMessage.error(e?.message || '报工失败') }
+  } catch (e: any) { ElMessage.error(e?.message || t('报工失败')) }
   finally { reportSubmitting.value = false }
 }
 
@@ -923,10 +954,10 @@ const handleApproveReport = async (r: any) => {
   auditSubmitting.value = r.id
   try {
     await approveReport(r.id)
-    ElMessage.success(`工单 ${r.orderNo || ''} 报工审核已通过`)
+    ElMessage.success(t('工单 {orderNo} 报工审核已通过', { orderNo: r.orderNo || '' }))
     noticeStore.notifyOrder(
-      '报工审核通过',
-      `工单 ${r.orderNo || r.workOrderId} 报工 ${r.reportQuantity} 件已通过审核，计入完成数量`
+      t('报工审核通过'),
+      t('工单 {orderNo} 报工 {qty} 件已通过审核，计入完成数量', { orderNo: r.orderNo || r.workOrderId, qty: r.reportQuantity })
     )
     await loadPendingReports()
     await loadData()
@@ -939,7 +970,7 @@ const handleApproveReport = async (r: any) => {
     })
     loadData()
   } catch (e: any) {
-    ElMessage.error(e?.message || '审核失败')
+    ElMessage.error(e?.message || t('审核失败'))
   } finally {
     auditSubmitting.value = null
   }
@@ -947,22 +978,26 @@ const handleApproveReport = async (r: any) => {
 
 const handleRejectReport = async (r: any) => {
   try {
-    const { value } = await ElMessageBox.prompt('请输入驳回原因（可选）', `驳回报工 - ${r.orderNo || ''}`, {
-      confirmButtonText: '确认驳回',
-      cancelButtonText: '取消',
+    const { value } = await ElMessageBox.prompt(t('请输入驳回原因（可选）'), t('驳回报工 - {orderNo}', { orderNo: r.orderNo || '' }), {
+      confirmButtonText: t('确认驳回'),
+      cancelButtonText: t('取消'),
       inputType: 'textarea',
-      inputPlaceholder: '如：数量与实际不符'
+      inputPlaceholder: t('如：数量与实际不符')
     })
     auditSubmitting.value = r.id
     await rejectReport(r.id, { remark: value || '' })
-    ElMessage.success('已驳回报工')
+    ElMessage.success(t('已驳回报工'))
     noticeStore.notifyOrder(
-      '报工审核驳回',
-      `工单 ${r.orderNo || r.workOrderId} 的报工 ${r.reportQuantity} 件被驳回${value ? '：' + value : ''}`
+      t('报工审核驳回'),
+      t('工单 {orderNo} 的报工 {qty} 件被驳回{reason}', {
+        orderNo: r.orderNo || r.workOrderId,
+        qty: r.reportQuantity,
+        reason: value ? t('：{remark}', { remark: value }) : '',
+      })
     )
     await loadPendingReports()
   } catch (e: any) {
-    if (e !== 'cancel' && e !== 'close') ElMessage.error(e?.message || '驳回失败')
+    if (e !== 'cancel' && e !== 'close') ElMessage.error(e?.message || t('驳回失败'))
   } finally {
     auditSubmitting.value = null
   }

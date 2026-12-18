@@ -4,19 +4,19 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><Setting /></el-icon>
-          <h1>系统设置</h1>
+          <h1>{{ $t('系统设置') }}</h1>
         </div>
-        <p class="page-desc">管理外观、生产、设备、质量、通知与数据偏好，保存后同步到当前账号并即时生效</p>
+        <p class="page-desc">{{ $t('管理外观、生产、设备、质量、通知与数据偏好，保存后同步到当前账号并即时生效') }}</p>
       </div>
       <div class="header-actions">
-        <span v-if="dirty" class="dirty-badge"><i></i>有未保存的更改</span>
+        <span v-if="dirty" class="dirty-badge"><i></i>{{ $t('有未保存的更改') }}</span>
         <el-button :disabled="saving" @click="handleResetDefaults">
           <el-icon><RefreshLeft /></el-icon>
-          恢复默认
+          {{ $t('恢复默认') }}
         </el-button>
         <el-button type="primary" class="save-btn" :loading="saving" @click="handleSave">
           <el-icon v-if="!saving"><Check /></el-icon>
-          保存设置
+          {{ $t('保存设置') }}
         </el-button>
       </div>
     </div>
@@ -34,16 +34,16 @@
         >
           <span class="nav-icon"><el-icon><component :is="s.icon" /></el-icon></span>
           <span class="nav-text">
-            <b>{{ s.label }}</b>
-            <small>{{ s.hint }}</small>
+            <b>{{ $t(s.label) }}</b>
+            <small>{{ $t(s.hint) }}</small>
           </span>
         </button>
         <div class="nav-foot">
-          <span class="nav-foot-label">当前生效</span>
+          <span class="nav-foot-label">{{ $t('当前生效') }}</span>
           <div class="nav-foot-tags">
-            <span>{{ themeStore.isDark ? '暗色主题' : '亮色主题' }}</span>
-            <span v-if="settings.compactMode">紧凑模式</span>
-            <span v-if="!settings.animation">动画已关闭</span>
+            <span>{{ themeStore.isDark ? $t('暗色主题') : $t('亮色主题') }}</span>
+            <span v-if="settings.compactMode">{{ $t('紧凑模式') }}</span>
+            <span v-if="!settings.animation">{{ $t('动画已关闭') }}</span>
             <span>{{ refreshSummary }}</span>
           </div>
         </div>
@@ -56,8 +56,31 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>主题模式</h2>
-                <p>切换系统明暗主题，立即生效并保存在当前浏览器</p>
+                <h2>{{ $t('语言') }}</h2>
+                <p>{{ $t('选择界面显示语言，切换后立即生效，AI 回复语言将同步适配') }}</p>
+              </div>
+            </div>
+            <div class="language-picker">
+              <button
+                v-for="l in SUPPORTED_LOCALES"
+                :key="l.value"
+                type="button"
+                class="language-option"
+                :class="{ active: settings.language === l.value }"
+                @click="changeLanguage(l.value)"
+              >
+                <span class="lang-native">{{ l.value === 'zh-CN' ? '中文' : 'English' }}</span>
+                <small>{{ l.englishLabel }}</small>
+                <span v-if="settings.language === l.value" class="theme-check"><el-icon><Check /></el-icon></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="section-head">
+              <div>
+                <h2>{{ $t('主题模式') }}</h2>
+                <p>{{ $t('切换系统明暗主题，立即生效并保存在当前浏览器') }}</p>
               </div>
             </div>
             <div class="theme-picker">
@@ -71,8 +94,8 @@
                   </div>
                 </div>
                 <div class="theme-option-meta">
-                  <span><el-icon><Moon /></el-icon>暗色模式</span>
-                  <em>中性石墨底色，适合长时间监控与大屏展示</em>
+                  <span><el-icon><Moon /></el-icon>{{ $t('暗色模式') }}</span>
+                  <em>{{ $t('中性石墨底色，适合长时间监控与大屏展示') }}</em>
                 </div>
                 <span v-if="themeStore.isDark" class="theme-check"><el-icon><Check /></el-icon></span>
               </button>
@@ -86,8 +109,8 @@
                   </div>
                 </div>
                 <div class="theme-option-meta">
-                  <span><el-icon><Sunny /></el-icon>亮色模式</span>
-                  <em>清爽白灰配色，适合日常办公与打印场景</em>
+                  <span><el-icon><Sunny /></el-icon>{{ $t('亮色模式') }}</span>
+                  <em>{{ $t('清爽白灰配色，适合日常办公与打印场景') }}</em>
                 </div>
                 <span v-if="!themeStore.isDark" class="theme-check"><el-icon><Check /></el-icon></span>
               </button>
@@ -97,14 +120,14 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>界面偏好</h2>
-                <p>调整界面密度与动效，保存后立即生效</p>
+                <h2>{{ $t('界面偏好') }}</h2>
+                <p>{{ $t('调整界面密度与动效，保存后立即生效') }}</p>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">紧凑模式</span>
-                <span class="setting-desc">缩小页面留白、表格行高与卡片间距，同屏展示更多数据</span>
+                <span class="setting-label">{{ $t('紧凑模式') }}</span>
+                <span class="setting-desc">{{ $t('缩小页面留白、表格行高与卡片间距，同屏展示更多数据') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.compactMode" />
@@ -112,8 +135,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">动画效果</span>
-                <span class="setting-desc">启用页面切换、卡片悬浮与控件过渡动画；关闭后界面响应更直接</span>
+                <span class="setting-label">{{ $t('动画效果') }}</span>
+                <span class="setting-desc">{{ $t('启用页面切换、卡片悬浮与控件过渡动画；关闭后界面响应更直接') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.animation" />
@@ -127,14 +150,14 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>工单与报工</h2>
-                <p>控制工单创建、报工审核与自动结单规则</p>
+                <h2>{{ $t('工单与报工') }}</h2>
+                <p>{{ $t('控制工单创建、报工审核与自动结单规则') }}</p>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">工单自动编号</span>
-                <span class="setting-desc">开启后新建工单由系统生成编号（WO + 时间 + 序列）；关闭后创建工单时需手动填写编号</span>
+                <span class="setting-label">{{ $t('工单自动编号') }}</span>
+                <span class="setting-desc">{{ $t('开启后新建工单由系统生成编号（WO + 时间 + 序列）；关闭后创建工单时需手动填写编号') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.autoOrderNo" />
@@ -142,36 +165,36 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">默认工艺模板</span>
-                <span class="setting-desc">新建工单时默认选中的工艺模板，可在工单对话框中调整</span>
+                <span class="setting-label">{{ $t('默认工艺模板') }}</span>
+                <span class="setting-desc">{{ $t('新建工单时默认选中的工艺模板，可在工单对话框中调整') }}</span>
               </div>
               <div class="setting-control">
                 <el-select
                   v-model="settings.defaultTemplate"
                   clearable
                   filterable
-                  placeholder="不指定"
+                  :placeholder="$t('不指定')"
                   :loading="templatesLoading"
                   style="width: 240px"
                 >
                   <el-option
                     v-if="templateMissing"
-                    :label="`模板 #${settings.defaultTemplate}（不存在）`"
+                    :label="$t('模板 #{id}（不存在）', { id: settings.defaultTemplate })"
                     :value="settings.defaultTemplate"
                   />
                   <el-option
-                    v-for="t in templates"
-                    :key="t.id"
-                    :label="`${t.templateName}${t.templateCode ? ' · ' + t.templateCode : ''}`"
-                    :value="Number(t.id)"
+                    v-for="tpl in templates"
+                    :key="tpl.id"
+                    :label="`${tpl.templateName}${tpl.templateCode ? ' · ' + tpl.templateCode : ''}`"
+                    :value="Number(tpl.id)"
                   />
                 </el-select>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">报工审核</span>
-                <span class="setting-desc">开启后报工先进入待审核队列，主管审核通过后才计入工单完成数量</span>
+                <span class="setting-label">{{ $t('报工审核') }}</span>
+                <span class="setting-desc">{{ $t('开启后报工先进入待审核队列，主管审核通过后才计入工单完成数量') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.reportApproval" />
@@ -179,8 +202,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">报工自动结单</span>
-                <span class="setting-desc">当工单累计完成数量达到计划数量后，自动完成工单</span>
+                <span class="setting-label">{{ $t('报工自动结单') }}</span>
+                <span class="setting-desc">{{ $t('当工单累计完成数量达到计划数量后，自动完成工单') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.autoCompleteOrder" />
@@ -194,28 +217,28 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>设备监控</h2>
-                <p>控制设备在线判定、温度告警阈值与实时推送</p>
+                <h2>{{ $t('设备监控') }}</h2>
+                <p>{{ $t('控制设备在线判定、温度告警阈值与实时推送') }}</p>
               </div>
             </div>
             <div class="section-note">
               <el-icon><InfoFilled /></el-icon>
-              <span>以下阈值作用于客户端设备监控、卡片高亮与告警通知；后端设备模拟器产生的告警事件仍会正常入库。</span>
+              <span>{{ $t('以下阈值作用于客户端设备监控、卡片高亮与告警通知；后端设备模拟器产生的告警事件仍会正常入库。') }}</span>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">设备心跳超时</span>
-                <span class="setting-desc">设备超过该时间未上报心跳即判定为心跳超时，并触发设备告警通知</span>
+                <span class="setting-label">{{ $t('设备心跳超时') }}</span>
+                <span class="setting-desc">{{ $t('设备超过该时间未上报心跳即判定为心跳超时，并触发设备告警通知') }}</span>
               </div>
               <div class="setting-control">
                 <el-input-number v-model="settings.heartbeatTimeout" :min="10" :max="300" :step="5" controls-position="right" style="width: 124px" />
-                <span class="control-unit">秒</span>
+                <span class="control-unit">{{ $t('秒') }}</span>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">温度告警阈值</span>
-                <span class="setting-desc">设备温度超过该值时卡片高亮告警，并推送温度超限通知</span>
+                <span class="setting-label">{{ $t('温度告警阈值') }}</span>
+                <span class="setting-desc">{{ $t('设备温度超过该值时卡片高亮告警，并推送温度超限通知') }}</span>
               </div>
               <div class="setting-control">
                 <el-input-number v-model="settings.tempThreshold" :min="40" :max="100" :step="1" controls-position="right" style="width: 124px" />
@@ -224,8 +247,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">WebSocket 实时推送</span>
-                <span class="setting-desc">通过 WebSocket 实时接收设备状态变化；关闭后仅按自动刷新间隔轮询</span>
+                <span class="setting-label">{{ $t('WebSocket 实时推送') }}</span>
+                <span class="setting-desc">{{ $t('通过 WebSocket 实时接收设备状态变化；关闭后仅按自动刷新间隔轮询') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.wsPush" />
@@ -233,8 +256,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">设备控制权限</span>
-                <span class="setting-desc">允许在设备监控页远程启动 / 停止设备；关闭后隐藏启停按钮</span>
+                <span class="setting-label">{{ $t('设备控制权限') }}</span>
+                <span class="setting-desc">{{ $t('允许在设备监控页远程启动 / 停止设备；关闭后隐藏启停按钮') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.deviceControl" />
@@ -248,27 +271,27 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>质量检验</h2>
-                <p>控制质检默认值、缺陷自动标记与产品追溯</p>
+                <h2>{{ $t('质量检验') }}</h2>
+                <p>{{ $t('控制质检默认值、缺陷自动标记与产品追溯') }}</p>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">默认质检类型</span>
-                <span class="setting-desc">新建质检记录时默认选中的检验类型</span>
+                <span class="setting-label">{{ $t('默认质检类型') }}</span>
+                <span class="setting-desc">{{ $t('新建质检记录时默认选中的检验类型') }}</span>
               </div>
               <div class="setting-control">
                 <el-select v-model="settings.defaultQcType" style="width: 190px">
-                  <el-option label="IPQC · 制程检验" value="IPQC" />
-                  <el-option label="FQC · 最终检验" value="FQC" />
-                  <el-option label="OQC · 出货检验" value="OQC" />
+                  <el-option :label="$t('IPQC · 制程检验')" value="IPQC" />
+                  <el-option :label="$t('FQC · 最终检验')" value="FQC" />
+                  <el-option :label="$t('OQC · 出货检验')" value="OQC" />
                 </el-select>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">不良品自动标记</span>
-                <span class="setting-desc">报工存在不良数量时，自动生成一条不合格质检记录并标记缺陷</span>
+                <span class="setting-label">{{ $t('不良品自动标记') }}</span>
+                <span class="setting-desc">{{ $t('报工存在不良数量时，自动生成一条不合格质检记录并标记缺陷') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.autoMarkDefect" />
@@ -276,8 +299,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">质量追溯</span>
-                <span class="setting-desc">启用产品全生命周期追溯，展示质检卡片上的「追溯」入口与生产工序链路</span>
+                <span class="setting-label">{{ $t('质量追溯') }}</span>
+                <span class="setting-desc">{{ $t('启用产品全生命周期追溯，展示质检卡片上的「追溯」入口与生产工序链路') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.traceability" />
@@ -291,14 +314,14 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>消息通知</h2>
-                <p>控制哪些事件进入右上角通知中心并弹出提醒</p>
+                <h2>{{ $t('消息通知') }}</h2>
+                <p>{{ $t('控制哪些事件进入右上角通知中心并弹出提醒') }}</p>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">设备告警通知</span>
-                <span class="setting-desc">设备离线、心跳超时或温度超过阈值时推送通知</span>
+                <span class="setting-label">{{ $t('设备告警通知') }}</span>
+                <span class="setting-desc">{{ $t('设备离线、心跳超时或温度超过阈值时推送通知') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.deviceAlarmNotify" />
@@ -306,8 +329,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">工单进度通知</span>
-                <span class="setting-desc">工单创建、下发、开工、报工、审核与完成时记录到通知中心</span>
+                <span class="setting-label">{{ $t('工单进度通知') }}</span>
+                <span class="setting-desc">{{ $t('工单创建、下发、开工、报工、审核与完成时记录到通知中心') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.orderNotify" />
@@ -315,8 +338,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">质量异常通知</span>
-                <span class="setting-desc">质检不合格或自动标记不良品时弹出质量异常通知</span>
+                <span class="setting-label">{{ $t('质量异常通知') }}</span>
+                <span class="setting-desc">{{ $t('质检不合格或自动标记不良品时弹出质量异常通知') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.qualityNotify" />
@@ -324,8 +347,8 @@
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">系统公告</span>
-                <span class="setting-desc">接收系统版本就绪公告与系统级消息</span>
+                <span class="setting-label">{{ $t('系统公告') }}</span>
+                <span class="setting-desc">{{ $t('接收系统版本就绪公告与系统级消息') }}</span>
               </div>
               <div class="setting-control">
                 <el-switch v-model="settings.systemNotify" />
@@ -333,14 +356,14 @@
             </div>
             <div class="setting-row test-row">
               <div class="setting-info">
-                <span class="setting-label">通知测试</span>
-                <span class="setting-desc">按对应开关发送一条测试通知，验证通知中心与弹窗效果</span>
+                <span class="setting-label">{{ $t('通知测试') }}</span>
+                <span class="setting-desc">{{ $t('按对应开关发送一条测试通知，验证通知中心与弹窗效果') }}</span>
               </div>
               <div class="setting-control test-btns">
-                <el-button size="small" @click="sendTest('device')">设备告警</el-button>
-                <el-button size="small" @click="sendTest('order')">工单进度</el-button>
-                <el-button size="small" @click="sendTest('quality')">质量异常</el-button>
-                <el-button size="small" @click="sendTest('system')">系统公告</el-button>
+                <el-button size="small" @click="sendTest('device')">{{ $t('设备告警') }}</el-button>
+                <el-button size="small" @click="sendTest('order')">{{ $t('工单进度') }}</el-button>
+                <el-button size="small" @click="sendTest('quality')">{{ $t('质量异常') }}</el-button>
+                <el-button size="small" @click="sendTest('system')">{{ $t('系统公告') }}</el-button>
               </div>
             </div>
           </div>
@@ -351,51 +374,51 @@
           <div class="settings-section">
             <div class="section-head">
               <div>
-                <h2>数据与日志</h2>
-                <p>控制页面自动刷新频率、本地历史保留与浏览器控制台日志级别</p>
+                <h2>{{ $t('数据与日志') }}</h2>
+                <p>{{ $t('控制页面自动刷新频率、本地历史保留与浏览器控制台日志级别') }}</p>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">数据自动刷新</span>
-                <span class="setting-desc">工单、质量、设备、报警、工作台等页面按该间隔自动刷新数据；选择「关闭」后仅手动刷新</span>
+                <span class="setting-label">{{ $t('数据自动刷新') }}</span>
+                <span class="setting-desc">{{ $t('工单、质量、设备、报警、工作台等页面按该间隔自动刷新数据；选择「关闭」后仅手动刷新') }}</span>
               </div>
               <div class="setting-control">
                 <el-select v-model="settings.autoRefresh" style="width: 140px">
-                  <el-option label="5 秒" :value="5" />
-                  <el-option label="10 秒" :value="10" />
-                  <el-option label="30 秒" :value="30" />
-                  <el-option label="1 分钟" :value="60" />
-                  <el-option label="关闭" :value="0" />
+                  <el-option :label="$t('5 秒')" :value="5" />
+                  <el-option :label="$t('10 秒')" :value="10" />
+                  <el-option :label="$t('30 秒')" :value="30" />
+                  <el-option :label="$t('1 分钟')" :value="60" />
+                  <el-option :label="$t('关闭自动刷新')" :value="0" />
                 </el-select>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">历史数据保留</span>
-                <span class="setting-desc">通知中心本地历史记录的保留天数，超期记录将在启动或推送时自动清理</span>
+                <span class="setting-label">{{ $t('历史数据保留') }}</span>
+                <span class="setting-desc">{{ $t('通知中心本地历史记录的保留天数，超期记录将在启动或推送时自动清理') }}</span>
               </div>
               <div class="setting-control">
                 <el-select v-model="settings.dataRetention" style="width: 140px">
-                  <el-option label="30 天" :value="30" />
-                  <el-option label="90 天" :value="90" />
-                  <el-option label="180 天" :value="180" />
-                  <el-option label="365 天" :value="365" />
-                  <el-option label="730 天" :value="730" />
+                  <el-option :label="$t('30 天')" :value="30" />
+                  <el-option :label="$t('90 天')" :value="90" />
+                  <el-option :label="$t('180 天')" :value="180" />
+                  <el-option :label="$t('365 天')" :value="365" />
+                  <el-option :label="$t('730 天')" :value="730" />
                 </el-select>
               </div>
             </div>
             <div class="setting-row">
               <div class="setting-info">
-                <span class="setting-label">日志级别</span>
-                <span class="setting-desc">浏览器控制台日志输出级别，低于该级别的日志将被过滤（ERROR 仅保留错误）</span>
+                <span class="setting-label">{{ $t('日志级别') }}</span>
+                <span class="setting-desc">{{ $t('浏览器控制台日志输出级别，低于该级别的日志将被过滤（ERROR 仅保留错误）') }}</span>
               </div>
               <div class="setting-control">
                 <el-select v-model="settings.logLevel" style="width: 140px">
-                  <el-option label="DEBUG · 调试" value="DEBUG" />
-                  <el-option label="INFO · 常规" value="INFO" />
-                  <el-option label="WARN · 警告" value="WARN" />
-                  <el-option label="ERROR · 仅错误" value="ERROR" />
+                  <el-option :label="$t('DEBUG · 调试')" value="DEBUG" />
+                  <el-option :label="$t('INFO · 常规')" value="INFO" />
+                  <el-option :label="$t('WARN · 警告')" value="WARN" />
+                  <el-option :label="$t('ERROR · 仅错误')" value="ERROR" />
                 </el-select>
               </div>
             </div>
@@ -410,12 +433,12 @@
                 <span class="about-mark"><el-icon><Cpu /></el-icon></span>
                 <div>
                   <b>{{ APP_NAME }}</b>
-                  <small>虚拟路径制造执行系统 · 开源 MES 平台</small>
+                  <small>{{ $t('虚拟路径制造执行系统 · 开源 MES 平台') }}</small>
                 </div>
               </div>
               <div class="about-badges">
                 <span class="about-ver">v{{ APP_VERSION }}</span>
-                <a class="about-license" :href="LICENSE_URL" target="_blank" rel="noopener noreferrer">MIT 开源</a>
+                <a class="about-license" :href="LICENSE_URL" target="_blank" rel="noopener noreferrer">{{ $t('MIT 开源') }}</a>
               </div>
             </div>
 
@@ -424,80 +447,80 @@
               <div class="open-source-head">
                 <span class="open-source-title">
                   <el-icon><Connection /></el-icon>
-                  开源信息
+                  {{ $t('开源信息') }}
                 </span>
                 <span class="open-source-tag">Open Source · {{ LICENSE_NAME }}</span>
               </div>
               <div class="open-source-grid">
                 <a class="os-item" :href="AUTHOR_URL" target="_blank" rel="noopener noreferrer">
-                  <span class="os-label">开源作者</span>
+                  <span class="os-label">{{ $t('开源作者') }}</span>
                   <span class="os-value">{{ AUTHOR_NAME }}<em>{{ AUTHOR_DISPLAY_NAME }}</em></span>
                   <span class="os-link">github.com/{{ AUTHOR_NAME }} <el-icon><Link /></el-icon></span>
                 </a>
                 <a class="os-item" :href="REPO_URL" target="_blank" rel="noopener noreferrer">
-                  <span class="os-label">开源仓库</span>
+                  <span class="os-label">{{ $t('开源仓库') }}</span>
                   <span class="os-value">{{ GITHUB_OWNER }} / {{ GITHUB_REPO }}</span>
                   <span class="os-link">github.com/{{ GITHUB_OWNER }}/{{ GITHUB_REPO }} <el-icon><Link /></el-icon></span>
                 </a>
                 <a class="os-item" :href="LICENSE_URL" target="_blank" rel="noopener noreferrer">
-                  <span class="os-label">开源协议</span>
+                  <span class="os-label">{{ $t('开源协议') }}</span>
                   <span class="os-value">{{ LICENSE_NAME }}</span>
-                  <span class="os-link">允许学习、商用与二次开发 <el-icon><Link /></el-icon></span>
+                  <span class="os-link">{{ $t('允许学习、商用与二次开发') }} <el-icon><Link /></el-icon></span>
                 </a>
                 <div class="os-item os-item--static">
-                  <span class="os-label">贡献者</span>
-                  <span class="os-value">{{ CONTRIBUTORS_TEXT }}</span>
-                  <span class="os-link">欢迎提交 Issue 与 Pull Request 参与共建</span>
+                  <span class="os-label">{{ $t('贡献者') }}</span>
+                  <span class="os-value">{{ $t(CONTRIBUTORS_TEXT) }}</span>
+                  <span class="os-link">{{ $t('欢迎提交 Issue 与 Pull Request 参与共建') }}</span>
                 </div>
               </div>
               <div class="os-links">
-                <a :href="REPO_URL" target="_blank" rel="noopener noreferrer"><el-icon><Link /></el-icon>GitHub 仓库</a>
-                <a :href="AUTHOR_URL" target="_blank" rel="noopener noreferrer"><el-icon><User /></el-icon>作者主页</a>
-                <a :href="RELEASES_URL" target="_blank" rel="noopener noreferrer"><el-icon><Promotion /></el-icon>发布版本</a>
-                <a :href="ISSUES_URL" target="_blank" rel="noopener noreferrer"><el-icon><ChatDotRound /></el-icon>问题反馈</a>
-                <a :href="CONTRIBUTING_URL" target="_blank" rel="noopener noreferrer"><el-icon><Share /></el-icon>参与贡献</a>
-                <a :href="CHANGELOG_URL" target="_blank" rel="noopener noreferrer"><el-icon><Document /></el-icon>更新日志</a>
+                <a :href="REPO_URL" target="_blank" rel="noopener noreferrer"><el-icon><Link /></el-icon>{{ $t('GitHub 仓库') }}</a>
+                <a :href="AUTHOR_URL" target="_blank" rel="noopener noreferrer"><el-icon><User /></el-icon>{{ $t('作者主页') }}</a>
+                <a :href="RELEASES_URL" target="_blank" rel="noopener noreferrer"><el-icon><Promotion /></el-icon>{{ $t('发布版本') }}</a>
+                <a :href="ISSUES_URL" target="_blank" rel="noopener noreferrer"><el-icon><ChatDotRound /></el-icon>{{ $t('问题反馈') }}</a>
+                <a :href="CONTRIBUTING_URL" target="_blank" rel="noopener noreferrer"><el-icon><Share /></el-icon>{{ $t('参与贡献') }}</a>
+                <a :href="CHANGELOG_URL" target="_blank" rel="noopener noreferrer"><el-icon><Document /></el-icon>{{ $t('更新日志') }}</a>
               </div>
             </div>
 
             <div class="about-grid">
               <div class="about-item">
-                <span class="about-label">系统名称</span>
+                <span class="about-label">{{ $t('系统名称') }}</span>
                 <span class="about-value">{{ APP_NAME }}</span>
               </div>
               <div class="about-item">
-                <span class="about-label">系统版本</span>
+                <span class="about-label">{{ $t('系统版本') }}</span>
                 <span class="about-value">v{{ APP_VERSION }}</span>
               </div>
               <div class="about-item">
-                <span class="about-label">前端技术</span>
+                <span class="about-label">{{ $t('前端技术') }}</span>
                 <span class="about-value">Vue 3 + TypeScript + Element Plus + ECharts</span>
               </div>
               <div class="about-item">
-                <span class="about-label">后端技术</span>
+                <span class="about-label">{{ $t('后端技术') }}</span>
                 <span class="about-value">Spring Cloud + MyBatis-Plus + MySQL + Redis</span>
               </div>
               <div class="about-item">
-                <span class="about-label">AI 服务</span>
+                <span class="about-label">{{ $t('AI 服务') }}</span>
                 <span class="about-value">Python + FastAPI + LightGBM + XGBoost</span>
               </div>
               <div class="about-item">
-                <span class="about-label">设备接入</span>
+                <span class="about-label">{{ $t('设备接入') }}</span>
                 <span class="about-value">.NET 8 + MQTT + Kafka + WebSocket</span>
               </div>
             </div>
             <div class="about-actions">
               <el-button type="primary" plain @click="openUpdate">
                 <el-icon><Refresh /></el-icon>
-                检查更新
+                {{ $t('检查更新') }}
               </el-button>
               <el-button plain @click="docsVisible = true">
                 <el-icon><Link /></el-icon>
-                系统文档
+                {{ $t('系统文档') }}
               </el-button>
               <el-button plain @click="supportVisible = true">
                 <el-icon><Service /></el-icon>
-                技术支持
+                {{ $t('技术支持') }}
               </el-button>
             </div>
           </div>
@@ -506,15 +529,15 @@
     </div>
 
     <!-- 检查更新 -->
-    <el-dialog v-model="updateVisible" title="检查更新" width="460px">
+    <el-dialog v-model="updateVisible" :title="$t('检查更新')" width="460px">
       <div class="update-box">
         <div class="update-row">
-          <span>当前版本</span>
+          <span>{{ $t('当前版本') }}</span>
           <b>v{{ APP_VERSION }}</b>
         </div>
         <div class="update-row">
-          <span>最新版本</span>
-          <b v-if="updateState === 'checking'">检测中...</b>
+          <span>{{ $t('最新版本') }}</span>
+          <b v-if="updateState === 'checking'">{{ $t('检测中...') }}</b>
           <b v-else-if="updateLatest">{{ updateLatest }}</b>
           <b v-else>—</b>
         </div>
@@ -525,66 +548,66 @@
           <span>{{ updateMessage }}</span>
         </div>
         <a v-if="updateUrl && updateState === 'done'" class="update-link" :href="updateUrl" target="_blank" rel="noopener noreferrer">
-          查看发布说明 <el-icon><Link /></el-icon>
+          {{ $t('查看发布说明') }} <el-icon><Link /></el-icon>
         </a>
       </div>
       <template #footer>
-        <el-button @click="updateVisible = false">关闭</el-button>
-        <el-button type="primary" :loading="updateState === 'checking'" @click="checkUpdate">重新检查</el-button>
+        <el-button @click="updateVisible = false">{{ $t('关闭') }}</el-button>
+        <el-button type="primary" :loading="updateState === 'checking'" @click="checkUpdate">{{ $t('重新检查') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 系统文档 -->
-    <el-dialog v-model="docsVisible" title="系统文档" width="560px">
-      <p class="dialog-tip">以下文档托管在代码仓库中，将在新窗口打开。</p>
+    <el-dialog v-model="docsVisible" :title="$t('系统文档')" width="560px">
+      <p class="dialog-tip">{{ $t('以下文档托管在代码仓库中，将在新窗口打开。') }}</p>
       <div class="doc-list">
         <a v-for="d in DOC_LINKS" :key="d.url" class="doc-link" :href="d.url" target="_blank" rel="noopener noreferrer">
           <div>
-            <b>{{ d.title }}</b>
-            <small>{{ d.desc }}</small>
+            <b>{{ $t(d.title) }}</b>
+            <small>{{ $t(d.desc) }}</small>
           </div>
           <el-icon><Link /></el-icon>
         </a>
       </div>
       <template #footer>
-        <el-button type="primary" @click="docsVisible = false">关闭</el-button>
+        <el-button type="primary" @click="docsVisible = false">{{ $t('关闭') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 技术支持 -->
-    <el-dialog v-model="supportVisible" title="技术支持" width="500px">
+    <el-dialog v-model="supportVisible" :title="$t('技术支持')" width="500px">
       <div class="support-list">
         <div class="support-item">
           <span class="support-ico"><el-icon><Warning /></el-icon></span>
           <div>
-            <b>问题反馈</b>
-            <small>遇到缺陷或有功能建议，请在 GitHub Issues 中提交，并附上版本号与复现步骤。</small>
+            <b>{{ $t('问题反馈') }}</b>
+            <small>{{ $t('遇到缺陷或有功能建议，请在 GitHub Issues 中提交，并附上版本号与复现步骤。') }}</small>
             <a :href="ISSUES_URL" target="_blank" rel="noopener noreferrer">{{ ISSUES_URL }}</a>
           </div>
         </div>
         <div class="support-item">
           <span class="support-ico"><el-icon><Connection /></el-icon></span>
           <div>
-            <b>开源项目</b>
-            <small>开源作者 {{ AUTHOR_NAME }}（{{ AUTHOR_DISPLAY_NAME }}）· 基于 {{ LICENSE_NAME }} 协议开源</small>
+            <b>{{ $t('开源项目') }}</b>
+            <small>{{ $t('开源作者 {name}（{display}）· 基于 {license} 协议开源', { name: AUTHOR_NAME, display: AUTHOR_DISPLAY_NAME, license: LICENSE_NAME }) }}</small>
             <div class="support-links">
-              <a :href="AUTHOR_URL" target="_blank" rel="noopener noreferrer">作者主页</a>
-              <a :href="REPO_URL" target="_blank" rel="noopener noreferrer">开源仓库</a>
-              <a :href="LICENSE_URL" target="_blank" rel="noopener noreferrer">开源协议</a>
+              <a :href="AUTHOR_URL" target="_blank" rel="noopener noreferrer">{{ $t('作者主页') }}</a>
+              <a :href="REPO_URL" target="_blank" rel="noopener noreferrer">{{ $t('开源仓库') }}</a>
+              <a :href="LICENSE_URL" target="_blank" rel="noopener noreferrer">{{ $t('开源协议') }}</a>
             </div>
           </div>
         </div>
         <div class="support-item">
           <span class="support-ico"><el-icon><Service /></el-icon></span>
           <div>
-            <b>环境诊断信息</b>
-            <small>版本 v{{ APP_VERSION }} · 访问地址 {{ origin }}</small>
-            <el-button size="small" style="margin-top: 8px" @click="copyDiagnostics">复制诊断信息</el-button>
+            <b>{{ $t('环境诊断信息') }}</b>
+            <small>{{ $t('版本 v{version} · 访问地址 {origin}', { version: APP_VERSION, origin }) }}</small>
+            <el-button size="small" style="margin-top: 8px" @click="copyDiagnostics">{{ $t('复制诊断信息') }}</el-button>
           </div>
         </div>
       </div>
       <template #footer>
-        <el-button type="primary" @click="supportVisible = false">知道了</el-button>
+        <el-button type="primary" @click="supportVisible = false">{{ $t('知道了') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -592,7 +615,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { SUPPORTED_LOCALES, type AppLocale } from '@/i18n'
 import {
   Setting,
   Monitor,
@@ -639,11 +664,15 @@ import {
   REPO_URL,
 } from '@/utils/appMeta'
 
+const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
 const noticeStore = useNotificationStore()
 
 const settings = settingsStore.settings
+const changeLanguage = (language: AppLocale) => {
+  settingsStore.setLanguage(language)
+}
 const saving = computed(() => settingsStore.saving)
 const loading = ref(true)
 
@@ -663,9 +692,9 @@ const dirty = computed(() => snapshot.value !== '' && snapshot.value !== JSON.st
 
 const refreshSummary = computed(() => {
   const sec = Number(settings.autoRefresh)
-  if (!sec) return '自动刷新已关闭'
-  if (sec >= 60) return `每 ${sec / 60} 分钟刷新`
-  return `每 ${sec} 秒刷新`
+  if (!sec) return t('自动刷新已关闭')
+  if (sec >= 60) return t('每 {n} 分钟刷新', { n: sec / 60 })
+  return t('每 {n} 秒刷新', { n: sec })
 })
 
 /* ===== 工艺模板选项 ===== */
@@ -677,7 +706,7 @@ const templateMissing = computed(
     settings.defaultTemplate !== undefined &&
     Number(settings.defaultTemplate) > 0 &&
     templates.value.length > 0 &&
-    !templates.value.some((t) => Number(t.id) === Number(settings.defaultTemplate)),
+    !templates.value.some((item) => Number(item.id) === Number(settings.defaultTemplate)),
 )
 
 const loadTemplates = async () => {
@@ -697,37 +726,54 @@ const handleSave = async () => {
   try {
     await settingsStore.saveSettings()
     snapshot.value = JSON.stringify(settings)
-    ElMessage.success('设置已保存并生效')
+    ElMessage.success(t('设置已保存并生效'))
   } catch (e: any) {
-    ElMessage.error(e?.message || '保存设置失败')
+    ElMessage.error(e?.message || t('保存设置失败'))
   }
 }
 
 const handleResetDefaults = async () => {
   try {
     await ElMessageBox.confirm(
-      '将把外观、生产、设备、质量、通知与数据设置恢复为默认值（主题模式保持不变）。恢复后需点击「保存设置」同步到服务端。',
-      '恢复默认设置',
-      { type: 'warning', confirmButtonText: '恢复默认', cancelButtonText: '取消' },
+      t('将把外观、生产、设备、质量、通知与数据设置恢复为默认值（主题模式保持不变）。恢复后需点击「保存设置」同步到服务端。'),
+      t('恢复默认设置'),
+      { type: 'warning', confirmButtonText: t('恢复默认'), cancelButtonText: t('取消') },
     )
     Object.assign(settings, DEFAULT_SETTINGS)
     settingsStore.applyVisualSettings()
-    ElMessage.info('已恢复默认值，点击「保存设置」后持久化生效')
+    settingsStore.persistLocal()
+    ElMessage.info(t('已恢复默认值，点击「保存设置」后持久化生效'))
   } catch {
     /* 用户取消 */
   }
 }
 
 /* ===== 通知测试 ===== */
-const TEST_CONTENT: Record<NoticeType, { title: string; message: string; tone: NoticeTone }> = {
-  device: { title: '设备温度超限', message: `设备 A-01 当前温度 82.5°C，超过阈值 ${settings.tempThreshold}°C`, tone: 'error' },
-  order: { title: '工单状态变更', message: '工单 WO-DEMO-001 已完成报工审核，状态更新为待质检', tone: 'info' },
-  quality: { title: '质量异常', message: '产品 SN-DEMO-001 质检不合格：尺寸超差，请及时处理', tone: 'error' },
-  system: { title: '系统公告', message: `这是一条系统测试公告，当前版本 v${APP_VERSION}`, tone: 'info' },
-}
+const getTestContent = (): Record<NoticeType, { title: string; message: string; tone: NoticeTone }> => ({
+  device: {
+    title: t('设备温度超限'),
+    message: t('设备 A-01 当前温度 82.5°C，超过阈值 {temp}°C', { temp: settings.tempThreshold }),
+    tone: 'error',
+  },
+  order: {
+    title: t('工单状态变更'),
+    message: t('工单 WO-DEMO-001 已完成报工审核，状态更新为待质检'),
+    tone: 'info',
+  },
+  quality: {
+    title: t('质量异常'),
+    message: t('产品 SN-DEMO-001 质检不合格：尺寸超差，请及时处理'),
+    tone: 'error',
+  },
+  system: {
+    title: t('系统公告'),
+    message: t('这是一条系统测试公告，当前版本 v{version}', { version: APP_VERSION }),
+    tone: 'info',
+  },
+})
 
 const sendTest = (type: NoticeType) => {
-  const content = TEST_CONTENT[type]
+  const content = getTestContent()[type]
   const ok = noticeStore.push(type, content.title, content.message, {
     toast: true,
     tone: content.tone,
@@ -735,7 +781,7 @@ const sendTest = (type: NoticeType) => {
     dedupeWindow: 1,
   })
   if (!ok) {
-    ElMessage.warning('该类通知已关闭，请先开启对应开关后再测试')
+    ElMessage.warning(t('该类通知已关闭，请先开启对应开关后再测试'))
   }
 }
 
@@ -765,7 +811,7 @@ const checkUpdate = async () => {
   updateState.value = 'checking'
   updateLatest.value = ''
   updateUrl.value = ''
-  updateMessage.value = '正在连接更新服务器...'
+  updateMessage.value = t('正在连接更新服务器...')
   updateController?.abort()
   const controller = new AbortController()
   updateController = controller
@@ -797,16 +843,16 @@ const checkUpdate = async () => {
     updateUrl.value = json.html_url || `${REPO_URL}/releases`
     updateState.value = 'done'
     if (compareVersion(latest, APP_VERSION) > 0) {
-      updateMessage.value = `发现新版本 v${latest}，当前版本 v${APP_VERSION}，可前往仓库查看更新说明。`
+      updateMessage.value = t('发现新版本 v{latest}，当前版本 v{current}，可前往仓库查看更新说明。', { latest, current: APP_VERSION })
     } else {
-      updateMessage.value = `当前已是最新版本（v${APP_VERSION}）。`
+      updateMessage.value = t('当前已是最新版本（v{version}）。', { version: APP_VERSION })
     }
   } catch (e: any) {
     updateState.value = 'error'
     updateMessage.value =
       e?.name === 'AbortError'
-        ? `连接更新服务器超时，当前版本 v${APP_VERSION}。`
-        : `暂无法连接更新服务器（可能无外网访问），当前版本 v${APP_VERSION}。`
+        ? t('连接更新服务器超时，当前版本 v{version}。', { version: APP_VERSION })
+        : t('暂无法连接更新服务器（可能无外网访问），当前版本 v{version}。', { version: APP_VERSION })
   } finally {
     window.clearTimeout(timer)
   }
@@ -818,19 +864,23 @@ const openUpdate = () => {
 }
 
 const copyDiagnostics = async () => {
+  const en = locale.value === 'en-US'
+  const colon = en ? ': ' : '：'
+  const open = en ? ' (' : '（'
+  const close = en ? ')' : '）'
   const text = [
     `${APP_NAME} v${APP_VERSION}`,
-    `开源作者：${AUTHOR_NAME}（${AUTHOR_DISPLAY_NAME}） ${AUTHOR_URL}`,
-    `开源仓库：${REPO_URL}`,
-    `开源协议：${LICENSE_NAME}`,
-    `地址：${origin}`,
-    `UA：${typeof navigator !== 'undefined' ? navigator.userAgent : ''}`,
+    `${t('开源作者')}${colon}${AUTHOR_NAME}${open}${AUTHOR_DISPLAY_NAME}${close} ${AUTHOR_URL}`,
+    `${t('开源仓库')}${colon}${REPO_URL}`,
+    `${t('开源协议')}${colon}${LICENSE_NAME}`,
+    `${t('地址')}${colon}${origin}`,
+    `UA${colon}${typeof navigator !== 'undefined' ? navigator.userAgent : ''}`,
   ].join('\n')
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success('诊断信息已复制')
+    ElMessage.success(t('诊断信息已复制'))
   } catch {
-    ElMessage.info(`版本 v${APP_VERSION} · ${origin}`)
+    ElMessage.info(t('版本 v{version} · {origin}', { version: APP_VERSION, origin }))
   }
 }
 
@@ -856,6 +906,46 @@ onMounted(async () => {
   height: 36px;
   padding: 0 16px;
   border-radius: var(--radius-md, 10px);
+}
+
+/* 语言选择 */
+.language-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.language-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.language-option:hover {
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+.language-option.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+.lang-native {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.language-option small {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
 }
 
 .dirty-badge {

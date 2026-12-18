@@ -4,23 +4,25 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon size="24"><Box /></el-icon>
-          <h1>物料管理</h1>
+          <h1>{{ $t('物料管理') }}</h1>
         </div>
-        <p class="page-desc">物料主数据 · 库存查询 · BOM关联</p>
+        <p class="page-desc">{{ $t('物料主数据 · 库存查询 · BOM关联') }}</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>新建物料</el-button>
+        <el-button type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建物料') }}</el-button>
       </div>
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.keyword" placeholder="搜索物料名称或编码..." clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
-      <el-select v-model="searchForm.materialType" placeholder="全部类型" clearable style="width:140px" @change="handleSearch">
-        <el-option label="原材料" value="RAW" /><el-option label="半成品" value="SEMI" /><el-option label="成品" value="FINISHED" /><el-option label="辅助材料" value="SUPPLY" />
+      <el-input v-model="searchForm.keyword" :placeholder="$t('搜索物料名称或编码...')" clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
+      <el-select v-model="searchForm.materialType" :placeholder="$t('全部类型')" clearable style="width:140px" @change="handleSearch">
+        <el-option :label="$t('原材料')" value="RAW" /><el-option :label="$t('半成品')" value="SEMI" /><el-option :label="$t('成品')" value="FINISHED" /><el-option :label="$t('辅助材料')" value="SUPPLY" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
-      <el-button @click="handleReset">重置</el-button>
-      <span class="result-count">共 <b>{{ pagination.total }}</b> 种物料</span>
+      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
+      <i18n-t keypath="共 {n} 种物料" tag="span" class="result-count">
+        <template #n><b>{{ pagination.total }}</b></template>
+      </i18n-t>
     </div>
 
     <div class="table-wrapper">
@@ -33,38 +35,38 @@
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="tableData" stripe class="material-table" style="width:100%" empty-text="暂无物料数据">
+      <el-table v-else v-loading="loading" :data="tableData" stripe class="material-table" style="width:100%" :empty-text="$t('暂无物料数据')">
         <el-table-column type="index" label="#" width="56" align="center" />
-        <el-table-column prop="materialCode" label="物料编码" min-width="130">
+        <el-table-column prop="materialCode" :label="$t('物料编码')" min-width="130">
           <template #default="{ row }"><span class="cell-code">{{ row.materialCode }}</span></template>
         </el-table-column>
-        <el-table-column prop="materialName" label="物料名称" min-width="180" show-overflow-tooltip />
-        <el-table-column label="类型" width="110" align="center">
+        <el-table-column prop="materialName" :label="$t('物料名称')" min-width="180" show-overflow-tooltip />
+        <el-table-column :label="$t('类型')" width="110" align="center">
           <template #default="{ row }"><el-tag :type="typeMap[row.materialType] || 'info'" size="small" effect="plain">{{ typeLabel(row.materialType) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="unit" label="单位" width="70" align="center"><template #default="{ row }">{{ unitLabel(row.unit) }}</template></el-table-column>
-        <el-table-column prop="spec" label="规格" min-width="160" show-overflow-tooltip>
+        <el-table-column prop="unit" :label="$t('单位')" width="70" align="center"><template #default="{ row }">{{ unitLabel(row.unit) }}</template></el-table-column>
+        <el-table-column prop="spec" :label="$t('规格')" min-width="160" show-overflow-tooltip>
           <template #default="{ row }">{{ row.spec || '-' }}</template>
         </el-table-column>
-        <el-table-column prop="defaultPrice" label="单价" width="110" align="right">
+        <el-table-column prop="defaultPrice" :label="$t('单价')" width="110" align="right">
           <template #default="{ row }"><span class="price-text">{{ row.defaultPrice ? '¥' + Number(row.defaultPrice).toFixed(2) : '-' }}</span></template>
         </el-table-column>
-        <el-table-column label="库存" width="120" align="center">
+        <el-table-column :label="$t('库存')" width="120" align="center">
           <template #default="{ row }">
             <span class="stock-chip" :class="{ 'is-low': (row.inventory?.quantity || 0) <= (row.minStock || 0) }">
               {{ row.inventory?.quantity || 0 }}{{ unitLabel(row.unit) }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="108" align="center">
-          <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small" effect="plain">{{ row.status === 'ACTIVE' ? '启用' : '停用' }}</el-tag></template>
+        <el-table-column prop="status" :label="$t('状态')" width="108" align="center">
+          <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small" effect="plain">{{ row.status === 'ACTIVE' ? $t('启用') : $t('停用') }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column :label="$t('操作')" width="200" fixed="right" align="center">
           <template #default="{ row }">
             <div class="action-group">
-              <el-button text type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-              <el-button text type="primary" size="small" @click="handleInventory(row)">库存</el-button>
-              <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+              <el-button text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
+              <el-button text type="primary" size="small" @click="handleInventory(row)">{{ $t('库存') }}</el-button>
+              <el-button text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -74,40 +76,43 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑物料' : '新建物料'" width="620px" top="8vh" :close-on-click-modal="false" @closed="resetForm">
+    <el-dialog v-model="dialogVisible" :title="form.id ? $t('编辑物料') : $t('新建物料')" width="620px" top="8vh" :close-on-click-modal="false" @closed="resetForm">
       <el-form ref="materialFormRef" :model="form" :rules="rules" label-width="84px" @submit.prevent>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="物料编码" prop="materialCode" required><el-input v-model="form.materialCode" placeholder="如 RAW-001" maxlength="50" clearable /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="物料名称" prop="materialName" required><el-input v-model="form.materialName" placeholder="请输入名称" maxlength="100" clearable /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('物料编码')" prop="materialCode" required><el-input v-model="form.materialCode" :placeholder="$t('如 RAW-001')" maxlength="50" clearable /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('物料名称')" prop="materialName" required><el-input v-model="form.materialName" :placeholder="$t('请输入{label}', { label: $t('名称') })" maxlength="100" clearable /></el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="类型" prop="materialType" required><el-select v-model="form.materialType" style="width:100%"><el-option label="原材料" value="RAW" /><el-option label="半成品" value="SEMI" /><el-option label="成品" value="FINISHED" /><el-option label="辅助材料" value="SUPPLY" /></el-select></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="单位" prop="unit" required><el-select v-model="form.unit" style="width:100%" allow-create filterable><el-option label="个" value="pcs" /><el-option label="张" value="sheet" /><el-option label="kg" value="kg" /><el-option label="米" value="m" /><el-option label="件" value="件" /><el-option label="桶" value="pail" /></el-select></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('类型')" prop="materialType" required><el-select v-model="form.materialType" style="width:100%"><el-option :label="$t('原材料')" value="RAW" /><el-option :label="$t('半成品')" value="SEMI" /><el-option :label="$t('成品')" value="FINISHED" /><el-option :label="$t('辅助材料')" value="SUPPLY" /></el-select></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('单位')" prop="unit" required><el-select v-model="form.unit" style="width:100%" allow-create filterable><el-option :label="$t('个')" value="pcs" /><el-option :label="$t('张')" value="sheet" /><el-option label="kg" value="kg" /><el-option :label="$t('米')" value="m" /><el-option :label="$t('件')" value="件" /><el-option :label="$t('桶')" value="pail" /></el-select></el-form-item></el-col>
         </el-row>
-        <el-form-item label="规格型号" prop="spec"><el-input v-model="form.spec" placeholder="如 1200x800x2mm" maxlength="100" clearable /></el-form-item>
+        <el-form-item :label="$t('规格型号')" prop="spec"><el-input v-model="form.spec" :placeholder="$t('如 1200x800x2mm')" maxlength="100" clearable /></el-form-item>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="单价" prop="defaultPrice"><el-input-number v-model="form.defaultPrice" :precision="2" :min="0" controls-position="right" style="width:100%" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="状态" prop="status"><el-select v-model="form.status" style="width:100%"><el-option label="启用" value="ACTIVE" /><el-option label="停用" value="INACTIVE" /></el-select></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('单价')" prop="defaultPrice"><el-input-number v-model="form.defaultPrice" :precision="2" :min="0" controls-position="right" style="width:100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('状态')" prop="status"><el-select v-model="form.status" style="width:100%"><el-option :label="$t('启用')" value="ACTIVE" /><el-option :label="$t('停用')" value="INACTIVE" /></el-select></el-form-item></el-col>
         </el-row>
         <el-row :gutter="16">
-          <el-col :span="12"><el-form-item label="最低库存" prop="minStock"><el-input-number v-model="form.minStock" :min="0" :precision="2" controls-position="right" style="width:100%" /></el-form-item></el-col>
-          <el-col :span="12"><el-form-item label="最高库存" prop="maxStock"><el-input-number v-model="form.maxStock" :min="0" :precision="2" controls-position="right" style="width:100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('最低库存')" prop="minStock"><el-input-number v-model="form.minStock" :min="0" :precision="2" controls-position="right" style="width:100%" /></el-form-item></el-col>
+          <el-col :span="12"><el-form-item :label="$t('最高库存')" prop="maxStock"><el-input-number v-model="form.maxStock" :min="0" :precision="2" controls-position="right" style="width:100%" /></el-form-item></el-col>
         </el-row>
-        <el-form-item label="备注" prop="description"><el-input v-model="form.description" type="textarea" :rows="2" maxlength="300" show-word-limit placeholder="可选，填写物料说明" /></el-form-item>
+        <el-form-item :label="$t('备注')" prop="description"><el-input v-model="form.description" type="textarea" :rows="2" maxlength="300" show-word-limit :placeholder="$t('可选，填写物料说明')" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="saving" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSubmit">保存</el-button>
+        <el-button :disabled="saving" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSubmit">{{ $t('保存') }}</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Box, Plus } from '@element-plus/icons-vue'
 import request from '@/api'
+
+const { t } = useI18n()
 
 const loading = ref(false)
 const saving = ref(false)
@@ -117,12 +122,12 @@ const materialFormRef = ref()
 const searchForm = reactive({ keyword: '', materialType: '' })
 const pagination = reactive({ page: 1, size: 20, total: 0 })
 const form = reactive<any>({})
-const rules = {
-  materialCode: [{ required: true, message: '请输入物料编码', trigger: 'blur' }],
-  materialName: [{ required: true, message: '请输入物料名称', trigger: 'blur' }],
-  materialType: [{ required: true, message: '请选择物料类型', trigger: 'change' }],
-  unit: [{ required: true, message: '请选择单位', trigger: 'change' }]
-}
+const rules = computed(() => ({
+  materialCode: [{ required: true, message: t('请输入{label}', { label: t('物料编码') }), trigger: 'blur' }],
+  materialName: [{ required: true, message: t('请输入{label}', { label: t('物料名称') }), trigger: 'blur' }],
+  materialType: [{ required: true, message: t('请选择{label}', { label: t('物料类型') }), trigger: 'change' }],
+  unit: [{ required: true, message: t('请选择{label}', { label: t('单位') }), trigger: 'change' }]
+}))
 const resetForm = () => {
   materialFormRef.value?.clearValidate?.()
   saving.value = false
@@ -138,9 +143,24 @@ const handleReset = () => {
   loadData()
 }
 
-const typeMap: Record<string, string> = { RAW: 'warning', SEMI: 'primary', FINISHED: 'success', SUPPLY: 'info' }
-function typeLabel(v: string) { const m: Record<string, string> = { RAW: '原材料', SEMI: '半成品', FINISHED: '成品', SUPPLY: '辅助材料' }; return m[v] || v }
-function unitLabel(v: string) { const m: Record<string, string> = { pcs: '个', sheet: '张', kg: 'kg', m: 'm', pail: '桶' }; return m[v] || v || '' }
+const typeMap: Record<string, string> = {
+  RAW: 'warning', SEMI: 'primary', FINISHED: 'success', SUPPLY: 'info',
+  '原材料': 'warning', '半成品': 'primary', '成品': 'success', '辅助': 'info',
+}
+function typeLabel(v: string) {
+  const m: Record<string, string> = {
+    RAW: t('原材料'), SEMI: t('半成品'), FINISHED: t('成品'), SUPPLY: t('辅助材料'),
+    '原材料': t('原材料'), '半成品': t('半成品'), '成品': t('成品'), '辅助': t('辅助材料'),
+  }
+  return m[v] || v
+}
+function unitLabel(v: string) {
+  const m: Record<string, string> = {
+    pcs: t('个'), sheet: t('张'), kg: 'kg', m: 'm', '件': t('件'), pail: t('桶'),
+    '个': t('个'), '张': t('张'), '米': t('米'), '桶': t('桶'),
+  }
+  return m[v] || v || ''
+}
 
 async function loadData() {
   loading.value = true
@@ -149,7 +169,7 @@ async function loadData() {
     const d = res?.data || res || []
     tableData.value = d.records || d || []
     pagination.total = d.total || 0
-  } catch { ElMessage.error('加载失败') }
+  } catch { ElMessage.error(t('加载失败')) }
   finally { loading.value = false }
 }
 
@@ -188,19 +208,19 @@ async function handleSubmit() {
       materialCode: form.materialCode?.trim(),
       materialName: form.materialName?.trim(),
     }
-    if (form.id) { await request({ url: `/dashboard/material/${form.id}`, method: 'put', data: payload }); ElMessage.success('更新成功') }
-    else { await request({ url: '/dashboard/material', method: 'post', data: payload }); ElMessage.success('创建成功') }
+    if (form.id) { await request({ url: `/dashboard/material/${form.id}`, method: 'put', data: payload }); ElMessage.success(t('更新成功')) }
+    else { await request({ url: '/dashboard/material', method: 'post', data: payload }); ElMessage.success(t('创建成功')) }
     dialogVisible.value = false; loadData()
-  } catch (e: any) { ElMessage.error(e?.response?.data?.message || e?.message || '保存失败') }
+  } catch (e: any) { ElMessage.error(e?.response?.data?.message || e?.message || t('保存失败')) }
   finally { saving.value = false }
 }
 
 function handleDelete(row: any) {
-  ElMessageBox.confirm('确认删除「' + row.materialName + '」？', '删除确认', { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' })
-    .then(async () => { try { await request({ url: `/dashboard/material/${row.id}`, method: 'delete' }); ElMessage.success('已删除'); loadData() } catch { ElMessage.error('删除失败') } }).catch(() => {})
+  ElMessageBox.confirm(t('确认删除「{name}」？', { name: row.materialName }), t('删除确认'), { type: 'warning', confirmButtonText: t('删除'), cancelButtonText: t('取消') })
+    .then(async () => { try { await request({ url: `/dashboard/material/${row.id}`, method: 'delete' }); ElMessage.success(t('已删除')); loadData() } catch { ElMessage.error(t('删除失败')) } }).catch(() => {})
 }
 
-function handleInventory(row: { materialName?: string }) { ElMessage.info(`「${row.materialName ?? ''}」库存管理功能开发中`) }
+function handleInventory(row: { materialName?: string }) { ElMessage.info(t('「{name}」库存管理功能开发中', { name: row.materialName ?? '' })) }
 
 onMounted(() => loadData())
 </script>

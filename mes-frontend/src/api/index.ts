@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { getToken, removeToken } from '@/utils/auth'
+import { currentLocale, translate } from '@/i18n'
 
 /**
  * 响应拦截器（下方）会把后端返回的**业务负载**直接作为 Promise 的解析值，
@@ -45,6 +46,8 @@ request.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    // 携带当前界面语言，便于后端本地化错误信息
+    config.headers['Accept-Language'] = currentLocale()
     return config
   },
   error => Promise.reject(error)
@@ -68,7 +71,7 @@ request.interceptors.response.use(
         }
       }
       // 构造带响应结构的错误，便于业务层读取后端消息
-      const err = new Error(res.message || `请求失败 (code: ${code})`) as Error & { response?: unknown }
+      const err = new Error(res.message || translate('请求失败 (code: {code})', { code })) as Error & { response?: unknown }
       err.response = { data: res }
       return Promise.reject(err)
     }
@@ -82,7 +85,7 @@ request.interceptors.response.use(
         if (window.location.pathname !== '/login') {
           window.location.href = '/login'
         }
-        return Promise.reject(new Error('未登录'))
+        return Promise.reject(new Error(translate('未登录')))
       }
       // 后端/代理返回了内容：优先取 JSON 里的 message，否则给出友好提示
       let message: string
@@ -96,22 +99,22 @@ request.interceptors.response.use(
           return detail
             .map((d: any) => (typeof d === 'string' ? d : d?.msg || ''))
             .filter(Boolean)
-            .join('；')
+            .join(currentLocale() === 'en-US' ? '; ' : '；')
         }
         return ''
       })()
       if (data && typeof data === 'object') {
-        message = data.message || data.msg || detailMsg || `请求失败 (HTTP ${response.status})`
+        message = data.message || data.msg || detailMsg || translate('请求失败 (HTTP {status})', { status: response.status })
       } else if (typeof data === 'string' && data.trim().startsWith('{')) {
         try {
           const parsed = JSON.parse(data)
-          message = parsed?.message || parsed?.msg || `请求失败 (HTTP ${response.status})`
+          message = parsed?.message || parsed?.msg || translate('请求失败 (HTTP {status})', { status: response.status })
         } catch {
-          message = `服务暂时不可用 (HTTP ${response.status})，请检查后端服务是否已启动`
+          message = translate('服务暂时不可用 (HTTP {status})，请检查后端服务是否已启动', { status: response.status })
         }
       } else {
         // HTML 错误页（如 vite 代理 500 / nginx 502），不向用户展示原始内容
-        message = `服务暂时不可用 (HTTP ${response.status})，请检查后端服务是否已启动`
+        message = translate('服务暂时不可用 (HTTP {status})，请检查后端服务是否已启动', { status: response.status })
       }
       console.error('API Error:', message)
       const err = new Error(message) as Error & { response?: unknown }
@@ -122,8 +125,8 @@ request.interceptors.response.use(
     // 网络层错误：后端未启动 / 代理不通 / 跨域 / 超时
     const isTimeout = error.code === 'ECONNABORTED' || /timeout/i.test(error.message || '')
     const message = isTimeout
-      ? '请求超时，请检查后端服务是否已启动'
-      : '无法连接到服务器，请检查后端服务是否已启动'
+      ? translate('请求超时，请检查后端服务是否已启动')
+      : translate('无法连接到服务器，请检查后端服务是否已启动')
     console.error('API Error:', error.message, error.code)
     return Promise.reject(new Error(message))
   }

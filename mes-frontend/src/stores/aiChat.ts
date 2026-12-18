@@ -17,6 +17,7 @@ import {
   runAgent,
 } from '@/api/agent'
 import { useUserStore } from '@/stores/user'
+import { currentLocale, translate, withAiLanguage } from '@/i18n'
 
 export const useAiChatStore = defineStore('aiChat', () => {
   const userStore = useUserStore()
@@ -128,13 +129,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
   async function newChat(): Promise<string | null> {
     try {
       await ensureUser()
-      const conv = await createConversation(userId.value, '新对话')
+      const conv = await createConversation(userId.value, translate('新对话'))
       conversations.value.unshift(conv)
       await selectConversation(conv.id)
       return conv.id
     } catch {
       // 明确提示而非静默失败（AI 服务未启动时用户能看到原因）
-      ElMessage.error('AI 服务不可用，请确认 mes-ai-service 已启动')
+      ElMessage.error(translate('AI 服务不可用，请确认 mes-ai-service 已启动'))
       return null
     }
   }
@@ -171,14 +172,16 @@ export const useAiChatStore = defineStore('aiChat', () => {
         .filter(m => m.saved)
         .map(m => ({ role: m.role, content: m.content }))
 
-      const res = await runAgent(text, history.slice(-10), context)
+      const res = await runAgent(withAiLanguage(text), history.slice(-10), context)
 
       aiOnline.value = true; stopPolling()
 
       const assistantMsg: MessageItem = {
         uid: nextUid(),
         role: 'assistant',
-        content: res.success ? (res.content || '已完成') : ('执行失败：' + (res.content || '未知错误')),
+        content: res.success
+          ? (res.content || translate('已完成'))
+          : translate('执行失败：') + (res.content || translate('未知错误')),
         steps: (res.steps || []).map(s => ({ ...s, expanded: false })),
         plan: res.plan || [],
         report: res.report || null,
@@ -223,14 +226,15 @@ export const useAiChatStore = defineStore('aiChat', () => {
         const d = (respData as any).detail
         if (typeof d === 'string') detail = d
         else if (Array.isArray(d)) {
-          detail = d.map((x: any) => (typeof x === 'string' ? x : x?.msg || '')).filter(Boolean).join('；')
+          const sep = currentLocale() === 'en-US' ? '; ' : '；'
+          detail = d.map((x: any) => (typeof x === 'string' ? x : x?.msg || '')).filter(Boolean).join(sep)
         }
         detail = detail || (respData as any).message || (respData as any).msg || ''
       }
       detail = detail || e?.message || ''
       const content = unreachable
-        ? '**AI 服务未连接**\n\n请确认 mes-ai-service 已启动（默认端口 8087）后点击右上角重试。\n\n```bash\ncd mes-ai-service && python -m src.main\n```'
-        : `**AI 请求失败**${status ? `（HTTP ${status}）` : ''}\n\n${detail || 'AI 服务返回异常，请稍后重试。'}`
+        ? `**${translate('AI 服务未连接')}**\n\n${translate('请确认 mes-ai-service 已启动（默认端口 8087）后点击右上角重试。')}\n\n\`\`\`bash\ncd mes-ai-service && python -m src.main\n\`\`\``
+        : `**${translate('AI 请求失败')}**${status ? translate('（HTTP {status}）', { status }) : ''}\n\n${detail || translate('AI 服务返回异常，请稍后重试。')}`
       const errorMsg: MessageItem = {
         uid: nextUid(),
         role: 'assistant',
@@ -278,11 +282,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
         .slice(-10)
         .filter(m => m.saved)
         .map(m => ({ role: m.role, content: m.content }))
-      const res = await runAgent('确认执行已审批操作', history, undefined, actions)
+      const res = await runAgent(withAiLanguage(translate('确认执行已审批操作')), history, undefined, actions)
       const assistantMsg: MessageItem = {
         uid: nextUid(),
         role: 'assistant',
-        content: res.success ? (res.content || '操作已执行') : ('执行失败：' + (res.content || '未知错误')),
+        content: res.success
+          ? (res.content || translate('操作已执行'))
+          : translate('执行失败：') + (res.content || translate('未知错误')),
         steps: (res.steps || []).map(s => ({ ...s, expanded: false })),
         timestamp: new Date(res.timestamp || Date.now()),
         saved: false,
@@ -304,7 +310,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       }
       return true
     } catch {
-      ElMessage.error('确认操作执行失败，请稍后重试')
+      ElMessage.error(translate('确认操作执行失败，请稍后重试'))
       return false
     } finally {
       loading.value = false

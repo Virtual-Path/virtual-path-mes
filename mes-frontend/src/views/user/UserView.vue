@@ -4,26 +4,26 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><User /></el-icon>
-          <h1>用户管理</h1>
+          <h1>{{ $t('用户管理') }}</h1>
         </div>
-        <p class="page-desc">系统用户与权限分配</p>
+        <p class="page-desc">{{ $t('系统用户与权限分配') }}</p>
       </div>
       <el-button type="primary" class="create-btn" @click="handleCreate">
         <el-icon><Plus /></el-icon>
-        新增用户
+        {{ $t('新增用户') }}
       </el-button>
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="keyword" placeholder="搜索用户名、昵称或部门..." clearable class="search-input">
+      <el-input v-model="keyword" :placeholder="$t('搜索用户名、昵称或部门...')" clearable class="search-input">
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="statusFilter" placeholder="全部状态" clearable class="status-select">
-        <el-option label="正常" :value="1" />
-        <el-option label="禁用" :value="0" />
+      <el-select v-model="statusFilter" :placeholder="$t('全部状态')" clearable class="status-select">
+        <el-option :label="$t('正常')" :value="1" />
+        <el-option :label="$t('禁用')" :value="0" />
       </el-select>
-      <el-button @click="handleReset">重置</el-button>
-      <span class="filter-count">共 {{ filteredUsers.length }} 位用户</span>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
+      <span class="filter-count">{{ $t('共 {n} 位用户', { n: filteredUsers.length }) }}</span>
     </div>
 
     <div class="user-list">
@@ -37,79 +37,79 @@
             <span class="user-username">@{{ user.username }}</span>
           </div>
           <el-tag :type="user.status === 1 ? 'success' : 'danger'" size="small">
-            {{ user.status === 1 ? '正常' : '禁用' }}
+            {{ user.status === 1 ? $t('正常') : $t('禁用') }}
           </el-tag>
         </div>
         <div class="user-details">
           <div class="detail-item">
-            <span class="label">部门</span>
+            <span class="label">{{ $t('部门') }}</span>
             <span class="value">{{ user.department || '-' }}</span>
           </div>
           <div class="detail-item">
-            <span class="label">职位</span>
+            <span class="label">{{ $t('职位') }}</span>
             <span class="value">{{ user.position || '-' }}</span>
           </div>
           <div class="detail-item">
-            <span class="label">角色</span>
-            <span class="value">{{ user.roleName || '普通用户' }}</span>
+            <span class="label">{{ $t('角色') }}</span>
+            <span class="value">{{ user.roleName || $t('普通用户') }}</span>
           </div>
         </div>
         <div class="user-footer">
-          <span class="user-email">{{ user.email || '暂无邮箱' }}</span>
+          <span class="user-email">{{ user.email || $t('暂无邮箱') }}</span>
           <div class="user-actions">
-            <el-button type="primary" size="small" link @click="handleEdit(user)">编辑</el-button>
-            <el-button type="primary" size="small" link @click="handleRole(user)">角色</el-button>
-            <el-button v-if="user.username !== 'admin'" type="danger" size="small" link @click="handleDelete(user)">删除</el-button>
+            <el-button type="primary" size="small" link @click="handleEdit(user)">{{ $t('编辑') }}</el-button>
+            <el-button type="primary" size="small" link @click="handleRole(user)">{{ $t('角色') }}</el-button>
+            <el-button v-if="user.username !== 'admin'" type="danger" size="small" link @click="handleDelete(user)">{{ $t('删除') }}</el-button>
           </div>
         </div>
       </div>
       <div v-if="!filteredUsers.length" class="empty-state">
         <el-icon :size="42"><User /></el-icon>
-        <span>没有找到匹配的用户</span>
+        <span>{{ $t('没有找到匹配的用户') }}</span>
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @closed="resetUserForm">
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="500px" :close-on-click-modal="false" @closed="resetUserForm">
       <el-form ref="userFormRef" :model="form" :rules="userRules" label-width="84px" @submit.prevent>
-        <el-form-item label="用户名" prop="username">
-          <el-input v-model="form.username" placeholder="请输入用户名" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('用户名')" prop="username">
+          <el-input v-model="form.username" :placeholder="$t('请输入用户名')" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="昵称" prop="nickname">
-          <el-input v-model="form.nickname" placeholder="请输入昵称" maxlength="50" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('昵称')" prop="nickname">
+          <el-input v-model="form.nickname" :placeholder="$t('请输入昵称')" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="100" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('邮箱')" prop="email">
+          <el-input v-model="form.email" :placeholder="$t('请输入邮箱')" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="部门" prop="department">
-          <el-input v-model="form.department" placeholder="请输入部门" maxlength="50" clearable />
+        <el-form-item :label="$t('部门')" prop="department">
+          <el-input v-model="form.department" :placeholder="$t('请输入部门')" maxlength="50" clearable />
         </el-form-item>
-        <el-form-item label="职位" prop="position">
-          <el-input v-model="form.position" placeholder="请输入职位" maxlength="50" clearable />
+        <el-form-item :label="$t('职位')" prop="position">
+          <el-input v-model="form.position" :placeholder="$t('请输入职位')" maxlength="50" clearable />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item :label="$t('状态')">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="roleVisible" title="分配角色" width="420px" :close-on-click-modal="false">
+    <el-dialog v-model="roleVisible" :title="$t('分配角色')" width="420px" :close-on-click-modal="false">
       <el-form ref="roleFormRef" :model="roleForm" :rules="roleRules" label-width="64px" @submit.prevent>
-        <el-form-item label="用户">
+        <el-form-item :label="$t('用户')">
           <span class="role-user-name">{{ currentUserName || '-' }}</span>
         </el-form-item>
-        <el-form-item label="角色" prop="roleId">
-          <el-select v-model="roleForm.roleId" filterable placeholder="请选择角色" style="width: 100%">
+        <el-form-item :label="$t('角色')" prop="roleId">
+          <el-select v-model="roleForm.roleId" filterable :placeholder="$t('请选择角色')" style="width: 100%">
             <el-option v-for="role in roles" :key="role.id" :label="role.roleName" :value="role.id" />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="roleSubmitting" @click="roleVisible = false">取消</el-button>
-        <el-button type="primary" :loading="roleSubmitting" @click="handleRoleSubmit">确定</el-button>
+        <el-button :disabled="roleSubmitting" @click="roleVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="roleSubmitting" @click="handleRoleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -117,9 +117,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, User } from '@element-plus/icons-vue'
 import { getUserList, createUser, updateUser, deleteUser, assignUserRole, getRoleList } from '@/api/system'
+
+const { t } = useI18n()
 
 interface UserItem {
   id?: number
@@ -167,20 +170,20 @@ const form = reactive({
 
 const roleForm = reactive({ roleId: null as number | null })
 
-const userRules = {
-  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-  nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
+const userRules = computed(() => ({
+  username: [{ required: true, message: t('请输入用户名'), trigger: 'blur' }],
+  nickname: [{ required: true, message: t('请输入昵称'), trigger: 'blur' }],
   email: [{
     validator: (_r: any, value: string, cb: any) => {
       if (!value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) cb()
-      else cb(new Error('邮箱格式不正确'))
+      else cb(new Error(t('邮箱格式不正确')))
     },
     trigger: 'blur'
   }]
-}
-const roleRules = {
-  roleId: [{ required: true, message: '请选择角色', trigger: 'change' }]
-}
+}))
+const roleRules = computed(() => ({
+  roleId: [{ required: true, message: t('请选择角色'), trigger: 'change' }]
+}))
 
 const filteredUsers = computed(() => {
   let arr = users.value
@@ -211,7 +214,7 @@ const loadUsers = async () => {
     const res = await getUserList()
     users.value = res.data || res || []
   } catch {
-    ElMessage.error('获取用户列表失败，请检查后端服务')
+    ElMessage.error(t('获取用户列表失败，请检查后端服务'))
     users.value = []
   }
 }
@@ -221,7 +224,7 @@ const loadRoles = async () => {
     const res = await getRoleList()
     roles.value = res.data || res || []
   } catch {
-    ElMessage.error('获取角色列表失败，请检查后端服务')
+    ElMessage.error(t('获取角色列表失败，请检查后端服务'))
     roles.value = []
   }
 }
@@ -268,15 +271,15 @@ const handleSubmit = async () => {
     }
     if (form.id) {
       await updateUser(form.id, payload)
-      ElMessage.success('更新成功')
+      ElMessage.success(t('更新成功'))
     } else {
       await createUser(payload)
-      ElMessage.success('创建成功')
+      ElMessage.success(t('创建成功'))
     }
     dialogVisible.value = false
     loadUsers()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('操作失败'))
   } finally {
     submitting.value = false
   }
@@ -297,25 +300,25 @@ const handleRoleSubmit = async () => {
   roleSubmitting.value = true
   try {
     await assignUserRole(currentUserId.value!, { roleId: roleForm.roleId })
-    ElMessage.success('角色分配成功')
+    ElMessage.success(t('角色分配成功'))
     roleVisible.value = false
     loadUsers()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '角色分配失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('角色分配失败'))
   } finally {
     roleSubmitting.value = false
   }
 }
 
 const handleDelete = (user: UserItem) => {
-  ElMessageBox.confirm(`确定删除用户 "${user.nickname || user.username}" 吗？`, '删除确认', { type: 'warning' })
+  ElMessageBox.confirm(t('确定删除用户 "{name}" 吗？', { name: user.nickname || user.username }), t('删除确认'), { type: 'warning' })
     .then(async () => {
       try {
         await deleteUser(user.id!)
-        ElMessage.success('删除成功')
+        ElMessage.success(t('删除成功'))
         loadUsers()
       } catch (e: any) {
-        ElMessage.error(e?.response?.data?.message || e?.message || '删除失败')
+        ElMessage.error(e?.response?.data?.message || e?.message || t('删除失败'))
       }
     }).catch(() => {})
 }

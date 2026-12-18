@@ -1,6 +1,6 @@
 /** 应用元信息（版本号、开源作者与仓库链接统一出口：侧栏 / 登录页 / 设置页共用） */
 export const APP_NAME = 'Virtual Path MES'
-export const APP_VERSION = '1.0.51'
+export const APP_VERSION = '1.1.0'
 
 /* ===== 开源信息 ===== */
 export const AUTHOR_NAME = 'xianshi3'

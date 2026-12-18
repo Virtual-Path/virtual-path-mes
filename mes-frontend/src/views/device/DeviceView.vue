@@ -3,7 +3,7 @@
     <!-- ===== TOP BAR ===== -->
     <header class="dt-topbar">
       <div class="dt-topbar-left">
-        <span class="dt-logo"><el-icon><Monitor /></el-icon> 设备监控</span>
+        <span class="dt-logo"><el-icon><Monitor /></el-icon> {{ $t('设备监控') }}</span>
       </div>
       <div v-if="viewMode === 'list'" class="dt-topbar-stats">
         <span v-for="s in stats" :key="s.label" class="dt-stats-badge" :class="s.theme">
@@ -13,18 +13,18 @@
       <div v-else class="dt-topbar-spacer"></div>
       <div class="dt-topbar-right">
         <div class="dt-view-switch">
-          <button :class="{ on: viewMode === '3d' }" @click="viewMode = '3d'"><el-icon size="14"><Grid /></el-icon> 数字孪生</button>
-          <button :class="{ on: viewMode === 'list' }" @click="viewMode = 'list'"><el-icon size="14"><View /></el-icon> 设备列表</button>
+          <button :class="{ on: viewMode === '3d' }" @click="viewMode = '3d'"><el-icon size="14"><Grid /></el-icon> {{ $t('数字孪生') }}</button>
+          <button :class="{ on: viewMode === 'list' }" @click="viewMode = 'list'"><el-icon size="14"><View /></el-icon> {{ $t('设备列表') }}</button>
         </div>
         <div v-if="viewMode === 'list'" class="dt-topbar-actions">
-          <el-input v-model="searchKeyword" size="small" placeholder="搜索..." clearable :prefix-icon="Search" style="width:150px" />
+          <el-input v-model="searchKeyword" size="small" :placeholder="$t('搜索...')" clearable :prefix-icon="Search" style="width:150px" />
           <span v-for="f in filterChips" :key="f.key" class="dt-fchip" :class="{ on: statusFilter === f.key }" @click="statusFilter = f.key">{{ f.label }}</span>
         </div>
         <el-button text size="small" class="dt-btn-ai" @click="aiVisible = true">
-          <el-icon><MagicStick /></el-icon> AI 助手
+          <el-icon><MagicStick /></el-icon> {{ $t('AI 助手') }}
         </el-button>
-        <el-tooltip v-if="!settings.deviceControl" content="远程启停已在系统设置 → 设备管理中关闭" placement="bottom">
-          <span class="dt-ctrl-lock"><el-icon><Lock /></el-icon>控制已禁用</span>
+        <el-tooltip v-if="!settings.deviceControl" :content="$t('远程启停已在系统设置 → 设备管理中关闭')" placement="bottom">
+          <span class="dt-ctrl-lock"><el-icon><Lock /></el-icon>{{ $t('控制已禁用') }}</span>
         </el-tooltip>
         <el-button text size="small" class="dt-btn-refresh" @click="refresh"><el-icon><Refresh /></el-icon></el-button>
       </div>
@@ -40,14 +40,14 @@
         <transition name="hud-fade">
           <div v-if="hudPanels.alarms" class="dt-hud dt-hud-alarms">
             <div class="dt-hud-head" @click="hudPanels.alarms = false">
-              <el-icon><Warning /></el-icon>告警<span class="dt-hud-badge">{{ alarmList.length }}</span>
+              <el-icon><Warning /></el-icon>{{ $t('告警') }}<span class="dt-hud-badge">{{ alarmList.length }}</span>
               <el-icon class="dt-hud-close"><Close /></el-icon>
             </div>
             <div class="dt-hud-list">
               <div v-for="(a,i) in alarmList.slice(0,6)" :key="i" class="dt-hud-row" :class="getAlarmClass(a.level)">
                 <span class="dt-hud-dot"></span><span>{{ a.message || a.deviceName }}</span>
               </div>
-              <div v-if="!alarmList.length" class="dt-hud-none">✓ 系统运行正常，暂无告警</div>
+              <div v-if="!alarmList.length" class="dt-hud-none">{{ $t('✓ 系统运行正常，暂无告警') }}</div>
             </div>
           </div>
         </transition>
@@ -56,21 +56,21 @@
         <transition name="hud-slide">
           <div v-if="hudPanels.charts" class="dt-hud dt-hud-charts">
             <div class="dt-hud-chart-head">
-              <span class="dt-hud-title"><i class="dt-hud-live"></i>性能趋势</span>
+              <span class="dt-hud-title"><i class="dt-hud-live"></i>{{ $t('性能趋势') }}</span>
               <div class="dt-hud-head-right">
                 <span class="dt-hud-updated">{{ updatedText }}</span>
                 <el-button text size="small" @click="hudPanels.charts = false"><el-icon><Close /></el-icon></el-button>
               </div>
             </div>
             <div class="dt-chart-kpis">
-              <div class="dt-kpi-cell"><b style="color:var(--accent)">{{ kpis.total }}</b><span>设备</span></div>
-              <div class="dt-kpi-cell"><b style="color:var(--success)">{{ kpis.running }}</b><span>运行</span></div>
-              <div class="dt-kpi-cell"><b style="color:var(--danger)">{{ kpis.fault }}</b><span>故障</span></div>
-              <div class="dt-kpi-cell"><b style="color:var(--info)">{{ kpis.util }}</b><span>平均利用率</span></div>
+              <div class="dt-kpi-cell"><b style="color:var(--accent)">{{ kpis.total }}</b><span>{{ $t('设备') }}</span></div>
+              <div class="dt-kpi-cell"><b style="color:var(--success)">{{ kpis.running }}</b><span>{{ $t('运行') }}</span></div>
+              <div class="dt-kpi-cell"><b style="color:var(--danger)">{{ kpis.fault }}</b><span>{{ $t('故障') }}</span></div>
+              <div class="dt-kpi-cell"><b style="color:var(--info)">{{ kpis.util }}</b><span>{{ $t('平均利用率') }}</span></div>
             </div>
             <div class="dt-hud-chart-grid">
-              <div class="dt-chart-card"><em>设备状态分布</em><v-chart :option="statusOption" autoresize style="height:150px" /></div>
-              <div class="dt-chart-card"><em>利用率 TOP</em><v-chart :option="utilizationOption" autoresize style="height:150px" /></div>
+              <div class="dt-chart-card"><em>{{ $t('设备状态分布') }}</em><v-chart :option="statusOption" autoresize style="height:150px" /></div>
+              <div class="dt-chart-card"><em>{{ $t('利用率 TOP') }}</em><v-chart :option="utilizationOption" autoresize style="height:150px" /></div>
             </div>
           </div>
         </transition>
@@ -89,7 +89,7 @@
 
       <!-- List view -->
       <div v-if="viewMode === 'list'" class="dt-list-wrap">
-        <div v-if="filteredDevices.length === 0" class="dt-empty"><el-empty description="暂无设备数据" :image-size="80" /></div>
+        <div v-if="filteredDevices.length === 0" class="dt-empty"><el-empty :description="$t('暂无设备数据')" :image-size="80" /></div>
         <div v-else class="dt-list-grid">
           <div v-for="(d,i) in pagedDevices" :key="d.id || i" class="dc-card" :class="{ 'dc-card--live': d.status === 'running', 'dc-card--stale': d.heartbeatOverdue }" @click="handleDetail(d)">
             <div class="dc-card-top">
@@ -104,15 +104,15 @@
             <div class="dc-card-metrics">
               <div class="dc-metric">
                 <span class="dc-m-val" :class="{ warn: isTempWarn(d.temperature), hot: isTempHot(d.temperature), 'dc-flash': d.tempFlash }">{{ fmtTemp(d.temperature) }}</span>
-                <span class="dc-m-unit">°C 温度</span>
+                <span class="dc-m-unit">{{ $t('°C 温度') }}</span>
               </div>
               <div class="dc-metric">
                 <span class="dc-m-val" :class="{ 'dc-flash': d.speedFlash }">{{ d.speed || 0 }}</span>
-                <span class="dc-m-unit">rpm 转速</span>
+                <span class="dc-m-unit">{{ $t('rpm 转速') }}</span>
               </div>
               <div class="dc-metric">
                 <span class="dc-m-val" :class="{ 'dc-flash': d.powerFlash }">{{ d.power ?? '--' }}</span>
-                <span class="dc-m-unit">kW 功率</span>
+                <span class="dc-m-unit">{{ $t('kW 功率') }}</span>
               </div>
               <div class="dc-metric">
                 <span class="dc-m-val">{{ d.efficiency || '0%' }}</span>
@@ -121,40 +121,40 @@
             </div>
             <div class="dc-card-progress">
               <div class="dc-progress-info">
-                <span class="dc-progress-label">利用率</span>
+                <span class="dc-progress-label">{{ $t('利用率') }}</span>
                 <span class="dc-progress-value">{{ d.utilization || '0%' }}</span>
               </div>
               <div class="dc-progress-bar"><div class="dc-progress-fill" :style="{ width: (parseInt(d.utilization)||0)+'%' }"></div></div>
             </div>
             <div class="dc-card-spark">
-              <span class="dc-spark-label">温度趋势</span>
+              <span class="dc-spark-label">{{ $t('温度趋势') }}</span>
               <svg v-if="d.spark && d.spark.length > 1" :viewBox="`0 0 ${sparkW} ${sparkH}`" preserveAspectRatio="none" class="dc-spark-svg">
                 <polyline :points="sparkPoints(d.spark)" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span v-else class="dc-spark-empty">等待数据...</span>
+              <span v-else class="dc-spark-empty">{{ $t('等待数据...') }}</span>
               <span class="dc-spark-time" :class="{ overdue: d.heartbeatOverdue }"><el-icon size="11"><Timer /></el-icon> {{ d.heartbeatText || '--' }}</span>
             </div>
             <div class="dc-card-foot" @click.stop>
-              <el-tooltip v-if="settings.deviceControl && d.status==='running'" content="停止设备" placement="top">
+              <el-tooltip v-if="settings.deviceControl && d.status==='running'" :content="$t('停止设备')" placement="top">
                 <el-button size="small" circle type="danger" plain @click="handleStop(d)"><el-icon><VideoPause /></el-icon></el-button>
               </el-tooltip>
-              <el-tooltip v-if="settings.deviceControl && d.status==='idle'" content="启动设备" placement="top">
+              <el-tooltip v-if="settings.deviceControl && d.status==='idle'" :content="$t('启动设备')" placement="top">
                 <el-button size="small" circle type="success" plain @click="handleStart(d)"><el-icon><VideoPlay /></el-icon></el-button>
               </el-tooltip>
-              <el-tooltip content="故障预测" placement="top">
+              <el-tooltip :content="$t('故障预测')" placement="top">
                 <el-button size="small" circle type="primary" plain @click="handleCardPredict(d)"><el-icon><Cpu /></el-icon></el-button>
               </el-tooltip>
-              <el-tooltip content="SPC 过程能力分析" placement="top">
+              <el-tooltip :content="$t('SPC 过程能力分析')" placement="top">
                 <el-button size="small" circle plain @click="handleCardAI(d, 'spc')"><el-icon><Histogram /></el-icon></el-button>
               </el-tooltip>
-              <el-tooltip content="能耗优化分析" placement="top">
+              <el-tooltip :content="$t('能耗优化分析')" placement="top">
                 <el-button size="small" circle plain @click="handleCardAI(d, 'energy')"><el-icon><Lightning /></el-icon></el-button>
               </el-tooltip>
-              <el-tooltip content="AI 智能建议" placement="top">
+              <el-tooltip :content="$t('AI 智能建议')" placement="top">
                 <el-button size="small" circle plain @click="handleCardAI(d, 'llm')"><el-icon><ChatLineRound /></el-icon></el-button>
               </el-tooltip>
               <div class="dc-foot-spacer"></div>
-              <el-tooltip content="查看详情" placement="top">
+              <el-tooltip :content="$t('查看详情')" placement="top">
                 <el-button size="small" circle plain @click="handleDetail(d)"><el-icon><View /></el-icon></el-button>
               </el-tooltip>
             </div>
@@ -167,7 +167,7 @@
     </div>
 
     <!-- DIALOGS -->
-    <el-dialog v-model="detailVisible" title="设备详情" width="860px" destroy-on-close class="device-detail-dlg" :close-on-click-modal="false">
+    <el-dialog v-model="detailVisible" :title="$t('设备详情')" width="860px" destroy-on-close class="device-detail-dlg" :close-on-click-modal="false">
       <div v-if="detailData" class="dt-dlg-det">
         <div class="dt-dlg-det-head">
           <div class="dt-dlg-det-avatar"><el-icon size="26"><Monitor /></el-icon></div>
@@ -175,7 +175,7 @@
           <el-tag :type="getStatusType(detailData.status)" size="large">{{ getStatusText(detailData.status) }}</el-tag>
         </div>
         <div class="dt-dlg-det-kpis">
-          <div v-for="kv in [['利用率', detailData.utilization + '%'], ['温度', fmtTemp(detailData.temperature) + '°C'], ['功率', detailData.power + 'kW'], ['OEE', (detailData.efficiency || 0) + '%']]" :key="kv[0]" class="dt-dlg-det-kpi">
+          <div v-for="kv in [[$t('利用率'), detailData.utilization + '%'], [$t('温度'), fmtTemp(detailData.temperature) + '°C'], [$t('功率'), detailData.power + 'kW'], ['OEE', (detailData.efficiency || 0) + '%']]" :key="kv[0]" class="dt-dlg-det-kpi">
             <strong>{{ kv[1] }}</strong><span>{{ kv[0] }}</span>
           </div>
         </div>
@@ -183,38 +183,38 @@
         <!-- 历史使用情况 -->
         <div class="dt-dlg-section">
           <div class="dt-dlg-sec-head">
-            <span class="dt-dlg-sec-title"><el-icon><TrendCharts /></el-icon> 历史使用情况</span>
+            <span class="dt-dlg-sec-title"><el-icon><TrendCharts /></el-icon> {{ $t('历史使用情况') }}</span>
             <div class="dt-dlg-range">
               <button v-for="r in historyRanges" :key="r.hours" :class="{ on: historyHours === r.hours }" @click="switchHistoryRange(r.hours)">{{ r.label }}</button>
-              <el-button size="small" text :icon="Refresh" @click="loadDeviceHistory(true)">刷新</el-button>
+              <el-button size="small" text :icon="Refresh" @click="loadDeviceHistory(true)">{{ $t('刷新') }}</el-button>
             </div>
           </div>
 
-          <div v-if="historyLoading" class="dt-dlg-hist-loading"><el-icon class="is-loading"><Loading /></el-icon> 加载历史数据...</div>
+          <div v-if="historyLoading" class="dt-dlg-hist-loading"><el-icon class="is-loading"><Loading /></el-icon> {{ $t('加载历史数据...') }}</div>
           <div v-else-if="!historyEnabled" class="dt-dlg-hist-empty">
-            <el-empty description="InfluxDB 未配置，无法加载历史遥测（设置 INFLUXDB_URL/INFLUXDB_TOKEN 环境变量）" :image-size="70" />
+            <el-empty :description="$t('InfluxDB 未配置，无法加载历史遥测（设置 INFLUXDB_URL/INFLUXDB_TOKEN 环境变量）')" :image-size="70" />
           </div>
           <div v-else-if="!hasHistorySeries" class="dt-dlg-hist-empty">
-            <el-empty description="暂无历史数据（启动设备模拟后自动采集）" :image-size="70" />
+            <el-empty :description="$t('暂无历史数据（启动设备模拟后自动采集）')" :image-size="70" />
           </div>
           <template v-else>
             <div class="dt-dlg-chart-row">
               <div class="dt-dlg-chart">
-                <em>温度趋势 °C</em>
+                <em>{{ $t('温度趋势 °C') }}</em>
                 <v-chart :option="tempTrendOption" autoresize style="height:150px" />
               </div>
               <div class="dt-dlg-chart">
-                <em>转速趋势 rpm</em>
+                <em>{{ $t('转速趋势 rpm') }}</em>
                 <v-chart :option="speedTrendOption" autoresize style="height:150px" />
               </div>
             </div>
             <div class="dt-dlg-chart-row">
               <div class="dt-dlg-chart">
-                <em>功率趋势 kW</em>
+                <em>{{ $t('功率趋势 kW') }}</em>
                 <v-chart :option="powerTrendOption" autoresize style="height:140px" />
               </div>
               <div class="dt-dlg-chart">
-                <em>历史状态分布</em>
+                <em>{{ $t('历史状态分布') }}</em>
                 <v-chart :option="statusDistOption" autoresize style="height:140px" />
               </div>
             </div>
@@ -227,19 +227,19 @@
         </div>
 
         <div class="dt-dlg-ai-btns">
-          <el-button type="warning" @click="handlePredict(detailData)"><el-icon><Cpu /></el-icon> 故障预测</el-button>
-          <el-button @click="handleCardAI(detailData, 'spc')"><el-icon><Histogram /></el-icon> SPC分析</el-button>
-          <el-button @click="handleCardAI(detailData, 'energy')"><el-icon><Lightning /></el-icon> 能耗优化</el-button>
-          <el-button type="primary" @click="handleCardAI(detailData, 'llm')"><el-icon><ChatLineRound /></el-icon> AI建议</el-button>
+          <el-button type="warning" @click="handlePredict(detailData)"><el-icon><Cpu /></el-icon> {{ $t('故障预测') }}</el-button>
+          <el-button @click="handleCardAI(detailData, 'spc')"><el-icon><Histogram /></el-icon> {{ $t('SPC分析') }}</el-button>
+          <el-button @click="handleCardAI(detailData, 'energy')"><el-icon><Lightning /></el-icon> {{ $t('能耗优化') }}</el-button>
+          <el-button type="primary" @click="handleCardAI(detailData, 'llm')"><el-icon><ChatLineRound /></el-icon> {{ $t('AI建议') }}</el-button>
         </div>
       </div>
     </el-dialog>
 
-    <el-dialog v-model="predictVisible" title="AI预测分析" width="440px">
+    <el-dialog v-model="predictVisible" :title="$t('AI预测分析')" width="440px">
       <div v-if="predictData" style="text-align:center">
         <el-icon size="42" :color="predictData.faultLevel==='danger'?'var(--danger)':predictData.faultLevel==='warning'?'var(--warning)':'var(--success)'"><Cpu /></el-icon>
         <h3 style="margin:8px 0">{{ predictData.deviceName }}</h3>
-        <el-result :icon="predictData.faultLevel==='danger'?'error':'success'" title="预测结果" :sub-title="predictData.message">
+        <el-result :icon="predictData.faultLevel==='danger'?'error':'success'" :title="$t('预测结果')" :sub-title="predictData.message">
           <template #extra><el-tag :type="predictData.faultLevel">{{ predictData.confidence }}</el-tag></template>
         </el-result>
         <div v-if="predictData.riskFactors?.length" style="margin-top:8px">
@@ -248,30 +248,30 @@
       </div>
     </el-dialog>
 
-    <el-dialog v-model="aiAnalysisVisible" :title="currentAnalysisType === 'spc' ? 'SPC统计分析' : currentAnalysisType === 'energy' ? '能耗优化' : currentAnalysisType === 'capacity' ? '产能预测' : 'AI建议'" width="680px" destroy-on-close class="ai-dlg" :close-on-click-modal="false">
-      <div v-if="aiAnalysisLoading" class="dt-loading"><el-icon class="is-loading" size="32"><Loading /></el-icon><p>AI分析中...</p></div>
+    <el-dialog v-model="aiAnalysisVisible" :title="aiDialogTitle" width="680px" destroy-on-close class="ai-dlg" :close-on-click-modal="false">
+      <div v-if="aiAnalysisLoading" class="dt-loading"><el-icon class="is-loading" size="32"><Loading /></el-icon><p>{{ $t('AI分析中...') }}</p></div>
 
       <!-- History list (shown when no active result) -->
       <div v-else-if="!aiAnalysisResult && !aiAnalysisLoading" class="ai-prompt-area">
         <div v-if="filteredHistory.length" class="ai-history-panel">
-          <div class="ai-subtitle">{{ quickType ? ({ llm:'AI建议', spc:'SPC分析', energy:'能耗优化', capacity:'产能预测' }[quickType]) + '记录' : '分析记录' }}</div>
+          <div class="ai-subtitle">{{ historySubtitle }}</div>
           <div
             v-for="(h, i) in filteredHistory.slice(0, 8)"
             :key="i"
             class="ai-hi-row"
             @click="aiAnalysisResult = h.data; currentAnalysisType = h.type"
           >
-            <span class="ai-hi-tag" :class="h.type">{{ AI_TYPE_LABELS[String(h.type)] }}</span>
+            <span class="ai-hi-tag" :class="h.type">{{ aiTypeLabel(String(h.type)) }}</span>
             <span class="ai-hi-name">{{ h.deviceName }}</span>
             <span class="ai-hi-time">{{ fmtTime(h.ts) }}</span>
-            <button class="ai-hi-del" title="删除记录" @click="removeHistory(h, $event)"><el-icon :size="13"><Close /></el-icon></button>
+            <button class="ai-hi-del" :title="$t('删除记录')" @click="removeHistory(h, $event)"><el-icon :size="13"><Close /></el-icon></button>
           </div>
         </div>
         <div class="ai-device-card">
           <div class="ai-dc-head">
             <span class="ai-dc-icon"><el-icon :size="18"><Cpu /></el-icon></span>
             <div>
-              <strong>{{ detailData?.name || '选择设备' }}</strong>
+              <strong>{{ detailData?.name || $t('选择设备') }}</strong>
               <small>{{ getStatusText(detailData?.status || '') }}</small>
             </div>
           </div>
@@ -282,10 +282,10 @@
             <span>📊 {{ detailData?.utilization || '0%' }}</span>
           </div>
           <div v-if="!quickType" class="ai-dc-actions">
-            <el-button size="small" @click="handleSPCAnalysis"><el-icon><Histogram /></el-icon> SPC分析</el-button>
-            <el-button size="small" @click="handleEnergyOptimization"><el-icon><Lightning /></el-icon> 能耗优化</el-button>
-            <el-button size="small" @click="handleCapacityPrediction"><el-icon><TrendCharts /></el-icon> 产能预测</el-button>
-            <el-button size="small" type="primary" @click="handleLLMChat"><el-icon><ChatLineRound /></el-icon> AI建议</el-button>
+            <el-button size="small" @click="handleSPCAnalysis"><el-icon><Histogram /></el-icon> {{ $t('SPC分析') }}</el-button>
+            <el-button size="small" @click="handleEnergyOptimization"><el-icon><Lightning /></el-icon> {{ $t('能耗优化') }}</el-button>
+            <el-button size="small" @click="handleCapacityPrediction"><el-icon><TrendCharts /></el-icon> {{ $t('产能预测') }}</el-button>
+            <el-button size="small" type="primary" @click="handleLLMChat"><el-icon><ChatLineRound /></el-icon> {{ $t('AI建议') }}</el-button>
           </div>
           <div v-else class="ai-dc-actions">
             <el-button size="small" type="primary" @click="handleQuickAnalysis">{{ quickBtn.cta }}</el-button>
@@ -295,37 +295,37 @@
 
       <!-- Result area -->
       <div v-if="!aiAnalysisLoading && aiAnalysisResult" class="ai-result-area">
-        <button class="ai-back-btn" @click="aiAnalysisResult = null"><el-icon :size="14"><DArrowLeft /></el-icon> 返回</button>
+        <button class="ai-back-btn" @click="aiAnalysisResult = null"><el-icon :size="14"><DArrowLeft /></el-icon> {{ $t('返回') }}</button>
 
         <template v-if="currentAnalysisType === 'spc'">
           <div class="ai-result-card">
-            <div class="ai-rc-head accent">SPC 制程能力分析 <span class="ai-rc-src">· {{ aiAnalysisResult.parameter_name || aiAnalysisResult.parameter }}</span></div>
+            <div class="ai-rc-head accent">{{ $t('SPC 制程能力分析') }} <span class="ai-rc-src">· {{ aiAnalysisResult.parameter_name || aiAnalysisResult.parameter }}</span></div>
             <div class="ai-rc-body">
               <!-- KPI 行 -->
               <div class="ai-spc-kpis">
                 <div class="ai-cpk-badge" :class="(aiAnalysisResult.capability?.level || aiAnalysisResult.process_capability || '').toLowerCase()">{{ (aiAnalysisResult.capability?.cpk || aiAnalysisResult.cpk)?.toFixed(2) }}</div>
                 <div class="ai-spc-kpi">
-                  <label>过程能力等级</label><span class="ai-cpk-level" :class="(aiAnalysisResult.capability?.level || '').toLowerCase()">{{ CAP_LEVEL_LABELS[aiAnalysisResult.capability?.level] || aiAnalysisResult.capability?.level }}</span>
-                  <small>CPK 90%置信区间 [{{ aiAnalysisResult.capability?.cpk_ci?.[0] }} ~ {{ aiAnalysisResult.capability?.cpk_ci?.[1] }}]</small>
+                  <label>{{ $t('过程能力等级') }}</label><span class="ai-cpk-level" :class="(aiAnalysisResult.capability?.level || '').toLowerCase()">{{ capLevelLabel(aiAnalysisResult.capability?.level) }}</span>
+                  <small>{{ $t('CPK 90%置信区间 [{min} ~ {max}]', { min: aiAnalysisResult.capability?.cpk_ci?.[0], max: aiAnalysisResult.capability?.cpk_ci?.[1] }) }}</small>
                 </div>
               </div>
               <div class="ai-stats-row">
                 <div><label>CP</label><span>{{ aiAnalysisResult.capability?.cp }}</span></div>
-                <div><label>PPK(长期)</label><span>{{ aiAnalysisResult.capability?.ppk }}</span></div>
-                <div><label>CPM(目标)</label><span>{{ aiAnalysisResult.capability?.cpm }}</span></div>
-                <div><label>均值</label><span>{{ aiAnalysisResult.statistics?.mean }}</span></div>
-                <div><label>标准差</label><span>{{ aiAnalysisResult.statistics?.std }}</span></div>
-                <div><label>稳定性</label><span>{{ ((aiAnalysisResult.stability || 0) * 100).toFixed(0) }}%</span></div>
+                <div><label>{{ $t('PPK(长期)') }}</label><span>{{ aiAnalysisResult.capability?.ppk }}</span></div>
+                <div><label>{{ $t('CPM(目标)') }}</label><span>{{ aiAnalysisResult.capability?.cpm }}</span></div>
+                <div><label>{{ $t('均值') }}</label><span>{{ aiAnalysisResult.statistics?.mean }}</span></div>
+                <div><label>{{ $t('标准差') }}</label><span>{{ aiAnalysisResult.statistics?.std }}</span></div>
+                <div><label>{{ $t('稳定性') }}</label><span>{{ ((aiAnalysisResult.stability || 0) * 100).toFixed(0) }}%</span></div>
               </div>
               <div v-if="aiAnalysisResult.specification" class="ai-spec-line">
-                规格限 <b>LSL {{ aiAnalysisResult.specification.lsl }}</b> / 目标 {{ aiAnalysisResult.specification.target }} / <b>USL {{ aiAnalysisResult.specification.usl }}</b>
+                {{ $t('规格限') }} <b>LSL {{ aiAnalysisResult.specification.lsl }}</b> / {{ $t('目标') }} {{ aiAnalysisResult.specification.target }} / <b>USL {{ aiAnalysisResult.specification.usl }}</b>
                 <em>{{ aiAnalysisResult.spec_source }}</em>
-                <span v-if="aiAnalysisResult.statistics?.normal_distribution" class="ai-spec-normal">✓ 正态</span>
-                <span v-else class="ai-spec-nonormal">✗ 非正态 (偏度{{ aiAnalysisResult.statistics?.skewness }})</span>
+                <span v-if="aiAnalysisResult.statistics?.normal_distribution" class="ai-spec-normal">{{ $t('✓ 正态') }}</span>
+                <span v-else class="ai-spec-nonormal">{{ $t('✗ 非正态 (偏度{skew})', { skew: aiAnalysisResult.statistics?.skewness }) }}</span>
               </div>
 
               <!-- SVG 控制图 -->
-              <div class="ai-sec-title">控制图 (I-MR 单值图)</div>
+              <div class="ai-sec-title">{{ $t('控制图 (I-MR 单值图)') }}</div>
               <svg class="ai-chart" viewBox="0 0 340 150" preserveAspectRatio="none">
                 <line x1="20" x2="320" y1="10" y2="10" class="ai-chart-limit"/>
                 <line x1="20" x2="320" y1="25" y2="25" class="ai-chart-warn"/>
@@ -343,16 +343,16 @@
               <div class="ai-chart-note">{{ aiAnalysisResult.chart_recommendation }}</div>
 
               <!-- 直方图 -->
-              <div class="ai-sec-title">分布直方图</div>
+              <div class="ai-sec-title">{{ $t('分布直方图') }}</div>
               <div v-if="aiAnalysisResult.histogram" class="ai-histogram">
-                <div v-for="(b, i) in aiAnalysisResult.histogram" :key="i" class="ai-hist-bar" :title="b.range + ':' + b.count + '个'">
+                <div v-for="(b, i) in aiAnalysisResult.histogram" :key="i" class="ai-hist-bar" :title="$t('{range}: {count}个', { range: b.range, count: b.count })">
                   <div class="ai-hist-col" :style="{ height: Math.max(6, b.count / spcHistMax * 60) + 'px' }"></div>
                   <span>{{ b.count }}</span>
                 </div>
               </div>
 
               <!-- Western Electric 规则检测 -->
-              <div class="ai-sec-title">Western Electric 规则检测 <span class="ai-rule-count" :class="aiAnalysisResult.rules_violated?.length ? 'hit' : 'ok'">{{ aiAnalysisResult.rules_violated?.length || 0 }}/8 命中</span></div>
+              <div class="ai-sec-title">{{ $t('Western Electric 规则检测') }} <span class="ai-rule-count" :class="aiAnalysisResult.rules_violated?.length ? 'hit' : 'ok'">{{ $t('{n}/8 命中', { n: aiAnalysisResult.rules_violated?.length || 0 }) }}</span></div>
               <div class="ai-we-rules">
                 <div v-for="r in aiAnalysisResult.we_rules" :key="r.id" class="ai-we-rule" :class="{ hit: isRuleViolated(r.id) }">
                   <span class="ai-we-id">{{ r.id }}</span>
@@ -365,15 +365,15 @@
               </div>
 
               <!-- 5M1E 建议 -->
-              <div class="ai-sec-title">5M1E 改进建议</div>
+              <div class="ai-sec-title">{{ $t('5M1E 改进建议') }}</div>
               <ul class="ai-5m1e">
                 <li v-for="(rc, i) in aiAnalysisResult.recommendations" :key="i">{{ rc }}</li>
               </ul>
 
               <!-- 抽样计划 -->
               <div v-if="aiAnalysisResult.sampling_plan" class="ai-sampling">
-                <div class="ai-sec-title">监控抽样计划</div>
-                <el-tag v-for="(v, k) in aiAnalysisResult.sampling_plan" :key="k" size="small" effect="plain" style="margin:2px">{{ { frequency:'频率', subgroup_size:'子组', trigger:'触发条件' }[k] }}: {{ v }}</el-tag>
+                <div class="ai-sec-title">{{ $t('监控抽样计划') }}</div>
+                <el-tag v-for="(v, k) in aiAnalysisResult.sampling_plan" :key="k" size="small" effect="plain" style="margin:2px">{{ samplingLabel(k) }}: {{ v }}</el-tag>
               </div>
             </div>
           </div>
@@ -381,21 +381,21 @@
 
         <template v-else-if="currentAnalysisType === 'energy'">
           <div class="ai-result-card">
-            <div class="ai-rc-head warning">能耗优化分析 <span v-if="aiAnalysisResult.data_source === 'mysql_realtime'" class="ai-rc-src">· 实时遥测数据</span><span v-else class="ai-rc-src">· 请求参数估算</span></div>
+            <div class="ai-rc-head warning">{{ $t('能耗优化分析') }} <span v-if="aiAnalysisResult.data_source === 'mysql_realtime'" class="ai-rc-src">{{ $t('· 实时遥测数据') }}</span><span v-else class="ai-rc-src">{{ $t('· 请求参数估算') }}</span></div>
             <div class="ai-rc-body">
               <!-- KPI 四宫格 -->
               <div class="ai-kpi-grid">
-                <div class="ai-kpi-cell"><span class="kpi-val">{{ aiAnalysisResult.kpis?.savings_pct ?? aiAnalysisResult.estimated_energy_savings_pct }}%</span><small>节能潜力</small></div>
-                <div class="ai-kpi-cell"><span class="kpi-val">{{ aiAnalysisResult.kpis?.monthly_savings_kwh ?? aiAnalysisResult.estimated_monthly_savings_kwh }} kWh</span><small>月省电量</small></div>
-                <div class="ai-kpi-cell"><span class="kpi-val">¥{{ aiAnalysisResult.kpis?.monthly_savings_cost ?? aiAnalysisResult.estimated_monthly_savings_cost ?? '--' }}</span><small>月省成本</small></div>
-                <div class="ai-kpi-cell"><span class="kpi-val">{{ aiAnalysisResult.kpis?.co2_reduction_kg ?? '--' }} kg</span><small>CO₂减排/月</small></div>
+                <div class="ai-kpi-cell"><span class="kpi-val">{{ aiAnalysisResult.kpis?.savings_pct ?? aiAnalysisResult.estimated_energy_savings_pct }}%</span><small>{{ $t('节能潜力') }}</small></div>
+                <div class="ai-kpi-cell"><span class="kpi-val">{{ aiAnalysisResult.kpis?.monthly_savings_kwh ?? aiAnalysisResult.estimated_monthly_savings_kwh }} kWh</span><small>{{ $t('月省电量') }}</small></div>
+                <div class="ai-kpi-cell"><span class="kpi-val">¥{{ aiAnalysisResult.kpis?.monthly_savings_cost ?? aiAnalysisResult.estimated_monthly_savings_cost ?? '--' }}</span><small>{{ $t('月省成本') }}</small></div>
+                <div class="ai-kpi-cell"><span class="kpi-val">{{ aiAnalysisResult.kpis?.co2_reduction_kg ?? '--' }} kg</span><small>{{ $t('CO₂减排/月') }}</small></div>
               </div>
               <div v-if="aiAnalysisResult.baseline" class="ai-kpi-sub">
-                基线 {{ aiAnalysisResult.baseline.monthly_baseline_kwh }} kWh/月 · 负载率 {{ (aiAnalysisResult.baseline.load_factor * 100).toFixed(0) }}% · 单位能耗 {{ aiAnalysisResult.baseline.specific_energy_before }} → {{ aiAnalysisResult.baseline.specific_energy_after }} kWh/件
+                {{ $t('基线 {base} kWh/月 · 负载率 {load}% · 单位能耗 {before} → {after} kWh/件', { base: aiAnalysisResult.baseline.monthly_baseline_kwh, load: (aiAnalysisResult.baseline.load_factor * 100).toFixed(0), before: aiAnalysisResult.baseline.specific_energy_before, after: aiAnalysisResult.baseline.specific_energy_after }) }}
               </div>
 
               <!-- 优化策略构成 -->
-              <div v-if="aiAnalysisResult.optimization_breakdown" class="ai-sec-title">优化策略构成</div>
+              <div v-if="aiAnalysisResult.optimization_breakdown" class="ai-sec-title">{{ $t('优化策略构成') }}</div>
               <div v-if="aiAnalysisResult.optimization_breakdown" class="ai-breakdown">
                 <div v-for="b in aiAnalysisResult.optimization_breakdown" :key="b.strategy" class="ai-bd-row">
                   <span class="ai-bd-name">{{ b.strategy }}<em>{{ b.phase }}</em></span>
@@ -405,42 +405,42 @@
               </div>
 
               <!-- 参数对比 -->
-              <div class="ai-sec-title">参数调优建议</div>
+              <div class="ai-sec-title">{{ $t('参数调优建议') }}</div>
               <table class="ai-param-table">
-                <thead><tr><th>参数</th><th>当前值</th><th>推荐值</th><th>变化</th></tr></thead>
+                <thead><tr><th>{{ $t('参数') }}</th><th>{{ $t('当前值') }}</th><th>{{ $t('推荐值') }}</th><th>{{ $t('变化') }}</th></tr></thead>
                 <tbody>
-                  <tr><td>转速</td><td>{{ aiAnalysisResult.current_parameters?.speed }} rpm</td><td>{{ aiAnalysisResult.recommended_parameters?.speed }} rpm</td><td class="ai-delta">{{ aiAnalysisResult.parameter_changes?.speed }}</td></tr>
-                  <tr><td>温度</td><td>{{ aiAnalysisResult.current_parameters?.temperature }}°C</td><td>{{ aiAnalysisResult.recommended_parameters?.temperature }}°C</td><td class="ai-delta">{{ aiAnalysisResult.parameter_changes?.temperature }}</td></tr>
-                  <tr><td>功率</td><td>{{ aiAnalysisResult.current_parameters?.power }} kW</td><td>{{ aiAnalysisResult.recommended_parameters?.power }} kW</td><td class="ai-delta">{{ aiAnalysisResult.parameter_changes?.power }}</td></tr>
+                  <tr><td>{{ $t('转速') }}</td><td>{{ aiAnalysisResult.current_parameters?.speed }} rpm</td><td>{{ aiAnalysisResult.recommended_parameters?.speed }} rpm</td><td class="ai-delta">{{ aiAnalysisResult.parameter_changes?.speed }}</td></tr>
+                  <tr><td>{{ $t('温度') }}</td><td>{{ aiAnalysisResult.current_parameters?.temperature }}°C</td><td>{{ aiAnalysisResult.recommended_parameters?.temperature }}°C</td><td class="ai-delta">{{ aiAnalysisResult.parameter_changes?.temperature }}</td></tr>
+                  <tr><td>{{ $t('功率') }}</td><td>{{ aiAnalysisResult.current_parameters?.power }} kW</td><td>{{ aiAnalysisResult.recommended_parameters?.power }} kW</td><td class="ai-delta">{{ aiAnalysisResult.parameter_changes?.power }}</td></tr>
                 </tbody>
               </table>
 
               <!-- 削峰填谷 -->
-              <div class="ai-sec-title">削峰填谷 · 分时电价策略</div>
+              <div class="ai-sec-title">{{ $t('削峰填谷 · 分时电价策略') }}</div>
               <div v-if="aiAnalysisResult.tou_schedule" class="ai-tou-row">
-                <div v-for="(t, k) in aiAnalysisResult.tou_schedule" :key="k" class="ai-tou-cell" :class="String(k)">
-                  <div class="ai-tou-head"><span class="ai-tou-tag" :class="String(k)">{{ TOU_LABELS[String(k)] }}</span><b>¥{{ t.price }}/kWh</b></div>
-                  <div class="ai-tou-hours">{{ t.hours }}</div>
-                  <div class="ai-tou-action">{{ t.action }}</div>
+                <div v-for="(cell, k) in aiAnalysisResult.tou_schedule" :key="k" class="ai-tou-cell" :class="String(k)">
+                  <div class="ai-tou-head"><span class="ai-tou-tag" :class="String(k)">{{ touLabel(String(k)) }}</span><b>¥{{ cell.price }}/kWh</b></div>
+                  <div class="ai-tou-hours">{{ cell.hours }}</div>
+                  <div class="ai-tou-action">{{ cell.action }}</div>
                 </div>
               </div>
 
               <!-- 实施路线图 -->
-              <div class="ai-sec-title">实施路线图</div>
+              <div class="ai-sec-title">{{ $t('实施路线图') }}</div>
               <div v-if="aiAnalysisResult.roadmap" class="ai-roadmap">
                 <div v-for="(rp, i) in aiAnalysisResult.roadmap" :key="i" class="ai-rm-item">
                   <div class="ai-rm-phase">{{ rp.phase }}</div>
                   <div class="ai-rm-body">
-                    <div class="ai-rm-head"><span class="ai-rm-duration">{{ rp.duration }}</span><span class="ai-rm-saving">{{ rp.expected_savings }} 节能</span></div>
+                    <div class="ai-rm-head"><span class="ai-rm-duration">{{ rp.duration }}</span><span class="ai-rm-saving">{{ rp.expected_savings }} {{ $t('节能') }}</span></div>
                     <div class="ai-rm-actions"><el-tag v-for="a in rp.actions" :key="a" size="small" effect="plain">{{ a }}</el-tag></div>
-                    <div class="ai-rm-kpis"><small>验收KPI: {{ rp.kpis.join(' / ') }}</small></div>
+                    <div class="ai-rm-kpis"><small>{{ $t('验收KPI') }}: {{ rp.kpis.join(' / ') }}</small></div>
                   </div>
                 </div>
               </div>
 
               <!-- 风险提示 -->
               <div v-if="aiAnalysisResult.risk_and_notes" class="ai-risks">
-                <div class="ai-sec-title">风险与注意事项</div>
+                <div class="ai-sec-title">{{ $t('风险与注意事项') }}</div>
                 <ul><li v-for="(n, i) in aiAnalysisResult.risk_and_notes" :key="i">{{ n }}</li></ul>
               </div>
             </div>
@@ -449,11 +449,11 @@
 
         <template v-else-if="currentAnalysisType === 'capacity'">
           <div class="ai-result-card">
-            <div class="ai-rc-head success">产能预测</div>
+            <div class="ai-rc-head success">{{ $t('产能预测') }}</div>
             <div class="ai-rc-body">
               <div class="ai-energy-kpis">
-                <div><span class="kpi-val">{{ aiAnalysisResult.summary?.total || aiAnalysisResult.total_predicted }}</span><small>总产量</small></div>
-                <div><span class="kpi-val">{{ aiAnalysisResult.summary?.daily_avg || aiAnalysisResult.average_daily }}</span><small>日均</small></div>
+                <div><span class="kpi-val">{{ aiAnalysisResult.summary?.total || aiAnalysisResult.total_predicted }}</span><small>{{ $t('总产量') }}</small></div>
+                <div><span class="kpi-val">{{ aiAnalysisResult.summary?.daily_avg || aiAnalysisResult.average_daily }}</span><small>{{ $t('日均') }}</small></div>
               </div>
             </div>
           </div>
@@ -461,7 +461,7 @@
 
         <template v-else>
           <div class="ai-result-card">
-            <div class="ai-rc-head accent">AI 智能建议 — {{ detailData?.name }}</div>
+            <div class="ai-rc-head accent">{{ $t('AI 智能建议') }} — {{ detailData?.name }}</div>
             <div class="ai-rc-body ai-llm-body" v-html="aiAdviceHtml(aiAnalysisResult)"></div>
           </div>
         </template>
@@ -476,11 +476,11 @@
       <!-- Generic / Other Result -->
       <div v-else-if="aiAnalysisResult" class="dt-ai-result">
         <div v-if="aiAnalysisResult.success === false" class="dt-ai-warn">
-          <el-icon><Warning /></el-icon> {{ aiAnalysisResult.message || '服务暂不可用' }}
+          <el-icon><Warning /></el-icon> {{ aiAnalysisResult.message || $t('服务暂不可用') }}
         </div>
         <div v-else class="dt-ai-raw">{{ JSON.stringify(aiAnalysisResult, null, 2) }}</div>
       </div>
-      <template #footer><el-button @click="aiAnalysisVisible=false">关闭</el-button></template>
+      <template #footer><el-button @click="aiAnalysisVisible=false">{{ $t('关闭') }}</el-button></template>
     </el-dialog>
 
     <AiAssistant
@@ -497,6 +497,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, onUnmounted, reactive, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getDeviceStatus, getDeviceHistory, toList } from '@/api/dashboard'
@@ -512,7 +513,9 @@ import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { renderSafeMarkdown } from '@/utils/markdown'
 import { useUserStore } from '@/stores/user'
 import { useSettingsStore } from '@/stores/settings'
+import { withAiLanguage, pickPrompt } from '@/i18n'
 
+const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
 const settings = settingsStore.settings
@@ -525,14 +528,14 @@ const page = ref(1)
 
 /* ===== 页面级 AI 助手（设备监控） ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: DataAnalysis, text: '分析全厂设备健康与故障风险' },
-  { icon: Warning, text: '定位告警设备并给出处置建议' },
-  { icon: TrendCharts, text: '预测设备趋势与维护窗口' },
-  { icon: MagicStick, text: '创建设备异常维修工单' },
-]
+const aiScenarios = computed(() => [
+  { icon: DataAnalysis, text: t('分析全厂设备健康与故障风险') },
+  { icon: Warning, text: t('定位告警设备并给出处置建议') },
+  { icon: TrendCharts, text: t('预测设备趋势与维护窗口') },
+  { icon: MagicStick, text: t('创建设备异常维修工单') },
+])
 const aiContext = computed(() => ({
-  page: '设备监控',
+  page: t('设备监控'),
   summary: {
     total: deviceList.value.length,
     alarms: alarmList.value.length,
@@ -563,9 +566,33 @@ const aiHistory = ref<any[]>([])
 const hudPanels = reactive({ alarms: true, charts: true })
 
 /** 展示用文案映射：AI 分析类型 / 过程能力等级 / 分时电价档位 */
-const AI_TYPE_LABELS: Record<string, string> = { spc: 'SPC', energy: '能耗', capacity: '产能', llm: 'AI建议' }
-const CAP_LEVEL_LABELS: Record<string, string> = { EXCELLENT: '优秀', GOOD: '良好', FAIR: '一般', POOR: '不足' }
-const TOU_LABELS: Record<string, string> = { peak: '峰', flat: '平', valley: '谷' }
+const aiTypeLabel = (type: string) => {
+  const map: Record<string, string> = { spc: 'SPC', energy: '能耗', capacity: '产能', llm: 'AI建议' }
+  return t(map[type] || type)
+}
+const capLevelLabel = (level: any) => {
+  const map: Record<string, string> = { EXCELLENT: '优秀', GOOD: '良好', FAIR: '一般', POOR: '不足' }
+  return map[level] ? t(map[level]) : level
+}
+const touLabel = (key: string) => {
+  const map: Record<string, string> = { peak: '峰', flat: '平', valley: '谷' }
+  return map[key] ? t(map[key]) : key
+}
+const samplingLabel = (key: string | number) => {
+  const map: Record<string, string> = { frequency: '频率', subgroup_size: '子组', trigger: '触发条件' }
+  const k = map[String(key)]
+  return k ? t(k) : String(key)
+}
+const historySubtitle = computed(() => {
+  if (!quickType.value) return t('分析记录')
+  return t('{label}记录', { label: aiTypeLabel(quickType.value) })
+})
+const aiDialogTitle = computed(() => {
+  if (currentAnalysisType.value === 'spc') return t('SPC统计分析')
+  if (currentAnalysisType.value === 'energy') return t('能耗优化')
+  if (currentAnalysisType.value === 'capacity') return t('产能预测')
+  return t('AI建议')
+})
 
 /** 某条 Western Electric 规则是否被本次分析命中 */
 function isRuleViolated(ruleId: string | number): boolean {
@@ -582,7 +609,7 @@ function breakdownPct(item: { savings_kwh?: number }): string {
 }
 
 const lastUpdated = ref(0)
-const updatedText = computed(() => lastUpdated.value ? '更新于 ' + new Date(lastUpdated.value).toTimeString().slice(0, 8) : '实时')
+const updatedText = computed(() => lastUpdated.value ? t('更新于 {time}', { time: new Date(lastUpdated.value).toTimeString().slice(0, 8) }) : t('实时'))
 const kpis = computed(() => {
   const total = deviceList.value.length
   const running = deviceList.value.filter(d => d.status === 'running').length
@@ -595,18 +622,18 @@ const kpis = computed(() => {
 let refreshInterval: number | null = null
 let wsUnsubscribe: (() => void) | null = null
 
-const stats = ref([
-  { label: '设备总数', value: 0, icon: 'Monitor', theme: 'primary' },
-  { label: '运行中', value: 0, icon: 'CircleCheck', theme: 'success' },
-  { label: '空闲', value: 0, icon: 'VideoPause', theme: 'info' },
-  { label: '故障', value: 0, icon: 'Warning', theme: 'warning' },
+const stats = computed(() => [
+  { label: t('设备总数'), value: deviceList.value.length, icon: 'Monitor', theme: 'primary' },
+  { label: t('运行中'), value: deviceList.value.filter(d => d.status === 'running').length, icon: 'CircleCheck', theme: 'success' },
+  { label: t('空闲'), value: deviceList.value.filter(d => d.status === 'idle').length, icon: 'VideoPause', theme: 'info' },
+  { label: t('故障'), value: deviceList.value.filter(d => d.status === 'fault').length, icon: 'Warning', theme: 'warning' },
 ])
-const filterChips = [
-  { key: '', label: '全部' },
-  { key: 'running', label: '运行' },
-  { key: 'idle', label: '空闲' },
-  { key: 'fault', label: '故障' },
-]
+const filterChips = computed(() => [
+  { key: '', label: t('全部') },
+  { key: 'running', label: t('运行') },
+  { key: 'idle', label: t('空闲') },
+  { key: 'fault', label: t('故障') },
+])
 
 const utilizationOption = ref({})
 const statusOption = ref({})
@@ -632,10 +659,10 @@ const heartbeatText = (lastHeartbeat?: string) => {
   if (!lastHeartbeat) return '--'
   try {
     const diff = Date.now() - new Date(lastHeartbeat).getTime()
-    if (diff < 0) return '刚刚'
-    if (diff < 10000) return '刚刚'
-    if (diff < 60000) return Math.floor(diff / 1000) + 's前'
-    return Math.floor(diff / 60000) + 'm前'
+    if (diff < 0) return t('刚刚')
+    if (diff < 10000) return t('刚刚')
+    if (diff < 60000) return t('{n}s前', { n: Math.floor(diff / 1000) })
+    return t('{n}m前', { n: Math.floor(diff / 60000) })
   } catch { return '--' }
 }
 
@@ -661,7 +688,7 @@ const heartbeatState = (lastHeartbeat?: string) => {
     if (diff > timeoutMs) {
       const mins = Math.floor(diff / 60000)
       return {
-        text: mins >= 1 ? `心跳超时 ${mins}m` : `心跳超时 ${Math.floor(diff / 1000)}s`,
+        text: mins >= 1 ? t('心跳超时 {n}m', { n: mins }) : t('心跳超时 {n}s', { n: Math.floor(diff / 1000) }),
         overdue: true
       }
     }
@@ -718,7 +745,7 @@ const pagedDevices = computed(() => {
 })
 
 const getStatusType = (s: string) => ({ running: 'success', idle: 'info', maintenance: 'warning', fault: 'danger' } as any)[s] || 'info'
-const getStatusText = (s: string) => ({ running: '运行中', idle: '空闲', maintenance: '维护中', fault: '故障' } as any)[s] || '未知'
+const getStatusText = (s: string) => ({ running: t('运行中'), idle: t('空闲'), maintenance: t('维护中'), fault: t('故障') } as any)[s] || t('未知')
 const getAlarmClass = (l: string) => ({ high: 'danger', medium: 'warning', low: 'info' } as any)[l] || 'info'
 
 const calculateRuntime = (lastHeartbeat: string) => {
@@ -727,7 +754,7 @@ const calculateRuntime = (lastHeartbeat: string) => {
 }
 
 const mapDeviceItem = (item: any, i: number) => ({
-  id: item.id, name: item.deviceName || item.deviceCode || `设备${i + 1}`, code: item.deviceCode || '',
+  id: item.id, name: item.deviceName || item.deviceCode || t('设备{n}', { n: i + 1 }), code: item.deviceCode || '',
   status: item.status === 'ONLINE' ? 'running' : item.status === 'OFFLINE' ? 'idle' : item.status === 'ALARM' ? 'fault' : 'maintenance',
   utilization: item.speed && item.speed > 0 ? Math.round(item.speed / 15) + '%' : '0%',
   runtime: item.lastHeartbeat ? calculateRuntime(item.lastHeartbeat) : '0h',
@@ -753,12 +780,6 @@ const fetchDeviceData = async () => {
 
     alarmList.value = alarms
 
-    stats.value = [
-      { label: '设备总数', value: deviceList.value.length, icon: 'Monitor', theme: 'primary' },
-      { label: '运行中', value: deviceList.value.filter(d => d.status === 'running').length, icon: 'CircleCheck', theme: 'success' },
-      { label: '空闲', value: deviceList.value.filter(d => d.status === 'idle').length, icon: 'VideoPause', theme: 'info' },
-      { label: '故障', value: deviceList.value.filter(d => d.status === 'fault').length, icon: 'Warning', theme: 'warning' },
-    ]
     updateCharts()
     lastUpdated.value = Date.now()
   } catch (e) { console.error(e) }
@@ -783,8 +804,8 @@ const updateCharts = () => {
     ...chartTheme.value,
     tooltip: { trigger: 'item' },
     series: [{ type: 'pie', radius: ['50%', '75%'], center: ['50%', '50%'], label: { color: tc, fontSize: 10 },
-      data: [{ value: st.running, name: '运行中', itemStyle: { color: '#34c759' } }, { value: st.idle, name: '空闲', itemStyle: { color: '#8e8e93' } },
-             { value: st.fault, name: '故障', itemStyle: { color: '#ff3b30' } }, { value: st.maintenance, name: '维护', itemStyle: { color: '#ff9500' } }] }]
+      data: [{ value: st.running, name: t('运行中'), itemStyle: { color: '#34c759' } }, { value: st.idle, name: t('空闲'), itemStyle: { color: '#8e8e93' } },
+             { value: st.fault, name: t('故障'), itemStyle: { color: '#ff3b30' } }, { value: st.maintenance, name: t('维护'), itemStyle: { color: '#ff9500' } }] }]
   }
 }
 
@@ -797,12 +818,12 @@ const handle3DAction = (payload: { type: string; device: any }) => {
 const refresh = () => { fetchDeviceData() }
 
 // ===== 设备历史使用情况 =====
-const historyRanges = [
-  { hours: 6, label: '6小时' },
-  { hours: 24, label: '24小时' },
-  { hours: 72, label: '3天' },
-  { hours: 168, label: '7天' },
-]
+const historyRanges = computed(() => [
+  { hours: 6, label: t('6小时') },
+  { hours: 24, label: t('24小时') },
+  { hours: 72, label: t('3天') },
+  { hours: 168, label: t('7天') },
+])
 const historyHours = ref(24)
 const historyLoading = ref(false)
 const historyEnabled = ref(true)
@@ -876,19 +897,19 @@ const buildHistoryCharts = () => {
     ...chartTheme.value, tooltip, grid,
     xAxis: { type: 'category', data: d.times, axisLabel: { color: tc, fontSize: 10 } },
     yAxis: { type: 'value', scale: true, axisLabel: { color: tc, fontSize: 10 } },
-    series: [line('温度', '#f59e0b', d.temperature, true)],
+    series: [line(t('温度'), '#f59e0b', d.temperature, true)],
   }
   speedTrendOption.value = {
     ...chartTheme.value, tooltip, grid,
     xAxis: { type: 'category', data: d.times, axisLabel: { color: tc, fontSize: 10 } },
     yAxis: { type: 'value', scale: true, axisLabel: { color: tc, fontSize: 10 } },
-    series: [line('转速', '#06b6d4', d.speed, true)],
+    series: [line(t('转速'), '#06b6d4', d.speed, true)],
   }
   powerTrendOption.value = {
     ...chartTheme.value, tooltip, grid,
     xAxis: { type: 'category', data: d.times, axisLabel: { color: tc, fontSize: 10 } },
     yAxis: { type: 'value', scale: true, axisLabel: { color: tc, fontSize: 10 } },
-    series: [line('功率', '#0a84ff', d.power, true)],
+    series: [line(t('功率'), '#0a84ff', d.power, true)],
   }
 
   const nums = (arr: number[]) => arr.map((v: any) => Number(v) || 0)
@@ -899,24 +920,24 @@ const buildHistoryCharts = () => {
   const avgUti = speed.length ? Math.round(nums(d.speed).filter(s => s > 0).length / speed.length * 100) + '%' : '--'
 
   historyStats.value = [
-    { label: '平均温度', value: avg(temp) + '°C' },
-    { label: '最高温度', value: max(temp) + '°C' },
-    { label: '平均转速', value: avg(speed) },
-    { label: '运行占比', value: avgUti },
+    { label: t('平均温度'), value: avg(temp) + '°C' },
+    { label: t('最高温度'), value: max(temp) + '°C' },
+    { label: t('平均转速'), value: avg(speed) },
+    { label: t('运行占比'), value: avgUti },
   ]
 
   // 状态分布：以"有遥测=运行"估算 + 当前状态
   const running = nums(d.speed).filter(s => s > 0).length
   const idle = nums(d.speed).length - running
   const st: any[] = []
-  if (running > 0) st.push({ value: running, name: '运行中', itemStyle: { color: '#34c759' } })
-  if (idle > 0) st.push({ value: idle, name: '空闲', itemStyle: { color: '#8e8e93' } })
+  if (running > 0) st.push({ value: running, name: t('运行中'), itemStyle: { color: '#34c759' } })
+  if (idle > 0) st.push({ value: idle, name: t('空闲'), itemStyle: { color: '#8e8e93' } })
   statusDistOption.value = {
     ...chartTheme.value, tooltip: { trigger: 'item' },
     series: [{
       type: 'pie', radius: ['42%', '68%'], center: ['50%', '50%'],
       label: { color: tc, fontSize: 10 },
-      data: st.length ? st : [{ value: 1, name: '暂无数据', itemStyle: { color: '#d1d5db' } }],
+      data: st.length ? st : [{ value: 1, name: t('暂无数据'), itemStyle: { color: '#d1d5db' } }],
     }],
   }
 }
@@ -975,12 +996,12 @@ const removeHistory = async (h: any, e: Event) => {
 }
 const handleDetail = (d: any) => { detailData.value = d; detailVisible.value = true }
 const handleStart = async (d: any) => {
-  if (!settings.deviceControl) { ElMessage.warning('远程设备控制已在系统设置中关闭'); return }
-  try { await startDevice(d.id || d.code); ElMessage.success('启动成功'); fetchDeviceData() } catch { ElMessage.error('启动失败') }
+  if (!settings.deviceControl) { ElMessage.warning(t('远程设备控制已在系统设置中关闭')); return }
+  try { await startDevice(d.id || d.code); ElMessage.success(t('启动成功')); fetchDeviceData() } catch { ElMessage.error(t('启动失败')) }
 }
 const handleStop = async (d: any) => {
-  if (!settings.deviceControl) { ElMessage.warning('远程设备控制已在系统设置中关闭'); return }
-  try { await stopDevice(d.id || d.code); ElMessage.success('停止成功'); fetchDeviceData() } catch { ElMessage.error('停止失败') }
+  if (!settings.deviceControl) { ElMessage.warning(t('远程设备控制已在系统设置中关闭')); return }
+  try { await stopDevice(d.id || d.code); ElMessage.success(t('停止成功')); fetchDeviceData() } catch { ElMessage.error(t('停止失败')) }
 }
 
 const handleCardPredict = (d: any) => { detailData.value = d; handlePredict(d) }
@@ -994,12 +1015,12 @@ const handlePredict = async (d: any) => {
     predictData.value = {
       deviceName: d.name || d.deviceName,
       faultLevel: inner.prediction === 'FAULT' ? 'danger' : inner.prediction === 'WARNING' ? 'warning' : 'success',
-      message: inner.prediction === 'FAULT' ? '预测可能发生故障，建议安排检修' : inner.prediction === 'WARNING' ? '存在潜在风险，建议加强监控' : '设备运行状态良好，无需维护',
+      message: inner.prediction === 'FAULT' ? t('预测可能发生故障，建议安排检修') : inner.prediction === 'WARNING' ? t('存在潜在风险，建议加强监控') : t('设备运行状态良好，无需维护'),
       confidence: `${((inner.confidence || 0.85) * 100).toFixed(0)}%`,
       riskFactors: inner.risk_factors || inner.riskFactors || []
     }
     predictVisible.value = true
-  } catch { ElMessage.error('预测失败，请确认AI服务已启动') }
+  } catch { ElMessage.error(t('预测失败，请确认AI服务已启动')) }
 }
 
 const showAIResult = (type: string, data: any) => {
@@ -1055,8 +1076,8 @@ const spcChart = computed(() => {
 })
 const spcHistMax = computed(() => Math.max(...(aiAnalysisResult.value?.histogram || []).map((b: any) => b.count), 1))
 const quickBtn = computed(() => {
-  const map: Record<string, { cta: string }> = { llm: { cta: '开始 AI 建议分析' }, spc: { cta: '开始 SPC 分析' }, energy: { cta: '开始能耗优化分析' }, capacity: { cta: '开始产能预测分析' } }
-  return map[quickType.value || 'llm'] || { cta: '开始分析' }
+  const map: Record<string, string> = { llm: '开始 AI 建议分析', spc: '开始 SPC 分析', energy: '开始能耗优化分析', capacity: '开始产能预测分析' }
+  return { cta: t(map[quickType.value || 'llm'] || '开始分析') }
 })
 function handleQuickAnalysis() {
   const t = quickType.value || 'llm'
@@ -1067,9 +1088,9 @@ function handleQuickAnalysis() {
 }
 function fmtTime(ts: number): string {
   const diff = Date.now() - ts
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前'
-  return new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  if (diff < 60000) return t('刚刚')
+  if (diff < 3600000) return t('{n}分钟前', { n: Math.floor(diff / 60000) })
+  return new Date(ts).toLocaleTimeString(locale.value === 'en-US' ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 function fmtTemp(t: any): string {
   if (t == null || isNaN(Number(t))) return '--'
@@ -1107,7 +1128,7 @@ const handleSPCAnalysis = async () => { aiAnalysisLoading.value = true; currentA
       measurements
     })
     showAIResult('spc', res?.data || res)
-  } catch { aiAnalysisLoading.value = false; ElMessage.error('SPC分析失败，请确认AI服务已启动') }
+  } catch { aiAnalysisLoading.value = false; ElMessage.error(t('SPC分析失败，请确认AI服务已启动')) }
 }
 const handleEnergyOptimization = async () => {
   aiAnalysisVisible.value = true; aiAnalysisLoading.value = true
@@ -1119,7 +1140,7 @@ const handleEnergyOptimization = async () => {
       target_output: 5000
     })
     showAIResult('energy', res)
-  } catch (e: any) { aiAnalysisLoading.value = false; console.error('能耗分析失败:', e); ElMessage.error('能耗分析失败，请确认AI服务已启动') }
+  } catch (e: any) { aiAnalysisLoading.value = false; console.error('能耗分析失败:', e); ElMessage.error(t('能耗分析失败，请确认AI服务已启动')) }
 }
 const handleCapacityPrediction = async () => {
   aiAnalysisVisible.value = true; aiAnalysisLoading.value = true
@@ -1138,13 +1159,13 @@ const handleCapacityPrediction = async () => {
       days_to_predict: 7
     })
     showAIResult('capacity', res?.data || res)
-  } catch { aiAnalysisLoading.value = false; ElMessage.error('产能预测失败') }
+  } catch { aiAnalysisLoading.value = false; ElMessage.error(t('产能预测失败')) }
 }
 const handleLLMChat = async () => {
   aiAnalysisVisible.value = true; aiAnalysisLoading.value = true; currentAnalysisType.value = 'llm'
   try {
     const d = detailData.value || {}
-    const msg = [
+    const zhMsg = [
       `请分析设备运行状态并给出优化建议：`,
       `- 设备名称: ${d.name || d.code || '未知设备'}`,
       `- 运行状态: ${getStatusText(d.status || 'unknown')}`,
@@ -1153,9 +1174,19 @@ const handleLLMChat = async () => {
       `- 功率: ${typeof d.power === 'number' ? d.power + ' kW' : '--'}`,
       `- 利用率: ${d.utilization || '0%'}`,
     ].join('\n')
+    const enMsg = [
+      `Please analyze the device operating status and provide optimization suggestions:`,
+      `- Device name: ${d.name || d.code || 'Unknown device'}`,
+      `- Status: ${getStatusText(d.status || 'unknown')}`,
+      `- Temperature: ${typeof d.temperature === 'number' ? d.temperature + '°C' : '--'}`,
+      `- Speed: ${typeof d.speed === 'number' ? d.speed + ' rpm' : '--'}`,
+      `- Power: ${typeof d.power === 'number' ? d.power + ' kW' : '--'}`,
+      `- Utilization: ${d.utilization || '0%'}`,
+    ].join('\n')
+    const msg = withAiLanguage(pickPrompt(zhMsg, enMsg))
     const res = await llmChat({ message: msg, context: { device_code: d.code, status: d.status, temperature: d.temperature, speed: d.speed, power: d.power } })
     showAIResult('llm', res?.data || res)
-  } catch { aiAnalysisLoading.value = false; ElMessage.info('AI建议暂不可用，请配置API Key') }
+  } catch { aiAnalysisLoading.value = false; ElMessage.info(t('AI建议暂不可用，请配置API Key')) }
 }
 
 function selectDeviceFromQuery() {
@@ -1242,6 +1273,17 @@ onUnmounted(() => {
 })
 watch(() => themeStore.isDark, () => updateCharts())
 watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
+watch(locale, () => {
+  updateCharts()
+  if (historyData.value?.times?.length) buildHistoryCharts()
+  if (deviceList.value.length) {
+    deviceList.value.forEach((d: any) => {
+      const hb = heartbeatState(d.heartbeatRaw ?? d.lastHeartbeat)
+      d.heartbeatText = hb.text
+      d.heartbeatOverdue = hb.overdue
+    })
+  }
+})
 </script>
 
 <style scoped>

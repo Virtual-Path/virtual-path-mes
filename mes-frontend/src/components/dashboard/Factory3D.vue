@@ -3,11 +3,11 @@
     <canvas ref="canvasRef" class="factory3d-canvas"></canvas>
     <div v-if="loading && !devices.length" class="f3d-overlay">
       <span class="f3d-spinner"></span>
-      <span>正在加载 3D 场景…</span>
+      <span>{{ $t('正在加载 3D 场景…') }}</span>
     </div>
     <div v-else-if="!devices.length" class="f3d-overlay">
       <el-icon :size="24"><Monitor /></el-icon>
-      <span>暂无设备数据，等待设备接入</span>
+      <span>{{ $t('暂无设备数据，等待设备接入') }}</span>
     </div>
     <div v-if="hoverDevice" class="f3d-tip" :style="tipStyle">
       <div class="f3d-tip-name">
@@ -19,29 +19,29 @@
         <span v-if="hoverDevice.temperature != null">{{ Math.round(hoverDevice.temperature) }}°C</span>
         <span v-if="hoverDevice.speed != null">{{ hoverDevice.speed }}rpm</span>
       </div>
-      <div class="f3d-tip-hint">点击查看设备详情</div>
+      <div class="f3d-tip-hint">{{ $t('点击查看设备详情') }}</div>
     </div>
     <div v-if="devices.length" class="f3d-controls">
       <button
         type="button"
         class="f3d-ctrl"
         :class="{ on: autoRotate }"
-        :title="autoRotate ? '暂停自动旋转' : '开启自动旋转'"
-        :aria-label="autoRotate ? '暂停自动旋转' : '开启自动旋转'"
+        :title="autoRotate ? $t('暂停自动旋转') : $t('开启自动旋转')"
+        :aria-label="autoRotate ? $t('暂停自动旋转') : $t('开启自动旋转')"
         @click="autoRotate = !autoRotate"
       >
         <el-icon><VideoPause v-if="autoRotate" /><VideoPlay v-else /></el-icon>
       </button>
-      <button type="button" class="f3d-ctrl" title="重置视角" aria-label="重置视角" @click="resetView">
+      <button type="button" class="f3d-ctrl" :title="$t('重置视角')" :aria-label="$t('重置视角')" @click="resetView">
         <el-icon><Refresh /></el-icon>
       </button>
     </div>
     <div class="f3d-legend">
-      <span class="lg-item"><i class="lg-dot" style="background:#10b981"></i>运行中</span>
-      <span class="lg-item"><i class="lg-dot" style="background:#06b6d4"></i>空闲</span>
-      <span class="lg-item"><i class="lg-dot" style="background:#ef4444"></i>告警</span>
-      <span class="lg-item"><i class="lg-dot" style="background:#f59e0b"></i>维护</span>
-      <span class="lg-hint">拖拽旋转 · 滚轮缩放 · 点击设备跳转</span>
+      <span class="lg-item"><i class="lg-dot" style="background:#10b981"></i>{{ $t('运行中') }}</span>
+      <span class="lg-item"><i class="lg-dot" style="background:#06b6d4"></i>{{ $t('空闲') }}</span>
+      <span class="lg-item"><i class="lg-dot" style="background:#ef4444"></i>{{ $t('告警') }}</span>
+      <span class="lg-item"><i class="lg-dot" style="background:#f59e0b"></i>{{ $t('维护') }}</span>
+      <span class="lg-hint">{{ $t('拖拽旋转 · 滚轮缩放 · 点击设备跳转') }}</span>
     </div>
   </div>
 </template>
@@ -49,6 +49,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Monitor, Refresh, VideoPause, VideoPlay } from '@element-plus/icons-vue'
@@ -57,6 +58,7 @@ import { useThemeStore } from '@/stores/theme'
 const props = defineProps<{ devices: any[]; loading?: boolean }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const themeStore = useThemeStore()
 
 const wrapRef = ref<HTMLElement | null>(null)
@@ -139,7 +141,7 @@ const buildGrid = () => {
 }
 
 const statusText = (s: string) =>
-  ({ ONLINE: '运行中', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护中' } as Record<string, string>)[s] || '未知'
+  t(({ ONLINE: '运行中', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护中' } as Record<string, string>)[s] || '未知')
 
 let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
@@ -424,7 +426,7 @@ const onPointerMove = (e: MouseEvent) => {
   if (entry) {
     const d = entry.userData
     hoverDevice.value = {
-      name: d.deviceName || d.deviceCode || '设备',
+      name: d.deviceName || d.deviceCode || t('设备'),
       code: d.deviceCode || d.code || '',
       status: d.status,
       temperature: d.temperature,

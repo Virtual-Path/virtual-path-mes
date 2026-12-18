@@ -4,26 +4,28 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon size="24"><List /></el-icon>
-          <h1>BOM管理</h1>
+          <h1>{{ $t('BOM管理') }}</h1>
         </div>
-        <p class="page-desc">物料清单 · 产品结构 · BOM维护</p>
+        <p class="page-desc">{{ $t('物料清单 · 产品结构 · BOM维护') }}</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>新建BOM</el-button>
+        <el-button type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建BOM') }}</el-button>
       </div>
     </div>
 
     <div class="filter-bar">
-      <el-input v-model="searchForm.keyword" placeholder="搜索BOM编号或名称..." clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
-      <el-select v-model="searchForm.status" placeholder="全部状态" clearable style="width:140px" @change="handleSearch">
-        <el-option label="草稿" value="DRAFT" />
-        <el-option label="已验证" value="VALIDATED" />
-        <el-option label="已发布" value="PUBLISHED" />
-        <el-option label="已发布(旧)" value="RELEASED" />
+      <el-input v-model="searchForm.keyword" :placeholder="$t('搜索BOM编号或名称...')" clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
+      <el-select v-model="searchForm.status" :placeholder="$t('全部状态')" clearable style="width:140px" @change="handleSearch">
+        <el-option :label="$t('草稿')" value="DRAFT" />
+        <el-option :label="$t('已验证')" value="VALIDATED" />
+        <el-option :label="$t('已发布')" value="PUBLISHED" />
+        <el-option :label="$t('已发布(旧)')" value="RELEASED" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
-      <el-button @click="handleReset">重置</el-button>
-      <span class="result-count">共 <b>{{ pagination.total }}</b> 条 BOM</span>
+      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
+      <i18n-t keypath="共 {n} 条 BOM" tag="span" class="result-count">
+        <template #n><b>{{ pagination.total }}</b></template>
+      </i18n-t>
     </div>
 
     <div class="table-wrapper">
@@ -36,35 +38,35 @@
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="tableData" stripe class="bom-table" style="width:100%" empty-text="暂无BOM数据">
+      <el-table v-else v-loading="loading" :data="tableData" stripe class="bom-table" style="width:100%" :empty-text="$t('暂无BOM数据')">
         <el-table-column type="index" label="#" width="56" align="center" />
-        <el-table-column prop="bomCode" label="BOM编号" min-width="150">
+        <el-table-column prop="bomCode" :label="$t('BOM编号')" min-width="150">
           <template #default="{ row }"><span class="cell-code">{{ row.bomCode }}</span></template>
         </el-table-column>
-        <el-table-column prop="bomName" label="BOM名称" min-width="230" show-overflow-tooltip />
-        <el-table-column prop="productId" label="产品" width="110" align="center">
+        <el-table-column prop="bomName" :label="$t('BOM名称')" min-width="230" show-overflow-tooltip />
+        <el-table-column prop="productId" :label="$t('产品')" width="110" align="center">
           <template #default="{ row }">
-            <span class="product-chip">{{ row.productId ? `产品#${row.productId}` : '-' }}</span>
+            <span class="product-chip">{{ row.productId ? $t('产品#{id}', { id: row.productId }) : '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="productQuantity" label="产出数量" width="100" align="right">
+        <el-table-column prop="productQuantity" :label="$t('产出数量')" width="100" align="right">
           <template #default="{ row }"><span class="num-text">{{ row.productQuantity ?? '-' }}</span></template>
         </el-table-column>
-        <el-table-column prop="version" label="版本" width="88" align="center">
+        <el-table-column prop="version" :label="$t('版本')" width="88" align="center">
           <template #default="{ row }"><span class="version-chip">{{ row.version || 'V1.0' }}</span></template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="110" align="center">
+        <el-table-column prop="status" :label="$t('状态')" width="110" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTag(row.status)" size="small" effect="plain">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="230" fixed="right" align="center">
+        <el-table-column :label="$t('操作')" width="230" fixed="right" align="center">
           <template #default="{ row }">
             <div class="action-group">
-              <el-button text type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-              <el-button text type="primary" size="small" @click="handleItems(row)">物料</el-button>
-              <el-button v-if="row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">验证</el-button>
-              <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+              <el-button text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
+              <el-button text type="primary" size="small" @click="handleItems(row)">{{ $t('物料') }}</el-button>
+              <el-button v-if="row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">{{ $t('验证') }}</el-button>
+              <el-button text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -74,132 +76,132 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑BOM' : '新建BOM'" width="600px" top="10vh" :close-on-click-modal="false" @closed="resetBomForm">
+    <el-dialog v-model="dialogVisible" :title="form.id ? $t('编辑BOM') : $t('新建BOM')" width="600px" top="10vh" :close-on-click-modal="false" @closed="resetBomForm">
       <el-form ref="bomFormRef" :model="form" :rules="bomRules" label-width="96px" @submit.prevent>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="BOM编号" prop="bomCode" required>
-              <el-input v-model="form.bomCode" placeholder="如 BOM-001" maxlength="50" clearable />
+            <el-form-item :label="$t('BOM编号')" prop="bomCode" required>
+              <el-input v-model="form.bomCode" :placeholder="$t('如 BOM-001')" maxlength="50" clearable />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="BOM名称" prop="bomName" required>
-              <el-input v-model="form.bomName" placeholder="请输入名称" maxlength="100" clearable />
+            <el-form-item :label="$t('BOM名称')" prop="bomName" required>
+              <el-input v-model="form.bomName" :placeholder="$t('请输入{label}', { label: $t('名称') })" maxlength="100" clearable />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="产品ID" prop="productId" required>
+            <el-form-item :label="$t('产品ID')" prop="productId" required>
               <el-input-number v-model="form.productId" :min="1" :step="1" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="产出数量" prop="productQuantity">
+            <el-form-item :label="$t('产出数量')" prop="productQuantity">
               <el-input-number v-model="form.productQuantity" :min="0" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="版本" prop="version">
-              <el-input v-model="form.version" placeholder="如 V1.0" maxlength="20" clearable />
+            <el-form-item :label="$t('版本')" prop="version">
+              <el-input v-model="form.version" :placeholder="$t('如 V1.0')" maxlength="20" clearable />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="状态" prop="status">
+            <el-form-item :label="$t('状态')" prop="status">
               <el-select v-model="form.status" style="width:100%">
-                <el-option label="草稿" value="DRAFT" />
-                <el-option label="已验证" value="VALIDATED" />
-                <el-option label="已发布" value="PUBLISHED" />
-                <el-option label="已发布(旧)" value="RELEASED" />
+                <el-option :label="$t('草稿')" value="DRAFT" />
+                <el-option :label="$t('已验证')" value="VALIDATED" />
+                <el-option :label="$t('已发布')" value="PUBLISHED" />
+                <el-option :label="$t('已发布(旧)')" value="RELEASED" />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="可选，填写 BOM 说明" />
+        <el-form-item :label="$t('描述')" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit :placeholder="$t('可选，填写 BOM 说明')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="saving" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSubmit">保存</el-button>
+        <el-button :disabled="saving" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSubmit">{{ $t('保存') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="itemVisible" :title="`BOM物料清单 - ${currentBom?.bomCode || ''}`" width="700px" top="8vh">
+    <el-dialog v-model="itemVisible" :title="$t('BOM物料清单 - {code}', { code: currentBom?.bomCode || '' })" width="700px" top="8vh">
       <div class="item-toolbar">
-        <el-button type="primary" size="small" @click="handleAddItem"><el-icon><Plus /></el-icon>添加物料</el-button>
+        <el-button type="primary" size="small" @click="handleAddItem"><el-icon><Plus /></el-icon>{{ $t('添加物料') }}</el-button>
       </div>
       <el-table :data="items" border stripe size="small" style="width:100%">
         <el-table-column type="index" label="#" width="40" align="center" />
-        <el-table-column label="物料" min-width="200">
+        <el-table-column :label="$t('物料')" min-width="200">
           <template #default="{ row }">
             <span class="cell-code">{{ row.materialCode || row.materialId }}</span>
             <span v-if="row.materialName" class="mat-name">{{ row.materialName }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="数量" width="100" align="right">
+        <el-table-column :label="$t('数量')" width="100" align="right">
           <template #default="{ row }">{{ row.quantity ?? '-' }}</template>
         </el-table-column>
-        <el-table-column label="单位" width="70" align="center">
+        <el-table-column :label="$t('单位')" width="70" align="center">
           <template #default="{ row }">{{ row.unit || '-' }}</template>
         </el-table-column>
-        <el-table-column label="损耗率" width="90" align="right">
+        <el-table-column :label="$t('损耗率')" width="90" align="right">
           <template #default="{ row }">{{ row.scrapRate != null ? (row.scrapRate * 100).toFixed(1) + '%' : '-' }}</template>
         </el-table-column>
-        <el-table-column prop="sequence" label="工序序号" width="80" align="center" />
-        <el-table-column prop="remark" label="备注" min-width="120" />
-        <el-table-column label="操作" width="140" fixed="right" align="center">
+        <el-table-column prop="sequence" :label="$t('工序序号')" width="80" align="center" />
+        <el-table-column prop="remark" :label="$t('备注')" min-width="120" />
+        <el-table-column :label="$t('操作')" width="140" fixed="right" align="center">
           <template #default="{ row, $index }">
-            <el-button text type="primary" size="small" @click="handleEditItem(row, $index)">编辑</el-button>
-            <el-button text type="danger" size="small" @click="handleDeleteItem(row, $index)">删除</el-button>
+            <el-button text type="primary" size="small" @click="handleEditItem(row, $index)">{{ $t('编辑') }}</el-button>
+            <el-button text type="danger" size="small" @click="handleDeleteItem(row, $index)">{{ $t('删除') }}</el-button>
           </template>
         </el-table-column>
       </el-table>
       <template #footer>
-        <el-button @click="itemVisible = false">关闭</el-button>
+        <el-button @click="itemVisible = false">{{ $t('关闭') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="itemFormVisible" :title="editingItemIndex >= 0 ? '编辑物料行项' : '添加物料行项'" width="500px" top="12vh" :close-on-click-modal="false" @closed="itemFormRef?.clearValidate?.()">
+    <el-dialog v-model="itemFormVisible" :title="editingItemIndex >= 0 ? $t('编辑物料行项') : $t('添加物料行项')" width="500px" top="12vh" :close-on-click-modal="false" @closed="itemFormRef?.clearValidate?.()">
       <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="90px" @submit.prevent>
-        <el-form-item label="物料" prop="materialId" required>
-          <el-select v-model="itemForm.materialId" filterable placeholder="搜索选择物料" style="width:100%" @change="onMaterialChange">
+        <el-form-item :label="$t('物料')" prop="materialId" required>
+          <el-select v-model="itemForm.materialId" filterable :placeholder="$t('搜索选择物料')" style="width:100%" @change="onMaterialChange">
             <el-option v-for="m in materials" :key="m.id" :label="`${m.materialCode} - ${m.materialName}`" :value="m.id" />
           </el-select>
         </el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="数量" prop="quantity" required>
+            <el-form-item :label="$t('数量')" prop="quantity" required>
               <el-input-number v-model="itemForm.quantity" :min="0.01" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="单位" prop="unit">
-              <el-input v-model="itemForm.unit" placeholder="个/kg/m" maxlength="20" />
+            <el-form-item :label="$t('单位')" prop="unit">
+              <el-input v-model="itemForm.unit" :placeholder="$t('个/kg/m')" maxlength="20" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="损耗率" prop="scrapRate">
+            <el-form-item :label="$t('损耗率')" prop="scrapRate">
               <el-input-number v-model="itemForm.scrapRate" :min="0" :max="1" :step="0.01" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="工序序号" prop="sequence">
+            <el-form-item :label="$t('工序序号')" prop="sequence">
               <el-input-number v-model="itemForm.sequence" :min="0" :step="1" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item :label="$t('备注')" prop="remark">
           <el-input v-model="itemForm.remark" type="textarea" :rows="2" maxlength="200" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="itemSaving" @click="itemFormVisible = false">取消</el-button>
-        <el-button type="primary" :loading="itemSaving" @click="handleItemSubmit">保存</el-button>
+        <el-button :disabled="itemSaving" @click="itemFormVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="itemSaving" @click="handleItemSubmit">{{ $t('保存') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -207,10 +209,13 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, List } from '@element-plus/icons-vue'
 import { getBomList, createBom, updateBom, deleteBom, validateBom, getBomItems, createBomItem, updateBomItem, deleteBomItem } from '@/api/services'
 import request from '@/api'
+
+const { t } = useI18n()
 
 const loading = ref(false)
 const saving = ref(false)
@@ -231,16 +236,16 @@ const editingItemIndex = ref(-1)
 
 const bomFormRef = ref()
 const itemFormRef = ref()
-const itemRules = {
-  materialId: [{ required: true, message: '请选择物料', trigger: 'change' }],
+const itemRules = computed(() => ({
+  materialId: [{ required: true, message: t('请选择{label}', { label: t('物料') }), trigger: 'change' }],
   quantity: [{
     validator: (_r: any, value: any, cb: any) => {
-      if (value === null || value === undefined || Number(value) <= 0) cb(new Error('数量必须大于 0'))
+      if (value === null || value === undefined || Number(value) <= 0) cb(new Error(t('数量必须大于 0')))
       else cb()
     },
     trigger: 'change'
   }]
-}
+}))
 const resetBomForm = () => {
   bomFormRef.value?.clearValidate?.()
   saving.value = false
@@ -255,21 +260,21 @@ const handleReset = () => {
   pagination.page = 1
   loadData()
 }
-const bomRules = {
+const bomRules = computed(() => ({
   bomCode: [
-    { required: true, message: '请输入BOM编号', trigger: 'blur' },
-    { pattern: /^[A-Za-z0-9-_]+$/, message: '编号只能包含字母、数字、横线和下划线', trigger: 'blur' },
-    { min: 3, max: 50, message: '编号长度 3-50 字符', trigger: 'blur' }
+    { required: true, message: t('请输入{label}', { label: t('BOM编号') }), trigger: 'blur' },
+    { pattern: /^[A-Za-z0-9-_]+$/, message: t('编号只能包含字母、数字、横线和下划线'), trigger: 'blur' },
+    { min: 3, max: 50, message: t('编号长度 3-50 字符'), trigger: 'blur' }
   ],
   bomName: [
-    { required: true, message: '请输入BOM名称', trigger: 'blur' },
-    { min: 2, max: 100, message: '名称长度 2-100 字符', trigger: 'blur' }
+    { required: true, message: t('请输入{label}', { label: t('BOM名称') }), trigger: 'blur' },
+    { min: 2, max: 100, message: t('名称长度 2-100 字符'), trigger: 'blur' }
   ],
   productId: [
-    { required: true, message: '请选择产品', trigger: 'change' },
-    { type: 'number', message: '产品ID必须为数字', trigger: 'change' }
+    { required: true, message: t('请选择{label}', { label: t('产品') }), trigger: 'change' },
+    { type: 'number', message: t('产品ID必须为数字'), trigger: 'change' }
   ]
-}
+}))
 
 const materialMap = computed(() => new Map(materials.value.map(m => [m.id, m])))
 
@@ -295,8 +300,8 @@ function statusTag(v: string) {
   return m[v] || 'info'
 }
 function statusLabel(v: string) {
-  const m: Record<string, string> = { DRAFT: '草稿', VALIDATED: '已验证', PUBLISHED: '已发布', RELEASED: '已发布' }
-  return m[v] || v || '未知'
+  const m: Record<string, string> = { DRAFT: t('草稿'), VALIDATED: t('已验证'), PUBLISHED: t('已发布'), RELEASED: t('已发布') }
+  return m[v] || v || t('未知')
 }
 
 async function loadData() {
@@ -307,7 +312,7 @@ async function loadData() {
     tableData.value = Array.isArray(d) ? d : d.records || []
     pagination.total = d.total || (Array.isArray(d) ? d.length : 0)
   } catch {
-    ElMessage.error('加载BOM列表失败')
+    ElMessage.error(t('加载BOM列表失败'))
   } finally {
     loading.value = false
   }
@@ -343,22 +348,22 @@ async function handleSubmit() {
     return // 验证失败，不关闭弹窗
   }
   if (!form.bomCode || !form.bomName) {
-    ElMessage.warning('请填写BOM编号和名称')
+    ElMessage.warning(t('请填写BOM编号和名称'))
     return
   }
   saving.value = true
   try {
     if (form.id) {
       await updateBom(form)
-      ElMessage.success('更新成功')
+      ElMessage.success(t('更新成功'))
     } else {
       await createBom(form)
-      ElMessage.success('创建成功')
+      ElMessage.success(t('创建成功'))
     }
     dialogVisible.value = false
     loadData()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '保存失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('保存失败'))
   } finally {
     saving.value = false
   }
@@ -367,22 +372,22 @@ async function handleSubmit() {
 async function handleValidate(row: any) {
   try {
     await validateBom(row.id)
-    ElMessage.success('BOM验证成功')
+    ElMessage.success(t('BOM验证成功'))
     loadData()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '验证失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('验证失败'))
   }
 }
 
 function handleDelete(row: any) {
-  ElMessageBox.confirm(`确认删除BOM「${row.bomName}」？`, '删除确认', { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' })
+  ElMessageBox.confirm(t('确认删除BOM「{name}」？', { name: row.bomName }), t('删除确认'), { type: 'warning', confirmButtonText: t('删除'), cancelButtonText: t('取消') })
     .then(async () => {
       try {
         await deleteBom(row.id)
-        ElMessage.success('已删除')
+        ElMessage.success(t('已删除'))
         loadData()
       } catch {
-        ElMessage.error('删除失败')
+        ElMessage.error(t('删除失败'))
       }
     }).catch(() => {})
 }
@@ -396,7 +401,7 @@ async function handleItems(row: any) {
     const res = await getBomItems(row.id)
     items.value = enrichItems(res?.data)
   } catch {
-    ElMessage.error('获取物料清单失败')
+    ElMessage.error(t('获取物料清单失败'))
   }
 }
 
@@ -435,16 +440,16 @@ async function handleItemSubmit() {
   try {
     if (editingItemIndex.value >= 0) {
       await updateBomItem(currentBom.value.id, itemForm)
-      ElMessage.success('更新成功')
+      ElMessage.success(t('更新成功'))
     } else {
       await createBomItem(currentBom.value.id, itemForm)
-      ElMessage.success('添加成功')
+      ElMessage.success(t('添加成功'))
     }
     itemFormVisible.value = false
     const res = await getBomItems(currentBom.value.id)
     items.value = enrichItems(res?.data)
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('操作失败'))
   } finally {
     itemSaving.value = false
   }
@@ -454,10 +459,10 @@ async function handleDeleteItem(row: any, index: number) {
   if (!currentBom.value?.id || !row.id) return
   try {
     await deleteBomItem(currentBom.value.id, row.id)
-    ElMessage.success('已删除')
+    ElMessage.success(t('已删除'))
     items.value.splice(index, 1)
   } catch {
-    ElMessage.error('删除失败')
+    ElMessage.error(t('删除失败'))
   }
 }
 

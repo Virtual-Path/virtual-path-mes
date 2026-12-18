@@ -1,4 +1,5 @@
 import request from './index'
+import { translate } from '@/i18n'
 
 const AI_BASE_URL = import.meta.env.VITE_AI_SERVICE_URL || '/ai'
 
@@ -43,18 +44,6 @@ export interface AgentResponse {
   pending_confirmation?: PendingConfirmation[]
 }
 
-export interface AgentToolDescriptor {
-  name: string
-  description?: string
-  parameters?: Record<string, unknown>
-}
-
-export interface KnowledgeChunk {
-  text: string
-  score?: number
-  source?: string
-}
-
 export async function runAgent(
   message: string,
   history?: { role: string; content: string }[],
@@ -73,24 +62,6 @@ export async function runAgent(
     timeout: 150000,
   }) // Agent 多轮工具调用较慢，覆盖全局 30s 超时
   return res
-}
-
-export function getAgentTools(): Promise<AgentToolDescriptor[]> {
-  return request.get<unknown, { success: boolean; tools: AgentToolDescriptor[] }>(
-    `${AI_BASE_URL}/api/v1/agent/tools`,
-  ).then(res => res?.tools || [])
-}
-
-export async function searchKnowledgeBase(
-  query: string,
-  topK = 3,
-): Promise<KnowledgeChunk[]> {
-  const res = await request.post<unknown, { success: boolean; results: KnowledgeChunk[] }>(
-    `${AI_BASE_URL}/api/v1/agent/kb/search`,
-    null,
-    { params: { query, top_k: topK } },
-  )
-  return res?.results || []
 }
 
 // ========== 对话历史 ==========
@@ -136,7 +107,7 @@ interface AnalysisListPayload {
 
 export async function createConversation(
   userId: string,
-  title = '新对话',
+  title = translate('新对话'),
 ): Promise<ConversationListItem> {
   const res = await request.post<unknown, ConversationListPayload>(
     `${AI_BASE_URL}/api/v1/agent/conversations`,

@@ -2,8 +2,11 @@ import { defineStore } from 'pinia'
 import { reactive, ref } from 'vue'
 import request from '@/api'
 import { setLogLevel, type LogLevel } from '@/utils/logger'
+import { normalizeLocale, readStoredLocale, setLocale, type AppLocale } from '@/i18n'
 
 export interface AppSettings {
+  /** 界面语言 */
+  language: AppLocale
   /** 外观 */
   compactMode: boolean
   animation: boolean
@@ -33,6 +36,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'zh-CN',
   compactMode: false,
   animation: true,
   autoOrderNo: true,
@@ -85,6 +89,9 @@ function normalize(raw: Record<string, any>): Partial<AppSettings> {
   if (out.logLevel && !['DEBUG', 'INFO', 'WARN', 'ERROR'].includes(String(out.logLevel))) {
     out.logLevel = 'INFO'
   }
+  if (out.language !== undefined) {
+    out.language = normalizeLocale(out.language)
+  }
   return out as Partial<AppSettings>
 }
 
@@ -113,17 +120,27 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
-  /** 将外观类设置应用到 DOM（紧凑模式 / 动画 / 日志级别） */
+  /** 将外观 / 语言 / 日志类设置应用到应用层 */
   function applyVisualSettings() {
     const root = document.documentElement
     root.classList.toggle('compact-mode', Boolean(settings.compactMode))
     root.classList.toggle('no-animation', !settings.animation)
     setLogLevel(settings.logLevel)
+    setLocale(settings.language)
+  }
+
+  /** 切换界面语言（即时生效并写入本地缓存） */
+  function setLanguage(language: AppLocale | string) {
+    settings.language = normalizeLocale(language)
+    applyVisualSettings()
+    persistLocal()
   }
 
   /** 应用启动时调用：先同步本地缓存，避免闪烁 */
   function initSettings() {
     readLocal()
+    const storedLocale = readStoredLocale()
+    if (storedLocale) settings.language = storedLocale
     applyVisualSettings()
   }
 
@@ -137,6 +154,9 @@ export const useSettingsStore = defineStore('settings', () => {
         const data = res?.data ?? res
         if (data && typeof data === 'object') {
           Object.assign(settings, normalize(data))
+          // 本地已显式选择语言时保持本地选择（例如登录页切换语言后首次登录）
+          const localLocale = readStoredLocale()
+          if (localLocale) settings.language = localLocale
           persistLocal()
         }
         loaded.value = true
@@ -178,6 +198,7 @@ export const useSettingsStore = defineStore('settings', () => {
     loadSettings,
     saveSettings,
     applyVisualSettings,
+    setLanguage,
     persistLocal,
     resetLocal,
   }

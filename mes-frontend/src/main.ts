@@ -17,6 +17,7 @@ import './styles/ui-refresh.scss'
 import './utils/echarts'
 import { vPermission } from './directives/permission'
 import { useSettingsStore } from './stores/settings'
+import i18n, { initI18n } from './i18n'
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -28,11 +29,13 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 }
 
 app.use(pinia)
+app.use(i18n)
 app.use(router)
 app.use(ElementPlus)
 app.directive('permission', vPermission)
 
-// 先应用本地缓存的外观 / 日志偏好，避免首屏闪烁
+// 先应用本地缓存的语言 / 外观 / 日志偏好，避免首屏闪烁
+initI18n()
 useSettingsStore(pinia).initSettings()
 
 app.mount('#app')

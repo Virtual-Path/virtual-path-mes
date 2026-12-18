@@ -8,13 +8,6 @@ export function login(data: { username: string; password: string }) {
 }
 
 /**
- * User registration API
- */
-export function register(data: any) {
-  return request({ url: '/auth/register', method: 'post', data })
-}
-
-/**
  * Get current user information API
  */
 export function getUserInfo() {

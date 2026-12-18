@@ -4,17 +4,17 @@
     <div class="dashboard-header">
       <div class="welcome-section">
         <h1 class="welcome-title">
-          <span class="welcome-greet">{{ greeting }}，<span class="username">{{ userStore.userInfo?.username || '管理员' }}</span></span>
+          <span class="welcome-greet">{{ $t(greeting) }}{{ locale === 'en-US' ? ', ' : '，' }}<span class="username">{{ userStore.userInfo?.username || $t('管理员') }}</span></span>
           <span class="welcome-time"><el-icon><Timer /></el-icon>{{ currentDate }} · {{ currentTime }}</span>
         </h1>
       </div>
       <div class="header-actions">
         <el-button class="ai-glow-btn" :loading="aiLoading" @click="generateInsight(true)">
           <el-icon><MagicStick /></el-icon>
-          {{ aiLoading ? 'AI 分析中' : 'AI 洞察' }}
+          {{ aiLoading ? $t('AI 分析中') : $t('AI 洞察') }}
         </el-button>
-        <el-tooltip content="刷新工作台数据" placement="bottom">
-          <el-button circle class="refresh-btn" :loading="loading" aria-label="刷新工作台数据" @click="refresh">
+        <el-tooltip :content="$t('刷新工作台数据')" placement="bottom">
+          <el-button circle class="refresh-btn" :loading="loading" :aria-label="$t('刷新工作台数据')" @click="refresh">
             <el-icon><Refresh /></el-icon>
           </el-button>
         </el-tooltip>
@@ -27,7 +27,7 @@
     <div class="sys-health-panel">
       <span class="sys-health-title">
         <el-icon><Cpu /></el-icon>
-        系统
+        {{ $t('系统') }}
       </span>
       <div class="sys-health-grid">
         <div
@@ -35,10 +35,10 @@
           :key="svc.key"
           class="svc-chip"
           :class="`svc-${svc.status}`"
-          :title="`${svc.name} · ${svc.latency >= 0 ? svc.latency + 'ms' : svc.note}`"
+          :title="`${$t(svc.name)} · ${svc.latency >= 0 ? svc.latency + 'ms' : $t(svc.note)}`"
         >
           <span class="svc-dot"></span>
-          <span class="svc-name">{{ svc.name }}</span>
+          <span class="svc-name">{{ $t(svc.name) }}</span>
           <span class="svc-latency">{{ svc.latency >= 0 ? svc.latency + 'ms' : '--' }}</span>
         </div>
       </div>
@@ -91,13 +91,13 @@
           <div class="ai-insight-head">
             <div class="ai-insight-brand">
               <span class="ai-mark"><el-icon :size="15"><MagicStick /></el-icon></span>
-              <span class="ai-insight-title">AI 生产智能洞察</span>
+              <span class="ai-insight-title">{{ $t('AI 生产智能洞察') }}</span>
               <span class="ai-status-pill" :class="aiStatus" :title="aiMetaTitle"><i></i>{{ aiStatusLabel }}</span>
             </div>
             <div class="ai-insight-actions">
-              <span class="ai-auto-wrap" title="数据加载完成后自动生成 AI 洞察">
-                <span class="ai-auto-label">自动</span>
-                <el-switch v-model="autoInsight" size="small" aria-label="自动生成 AI 洞察" />
+              <span class="ai-auto-wrap" :title="$t('数据加载完成后自动生成 AI 洞察')">
+                <span class="ai-auto-label">{{ $t('自动') }}</span>
+                <el-switch v-model="autoInsight" size="small" :aria-label="$t('自动生成 AI 洞察')" />
               </span>
             </div>
           </div>
@@ -105,7 +105,7 @@
             <div v-if="aiLoading" class="ai-thinking">
               <div class="ai-thinking-head">
                 <span class="ai-thinking-pulse"></span>
-                <span>AI 正在分析实时生产数据…</span>
+                <span>{{ $t('AI 正在分析实时生产数据…') }}</span>
               </div>
               <div class="ai-skeleton">
                 <div v-for="i in 3" :key="i" class="ai-skeleton-row">
@@ -137,11 +137,11 @@
             </template>
             <div v-else class="ai-empty">
               <div class="ai-empty-head">
-                <span class="ai-empty-title">{{ aiStatus === 'offline' ? 'AI 服务暂不可用' : '选择分析方向，立即生成洞察' }}</span>
+                <span class="ai-empty-title">{{ aiStatus === 'offline' ? $t('AI 服务暂不可用') : $t('选择分析方向，立即生成洞察') }}</span>
                 <span class="ai-empty-sub">
                   {{ aiStatus === 'offline'
-                    ? '请确认 AI 服务已启动，或稍后重新尝试'
-                    : `基于当前 ${devices.length} 台设备与 ${onlineServices}/${services.length} 项系统服务实时数据` }}
+                    ? $t('请确认 AI 服务已启动，或稍后重新尝试')
+                    : $t('基于当前 {devices} 台设备与 {online}/{total} 项系统服务实时数据', { devices: devices.length, online: onlineServices, total: services.length }) }}
                 </span>
               </div>
               <div class="ai-suggest-list">
@@ -162,7 +162,7 @@
                 </button>
               </div>
               <button v-if="aiStatus === 'offline'" type="button" class="ai-retry-btn" @click="generateInsight(true)">
-                重新尝试连接
+                {{ $t('重新尝试连接') }}
               </button>
             </div>
           </div>
@@ -171,7 +171,7 @@
           <div class="ai-insight-foot">
             <div class="aif-row">
               <div v-if="aiContent && !aiLoading && !typing" class="aif-quick">
-                <span class="aif-quick-label">追问</span>
+                <span class="aif-quick-label">{{ $t('追问') }}</span>
                 <button
                   v-for="q in followUps"
                   :key="q.text"
@@ -195,14 +195,14 @@
                 type="text"
                 maxlength="80"
                 :disabled="aiLoading || typing"
-                placeholder="继续追问 AI，如：分析 DEV-003 温度异常"
+                :placeholder="$t('继续追问 AI，如：分析 DEV-003 温度异常')"
                 @keydown.enter.prevent="submitAsk"
               />
               <button
                 type="button"
                 class="ai-ask-send"
                 :disabled="aiLoading || typing || !askText.trim()"
-                aria-label="发送问题"
+                :aria-label="$t('发送问题')"
                 @click="submitAsk"
               >
                 <el-icon><Promotion /></el-icon>
@@ -223,17 +223,17 @@
       <div class="section-header">
         <span class="section-title">
           <el-icon><Monitor /></el-icon>
-          设备状态监控
+          {{ $t('设备状态监控') }}
         </span>
         <div class="section-actions">
           <div class="device-summary">
-            <span class="summary-item online"><span class="summary-dot"></span>{{ onlineCount }} 运行中</span>
-            <span class="summary-item idle"><span class="summary-dot"></span>{{ idleCount }} 空闲</span>
-            <span class="summary-item alarm"><span class="summary-dot"></span>{{ alarmCount }} 告警</span>
-            <span class="summary-item maintenance"><span class="summary-dot"></span>{{ maintenanceCount }} 维护中</span>
+            <span class="summary-item online"><span class="summary-dot"></span>{{ $t('{n} 运行中', { n: onlineCount }) }}</span>
+            <span class="summary-item idle"><span class="summary-dot"></span>{{ $t('{n} 空闲', { n: idleCount }) }}</span>
+            <span class="summary-item alarm"><span class="summary-dot"></span>{{ $t('{n} 告警', { n: alarmCount }) }}</span>
+            <span class="summary-item maintenance"><span class="summary-dot"></span>{{ $t('{n} 维护中', { n: maintenanceCount }) }}</span>
           </div>
           <router-link class="more-link" to="/device">
-            查看全部 <el-icon :size="12"><ArrowRight /></el-icon>
+            {{ $t('查看全部') }} <el-icon :size="12"><ArrowRight /></el-icon>
           </router-link>
         </div>
       </div>
@@ -242,7 +242,7 @@
           v-if="stripCanLeft"
           type="button"
           class="strip-nav strip-nav--left"
-          aria-label="向左滚动设备列表"
+          :aria-label="$t('向左滚动设备列表')"
           @click="scrollDeviceStrip(-1)"
         >
           <el-icon><ArrowLeft /></el-icon>
@@ -268,13 +268,13 @@
               :key="device.id || index"
               class="mini-device"
               :class="`md-${(device.status || 'offline').toLowerCase()}`"
-              :title="`${device.deviceName || device.deviceCode || '设备'}（${device.deviceCode || '-'}）· ${statusText(device.status)} · 点击查看详情`"
+              :title="$t('{name}（{code}）· {status} · 点击查看详情', { name: device.deviceName || device.deviceCode || $t('设备'), code: device.deviceCode || '-', status: statusText(device.status) })"
               :style="{ animationDelay: `${index * 0.04}s` }"
               @click="goDevice(device)"
             >
               <span class="md-dot"></span>
               <div class="md-body">
-                <div class="md-name">{{ device.deviceName || device.deviceCode || `设备${index + 1}` }}</div>
+                <div class="md-name">{{ device.deviceName || device.deviceCode || $t('设备{n}', { n: index + 1 }) }}</div>
                 <div class="md-meta">
                   <span class="md-temp" :class="{ over: isTempOver(device.temperature) }">{{ fmtTemp(device.temperature) }}</span>
                   <span class="md-util">{{ Math.round(device.speed || 0) }}rpm</span>
@@ -285,14 +285,14 @@
           </template>
           <div v-else class="empty-state">
             <el-icon :size="40"><Monitor /></el-icon>
-            <span>暂无设备数据</span>
+            <span>{{ $t('暂无设备数据') }}</span>
           </div>
         </div>
         <button
           v-if="stripCanRight"
           type="button"
           class="strip-nav strip-nav--right"
-          aria-label="向右滚动设备列表"
+          :aria-label="$t('向右滚动设备列表')"
           @click="scrollDeviceStrip(1)"
         >
           <el-icon><ArrowRight /></el-icon>
@@ -308,8 +308,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { getDeviceStatus, toList } from '@/api/dashboard'
 import { llmChat } from '@/api/services'
+import { pickPrompt, withAiLanguage } from '@/i18n'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
@@ -320,6 +322,7 @@ import { Refresh, Monitor, ArrowRight, ArrowLeft, MagicStick, Cpu, Timer, Circle
 import { renderSafeMarkdown } from '@/utils/markdown'
 
 const router = useRouter()
+const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 const chartTheme = useChartTheme()
 const userStore = useUserStore()
@@ -327,7 +330,12 @@ const settingsStore = useSettingsStore()
 const settings = settingsStore.settings
 
 const statusText = (s: string) =>
-  ({ ONLINE: '运行中', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护' } as Record<string, string>)[s] || '空闲'
+  ({
+    ONLINE: t('运行中'),
+    OFFLINE: t('空闲'),
+    ALARM: t('告警'),
+    MAINTENANCE: t('维护'),
+  } as Record<string, string>)[s] || t('空闲')
 
 const goDevice = (d: any) => {
   router.push({ path: '/device', query: { device: d.deviceCode || d.deviceName } })
@@ -490,7 +498,7 @@ const aiStatusLabel = computed(() => {
     online: '在线',
     offline: '未连接',
   }
-  return map[aiStatus.value]
+  return t(map[aiStatus.value])
 })
 const autoInsight = ref(true)
 const typing = ref(false)
@@ -502,32 +510,45 @@ const submitAsk = () => {
   const text = askText.value.trim()
   if (!text || aiLoading.value || typing.value) return
   askText.value = ''
-  askInsight(`请基于当前数据回答：${text}。回答简洁明了，控制在 120 字以内。`, true)
+  const prompt = pickPrompt(
+    `请基于当前数据回答：${text}。回答简洁明了，控制在 120 字以内。`,
+    `Answer based on the current data: ${text}. Be concise, within 80 words.`,
+  )
+  askInsight(prompt, true)
 }
 
-const suggestionCards = [
+const suggestionCards = computed(() => [
   {
-    title: '生产状态总览',
-    text: '分析设备运行、空闲与异常分布',
-    prompt: '请分析当前生产状态，指出需要重点关注的设备与问题',
+    title: t('生产状态总览'),
+    text: t('分析设备运行、空闲与异常分布'),
+    prompt: pickPrompt(
+      '请分析当前生产状态，指出需要重点关注的设备与问题',
+      'Analyze the current production status and point out devices and issues that need attention.',
+    ),
     icon: DataAnalysis,
     theme: 'primary',
   },
   {
-    title: '告警与维护处置',
-    text: '梳理告警及维护设备，给出处置优先级',
-    prompt: '请分析当前告警与维护设备，按优先级给出处置建议',
+    title: t('告警与维护处置'),
+    text: t('梳理告警及维护设备，给出处置优先级'),
+    prompt: pickPrompt(
+      '请分析当前告警与维护设备，按优先级给出处置建议',
+      'Analyze current alarming and maintenance devices and suggest handling priorities.',
+    ),
     icon: WarningFilled,
     theme: 'warning',
   },
   {
-    title: '产能与效率洞察',
-    text: '评估设备利用率并定位瓶颈',
-    prompt: '请评估当前产线设备利用率与产能瓶颈，并给出改进建议',
+    title: t('产能与效率洞察'),
+    text: t('评估设备利用率并定位瓶颈'),
+    prompt: pickPrompt(
+      '请评估当前产线设备利用率与产能瓶颈，并给出改进建议',
+      'Evaluate current equipment utilization and capacity bottlenecks, and give improvement suggestions.',
+    ),
     icon: TrendCharts,
     theme: 'cyan',
   },
-]
+])
 
 const renderedContent = computed(() => renderSafeMarkdown(aiContent.value || ''))
 const renderInsight = computed(() => {
@@ -556,10 +577,10 @@ const startTyping = (text: string) => {
 
 /* ===== 洞察要点解析（按风险程度着色，中性为主） ===== */
 const INSIGHT_STYLE: { match: RegExp; theme: string; label: string }[] = [
-  { match: /健康|风险|温度|过热|故障/, theme: 'danger', label: '设备健康风险' },
-  { match: /告警|异常/, theme: 'warning', label: '告警与异常' },
-  { match: /产能|瓶颈|效率|利用|产量|速度/, theme: 'neutral', label: '产能与效率' },
-  { match: /维护|趋势|预测|改进/, theme: 'neutral', label: '维护与改进建议' },
+  { match: /健康|风险|温度|过热|故障|health|risk|temperature|overheat|fault/i, theme: 'danger', label: '设备健康风险' },
+  { match: /告警|异常|alarm|anomaly|alert/i, theme: 'warning', label: '告警与异常' },
+  { match: /产能|瓶颈|效率|利用|产量|速度|capacity|bottleneck|efficiency|utilization|speed/i, theme: 'neutral', label: '产能与效率' },
+  { match: /维护|趋势|预测|改进|maintenance|trend|forecast|improve/i, theme: 'neutral', label: '维护与改进建议' },
 ]
 
 const cleanInsightText = (text: string) =>
@@ -568,16 +589,17 @@ const cleanInsightText = (text: string) =>
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')
     .replace(/\*\*/g, '')
     .replace(/^\s*[-*•]\s+/gm, '')
+    .replace(/^\s*\d+[.)、]\s+/gm, '')
     .replace(/^\s*[/:：]\s*/, '')
     .trim()
 
 const makeInsightItem = (title: string, text: string) => {
   const raw = cleanInsightText(text)
   // 识别「标题：正文」结构，生成语义化标题；否则按内容归类为业务要点标题
-  let displayTitle = title.replace(/^[\s:：]+/, '').trim()
+  let displayTitle = t(title.replace(/^[\s:：]+/, '').trim())
   let body = raw
   let hasCustomTitle = false
-  const m = raw.match(/^([^：:\n]{2,18})[：:]\s*([\s\S]+)$/)
+  const m = raw.match(/^([^：:\n]{2,40})[：:]\s*([\s\S]+)$/)
   if (m) {
     const head = m[1].replace(/^洞察[一二三四五六七八九十]+[\s：:]*/, '').replace(/^[\s\-*•]+/, '').trim()
     const rest = m[2].trim()
@@ -589,7 +611,7 @@ const makeInsightItem = (title: string, text: string) => {
   }
   const found = INSIGHT_STYLE.find(x => x.match.test(displayTitle + ' ' + body))
   if (!hasCustomTitle && (!displayTitle || /^洞察[一二三四五六七八九十]+$/.test(displayTitle))) {
-    displayTitle = found?.label || '生产要点'
+    displayTitle = t(found?.label || '生产要点')
   }
   return {
     title: displayTitle,
@@ -612,13 +634,30 @@ const insightItems = computed(() => {
   let lastIdx = 0
   let lastTitle = '智能洞察'
   let m: RegExpExecArray | null
+  let matchedMarker = false
   while ((m = re.exec(text)) !== null) {
+    matchedMarker = true
     if (m.index > lastIdx) pushItem(lastTitle, text.slice(lastIdx, m.index))
     lastTitle = m[0]
     lastIdx = re.lastIndex
   }
-  if (lastIdx < text.length) pushItem(lastTitle, text.slice(lastIdx))
-  if (!items.length && cleanInsightText(text)) pushItem('智能洞察', text)
+  if (matchedMarker) {
+    if (lastIdx < text.length) pushItem(lastTitle, text.slice(lastIdx))
+    return items
+  }
+  // 英文 / 无中文小标题输出：按行解析为要点（支持 "1. Title: text" 编号列表）
+  const cleaned = cleanInsightText(text)
+  if (cleaned) {
+    const lines = cleaned
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter((line) => /[\u4e00-\u9fa5A-Za-z0-9]/.test(line))
+    if (lines.length > 1) {
+      lines.forEach((line) => pushItem('', line))
+    } else {
+      pushItem('智能洞察', text)
+    }
+  }
   return items
 })
 
@@ -627,16 +666,18 @@ const lastInsightAt = ref('')
 const insightMs = ref(0)
 const AI_MODEL = 'glm-4-flash'
 const aiMetaTitle = computed(() => {
-  const parts = [`模型 ${AI_MODEL}`]
-  if (lastInsightAt.value) parts.push(`最近洞察 ${lastInsightAt.value}`)
-  if (insightMs.value) parts.push(`耗时 ${insightMs.value}ms`)
+  const parts = [t('模型 {model}', { model: AI_MODEL })]
+  if (lastInsightAt.value) parts.push(t('最近洞察 {time}', { time: lastInsightAt.value }))
+  if (insightMs.value) parts.push(t('耗时 {n}ms', { n: insightMs.value }))
   return parts.join(' · ')
 })
 
 const buildInsightContext = () => {
-  const svcSummary = services.value.map(s => `${s.name}(${s.status === 'up' ? '在线' : s.status === 'down' ? '离线' : '未知'}${s.latency >= 0 ? '/' + s.latency + 'ms' : ''})`).join('、')
+  const svcSummary = services.value
+    .map((s) => `${t(s.name)}(${s.status === 'up' ? t('在线') : s.status === 'down' ? t('离线') : t('未知')}${s.latency >= 0 ? '/' + s.latency + 'ms' : ''})`)
+    .join(', ')
   return {
-    page: '工作台',
+    page: t('工作台'),
     services: svcSummary,
     counts: {
       total: devices.value.length,
@@ -661,14 +702,14 @@ const askInsight = async (message: string, manual = false) => {
   const t0 = performance.now()
   try {
     const res = await llmChat({
-      message,
+      message: withAiLanguage(message),
       context: buildInsightContext(),
       history: [],
     })
     if (res && res.success && res.content) {
       aiContent.value = res.content
       aiStatus.value = 'online'
-      lastInsightAt.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      lastInsightAt.value = new Date().toLocaleTimeString(locale.value === 'en-US' ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit' })
       insightMs.value = Math.round(performance.now() - t0)
       startTyping(res.content)
     } else {
@@ -679,37 +720,43 @@ const askInsight = async (message: string, manual = false) => {
     aiStatus.value = 'offline'
     aiContent.value = ''
     if (manual) {
-      error.value = 'AI 洞察生成失败：' + (e?.message || 'AI 服务未连接')
+      error.value = t('AI 洞察生成失败：{msg}', { msg: e?.message || t('AI 服务未连接') })
     }
   } finally {
     aiLoading.value = false
   }
 }
 
-const DEFAULT_INSIGHT_PROMPT = '你是虚拟路径的生产总监 AI。请基于上方数据生成 3 条简短的生产洞察（每条不超过 45 字），用「洞察一 / 洞察二 / 洞察三」开头，关注：设备健康风险、产能利用瓶颈、告警处置优先级。直接输出结论，不要客套。'
+const DEFAULT_INSIGHT_PROMPT_ZH = '你是虚拟路径的生产总监 AI。请基于上方数据生成 3 条简短的生产洞察（每条不超过 45 字），用「洞察一 / 洞察二 / 洞察三」开头，关注：设备健康风险、产能利用瓶颈、告警处置优先级。直接输出结论，不要客套。'
+const DEFAULT_INSIGHT_PROMPT_EN = 'You are the AI production director for Virtual Path MES. Based on the data above, generate 3 concise production insights (each within 28 words), one per line in the format "Number. Title: Insight text", focusing on: equipment health risks, capacity bottlenecks, and alarm handling priorities. Output only the conclusions, no pleasantries.'
 
-const generateInsight = (manual = false) => askInsight(DEFAULT_INSIGHT_PROMPT, manual)
+const generateInsight = (manual = false) =>
+  askInsight(pickPrompt(DEFAULT_INSIGHT_PROMPT_ZH, DEFAULT_INSIGHT_PROMPT_EN), manual)
 
 /** 快捷追问（基于当前实时数据动态生成） */
 const followUps = computed(() => {
   const list: { text: string }[] = []
   const alarmDevs = devices.value.filter(d => d.status === 'ALARM').slice(0, 2)
   if (alarmDevs.length) {
-    list.push({ text: `深入分析 ${alarmDevs[0].deviceCode}` })
+    list.push({ text: t('深入分析 {code}', { code: alarmDevs[0].deviceCode }) })
   }
   const hot = devices.value.filter(d => (d.temperature ?? 0) > 80).slice(0, 2)
   if (hot.length) {
-    list.push({ text: `${hot[0].deviceCode} 温度过高怎么办` })
+    list.push({ text: t('{code} 温度过高怎么办', { code: hot[0].deviceCode }) })
   }
   if (!list.length) {
-    list.push({ text: '生成本周生产总结' })
-    list.push({ text: '分析产线产能瓶颈' })
+    list.push({ text: t('生成本周生产总结') })
+    list.push({ text: t('分析产线产能瓶颈') })
   }
   return list.slice(0, 2)
 })
 
 const quickAsk = (text: string) => {
-  askInsight(`请基于当前数据回答：${text}。回答简洁，不超过 80 字。`, true)
+  const prompt = pickPrompt(
+    `请基于当前数据回答：${text}。回答简洁，不超过 80 字。`,
+    `Answer based on the current data: ${text}. Be concise, within 60 words.`,
+  )
+  askInsight(prompt, true)
 }
 
 /* ===== 统计与图表 ===== */
@@ -722,13 +769,13 @@ interface Stat {
 }
 
 const stats = computed<Stat[]>(() => [
-  { label: '设备总数', value: devices.value.length, hint: '状态实时同步', iconComp: Monitor, theme: 'primary' },
-  { label: '运行中', value: onlineCount.value, hint: `运行率 ${runRate.value}%`, iconComp: CircleCheck, theme: 'success' },
-  { label: '空闲待机', value: idleCount.value, hint: '可随时安排排产', iconComp: VideoPause, theme: 'info' },
+  { label: t('设备总数'), value: devices.value.length, hint: t('状态实时同步'), iconComp: Monitor, theme: 'primary' },
+  { label: t('运行中'), value: onlineCount.value, hint: t('运行率 {n}%', { n: runRate.value }), iconComp: CircleCheck, theme: 'success' },
+  { label: t('空闲待机'), value: idleCount.value, hint: t('可随时安排排产'), iconComp: VideoPause, theme: 'info' },
   {
-    label: '异常设备',
+    label: t('异常设备'),
     value: alarmCount.value + maintenanceCount.value,
-    hint: `告警 ${alarmCount.value} · 维护 ${maintenanceCount.value}`,
+    hint: t('告警 {alarm} · 维护 {maintenance}', { alarm: alarmCount.value, maintenance: maintenanceCount.value }),
     iconComp: Warning,
     theme: 'warning',
   },
@@ -741,8 +788,9 @@ const statusMap: Record<string, string> = {
   ONLINE: '运行中', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护中'
 }
 const chartColors: Record<string, string> = {
-  '运行中': '#10b981', '空闲': '#06b6d4', '告警': '#ef4444', '维护中': '#f59e0b'
+  ONLINE: '#10b981', OFFLINE: '#06b6d4', ALARM: '#ef4444', MAINTENANCE: '#f59e0b'
 }
+
 
 const fmtTemp = (t: any) => {
   if (t === null || t === undefined || Number.isNaN(Number(t))) return '--'
@@ -759,8 +807,9 @@ const updateTime = () => {
   const hour = now.getHours()
   greeting.value =
     hour < 6 ? '夜深了' : hour < 12 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : hour < 23 ? '晚上好' : '夜深了'
-  currentTime.value = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  currentDate.value = now.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
+  const loc = locale.value === 'en-US' ? 'en-US' : 'zh-CN'
+  currentTime.value = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  currentDate.value = now.toLocaleDateString(loc, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
 }
 
 const getChartTheme = () => {
@@ -782,8 +831,8 @@ const updateCharts = () => {
       const code = String(d.deviceCode || '')
       return {
         code,
-        shortLabel: code ? code.replace(/^DEV-?/i, '') : `设备${i + 1}`,
-        name: d.deviceName || code || `设备${i + 1}`,
+        shortLabel: code ? code.replace(/^DEV-?/i, '') : t('设备{n}', { n: i + 1 }),
+        name: d.deviceName || code || t('设备{n}', { n: i + 1 }),
         speed: Math.max(0, Number(d.speed) || 0),
         temperature: d.temperature,
         status: d.status,
@@ -794,7 +843,7 @@ const updateCharts = () => {
   productionChart.value = {
     title: total === 0
       ? {
-          text: '暂无设备数据',
+          text: t('暂无设备数据'),
           left: 'center',
           top: 'middle',
           textAlign: 'center',
@@ -813,14 +862,14 @@ const updateCharts = () => {
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params
         const meta = p?.data || {}
-        const statusName = statusMap[meta.status] || '空闲'
+        const statusName = t(statusMap[meta.status] || '空闲')
         const lines = [
           `<div style="font-weight:600;margin-bottom:2px">${escChartText(meta.deviceName || p?.name || '')}${meta.code ? ` <span style="opacity:.65">${escChartText(meta.code)}</span>` : ''}</div>`,
-          `<div>转速 <b>${p?.value ?? 0}</b> rpm<span style="opacity:.7;margin-left:8px">${escChartText(statusName)}</span></div>`,
+          `<div>${t('转速')} <b>${p?.value ?? 0}</b> rpm<span style="opacity:.7;margin-left:8px">${escChartText(statusName)}</span></div>`,
         ]
         const temp = Number(meta.temperature)
         if (meta.temperature != null && Number.isFinite(temp)) {
-          lines.push(`<div style="margin-top:2px">温度 ${Math.round(temp)}°C</div>`)
+          lines.push(`<div style="margin-top:2px">${t('温度')} ${Math.round(temp)}°C</div>`)
         }
         return lines.join('')
       },
@@ -842,7 +891,7 @@ const updateCharts = () => {
       splitLine: { lineStyle: { color: splitLineColor } },
     },
     series: [{
-      name: '转速',
+      name: t('转速'),
       type: 'bar',
       barMaxWidth: 16,
       data: speedRows.map((r) => ({
@@ -852,7 +901,7 @@ const updateCharts = () => {
         temperature: r.temperature,
         status: r.status,
         itemStyle: {
-          color: chartColors[statusMap[r.status] || '空闲'] || '#3b82f6',
+          color: chartColors[r.status] || '#3b82f6',
           borderRadius: [3, 3, 0, 0],
         },
       })),
@@ -860,9 +909,9 @@ const updateCharts = () => {
       markLine: {
         silent: true,
         symbol: 'none',
-        data: [{ type: 'average', name: '均值' }],
+        data: [{ type: 'average', name: t('均值') }],
         lineStyle: { color: labelColor, type: 'dashed', width: 1, opacity: 0.55 },
-        label: { show: true, position: 'insideEndTop', formatter: '均值', color: labelColor, fontSize: 8 },
+        label: { show: true, position: 'insideEndTop', formatter: t('均值'), color: labelColor, fontSize: 8 },
       },
     }],
   }
@@ -870,13 +919,13 @@ const updateCharts = () => {
   /* ===== 设备状态分布：无标签环形图（外部图例 + 中心总数由组件渲染） ===== */
   const counts: Record<string, number> = {}
   devices.value.forEach((d) => {
-    const name = statusMap[d.status] || '空闲'
-    counts[name] = (counts[name] || 0) + 1
+    const key = statusMap[d.status] ? d.status : 'OFFLINE'
+    counts[key] = (counts[key] || 0) + 1
   })
-  const statusOrder = ['运行中', '空闲', '告警', '维护中']
+  const statusOrder = ['ONLINE', 'OFFLINE', 'ALARM', 'MAINTENANCE']
   const pieData = statusOrder
-    .filter((name) => (counts[name] || 0) > 0)
-    .map((name) => ({ name, value: counts[name], itemStyle: { color: chartColors[name] } }))
+    .filter((key) => (counts[key] || 0) > 0)
+    .map((key) => ({ name: t(statusMap[key]), value: counts[key], itemStyle: { color: chartColors[key] } }))
 
   statusChart.value = {
     tooltip: {
@@ -884,7 +933,7 @@ const updateCharts = () => {
       backgroundColor: bgColor,
       borderColor,
       textStyle: { color: textColor },
-      formatter: '{b}: {c} 台 ({d}%)',
+      formatter: (p: any) => `${p.name}: ${p.value} ${t('台')} (${p.percent}%)`,
     },
     series: [{
       type: 'pie',
@@ -915,7 +964,7 @@ const refresh = async () => {
     updateCharts()
     runCountUp()
   } catch (e: any) {
-    error.value = e?.message || '无法连接到后端服务'
+    error.value = e?.message || t('无法连接到后端服务')
     console.error(e)
   } finally {
     loading.value = false
@@ -996,6 +1045,11 @@ onUnmounted(() => {
 })
 
 watch(() => themeStore.isDark, () => {
+  if (devices.value.length) updateCharts()
+})
+
+watch(locale, () => {
+  updateTime()
   if (devices.value.length) updateCharts()
 })
 </script>

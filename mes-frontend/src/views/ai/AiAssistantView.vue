@@ -9,23 +9,23 @@
         </div>
         <div class="hero-info">
           <div class="hero-title-row">
-            <span class="hero-title">AI 生产助理</span>
-            <span class="hero-badge">智能 Agent</span>
+            <span class="hero-title">{{ $t('AI 生产助理') }}</span>
+            <span class="hero-badge">{{ $t('智能 Agent') }}</span>
           </div>
-          <span class="hero-sub">基于数字孪生 · 全厂智能诊断 · 自动工单闭环</span>
+          <span class="hero-sub">{{ $t('基于数字孪生 · 全厂智能诊断 · 自动工单闭环') }}</span>
         </div>
       </div>
       <div class="hero-right">
         <div class="hero-stat" :class="{ offline: !store.aiOnline }">
           <span class="hero-stat-dot" :class="{ online: store.aiOnline }"></span>
           <div class="hero-stat-info">
-            <span class="hero-stat-label">{{ store.aiOnline ? '服务在线' : '服务离线' }}</span>
-            <span class="hero-stat-value">{{ store.messageCount }} 条消息</span>
+            <span class="hero-stat-label">{{ store.aiOnline ? $t('服务在线') : $t('服务离线') }}</span>
+            <span class="hero-stat-value">{{ $t('{n} 条消息', { n: store.messageCount }) }}</span>
           </div>
         </div>
         <button class="hero-new" @click="handleNewChat">
           <el-icon :size="14"><Plus /></el-icon>
-          <span>新对话</span>
+          <span>{{ $t('新对话') }}</span>
         </button>
       </div>
     </div>
@@ -35,8 +35,8 @@
       <div class="ai-side" :class="{ collapsed }">
         <div class="side-capabilities">
           <div class="side-label-row">
-            <span class="side-label">AI 能力</span>
-            <button class="side-collapse" :title="collapsed ? '展开' : '折叠'" @click="collapsed = !collapsed">
+            <span class="side-label">{{ $t('AI 能力') }}</span>
+            <button class="side-collapse" :title="collapsed ? $t('展开') : $t('折叠')" @click="collapsed = !collapsed">
               <el-icon :size="12"><DArrowLeft v-if="!collapsed" /><DArrowRight v-else /></el-icon>
             </button>
           </div>
@@ -52,8 +52,8 @@
                 <el-icon :size="14"><component :is="cap.icon" /></el-icon>
               </div>
               <div class="scap-info">
-                <span class="scap-title">{{ cap.label }}</span>
-                <span class="scap-hint">{{ cap.tag }}</span>
+                <span class="scap-title">{{ $t(cap.label) }}</span>
+                <span class="scap-hint">{{ $t(cap.tag) }}</span>
               </div>
               <div v-if="cap._loading" class="scap-spin"></div>
               <el-icon v-else class="scap-go" :size="12"><ArrowRight /></el-icon>
@@ -63,12 +63,12 @@
 
         <div class="side-convs">
           <div class="side-label-row">
-            <span class="side-label">聊天记录</span>
+            <span class="side-label">{{ $t('聊天记录') }}</span>
             <span class="conv-total">{{ filteredConversations.length }}</span>
           </div>
           <div class="conv-search">
             <el-icon :size="12"><Search /></el-icon>
-            <input v-model="convSearch" class="conv-search-input" placeholder="搜索对话" />
+            <input v-model="convSearch" class="conv-search-input" :placeholder="$t('搜索对话')" />
           </div>
           <div class="conv-list">
             <div
@@ -79,9 +79,9 @@
               @click="store.selectConversation(conv.id)"
             >
               <span class="conv-msg-icon"><el-icon :size="10"><ChatDotRound /></el-icon></span>
-              <span class="conv-name">{{ conv.title || '新对话' }}</span>
+              <span class="conv-name">{{ conv.title || $t('新对话') }}</span>
               <span class="conv-time">{{ fmt(conv.updated_at) }}</span>
-              <button class="conv-del" title="删除对话" @click.stop="handleRemoveConversation(conv.id)">
+              <button class="conv-del" :title="$t('删除对话')" @click.stop="handleRemoveConversation(conv.id)">
                 <el-icon :size="11"><Close /></el-icon>
               </button>
             </div>
@@ -93,7 +93,7 @@
               </el-skeleton>
             </div>
             <div v-else-if="!filteredConversations.length" class="conv-note">
-              {{ convSearch ? '无匹配对话' : '暂无记录，开始你的第一段对话吧' }}
+              {{ convSearch ? $t('无匹配对话') : $t('暂无记录，开始你的第一段对话吧') }}
             </div>
           </div>
         </div>
@@ -110,12 +110,15 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, markRaw } from 'vue'
 import type { Component } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { MagicStick, Monitor, Warning, Document, Notebook, TrendCharts, Setting, ArrowRight, DArrowLeft, DArrowRight, Close, Search, Plus, ChatDotRound } from '@element-plus/icons-vue'
 import { useAiChatStore } from '@/stores/aiChat'
+import { pickPrompt } from '@/i18n'
 
 const assistantRef = ref<InstanceType<typeof AiAssistant> | null>(null)
 const store = useAiChatStore()
+const { t, locale } = useI18n()
 const collapsed = ref(false)
 const convSearch = ref('')
 
@@ -126,16 +129,46 @@ const filteredConversations = computed(() => {
 })
 
 interface Capability {
-  icon: Component; label: string; tag: string; prompt: string; grad: string; _loading: boolean; _active: boolean
+  icon: Component; label: string; tag: string; prompt: string; promptEn: string; grad: string; _loading: boolean; _active: boolean
 }
 
 const capabilities = reactive<Capability[]>([
-  { icon: markRaw(Monitor), label: '孪生总览', tag: '全厂健康', prompt: '请使用 get_all_device_health 获取全工厂所有设备的数字孪生健康状态总览，标注异常设备和健康评分', grad: 'accent', _loading: false, _active: false },
-  { icon: markRaw(Warning), label: '异常诊断', tag: '根因分析', prompt: '请检查当前有哪些设备存在异常告警，使用 get_device_digital_twin 获取完整孪生数据，对异常设备逐一分析根因并给出处理建议', grad: 'danger', _loading: false, _active: false },
-  { icon: markRaw(Document), label: '智能工单', tag: '自动闭环', prompt: '请先检查所有设备数字孪生数据，如果发现温度过高或运行异常的设备，自动为该设备创建维修工单并提示查看3D模型', grad: 'success', _loading: false, _active: false },
-  { icon: markRaw(Notebook), label: '手册检索', tag: '知识库', prompt: '请搜索知识库中关于 CNC 主轴温度过高的处理流程、维护规范和预防措施，结合设备数字孪生数据给出针对性建议', grad: 'info', _loading: false, _active: false },
-  { icon: markRaw(TrendCharts), label: '趋势预测', tag: '预测维护', prompt: '请使用 get_device_trend 分析关键设备的运行趋势，结合数字孪生数据预测潜在故障时间窗口，给出预防性维护建议', grad: 'warning', _loading: false, _active: false },
-  { icon: markRaw(Setting), label: '自动规则', tag: '孪生监控', prompt: '请帮我创建数字孪生监控规则：当任意设备温度超过55°C超过5分钟时，自动分析孪生数据并创建紧急维修工单通知设备工程师', grad: 'accent', _loading: false, _active: false },
+  {
+    icon: markRaw(Monitor), label: '孪生总览', tag: '全厂健康',
+    prompt: '请使用 get_all_device_health 获取全工厂所有设备的数字孪生健康状态总览，标注异常设备和健康评分',
+    promptEn: 'Use get_all_device_health to retrieve the digital twin health overview of all factory devices, highlighting abnormal devices and health scores.',
+    grad: 'accent', _loading: false, _active: false,
+  },
+  {
+    icon: markRaw(Warning), label: '异常诊断', tag: '根因分析',
+    prompt: '请检查当前有哪些设备存在异常告警，使用 get_device_digital_twin 获取完整孪生数据，对异常设备逐一分析根因并给出处理建议',
+    promptEn: 'Check which devices currently have abnormal alarms, use get_device_digital_twin to fetch the full twin data, analyze the root cause of each abnormal device and give handling recommendations.',
+    grad: 'danger', _loading: false, _active: false,
+  },
+  {
+    icon: markRaw(Document), label: '智能工单', tag: '自动闭环',
+    prompt: '请先检查所有设备数字孪生数据，如果发现温度过高或运行异常的设备，自动为该设备创建维修工单并提示查看3D模型',
+    promptEn: 'Check the digital twin data of all devices first. If any device has excessive temperature or abnormal operation, automatically create a maintenance work order for it and prompt to view the 3D model.',
+    grad: 'success', _loading: false, _active: false,
+  },
+  {
+    icon: markRaw(Notebook), label: '手册检索', tag: '知识库',
+    prompt: '请搜索知识库中关于 CNC 主轴温度过高的处理流程、维护规范和预防措施，结合设备数字孪生数据给出针对性建议',
+    promptEn: 'Search the knowledge base for the handling process, maintenance standards and preventive measures for excessive CNC spindle temperature, and give targeted recommendations combined with device digital twin data.',
+    grad: 'info', _loading: false, _active: false,
+  },
+  {
+    icon: markRaw(TrendCharts), label: '趋势预测', tag: '预测维护',
+    prompt: '请使用 get_device_trend 分析关键设备的运行趋势，结合数字孪生数据预测潜在故障时间窗口，给出预防性维护建议',
+    promptEn: 'Use get_device_trend to analyze the operating trends of key devices, predict potential failure time windows combined with digital twin data, and give preventive maintenance recommendations.',
+    grad: 'warning', _loading: false, _active: false,
+  },
+  {
+    icon: markRaw(Setting), label: '自动规则', tag: '孪生监控',
+    prompt: '请帮我创建数字孪生监控规则：当任意设备温度超过55°C超过5分钟时，自动分析孪生数据并创建紧急维修工单通知设备工程师',
+    promptEn: 'Help me create a digital twin monitoring rule: when any device temperature exceeds 55°C for more than 5 minutes, automatically analyze the twin data and create an urgent maintenance work order to notify the equipment engineer.',
+    grad: 'accent', _loading: false, _active: false,
+  },
 ])
 
 function triggerCapability(cap: Capability) {
@@ -143,16 +176,16 @@ function triggerCapability(cap: Capability) {
   for (const c of capabilities) c._active = false
   cap._active = true
   cap._loading = true
-  store.sendMessage(cap.prompt).finally(() => { cap._loading = false })
+  store.sendMessage(pickPrompt(cap.prompt, cap.promptEn)).finally(() => { cap._loading = false })
 }
 
 function fmt(iso: string): string {
   const d = new Date(iso), n = new Date()
   const diff = n.getTime() - d.getTime()
-  if (diff < 60_000) return '刚刚'
+  if (diff < 60_000) return t('刚刚')
   if (diff < 3600_000) return Math.floor(diff / 60_000) + 'm'
   if (diff < 86400_000) return Math.floor(diff / 3600_000) + 'h'
-  return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
+  return d.toLocaleDateString(locale.value === 'en-US' ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric' })
 }
 
 async function handleRemoveConversation(id: string) {

@@ -3,31 +3,31 @@
     <!-- 顶部工具栏：标题 + 图例 + 操作 -->
     <div class="page-header">
       <div class="header-left">
-        <h2>生产调度看板</h2>
-        <span class="sub-title">工序级排产 · 自动排程 · 冲突检测 · 冻结下发</span>
+        <h2>{{ $t('生产调度看板') }}</h2>
+        <span class="sub-title">{{ $t('工序级排产 · 自动排程 · 冲突检测 · 冻结下发') }}</span>
       </div>
       <div class="header-right">
         <el-select v-model="granularity" size="small" style="width: 88px">
-          <el-option label="日粒度" value="day" />
-          <el-option label="小时粒度" value="hour" />
+          <el-option :label="$t('日粒度')" value="day" />
+          <el-option :label="$t('小时粒度')" value="hour" />
         </el-select>
         <el-date-picker
           v-model="windowRange"
           type="daterange"
           range-separator="~"
-          start-placeholder="开始"
-          end-placeholder="结束"
+          :start-placeholder="$t('开始')"
+          :end-placeholder="$t('结束')"
           value-format="YYYY-MM-DD"
           size="small"
           style="width: 230px"
           @change="loadBoard"
         />
         <el-button type="primary" size="small" @click="loadBoard">
-          <el-icon><Refresh /></el-icon>&nbsp;刷新
+          <el-icon><Refresh /></el-icon>&nbsp;{{ $t('刷新') }}
         </el-button>
-        <el-switch v-model="autoRefresh" size="small" active-text="自动刷新" inline-prompt />
+        <el-switch v-model="autoRefresh" size="small" :active-text="$t('自动刷新')" inline-prompt />
         <el-button size="small" class="ai-btn" @click="aiVisible = true">
-          <el-icon><MagicStick /></el-icon>&nbsp;AI 助手
+          <el-icon><MagicStick /></el-icon>&nbsp;{{ $t('AI 助手') }}
         </el-button>
       </div>
     </div>
@@ -38,27 +38,27 @@
         <span v-for="lg in legendItems" :key="lg.key" class="legend-item">
           <i class="legend-dot" :style="{ background: lg.color }"></i>{{ lg.label }}
         </span>
-        <span class="legend-item"><i class="legend-dot" style="background:#e6a23c"></i>冻结</span>
-        <span class="legend-item"><i class="legend-dot" style="background:#14b8a6"></i>已下发</span>
+        <span class="legend-item"><i class="legend-dot" style="background:#e6a23c"></i>{{ $t('冻结') }}</span>
+        <span class="legend-item"><i class="legend-dot" style="background:#14b8a6"></i>{{ $t('已下发') }}</span>
       </div>
       <span class="bar-divider"></span>
       <el-button v-permission="'planning:edit'" type="success" size="small" plain @click="doAutoPlan(true)">
-        <el-icon><MagicStick /></el-icon>&nbsp;自动排程
+        <el-icon><MagicStick /></el-icon>&nbsp;{{ $t('自动排程') }}
       </el-button>
       <el-button v-permission="'planning:edit'" type="warning" size="small" plain @click="doAutoPlan(false)">
-        <el-icon><RefreshRight /></el-icon>&nbsp;全部重排
+        <el-icon><RefreshRight /></el-icon>&nbsp;{{ $t('全部重排') }}
       </el-button>
       <el-button v-permission="'planning:edit'" size="small" plain @click="doUndo">
-        <el-icon><Back /></el-icon>&nbsp;撤销
+        <el-icon><Back /></el-icon>&nbsp;{{ $t('撤销') }}
       </el-button>
       <div class="bar-right">
         <div class="zoom-group">
           <el-button size="small" plain :icon="ZoomOut" @click="zoomOut" />
           <span class="zoom-text">{{ (zoomLevel * 100).toFixed(0) }}%</span>
           <el-button size="small" plain :icon="ZoomIn" @click="zoomIn" />
-          <el-button size="small" plain :icon="Aim" title="重置缩放" @click="zoomReset" />
+          <el-button size="small" plain :icon="Aim" :title="$t('重置缩放')" @click="zoomReset" />
         </div>
-        <span class="work-hours" :title="'窗口工时 ' + fmtWorkHours(workMinutes) + ' · ' + shiftText">
+        <span class="work-hours" :title="$t('窗口工时') + ' ' + fmtWorkHours(workMinutes) + ' · ' + shiftText">
           <el-icon><Clock /></el-icon>
           <span class="wh-text">{{ fmtWorkHours(workMinutes) }} · {{ shiftText }}</span>
         </span>
@@ -67,7 +67,7 @@
 
     <!-- KPI 指标卡 -->
     <div class="kpi-row">
-      <div v-for="k in kpiItems" :key="k.key" class="kpi-card" :title="k.label + '：' + k.value + ' ' + k.sub">
+      <div v-for="k in kpiItems" :key="k.key" class="kpi-card" :title="k.label + $t('：') + k.value + ' ' + k.sub">
         <div class="kpi-icon" :style="{ background: k.bg, color: k.color }">
           <el-icon><component :is="k.icon" /></el-icon>
         </div>
@@ -85,7 +85,7 @@
         <div ref="bodyRef" class="gantt-body">
           <!-- 表头：时间刻度（sticky 固定，双级：月 + 日/小时） -->
           <div class="gantt-head">
-            <div class="gantt-row-label head-corner">设备 / 工序</div>
+            <div class="gantt-row-label head-corner">{{ $t('设备 / 工序') }}</div>
             <div class="gantt-timeline-wrap" :style="{ width: ganttTotalPx + 'px' }">
               <!-- 上级刻度：月份 -->
               <div class="gantt-timeline month-row">
@@ -109,7 +109,7 @@
                 >
                   <span class="gantt-day-label">{{ cell.label }}</span>
                 </div>
-                <div v-if="nowFrac >= 0" class="now-head-tag" :style="{ left: (nowFrac * ganttTotalPx) + 'px' }">现在</div>
+                <div v-if="nowFrac >= 0" class="now-head-tag" :style="{ left: (nowFrac * ganttTotalPx) + 'px' }">{{ $t('现在') }}</div>
               </div>
             </div>
           </div>
@@ -128,7 +128,7 @@
             >
               <div class="ghost-meta">
                 <span class="ghost-label">{{ ghostTimeLabel }}</span>
-                <span v-if="ghostConflicting" class="ghost-flag">冲突</span>
+                <span v-if="ghostConflicting" class="ghost-flag">{{ $t('冲突') }}</span>
               </div>
             </div>
           </transition>
@@ -140,18 +140,18 @@
                 <el-icon :size="12"><Clock /></el-icon>
                 <span>{{ dragTipTime }}</span>
               </div>
-              <div class="tip-card-status">{{ dragTipStatus }} · 目标：{{ dragTipWsName }}</div>
-              <div v-if="dragHitBound" class="tip-card-bound">已抵相邻工序边界，无法继续</div>
-              <div v-else-if="ghostConflicting" class="tip-card-bound tip-card-conflict">落点与已有排产重叠，松手将被拦截</div>
-              <div v-else-if="dragGhost && dragState?.type !== 'resize-l' && dragState?.type !== 'resize-r'" class="tip-card-hint">松手放置 · Esc 取消</div>
+              <div class="tip-card-status">{{ dragTipStatus }} · {{ $t('目标：{name}', { name: dragTipWsName }) }}</div>
+              <div v-if="dragHitBound" class="tip-card-bound">{{ $t('已抵相邻工序边界，无法继续') }}</div>
+              <div v-else-if="ghostConflicting" class="tip-card-bound tip-card-conflict">{{ $t('落点与已有排产重叠，松手将被拦截') }}</div>
+              <div v-else-if="dragGhost && dragState?.type !== 'resize-l' && dragState?.type !== 'resize-r'" class="tip-card-hint">{{ $t('松手放置 · Esc 取消') }}</div>
             </div>
           </transition>
           <!-- 待排产池 -->
           <div class="machine-row pending-row" :class="{ 'pool-drop-row': dragState && dragOverPool }">
             <div class="gantt-row-label" @contextmenu.prevent="openRowCtx($event, null, null)">
               <div class="machine-cell">
-                <span class="machine-name">待排产池</span>
-                <span class="machine-count">{{ unassigned.length }} 单</span>
+                <span class="machine-name">{{ $t('待排产池') }}</span>
+                <span class="machine-count">{{ $t('{n} 单', { n: unassigned.length }) }}</span>
               </div>
             </div>
             <div ref="poolRef" class="gantt-track pool-track" :style="{ width: ganttTotalPx + 'px' }" :class="{ 'drop-target': dragState && dragOverPool, 'pool-drop-target': dragState && dragOverPool }">
@@ -160,23 +160,23 @@
                 <div v-if="nowFrac >= 0" class="now-line" :style="{ left: (nowFrac * ganttTotalPx) + 'px' }"></div>
               </div>
               <transition name="hint-pop">
-                <div v-if="dragState && dragOverPool" class="pool-hint"><el-icon><component :is="'Back'" /></el-icon>松手移回待排产池并取消排产</div>
+                <div v-if="dragState && dragOverPool" class="pool-hint"><el-icon><component :is="'Back'" /></el-icon>{{ $t('松手移回待排产池并取消排产') }}</div>
               </transition>
               <transition-group name="pool-card" tag="div" class="pending-list">
                 <div
-                  v-for="t in sortedUnassigned"
-                  :key="t.id"
+                  v-for="task in sortedUnassigned"
+                  :key="task.id"
                   class="pending-card"
-                  :class="[('pri-' + (t.priority || 'MEDIUM').toLowerCase()), { 'card-selected': selectedTask?.id === t.id && !t.scheduleId, 'is-dragging': dragState?.task?.id === t.id }]"
-                  :title="t.orderNo + ' · ' + t.productName + ' · ' + t.planQuantity + ' 件' + (t.durationMin ? ' · ' + t.durationMin + 'min' : '')"
-                  @mousedown="onCardDown($event, t)"
-                  @click.stop="selectTask(t, null)"
+                  :class="[('pri-' + (task.priority || 'MEDIUM').toLowerCase()), { 'card-selected': selectedTask?.id === task.id && !task.scheduleId, 'is-dragging': dragState?.task?.id === task.id }]"
+                  :title="task.orderNo + ' · ' + task.productName + ' · ' + $t('{n} 件', { n: task.planQuantity }) + (task.durationMin ? ' · ' + task.durationMin + 'min' : '')"
+                  @mousedown="onCardDown($event, task)"
+                  @click.stop="selectTask(task, null)"
                 >
-                  <span class="pc-no" :title="t.orderNo">{{ t.orderNo }}</span>
-                  <span class="pc-name" :title="t.productName">{{ t.productName }}</span>
-                  <span class="pc-qty">{{ t.planQuantity }} 件 · {{ priLabel(t.priority) }}<template v-if="t.durationMin"> · {{ t.durationMin }}min</template></span>
+                  <span class="pc-no" :title="task.orderNo">{{ task.orderNo }}</span>
+                  <span class="pc-name" :title="task.productName">{{ task.productName }}</span>
+                  <span class="pc-qty">{{ $t('{n} 件', { n: task.planQuantity }) }} · {{ priLabel(task.priority) }}<template v-if="task.durationMin"> · {{ task.durationMin }}min</template></span>
                 </div>
-                <div v-if="!unassigned.length" key="pool-empty" class="pool-empty">暂无待排产工单，可取消排产拖回</div>
+                <div v-if="!unassigned.length" key="pool-empty" class="pool-empty">{{ $t('暂无待排产工单，可取消排产拖回') }}</div>
               </transition-group>
             </div>
           </div>
@@ -188,12 +188,12 @@
                 <div class="machine-top">
                   <span class="machine-name" :title="eq.workstationName">{{ eq.workstationName }}</span>
                   <span class="machine-status" :class="eq.status">
-                    <i class="status-dot"></i>{{ eq.status }}
+                    <i class="status-dot"></i>{{ eqStatusLabel(eq.status) }}
                   </span>
                 </div>
                 <div class="machine-meta">
                   <span class="machine-code" :title="eq.workstationCode">{{ eq.workstationCode }}</span>
-                  <span v-if="eq.bottleneck" class="bottleneck-tag">瓶颈</span>
+                  <span v-if="eq.bottleneck" class="bottleneck-tag">{{ $t('瓶颈') }}</span>
                   <span class="load-text" :class="loadClass(eq.loadRate)">{{ eq.loadRate || 0 }}%</span>
                 </div>
                 <div class="load-bar">
@@ -220,15 +220,15 @@
                   <span class="lane-dot" :style="{ background: laneColor(lane.id) }"></span>
                   <span class="lane-no" :title="lane.orderNo">{{ lane.orderNo }}</span>
                   <el-tag size="small" :type="priType(lane.priority)" effect="plain" class="lane-pri">{{ priLabel(lane.priority) }}</el-tag>
-                  <span v-if="lane.status === 'FROZEN'" class="lane-badge frozen">已冻结</span>
-                  <span v-if="lane.status === 'RELEASED'" class="lane-badge released">已下发</span>
-                  <span v-if="lane.planStatus === 'DELAYED'" class="lane-badge delayed">延误</span>
+                  <span v-if="lane.status === 'FROZEN'" class="lane-badge frozen">{{ $t('已冻结') }}</span>
+                  <span v-if="lane.status === 'RELEASED'" class="lane-badge released">{{ $t('已下发') }}</span>
+                  <span v-if="lane.planStatus === 'DELAYED'" class="lane-badge delayed">{{ $t('延误') }}</span>
                   <span class="lane-dur">{{ laneDur(lane) }}</span>
                 </div>
                 <div class="lane-bars">
                   <el-tooltip
-                    v-for="t in lane.steps"
-                    :key="t.scheduleId"
+                    v-for="step in lane.steps"
+                    :key="step.scheduleId"
                     placement="top"
                     :show-after="200"
                     :hide-after="0"
@@ -238,56 +238,56 @@
                   >
                     <template #content>
                       <div class="bar-tip-body">
-                        <div class="tip-title">{{ t.orderNo }}<span v-if="t.stepNo"> · {{ t.stepName }}</span></div>
-                        <div class="tip-row">状态：{{ statusLabel(t.planStatus) }}<span v-if="t.scheduleStatus === 'FROZEN'">（已冻结）</span><span v-else-if="t.scheduleStatus === 'RELEASED'">（已下发）</span></div>
-                        <div class="tip-row">设备：{{ equipmentOf(t)?.workstationName || '未分配' }}</div>
-                        <div class="tip-row">计划：{{ fmtTime(t.plannedStartTime) }} ~ {{ fmtTime(t.plannedEndTime) }}</div>
-                        <div class="tip-row">工时：{{ t.durationMin }} 分钟<span v-if="t.bottleneck"> · ⚡ 瓶颈</span></div>
-                        <div class="tip-row">数量：{{ t.planQuantity }}<span v-if="t.progress"> · 进度 {{ t.progress }}%</span></div>
+                        <div class="tip-title">{{ step.orderNo }}<span v-if="step.stepNo"> · {{ step.stepName }}</span></div>
+                        <div class="tip-row">{{ $t('状态：') }}{{ statusLabel(step.planStatus) }}<span v-if="step.scheduleStatus === 'FROZEN'">{{ $t('（已冻结）') }}</span><span v-else-if="step.scheduleStatus === 'RELEASED'">{{ $t('（已下发）') }}</span></div>
+                        <div class="tip-row">{{ $t('设备：') }}{{ equipmentOf(step)?.workstationName || $t('未分配') }}</div>
+                        <div class="tip-row">{{ $t('计划：') }}{{ fmtTime(step.plannedStartTime) }} ~ {{ fmtTime(step.plannedEndTime) }}</div>
+                        <div class="tip-row">{{ $t('工时：') }}{{ $t('{n} 分钟', { n: step.durationMin }) }}<span v-if="step.bottleneck"> · ⚡ {{ $t('瓶颈') }}</span></div>
+                        <div class="tip-row">{{ $t('数量：') }}{{ step.planQuantity }}<span v-if="step.progress"> · {{ $t('进度') }} {{ step.progress }}%</span></div>
                       </div>
                     </template>
                     <div
                       class="gantt-bar"
                       :class="[
-                        'st-' + t.planStatus.toLowerCase(),
-                        { 'bar-conflict': conflictStepIds.has(t.scheduleId), 'bar-selected': selectedTask?.scheduleId === t.scheduleId, 'is-dragging': dragState?.task?.scheduleId === t.scheduleId }
+                        'st-' + step.planStatus.toLowerCase(),
+                        { 'bar-conflict': conflictStepIds.has(step.scheduleId), 'bar-selected': selectedTask?.scheduleId === step.scheduleId, 'is-dragging': dragState?.task?.scheduleId === step.scheduleId }
                       ]"
-                      :style="barStyle(t)"
-                      @mousedown="onBarDown($event, t, eq)"
-                      @dblclick.stop="openAdjustDialog(t, false)"
+                      :style="barStyle(step)"
+                      @mousedown="onBarDown($event, step, eq)"
+                      @dblclick.stop="openAdjustDialog(step, false)"
                       @click.stop
-                      @contextmenu.prevent="openBarCtx($event, t, eq)"
+                      @contextmenu.prevent="openBarCtx($event, step, eq)"
                     >
-                      <i v-if="barResizable(t)" class="resize-h left" @mousedown.stop="onResizeDown($event, t, eq, 'l')"></i>
-                      <span class="bar-label">{{ barDisplay(t) }}</span>
-                      <i v-if="barResizable(t)" class="resize-h" @mousedown.stop="onResizeDown($event, t, eq, 'r')"></i>
+                      <i v-if="barResizable(step)" class="resize-h left" @mousedown.stop="onResizeDown($event, step, eq, 'l')"></i>
+                      <span class="bar-label">{{ barDisplay(step) }}</span>
+                      <i v-if="barResizable(step)" class="resize-h" @mousedown.stop="onResizeDown($event, step, eq, 'r')"></i>
                     </div>
                   </el-tooltip>
                 </div>
               </div>
 
-              <div v-if="!eq.tasks.length" class="track-empty">暂无排产</div>
+              <div v-if="!eq.tasks.length" class="track-empty">{{ $t('暂无排产') }}</div>
             </div>
           </div>
 
-          <el-empty v-if="!equipment.length && !unassigned.length" description="暂无排产数据" :image-size="80" />
+          <el-empty v-if="!equipment.length && !unassigned.length" :description="$t('暂无排产数据')" :image-size="80" />
         </div>
       </div>
 
       <!-- 侧边栏 -->
       <div class="side-panel">
         <el-tabs v-model="sideTab" stretch>
-          <el-tab-pane label="详情" name="detail">
+          <el-tab-pane :label="$t('详情')" name="detail">
             <transition name="detail-fade" mode="out-in">
               <div v-if="selectedTask" :key="selectedTask.scheduleId || ('unassigned-' + selectedTask.id)" class="detail-wrap">
               <div class="detail-header" :class="'hd-st-' + statClass(selectedTask.planStatus)">
                 <div class="detail-title-row">
                   <span class="detail-status-tag">{{ statusLabel(selectedTask.planStatus) }}</span>
-                  <span v-if="selectedTask.scheduleStatus === 'FROZEN'" class="detail-status-tag">已冻结</span>
-                  <span v-else-if="selectedTask.scheduleStatus === 'RELEASED'" class="detail-status-tag">已下发</span>
-                  <span class="detail-dev" :title="equipmentOf(selectedTask)?.workstationName || '未分配'">
+                  <span v-if="selectedTask.scheduleStatus === 'FROZEN'" class="detail-status-tag">{{ $t('已冻结') }}</span>
+                  <span v-else-if="selectedTask.scheduleStatus === 'RELEASED'" class="detail-status-tag">{{ $t('已下发') }}</span>
+                  <span class="detail-dev" :title="equipmentOf(selectedTask)?.workstationName || $t('未分配')">
                     <el-icon :size="12"><Cpu /></el-icon>
-                    <span class="dev-name">{{ equipmentOf(selectedTask)?.workstationName || '未分配' }}</span>
+                    <span class="dev-name">{{ equipmentOf(selectedTask)?.workstationName || $t('未分配') }}</span>
                   </span>
                 </div>
                 <div class="detail-order" :title="selectedTask.orderNo">{{ selectedTask.orderNo }}</div>
@@ -299,53 +299,53 @@
               </div>
               <div class="detail-body">
                 <div class="info-group">
-                  <div class="group-title">基础信息</div>
+                  <div class="group-title">{{ $t('基础信息') }}</div>
                   <div class="info-grid">
                     <div class="info-item">
-                      <span class="info-label">工序</span>
-                      <span class="info-value" :title="selectedTask.stepName || '整单'">{{ selectedTask.stepName || '整单' }}</span>
+                      <span class="info-label">{{ $t('工序') }}</span>
+                      <span class="info-value" :title="selectedTask.stepName || $t('整单')">{{ selectedTask.stepName || $t('整单') }}</span>
                     </div>
                     <div class="info-item">
-                      <span class="info-label">产品型号</span>
+                      <span class="info-label">{{ $t('产品型号') }}</span>
                       <span class="info-value" :title="selectedTask.productModel || '-'">{{ selectedTask.productModel || '-' }}</span>
                     </div>
                     <div class="info-item">
-                      <span class="info-label">优先级</span>
+                      <span class="info-label">{{ $t('优先级') }}</span>
                       <span class="info-value">
                         <el-tag size="small" :type="priType(selectedTask.priority)" effect="light">{{ priLabel(selectedTask.priority) }}</el-tag>
                       </span>
                     </div>
                     <div class="info-item">
-                      <span class="info-label">计划数量</span>
+                      <span class="info-label">{{ $t('计划数量') }}</span>
                       <span class="info-value mono">{{ selectedTask.planQuantity }}</span>
                     </div>
                     <div class="info-item">
-                      <span class="info-label">已完成</span>
+                      <span class="info-label">{{ $t('已完成') }}</span>
                       <span class="info-value mono">{{ selectedTask.completedQuantity }}</span>
                     </div>
                     <div class="info-item">
-                      <span class="info-label">设备</span>
-                      <span class="info-value">{{ equipmentOf(selectedTask)?.workstationCode || '未分配' }}</span>
+                      <span class="info-label">{{ $t('设备') }}</span>
+                      <span class="info-value">{{ equipmentOf(selectedTask)?.workstationCode || $t('未分配') }}</span>
                     </div>
                   </div>
                 </div>
 
                 <div class="info-group">
-                  <div class="group-title">生产进度</div>
+                  <div class="group-title">{{ $t('生产进度') }}</div>
                   <div class="progress-block">
                     <div class="progress-head">
                       <span class="progress-num">{{ selectedTask.progress || 0 }}%</span>
-                      <span class="progress-caption">{{ (selectedTask.progress || 0) >= 100 ? '已全部完成' : (selectedTask.progress || 0) > 0 ? '生产中' : '未开始' }}</span>
+                      <span class="progress-caption">{{ (selectedTask.progress || 0) >= 100 ? $t('已全部完成') : (selectedTask.progress || 0) > 0 ? $t('生产中') : $t('未开始') }}</span>
                     </div>
                     <el-progress :percentage="selectedTask.progress || 0" :stroke-width="10" :color="progressColor(selectedTask.progress || 0)" :show-text="false" />
                     <div class="progress-meta">
-                      <span :title="'实际开始：' + fmtTime(selectedTask.actualStartTime)">实际开始：{{ fmtTime(selectedTask.actualStartTime) }}</span>
-                      <span :title="'备注：' + (selectedTask.remark || '-')">备注：{{ selectedTask.remark || '-' }}</span>
+                      <span :title="$t('实际开始：') + fmtTime(selectedTask.actualStartTime)">{{ $t('实际开始：') }}{{ fmtTime(selectedTask.actualStartTime) }}</span>
+                      <span :title="$t('备注：') + (selectedTask.remark || '-')">{{ $t('备注：') }}{{ selectedTask.remark || '-' }}</span>
                     </div>
                   </div>
                 </div>
 
-                <div class="step-list-title">该工单工序（{{ orderSteps(selectedTask.id).length }}）</div>
+                <div class="step-list-title">{{ $t('该工单工序（{n}）', { n: orderSteps(selectedTask.id).length }) }}</div>
                 <el-timeline class="step-timeline">
                   <el-timeline-item
                     v-for="st in orderSteps(selectedTask.id)"
@@ -359,34 +359,34 @@
                       :class="{ active: selectedTask?.scheduleId === st.scheduleId }"
                       @click="selectTask(st, equipmentOf(st))"
                     >
-                      <span class="step-name" :title="st.stepNo ? '工序' + st.stepNo + ' ' + st.stepName : '整单'">{{ st.stepNo ? '工序' + st.stepNo + ' ' + st.stepName : '整单' }}</span>
+                      <span class="step-name" :title="stepTitle(st)">{{ stepTitle(st) }}</span>
                       <span class="step-status" :class="'st-' + st.planStatus.toLowerCase()">{{ statusLabel(st.planStatus) }}</span>
-                      <span class="step-dev" :title="equipmentOf(st)?.workstationName || '未分配'">{{ equipmentOf(st)?.workstationName || '未分配' }}</span>
+                      <span class="step-dev" :title="equipmentOf(st)?.workstationName || $t('未分配')">{{ equipmentOf(st)?.workstationName || $t('未分配') }}</span>
                       <span v-if="st.durationMin" class="step-dur">{{ st.durationMin }}min</span>
                     </div>
                   </el-timeline-item>
                 </el-timeline>
 
                 <div v-if="selectedTask.scheduleId" class="detail-actions">
-                  <el-button v-permission="'planning:edit'" size="small" type="primary" plain :disabled="isLocked(selectedTask)" @click="openAdjustDialog(selectedTask, false)">调整时间</el-button>
-                  <el-button v-permission="'planning:edit'" size="small" type="warning" plain :disabled="isLocked(selectedTask)" @click="openAdjustDialog(selectedTask, true)">整单移动</el-button>
-                  <el-button v-permission="'planning:edit'" size="small" type="success" plain :disabled="selectedTask.scheduleStatus === 'RELEASED'" @click="doRelease(selectedTask.id)">下发</el-button>
-                  <el-button v-permission="'planning:edit'" size="small" type="danger" plain :disabled="isLocked(selectedTask)" @click="doUnassign(selectedTask.id)">取消排产</el-button>
+                  <el-button v-permission="'planning:edit'" size="small" type="primary" plain :disabled="isLocked(selectedTask)" @click="openAdjustDialog(selectedTask, false)">{{ $t('调整时间') }}</el-button>
+                  <el-button v-permission="'planning:edit'" size="small" type="warning" plain :disabled="isLocked(selectedTask)" @click="openAdjustDialog(selectedTask, true)">{{ $t('整单移动') }}</el-button>
+                  <el-button v-permission="'planning:edit'" size="small" type="success" plain :disabled="selectedTask.scheduleStatus === 'RELEASED'" @click="doRelease(selectedTask.id)">{{ $t('下发') }}</el-button>
+                  <el-button v-permission="'planning:edit'" size="small" type="danger" plain :disabled="isLocked(selectedTask)" @click="doUnassign(selectedTask.id)">{{ $t('取消排产') }}</el-button>
                 </div>
-                <div v-else class="detail-unassigned-tip">该工单尚未排产，可拖入设备行或使用「自动排程」</div>
+                <div v-else class="detail-unassigned-tip">{{ $t('该工单尚未排产，可拖入设备行或使用「自动排程」') }}</div>
               </div>
               </div>
               <div v-else key="detail-empty" class="detail-empty">
-                <el-empty description="点击甘特条查看详情" :image-size="70" />
+                <el-empty :description="$t('点击甘特条查看详情')" :image-size="70" />
               </div>
             </transition>
           </el-tab-pane>
 
-          <el-tab-pane label="变更日志" name="logs">
+          <el-tab-pane :label="$t('变更日志')" name="logs">
             <div class="log-toolbar">
-              <span class="log-count">共 {{ logs.length }} 条</span>
+              <span class="log-count">{{ $t('共 {n} 条', { n: logs.length }) }}</span>
               <el-button v-permission="'planning:edit'" size="small" type="danger" plain @click="doClearLogs">
-                <el-icon><Delete /></el-icon>&nbsp;清空日志
+                <el-icon><Delete /></el-icon>&nbsp;{{ $t('清空日志') }}
               </el-button>
             </div>
             <div class="log-list">
@@ -395,20 +395,20 @@
                 <span class="log-desc" :title="lg.actionDesc">{{ lg.actionDesc }}</span>
                 <span class="log-time">{{ fmtTime(lg.createTime) }}</span>
               </div>
-              <el-empty v-if="!logs.length" description="暂无变更记录" :image-size="60" />
+              <el-empty v-if="!logs.length" :description="$t('暂无变更记录')" :image-size="60" />
             </div>
           </el-tab-pane>
 
-          <el-tab-pane label="冲突" name="conflicts">
+          <el-tab-pane :label="$t('冲突')" name="conflicts">
             <div class="conflict-list">
               <div v-for="(c, i) in conflicts" :key="i" class="conflict-item">
                 <el-icon color="#f56c6c"><WarningFilled /></el-icon>
                 <div class="conflict-body">
-                  <div class="conflict-title" :title="c.workstationName + '：' + c.orderNoA + '[' + c.stepNameA + '] × ' + c.orderNoB + '[' + c.stepNameB + ']'">{{ c.workstationName }}：{{ c.orderNoA }}[{{ c.stepNameA }}] × {{ c.orderNoB }}[{{ c.stepNameB }}]</div>
-                  <div class="conflict-time">{{ fmtTime(c.overlapStart) }} ~ {{ fmtTime(c.overlapEnd) }} 重叠</div>
+                  <div class="conflict-title" :title="conflictTitle(c)">{{ conflictTitle(c) }}</div>
+                  <div class="conflict-time">{{ fmtTime(c.overlapStart) }} ~ {{ fmtTime(c.overlapEnd) }} {{ $t('重叠') }}</div>
                 </div>
               </div>
-              <el-empty v-if="!conflicts.length" description="无冲突，排产健康" :image-size="60" />
+              <el-empty v-if="!conflicts.length" :description="$t('无冲突，排产健康')" :image-size="60" />
             </div>
           </el-tab-pane>
         </el-tabs>
@@ -419,53 +419,53 @@
     <div v-if="ctxMenu" ref="ctxMenuRef" class="ctx-menu" :style="{ left: ctxMenu.x + 'px', top: ctxMenu.y + 'px' }" @mouseleave="ctxMenu = null">
       <template v-if="ctxMenu.task">
         <div class="ctx-title" :title="ctxMenu.task.orderNo + (ctxMenu.task.productName ? ' · ' + ctxMenu.task.productName : '')">{{ ctxMenu.task.orderNo }}</div>
-        <div v-permission="'planning:edit'" class="ctx-item" @click="openAdjustDialog(ctxMenu.task, false)">调整本工序时间…</div>
-        <div v-permission="'planning:edit'" class="ctx-item" @click="openAdjustDialog(ctxMenu.task, true)">整单移动 / 调时间…</div>
+        <div v-permission="'planning:edit'" class="ctx-item" @click="openAdjustDialog(ctxMenu.task, false)">{{ $t('调整本工序时间…') }}</div>
+        <div v-permission="'planning:edit'" class="ctx-item" @click="openAdjustDialog(ctxMenu.task, true)">{{ $t('整单移动 / 调时间…') }}</div>
         <el-divider style="margin: 4px 0" />
         <template v-if="ctxMenu.task.scheduleStatus !== 'RELEASED'">
-          <div v-if="ctxMenu.task.scheduleStatus !== 'FROZEN'" v-permission="'planning:edit'" class="ctx-item" @click="doFreeze(ctxMenu.task, false)">冻结本工序</div>
-          <div v-else v-permission="'planning:edit'" class="ctx-item" @click="doUnfreeze(ctxMenu.task)">解除冻结本工序</div>
-          <div v-permission="'planning:edit'" class="ctx-item" @click="doFreeze(ctxMenu.task, true)">冻结整单</div>
+          <div v-if="ctxMenu.task.scheduleStatus !== 'FROZEN'" v-permission="'planning:edit'" class="ctx-item" @click="doFreeze(ctxMenu.task, false)">{{ $t('冻结本工序') }}</div>
+          <div v-else v-permission="'planning:edit'" class="ctx-item" @click="doUnfreeze(ctxMenu.task)">{{ $t('解除冻结本工序') }}</div>
+          <div v-permission="'planning:edit'" class="ctx-item" @click="doFreeze(ctxMenu.task, true)">{{ $t('冻结整单') }}</div>
         </template>
-        <div v-if="orderSteps(ctxMenu.task.id).some(s => s.scheduleStatus === 'FROZEN')" v-permission="'planning:edit'" class="ctx-item" @click="doUnfreezeOrder(ctxMenu.task)">解除冻结（整单）</div>
+        <div v-if="orderSteps(ctxMenu.task.id).some(s => s.scheduleStatus === 'FROZEN')" v-permission="'planning:edit'" class="ctx-item" @click="doUnfreezeOrder(ctxMenu.task)">{{ $t('解除冻结（整单）') }}</div>
         <el-divider style="margin: 4px 0" />
-        <div v-permission="'planning:edit'" class="ctx-item" :class="{ disabled: ctxMenu.task.scheduleStatus === 'RELEASED' }" @click="doRelease(ctxMenu.task.id)">下发排产</div>
-        <div v-permission="'planning:edit'" class="ctx-item danger" :class="{ disabled: isLocked(ctxMenu.task) }" @click="doUnassign(ctxMenu.task.id)">取消排产（拖回池）</div>
+        <div v-permission="'planning:edit'" class="ctx-item" :class="{ disabled: ctxMenu.task.scheduleStatus === 'RELEASED' }" @click="doRelease(ctxMenu.task.id)">{{ $t('下发排产') }}</div>
+        <div v-permission="'planning:edit'" class="ctx-item danger" :class="{ disabled: isLocked(ctxMenu.task) }" @click="doUnassign(ctxMenu.task.id)">{{ $t('取消排产（拖回池）') }}</div>
       </template>
       <template v-else-if="ctxMenu.eq">
         <div class="ctx-title" :title="ctxMenu.eq.workstationName">{{ ctxMenu.eq.workstationName }}</div>
-        <div v-permission="'planning:edit'" class="ctx-item" @click="doFreezeWs(ctxMenu.eq, true)">冻结设备全部工序</div>
-        <div v-permission="'planning:edit'" class="ctx-item" @click="doFreezeWs(ctxMenu.eq, false)">解冻设备全部工序</div>
+        <div v-permission="'planning:edit'" class="ctx-item" @click="doFreezeWs(ctxMenu.eq, true)">{{ $t('冻结设备全部工序') }}</div>
+        <div v-permission="'planning:edit'" class="ctx-item" @click="doFreezeWs(ctxMenu.eq, false)">{{ $t('解冻设备全部工序') }}</div>
       </template>
       <template v-else>
-        <div class="ctx-title">待排产池</div>
-        <div v-permission="'planning:edit'" class="ctx-item" @click="doAutoPlan(true)">自动排程（仅未排）</div>
-        <div v-permission="'planning:edit'" class="ctx-item" @click="doAutoPlan(false)">全部重排</div>
+        <div class="ctx-title">{{ $t('待排产池') }}</div>
+        <div v-permission="'planning:edit'" class="ctx-item" @click="doAutoPlan(true)">{{ $t('自动排程（仅未排）') }}</div>
+        <div v-permission="'planning:edit'" class="ctx-item" @click="doAutoPlan(false)">{{ $t('全部重排') }}</div>
       </template>
     </div>
 
     <!-- 调整时间对话框 -->
-    <el-dialog v-model="adjustVisible" :title="adjustWhole ? '整单移动 / 调整时间' : '调整工序时间'" width="420px">
+    <el-dialog v-model="adjustVisible" :title="adjustWhole ? $t('整单移动 / 调整时间') : $t('调整工序时间')" width="420px">
       <el-form label-width="90px" size="small">
-        <el-form-item label="目标设备">
+        <el-form-item :label="$t('目标设备')">
           <el-select v-model="adjustForm.targetWorkstationId" style="width: 100%">
-            <el-option v-for="eq in equipment" :key="eq.id" :label="eq.workstationName + '（' + eq.workstationCode + '）'" :value="eq.id" />
+            <el-option v-for="eq in equipment" :key="eq.id" :label="$t('{name}（{code}）', { name: eq.workstationName, code: eq.workstationCode })" :value="eq.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="开始时间">
+        <el-form-item :label="$t('开始时间')">
           <el-date-picker v-model="adjustForm.newStart" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
         </el-form-item>
-        <el-form-item v-if="!adjustWhole && adjustTask?.scheduleId" label="结束时间">
+        <el-form-item v-if="!adjustWhole && adjustTask?.scheduleId" :label="$t('结束时间')">
           <el-date-picker v-model="adjustForm.newEnd" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="强制保存">
+        <el-form-item :label="$t('强制保存')">
           <el-switch v-model="adjustForm.force" />
-          <span class="force-tip">忽略冲突直接保存</span>
+          <span class="force-tip">{{ $t('忽略冲突直接保存') }}</span>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button size="small" @click="adjustVisible = false">取消</el-button>
-        <el-button v-permission="'planning:edit'" size="small" type="primary" @click="submitAdjust">保存</el-button>
+        <el-button size="small" @click="adjustVisible = false">{{ $t('取消') }}</el-button>
+        <el-button v-permission="'planning:edit'" size="small" type="primary" @click="submitAdjust">{{ $t('保存') }}</el-button>
       </template>
     </el-dialog>
 
@@ -484,6 +484,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { usePermissionStore } from '@/stores/permission'
 import {
   getPlanningBoard,
@@ -498,6 +499,8 @@ import {
 } from '@/api/services'
 import { MagicStick, Warning, DataAnalysis, Document, ZoomOut, ZoomIn, Aim } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
+
+const { t, locale } = useI18n()
 
 interface Task {
   scheduleId?: string
@@ -570,7 +573,7 @@ interface DragState {
 const DRAG_THRESHOLD = 5
 /** 冻结/已下发排产禁止拖拽调整 */
 const isLocked = (t: Task) => t.scheduleStatus === 'FROZEN' || t.scheduleStatus === 'RELEASED'
-const lockMsg = (t: Task) => (t.scheduleStatus === 'FROZEN' ? '该排产已冻结，请先解冻' : '该排产已下发，不能调整')
+const lockMsg = (task: Task) => (task.scheduleStatus === 'FROZEN' ? t('该排产已冻结，请先解冻') : t('该排产已下发，不能调整'))
 
 /**
  * 从 axios 拦截器抛出的错误里取后端业务消息。
@@ -592,15 +595,15 @@ const workMinutes = ref(0)
 
 /* ===== 页面级 AI 助手（生产调度看板） ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: MagicStick, text: '分析当前排产的产能负荷与瓶颈' },
-  { icon: Warning, text: '检查排产冲突与异常任务' },
-  { icon: DataAnalysis, text: '评估交期风险并给出调整建议' },
-  { icon: Document, text: '优化排产顺序（减少换线/插单）' },
-]
+const aiScenarios = computed(() => [
+  { icon: MagicStick, text: t('分析当前排产的产能负荷与瓶颈') },
+  { icon: Warning, text: t('检查排产冲突与异常任务') },
+  { icon: DataAnalysis, text: t('评估交期风险并给出调整建议') },
+  { icon: Document, text: t('优化排产顺序（减少换线/插单）') },
+])
 /** 页面级 AI 上下文：保持精简（约 1KB 内），避免超出服务端提示词预算被截断 */
 const aiContext = computed(() => ({
-  page: '生产调度看板',
+  page: t('生产调度看板'),
   summary: {
     window: `${windowStart.value || '--'} ~ ${windowEnd.value || '--'}`,
     work_minutes: workMinutes.value,
@@ -613,10 +616,10 @@ const aiContext = computed(() => ({
       load_rate: g.loadRate + '%',
       task_count: g.taskCount,
       bottleneck: !!g.bottleneck,
-      steps: g.tasks.slice(0, 8).map((t: Task) => `${t.orderNo} ${t.stepName} ${t.progress || 0}%`).join(' / '),
+      steps: g.tasks.slice(0, 8).map((task: Task) => `${task.orderNo} ${task.stepName} ${task.progress || 0}%`).join(' / '),
     })),
-    unassigned_orders: unassigned.value.slice(0, 8).map((t: Task) =>
-      `${t.orderNo} ${t.productName} ${t.planQuantity}件 ${priLabel(t.priority)}`),
+    unassigned_orders: unassigned.value.slice(0, 8).map((task: Task) =>
+      `${task.orderNo} ${task.productName} ${t('{n} 件', { n: task.planQuantity })} ${priLabel(task.priority)}`),
     conflicts: conflicts.value.slice(0, 5).map((c: ConflictItem) =>
       `${c.workstationName} ${c.orderNoA}[${c.stepNameA}]×${c.orderNoB}[${c.stepNameB}] ${fmtShort(c.overlapStart)}~${fmtShort(c.overlapEnd)}`),
   },
@@ -676,12 +679,12 @@ const adjustForm = ref<{ targetWorkstationId: string | number | null; newStart: 
   force: false
 })
 
-const legendItems = [
-  { key: 'PENDING', label: '待排产', color: '#909399' },
-  { key: 'READY', label: '已排产', color: '#409eff' },  { key: 'RUNNING', label: '运行中', color: '#2f9e69' },
-  { key: 'COMPLETED', label: '已完成', color: '#a8c5a8' },
-  { key: 'DELAYED', label: '延误', color: '#f56c6c' }
-]
+const legendItems = computed(() => [
+  { key: 'PENDING', label: t('待排产'), color: '#909399' },
+  { key: 'READY', label: t('已排产'), color: '#409eff' },  { key: 'RUNNING', label: t('运行中'), color: '#2f9e69' },
+  { key: 'COMPLETED', label: t('已完成'), color: '#a8c5a8' },
+  { key: 'DELAYED', label: t('延误'), color: '#f56c6c' }
+])
 
 // ==================== KPI 统计 ====================
 const kpiItems = computed(() => {
@@ -697,11 +700,11 @@ const kpiItems = computed(() => {
     : 0
   const bottlenecks = equipment.value.filter(e => e.bottleneck).length
   return [
-    { key: 'orders', icon: 'Document', label: '排产工单', value: `${totalOrders}`, sub: `${scheduledOrders} 已排 / ${unassigned.value.length} 待排`, bg: 'var(--accent-light)', color: 'var(--accent)' },
-    { key: 'steps', icon: 'Operation', label: '工序排产', value: `${totalSteps}`, sub: `${equipment.value.length} 台设备`, bg: 'var(--info-light)', color: 'var(--info)' },
-    { key: 'load', icon: 'DataLine', label: '平均负载', value: `${avgLoad}%`, sub: `瓶颈设备 ${bottlenecks} 台`, bg: avgLoad >= 85 ? 'var(--danger-light)' : avgLoad >= 60 ? 'var(--warning-light)' : 'var(--success-light)', color: avgLoad >= 85 ? 'var(--danger)' : avgLoad >= 60 ? 'var(--warning)' : 'var(--success)' },
-    { key: 'conflicts', icon: 'Warning', label: '时间冲突', value: `${conflicts.value.length}`, sub: conflicts.value.length ? '需处理' : '排产健康', bg: 'var(--danger-light)', color: 'var(--danger)' },
-    { key: 'hours', icon: 'Clock', label: '窗口工时', value: fmtWorkHours(workMinutes.value), sub: shiftText.value, bg: 'var(--success-light)', color: 'var(--success)' }
+    { key: 'orders', icon: 'Document', label: t('排产工单'), value: `${totalOrders}`, sub: t('{scheduled} 已排 / {pending} 待排', { scheduled: scheduledOrders, pending: unassigned.value.length }), bg: 'var(--accent-light)', color: 'var(--accent)' },
+    { key: 'steps', icon: 'Operation', label: t('工序排产'), value: `${totalSteps}`, sub: t('{n} 台设备', { n: equipment.value.length }), bg: 'var(--info-light)', color: 'var(--info)' },
+    { key: 'load', icon: 'DataLine', label: t('平均负载'), value: `${avgLoad}%`, sub: t('瓶颈设备 {n} 台', { n: bottlenecks }), bg: avgLoad >= 85 ? 'var(--danger-light)' : avgLoad >= 60 ? 'var(--warning-light)' : 'var(--success-light)', color: avgLoad >= 85 ? 'var(--danger)' : avgLoad >= 60 ? 'var(--warning)' : 'var(--success)' },
+    { key: 'conflicts', icon: 'Warning', label: t('时间冲突'), value: `${conflicts.value.length}`, sub: conflicts.value.length ? t('需处理') : t('排产健康'), bg: 'var(--danger-light)', color: 'var(--danger)' },
+    { key: 'hours', icon: 'Clock', label: t('窗口工时'), value: fmtWorkHours(workMinutes.value), sub: shiftText.value, bg: 'var(--success-light)', color: 'var(--success)' }
   ]
 })
 
@@ -749,7 +752,7 @@ const loadBoard = async () => {
     restoreSelection()
   } catch (e) {
     console.error('加载排产看板失败:', e)
-    ElMessage.error('加载排产看板失败')
+    ElMessage.error(t('加载排产看板失败'))
   } finally {
     loading.value = false
   }
@@ -882,7 +885,7 @@ const monthCells = computed(() => {
     if (last && last.key === key) {
       last.widthPx += c.widthPx
     } else {
-      cells.push({ key, label: `${d.getFullYear()}年${d.getMonth() + 1}月`, widthPx: c.widthPx })
+      cells.push({ key, label: t('{y}年{m}月', { y: d.getFullYear(), m: d.getMonth() + 1 }), widthPx: c.widthPx })
     }
   }
   return cells
@@ -1082,27 +1085,27 @@ const dragTipStyle = computed(() => {
   return { left: x + 'px', top: y + 'px' }
 })
 const dragTipTitle = computed(() => {
-  const t = dragState.value?.task
-  if (!t) return ''
-  return t.stepNo ? `${t.orderNo} · ${t.stepName}` : t.orderNo
+  const task = dragState.value?.task
+  if (!task) return ''
+  return task.stepNo ? `${task.orderNo} · ${task.stepName}` : task.orderNo
 })
 const dragTipTime = computed(() => {
-  const t = dragState.value?.task
-  if (!t) return ''
+  const task = dragState.value?.task
+  if (!task) return ''
   if (dragState.value?.type === 'pool') {
-    const d = Math.max((t.durationMin || 480) * 60000, 30 * 60 * 1000)
-    return `预计 ${(d / 3600000).toFixed(1)} 小时 · ${ghostTimeLabel.value}`
+    const d = Math.max((task.durationMin || 480) * 60000, 30 * 60 * 1000)
+    return t('预计 {h} 小时 · {range}', { h: (d / 3600000).toFixed(1), range: ghostTimeLabel.value })
   }
-  return ghostTimeLabel.value || (t.plannedStartTime ? `${fmtShort(t.plannedStartTime)} ~ ${fmtShort(t.plannedEndTime)}` : '')
+  return ghostTimeLabel.value || (task.plannedStartTime ? `${fmtShort(task.plannedStartTime)} ~ ${fmtShort(task.plannedEndTime)}` : '')
 })
 const dragTipStatus = computed(() => {
-  const t = dragState.value?.task
-  if (!t) return ''
-  if (dragState.value?.type === 'pool') return unassigned.value.some(x => x.id === t.id) ? '待排产' : ''
-  return t.scheduleStatus === 'FROZEN' ? '已冻结' : t.scheduleStatus === 'RELEASED' ? '已下发' : statusLabel(t.planStatus)
+  const task = dragState.value?.task
+  if (!task) return ''
+  if (dragState.value?.type === 'pool') return unassigned.value.some(x => x.id === task.id) ? t('待排产') : ''
+  return task.scheduleStatus === 'FROZEN' ? t('已冻结') : task.scheduleStatus === 'RELEASED' ? t('已下发') : statusLabel(task.planStatus)
 })
 const dragTipWsName = computed(() => {
-  if (dragOverPool.value) return '待排产池（取消排产）'
+  if (dragOverPool.value) return t('待排产池（取消排产）')
   const wsId = dragGhost.value?.wsId ?? dragTargetWsId.value
   const eq = equipment.value.find(x => x.id === wsId)
   return eq ? `${eq.workstationName} ${eq.workstationCode}` : '—'
@@ -1134,55 +1137,55 @@ const fmtDateTime = (d: Date) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
 }
 
-const onBarDown = (e: MouseEvent, t: Task, eq: EqGroup) => {
+const onBarDown = (e: MouseEvent, task: Task, eq: EqGroup) => {
   if (e.button !== 0) return
   e.stopPropagation()
   e.preventDefault()
   // 任何状态都可点击选中查看详情；完成/冻结/已下发仅禁止拖动（冻结/下发在 onDragMove/onDragEnd 拦截提示）
-  selectTask(t, eq)
-  if (t.planStatus === 'COMPLETED') return
+  selectTask(task, eq)
+  if (task.planStatus === 'COMPLETED') return
   if (!canEdit.value) {
-    ElMessage.warning('无排产编辑权限，不能拖拽调整')
+    ElMessage.warning(t('无排产编辑权限，不能拖拽调整'))
     return
   }
-  const startMs = parseDT(t.plannedStartTime)
+  const startMs = parseDT(task.plannedStartTime)
   // 锚点：鼠标按下点相对工序起点的时间偏移
   const mouseMs = mouseTimeInTrack(e.clientX, eq.id)
   const grabOffsetMs = isNaN(mouseMs) ? 0 : mouseMs - startMs
-  dragState.value = { type: 'bar', task: t, originWsId: eq.id, startClientX: e.clientX, startClientY: e.clientY, startMs, endMs: parseDT(t.plannedEndTime), grabOffsetMs }
+  dragState.value = { type: 'bar', task, originWsId: eq.id, startClientX: e.clientX, startClientY: e.clientY, startMs, endMs: parseDT(task.plannedEndTime), grabOffsetMs }
   dragTargetWsId.value = eq.id
 }
 
-const onResizeDown = (e: MouseEvent, t: Task, eq: EqGroup, dir: 'l' | 'r') => {
+const onResizeDown = (e: MouseEvent, task: Task, eq: EqGroup, dir: 'l' | 'r') => {
   if (e.button !== 0) return
   e.stopPropagation()
   e.preventDefault()
-  if (t.planStatus === 'COMPLETED') {
-    ElMessage.warning('已完成工序不可调整工时')
+  if (task.planStatus === 'COMPLETED') {
+    ElMessage.warning(t('已完成工序不可调整工时'))
     return
   }
   if (!canEdit.value) {
-    ElMessage.warning('无排产编辑权限，不能调整工时')
+    ElMessage.warning(t('无排产编辑权限，不能调整工时'))
     return
   }
-  if (isLocked(t)) {
-    ElMessage.warning(lockMsg(t))
+  if (isLocked(task)) {
+    ElMessage.warning(lockMsg(task))
     return
   }
-  const startMs = parseDT(t.plannedStartTime)
-  const endMs = parseDT(t.plannedEndTime)
-  dragState.value = { type: dir === 'r' ? 'resize-r' : 'resize-l', task: t, originWsId: eq.id, startClientX: e.clientX, startClientY: e.clientY, startMs, endMs, grabOffsetMs: 0 }
+  const startMs = parseDT(task.plannedStartTime)
+  const endMs = parseDT(task.plannedEndTime)
+  dragState.value = { type: dir === 'r' ? 'resize-r' : 'resize-l', task, originWsId: eq.id, startClientX: e.clientX, startClientY: e.clientY, startMs, endMs, grabOffsetMs: 0 }
 }
 
-const onCardDown = (e: MouseEvent, t: Task) => {
+const onCardDown = (e: MouseEvent, task: Task) => {
   if (e.button !== 0) return
   e.stopPropagation()
   e.preventDefault()
   if (!canEdit.value) {
-    ElMessage.warning('无排产编辑权限，不能拖拽排产')
+    ElMessage.warning(t('无排产编辑权限，不能拖拽排产'))
     return
   }
-  dragState.value = { type: 'pool', task: t, originWsId: null, startClientX: e.clientX, startClientY: e.clientY, startMs: 0, endMs: 0, grabOffsetMs: 0 }
+  dragState.value = { type: 'pool', task, originWsId: null, startClientX: e.clientX, startClientY: e.clientY, startMs: 0, endMs: 0, grabOffsetMs: 0 }
 }
 
 const trackEls = () => Array.from(document.querySelectorAll<HTMLElement>('[data-ws-id]'))
@@ -1425,16 +1428,16 @@ const onDragEnd = async (e: MouseEvent) => {
   document.body.style.cursor = ''
   // 纯点击（无位移）只做选中，不发请求不刷新
   if (!pastDragThreshold(e, ds)) return
-  const t = ds.task
+  const task = ds.task
   // 冻结/已下发工序：任何拖拽（含拖回池）均拦截，避免先发 unassign
-  if (isLocked(t)) {
-    ElMessage.warning(lockMsg(t))
+  if (isLocked(task)) {
+    ElMessage.warning(lockMsg(task))
     return
   }
   try {
     if (ds.type === 'bar') {
       if (isOverPool(e.clientX, e.clientY)) {
-        await doUnassign(t.id)
+        await doUnassign(task.id)
         return
       }
       // 落点以 mouseup 时的指针位置为准，而不是最后一次悬停行
@@ -1447,78 +1450,78 @@ const onDragEnd = async (e: MouseEvent) => {
         : snapTime(mouseMs - ds.grabOffsetMs)
       if (targetWs === ds.originWsId && newStartMs === ds.startMs) return
       // 碰撞拦截：落点与目标行已有排产重叠时阻止（避免覆盖）
-      if (checkOverlap(targetWs, newStartMs, newStartMs + (ds.endMs - ds.startMs), t.scheduleId)) {
-        ElMessage.warning('落点与其他工序时间重叠，请选择空闲时段；如需强制重叠请用「调整时间」并勾选强制保存')
+      if (checkOverlap(targetWs, newStartMs, newStartMs + (ds.endMs - ds.startMs), task.scheduleId)) {
+        ElMessage.warning(t('落点与其他工序时间重叠，请选择空闲时段；如需强制重叠请用「调整时间」并勾选强制保存'))
         return
       }
       const newStart = fmtDateTime(new Date(newStartMs))
       // 乐观更新：先本地移动，失败再回滚
-      applyMoveLocally(t, targetWs, newStartMs)
+      applyMoveLocally(task, targetWs, newStartMs)
       try {
         await movePlanningTask({
-          scheduleId: t.scheduleId,
-          workOrderId: t.id,
+          scheduleId: task.scheduleId,
+          workOrderId: task.id,
           targetWorkstationId: targetWs,
           newStart
         })
-        ElMessage.success(targetWs === ds.originWsId ? '已调整时间' : '已切换设备')
+        ElMessage.success(targetWs === ds.originWsId ? t('已调整时间') : t('已切换设备'))
       } catch (err) {
         await loadBoard()
-        ElMessage.error(errMsg(err, '保存失败'))
+        ElMessage.error(errMsg(err, t('保存失败')))
       }
     } else if (ds.type === 'pool') {
       const targetWs = hitTargetRow(e.clientY)
       if (!targetWs) return
       const newStartMs = snapTime(mouseTimeInTrack(e.clientX, targetWs))
-      const dur = Math.max((t.durationMin || 480) * 60000, 30 * 60 * 1000)
+      const dur = Math.max((task.durationMin || 480) * 60000, 30 * 60 * 1000)
       if (checkOverlap(targetWs, newStartMs, newStartMs + dur)) {
-        ElMessage.warning('该时段与已有排产重叠，请选择空闲时段；如需强制重叠请用「调整时间」并勾选强制保存')
+        ElMessage.warning(t('该时段与已有排产重叠，请选择空闲时段；如需强制重叠请用「调整时间」并勾选强制保存'))
         return
       }
       const newStart = fmtDateTime(new Date(newStartMs))
-      await movePlanningTask({ workOrderId: t.id, targetWorkstationId: targetWs, newStart, durationMin: t.durationMin })
-      ElMessage.success('排产成功')
+      await movePlanningTask({ workOrderId: task.id, targetWorkstationId: targetWs, newStart, durationMin: task.durationMin })
+      ElMessage.success(t('排产成功'))
       await loadBoard()
     } else if (ds.type === 'resize-r') {
       const r = calcResize(ds, 'r', deltaFromEvent(e.clientX, ds.startClientX))
       if (r.newEndMs === ds.endMs) return
       const newEnd = fmtDateTime(new Date(r.newEndMs))
-      applyMoveLocally(t, ds.originWsId!, ds.startMs, r.newEndMs)
+      applyMoveLocally(task, ds.originWsId!, ds.startMs, r.newEndMs)
       try {
         await movePlanningTask({
-          scheduleId: t.scheduleId,
-          workOrderId: t.id,
+          scheduleId: task.scheduleId,
+          workOrderId: task.id,
           targetWorkstationId: ds.originWsId!,
           newEnd
         })
-        ElMessage.success(r.hitBound ? '已拉伸至相邻工序边界' : '已拉伸工时')
+        ElMessage.success(r.hitBound ? t('已拉伸至相邻工序边界') : t('已拉伸工时'))
       } catch (err) {
         await loadBoard()
-        ElMessage.error(errMsg(err, '保存失败'))
+        ElMessage.error(errMsg(err, t('保存失败')))
       }
     } else if (ds.type === 'resize-l') {
       const r = calcResize(ds, 'l', deltaFromEvent(e.clientX, ds.startClientX))
       if (r.newStartMs === ds.startMs) return
       const newStart = fmtDateTime(new Date(r.newStartMs))
-      applyMoveLocally(t, ds.originWsId!, r.newStartMs, ds.endMs)
+      applyMoveLocally(task, ds.originWsId!, r.newStartMs, ds.endMs)
       try {
         await movePlanningTask({
-          scheduleId: t.scheduleId,
-          workOrderId: t.id,
+          scheduleId: task.scheduleId,
+          workOrderId: task.id,
           targetWorkstationId: ds.originWsId!,
           newStart,
           newEnd: fmtDateTime(new Date(ds.endMs))
         })
-        ElMessage.success(r.hitBound ? '已拉伸至相邻工序边界' : '已调整起点')
+        ElMessage.success(r.hitBound ? t('已拉伸至相邻工序边界') : t('已调整起点'))
       } catch (err) {
         await loadBoard()
-        ElMessage.error(errMsg(err, '保存失败'))
+        ElMessage.error(errMsg(err, t('保存失败')))
       }
     }
   } catch (err: any) {
-    const msg = String(err?.response?.data?.msg || err?.response?.data?.message || err?.message || '操作失败')
+    const msg = String(err?.response?.data?.msg || err?.response?.data?.message || err?.message || t('操作失败'))
     if (msg.includes('不存在')) {
-      ElMessage.warning('排产数据已变更，已自动刷新最新看板，请重试')
+      ElMessage.warning(t('排产数据已变更，已自动刷新最新看板，请重试'))
     } else {
       ElMessage.error(msg)
     }
@@ -1551,7 +1554,11 @@ const onDragCancel = () => {
 const doAutoPlan = async (onlyPending: boolean) => {
   if (!onlyPending) {
     try {
-      await ElMessageBox.confirm('全部重排将清空所有PLANNED状态的排产并按优先级+交期重新排程，已冻结/已下发的保留。继续？', '确认重排', { type: 'warning' })
+      await ElMessageBox.confirm(
+        t('全部重排将清空所有PLANNED状态的排产并按优先级+交期重新排程，已冻结/已下发的保留。继续？'),
+        t('确认重排'),
+        { type: 'warning' }
+      )
     } catch {
       return
     }
@@ -1559,10 +1566,10 @@ const doAutoPlan = async (onlyPending: boolean) => {
   loading.value = true
   try {
     const res = await autoPlanOrders({ onlyPending })
-    ElMessage.success(`自动排程完成，生成 ${res?.data ?? 0} 条工序排产`)
+    ElMessage.success(t('自动排程完成，生成 {n} 条工序排产', { n: res?.data ?? 0 }))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('自动排程失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('自动排程失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   } finally {
     loading.value = false
   }
@@ -1571,51 +1578,51 @@ const doAutoPlan = async (onlyPending: boolean) => {
 const doUndo = async () => {
   try {
     await undoPlanning()
-    ElMessage.success('已撤销上一次变更')
+    ElMessage.success(t('已撤销上一次变更'))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error(String(err?.response?.data?.msg || err?.message || '撤销失败'))
+    ElMessage.error(String(err?.response?.data?.msg || err?.message || t('撤销失败')))
   }
 }
 
-const doFreeze = async (t: Task, whole: boolean) => {
+const doFreeze = async (task: Task, whole: boolean) => {
   try {
     // 未排产的工序没有 scheduleId，按工序冻结无从谈起，提前拦截而不是发一个空数组
-    const scheduleIds = t.scheduleId ? [t.scheduleId] : []
+    const scheduleIds = task.scheduleId ? [task.scheduleId] : []
     if (!whole && scheduleIds.length === 0) {
-      ElMessage.warning('该工序尚未生成排产记录，无法按工序冻结')
+      ElMessage.warning(t('该工序尚未生成排产记录，无法按工序冻结'))
       return
     }
-    const data = whole ? { workOrderId: t.id, scope: 'order' } : { scheduleIds, scope: 'step' }
+    const data = whole ? { workOrderId: task.id, scope: 'order' } : { scheduleIds, scope: 'step' }
     const res = await freezePlanning(data)
-    ElMessage.success(`已冻结 ${res?.data ?? 0} 条工序`)
+    ElMessage.success(t('已冻结 {n} 条工序', { n: res?.data ?? 0 }))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('冻结失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('冻结失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   }
 }
 
-const doUnfreeze = async (t: Task) => {
+const doUnfreeze = async (task: Task) => {
   try {
-    if (!t.scheduleId) {
-      ElMessage.warning('该工序尚未生成排产记录，无法解除冻结')
+    if (!task.scheduleId) {
+      ElMessage.warning(t('该工序尚未生成排产记录，无法解除冻结'))
       return
     }
-    const res = await unfreezePlanning({ scheduleIds: [t.scheduleId], scope: 'step' })
-    ElMessage.success(`已解冻 ${res?.data ?? 0} 条工序`)
+    const res = await unfreezePlanning({ scheduleIds: [task.scheduleId], scope: 'step' })
+    ElMessage.success(t('已解冻 {n} 条工序', { n: res?.data ?? 0 }))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('解冻失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('解冻失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   }
 }
 
-const doUnfreezeOrder = async (t: Task) => {
+const doUnfreezeOrder = async (task: Task) => {
   try {
-    const res = await unfreezePlanning({ workOrderId: t.id, scope: 'order' })
-    ElMessage.success(`已解冻 ${res?.data ?? 0} 条工序`)
+    const res = await unfreezePlanning({ workOrderId: task.id, scope: 'order' })
+    ElMessage.success(t('已解冻 {n} 条工序', { n: res?.data ?? 0 }))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('解冻失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('解冻失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   }
 }
 
@@ -1623,46 +1630,51 @@ const doFreezeWs = async (eq: EqGroup, freeze: boolean) => {
   try {
     const fn = freeze ? freezePlanning : unfreezePlanning
     const res = await fn({ workstationId: eq.id, scope: 'ws' })
-    ElMessage.success(`${freeze ? '冻结' : '解冻'}完成 ${res?.data ?? 0} 条`)
+    const n = res?.data ?? 0
+    ElMessage.success(freeze ? t('冻结完成 {n} 条', { n }) : t('解冻完成 {n} 条', { n }))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('操作失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('操作失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   }
 }
 
 const doRelease = async (workOrderId: string | number) => {
   try {
     const res = await releasePlanning(workOrderId)
-    ElMessage.success(`已下发 ${res?.data ?? 0} 条工序排产`)
+    ElMessage.success(t('已下发 {n} 条工序排产', { n: res?.data ?? 0 }))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('下发失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('下发失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   }
 }
 
 const doClearLogs = async () => {
   try {
-    await ElMessageBox.confirm('将清空全部变更日志（仅审计记录，不影响排产与撤销功能），确定继续？', '清空日志', { type: 'warning', confirmButtonText: '清空', cancelButtonText: '取消' })
+    await ElMessageBox.confirm(
+      t('将清空全部变更日志（仅审计记录，不影响排产与撤销功能），确定继续？'),
+      t('清空日志'),
+      { type: 'warning', confirmButtonText: t('清空'), cancelButtonText: t('取消') }
+    )
   } catch {
     return
   }
   try {
     await clearPlanningLogs()
-    ElMessage.success('变更日志已清空')
+    ElMessage.success(t('变更日志已清空'))
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error('清空失败: ' + (err?.response?.data?.msg || err?.message))
+    ElMessage.error(t('清空失败: {msg}', { msg: err?.response?.data?.msg || err?.message || '' }))
   }
 }
 
 const doUnassign = async (workOrderId: string | number) => {
   try {
     await unassignPlanningOrder(workOrderId)
-    ElMessage.success('已移回待排产池')
+    ElMessage.success(t('已移回待排产池'))
     selectedTask.value = null
     await loadBoard()
   } catch (err: any) {
-    ElMessage.error(String(err?.response?.data?.msg || err?.message || '取消排产失败'))
+    ElMessage.error(String(err?.response?.data?.msg || err?.message || t('取消排产失败')))
   }
 }
 
@@ -1693,50 +1705,50 @@ const openRowCtx = (e: MouseEvent, eq: EqGroup | null, _task: Task | null) => {
   showCtx(e, null, eq)
 }
 
-const openAdjustDialog = (t: Task, whole: boolean) => {
+const openAdjustDialog = (task: Task, whole: boolean) => {
   if (!canEdit.value) {
-    ElMessage.warning('无排产编辑权限，不能调整排产')
+    ElMessage.warning(t('无排产编辑权限，不能调整排产'))
     return
   }
-  if (isLocked(t)) {
-    ElMessage.warning(lockMsg(t))
+  if (isLocked(task)) {
+    ElMessage.warning(lockMsg(task))
     return
   }
-  if (!whole && !t.scheduleId) {
-    ElMessage.warning('该工单尚未排产，请先拖入设备或执行自动排程')
+  if (!whole && !task.scheduleId) {
+    ElMessage.warning(t('该工单尚未排产，请先拖入设备或执行自动排程'))
     return
   }
-  adjustTask.value = t
+  adjustTask.value = task
   adjustWhole.value = whole
   adjustForm.value = {
-    targetWorkstationId: t.workstationId ?? equipment.value[0]?.id ?? null,
-    newStart: t.plannedStartTime ? t.plannedStartTime.replace('T', ' ').slice(0, 19) : '',
-    newEnd: t.plannedEndTime ? t.plannedEndTime.replace('T', ' ').slice(0, 19) : '',
+    targetWorkstationId: task.workstationId ?? equipment.value[0]?.id ?? null,
+    newStart: task.plannedStartTime ? task.plannedStartTime.replace('T', ' ').slice(0, 19) : '',
+    newEnd: task.plannedEndTime ? task.plannedEndTime.replace('T', ' ').slice(0, 19) : '',
     force: false
   }
   adjustVisible.value = true
 }
 
 const submitAdjust = async () => {
-  const t = adjustTask.value
-  if (!t || !adjustForm.value.targetWorkstationId) {
-    ElMessage.warning('请选择目标设备')
+  const task = adjustTask.value
+  if (!task || !adjustForm.value.targetWorkstationId) {
+    ElMessage.warning(t('请选择目标设备'))
     return
   }
   try {
     await movePlanningTask({
-      scheduleId: adjustWhole.value ? undefined : t.scheduleId,
-      workOrderId: t.id,
+      scheduleId: adjustWhole.value ? undefined : task.scheduleId,
+      workOrderId: task.id,
       targetWorkstationId: adjustForm.value.targetWorkstationId,
       newStart: adjustForm.value.newStart || undefined,
       newEnd: adjustWhole.value ? undefined : (adjustForm.value.newEnd || undefined),
       force: adjustForm.value.force
     })
-    ElMessage.success('保存成功')
+    ElMessage.success(t('保存成功'))
     adjustVisible.value = false
     await loadBoard()
   } catch (err: any) {
-    const msg = err?.response?.data?.msg || err?.response?.data?.message || err?.message || '保存失败'
+    const msg = err?.response?.data?.msg || err?.response?.data?.message || err?.message || t('保存失败')
     ElMessage.error(String(msg))
   }
 }
@@ -1760,14 +1772,25 @@ const statClass = (s: string) => {
 }
 
 const statusLabel = (s: string) => {
-  const map: Record<string, string> = { PENDING: '待排产', READY: '已排产', RUNNING: '运行中', COMPLETED: '已完成', DELAYED: '延误' }
+  const map: Record<string, string> = { PENDING: t('待排产'), READY: t('已排产'), RUNNING: t('运行中'), COMPLETED: t('已完成'), DELAYED: t('延误') }
   return map[s] || s
 }
+
+const eqStatusLabel = (s: string) => {
+  const map: Record<string, string> = { IDLE: t('空闲'), RUNNING: t('运行中'), STOPPED: t('停机') }
+  return map[s] || s
+}
+
+const stepTitle = (task: Task) => task.stepNo ? t('工序 {no} {name}', { no: task.stepNo, name: task.stepName }) : t('整单')
+
+const conflictTitle = (c: ConflictItem) => t('{ws}：{a}[{sa}] × {b}[{sb}]', {
+  ws: c.workstationName, a: c.orderNoA, sa: c.stepNameA, b: c.orderNoB, sb: c.stepNameB
+})
 
 const loadClass = (rate: number) => (rate >= 85 ? 'load-danger' : rate >= 60 ? 'load-warn' : 'load-safe')
 
 const priType = (p?: string) => (p === 'HIGH' ? 'danger' : p === 'LOW' ? 'info' : 'warning')
-const priLabel = (p?: string) => ({ HIGH: '高', MEDIUM: '中', LOW: '低' }[p || 'MEDIUM'] || p || '-')
+const priLabel = (p?: string) => ({ HIGH: t('高'), MEDIUM: t('中'), LOW: t('低') }[p || 'MEDIUM'] || p || '-')
 
 /** 详情进度条颜色按完成度分档 */
 const progressColor = (p: number) => (p >= 100 ? '#2f9e69' : p >= 60 ? '#409eff' : p >= 30 ? '#e6a23c' : '#f56c6c')
@@ -1787,17 +1810,22 @@ const fmtShort = (v?: string) => (v ? v.replace('T', ' ').slice(5, 16) : '-')
 const fmtWorkHours = (min: number) => {
   const d = Math.floor(min / 480)
   const h = Math.round((min % 480) / 60)
-  return d > 0 ? `${d}天${h}小时` : `${h}小时`
+  return d > 0 ? t('{d}天{h}小时', { d, h }) : t('{h}小时', { h })
+}
+
+const shiftNameText = (name: string) => {
+  const known: Record<string, string> = { '白班': '白班', '夜班': '夜班', '中班': '中班' }
+  return known[name] ? t(known[name]) : name
 }
 
 const shiftText = computed(() =>
-  shifts.value.map(s => `${s.shiftName} ${s.startTime.slice(0, 5)}-${s.endTime.slice(0, 5)}`).join('，') || '-'
+  shifts.value.map(s => `${shiftNameText(s.shiftName)} ${s.startTime.slice(0, 5)}-${s.endTime.slice(0, 5)}`).join(locale.value === 'en-US' ? ', ' : '，') || '-'
 )
 
 const logActionLabel = (a: string) => {
   const map: Record<string, string> = {
-    AUTO_PLAN: '自动排程', REPLAN: '全部重排', MOVE: '调整', RESIZE: '拉伸', ASSIGN: '排产',
-    UNASSIGN: '取消排产', FREEZE: '冻结', UNFREEZE: '解冻', RELEASE: '下发', UNDO: '撤销', HOLD: '挂起'
+    AUTO_PLAN: t('自动排程'), REPLAN: t('全部重排'), MOVE: t('调整'), RESIZE: t('拉伸'), ASSIGN: t('排产'),
+    UNASSIGN: t('取消排产'), FREEZE: t('冻结'), UNFREEZE: t('解冻'), RELEASE: t('下发'), UNDO: t('撤销'), HOLD: t('挂起')
   }
   return map[a] || a
 }

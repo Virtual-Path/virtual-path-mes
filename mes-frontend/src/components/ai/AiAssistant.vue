@@ -7,39 +7,39 @@
         </div>
         <div class="brand-meta">
           <div class="brand-name-row">
-            <span class="brand-text">AI 生产助理</span>
+            <span class="brand-text">{{ $t('AI 生产助理') }}</span>
             <span class="brand-tag">Agent</span>
           </div>
           <div class="brand-sub-row">
             <span class="brand-dot" :class="store.aiOnline ? 'online' : 'offline'"></span>
-            <span class="brand-model">{{ store.aiOnline ? '生产大模型在线' : '服务未连接' }}</span>
+            <span class="brand-model">{{ store.aiOnline ? $t('生产大模型在线') : $t('服务未连接') }}</span>
           </div>
         </div>
         <span v-if="store.currentTitle" class="brand-title-badge" :title="store.currentTitle">{{ store.currentTitle }}</span>
       </div>
       <div class="header-actions">
-        <button class="header-btn" title="对话历史" @click="toggleHistory">
+        <button class="header-btn" :title="$t('对话历史')" @click="toggleHistory">
           <el-icon :size="15"><ChatDotRound /></el-icon>
         </button>
-        <button class="header-btn" title="新建对话" @click="handleNewChat">
+        <button class="header-btn" :title="$t('新建对话')" @click="handleNewChat">
           <el-icon :size="14"><Plus /></el-icon>
         </button>
-        <button class="header-btn close-btn" title="关闭" @click="emit('close')">
+        <button class="header-btn close-btn" :title="$t('关闭')" @click="emit('close')">
           <el-icon :size="15"><Close /></el-icon>
         </button>
       </div>
     </div>
     <div v-else class="panel-topbar">
-      <button class="header-btn" title="对话历史" @click="toggleHistory">
+      <button class="header-btn" :title="$t('对话历史')" @click="toggleHistory">
         <el-icon :size="14"><ChatDotRound /></el-icon>
       </button>
-      <span class="topbar-title">{{ store.currentTitle || '新对话' }}</span>
-      <span v-if="store.messageCount" class="topbar-count">{{ store.messageCount }} 条消息</span>
+      <span class="topbar-title">{{ store.currentTitle || $t('新对话') }}</span>
+      <span v-if="store.messageCount" class="topbar-count">{{ $t('{n} 条消息', { n: store.messageCount }) }}</span>
       <div class="header-actions">
-        <button class="header-btn" title="清空" @click="handleClear"><el-icon :size="14"><Delete /></el-icon></button>
-        <button class="header-btn new-chat-btn" title="新建对话" @click="handleNewChat">
+        <button class="header-btn" :title="$t('清空')" @click="handleClear"><el-icon :size="14"><Delete /></el-icon></button>
+        <button class="header-btn new-chat-btn" :title="$t('新建对话')" @click="handleNewChat">
           <el-icon :size="14"><Plus /></el-icon>
-          <span>新对话</span>
+          <span>{{ $t('新对话') }}</span>
         </button>
       </div>
     </div>
@@ -47,9 +47,9 @@
     <Transition name="banner">
       <div v-if="!store.aiOnline" class="offline-banner">
         <el-icon :size="16"><WarningFilled /></el-icon>
-        <span>AI 服务未连接 — 请在终端启动 mes-ai-service</span>
+        <span>{{ $t('AI 服务未连接 — 请在终端启动 mes-ai-service') }}</span>
         <button class="banner-retry" @click="store.checkHealth()">
-          <el-icon :size="14"><Refresh /></el-icon> 重试
+          <el-icon :size="14"><Refresh /></el-icon> {{ $t('重试') }}
         </button>
       </div>
     </Transition>
@@ -61,26 +61,26 @@
             <el-icon :size="16"><MagicStick /></el-icon>
           </div>
           <div class="welcome-card">
-            <p class="welcome-greet" v-html="renderMarkdown('你好！我是 **AI 生产助理**，可以帮你：')" />
+            <p class="welcome-greet" v-html="renderMarkdown($t('你好！我是 **AI 生产助理**，可以帮你：'))" />
             <div class="welcome-features">
               <div class="wf-item">
                 <span class="wf-dot accent"><el-icon :size="12"><Monitor /></el-icon></span>
-                <span>查询设备实时状态</span>
+                <span>{{ $t('查询设备实时状态') }}</span>
               </div>
               <div class="wf-item">
                 <span class="wf-dot cyan"><el-icon :size="12"><Warning /></el-icon></span>
-                <span>诊断设备异常</span>
+                <span>{{ $t('诊断设备异常') }}</span>
               </div>
               <div class="wf-item">
                 <span class="wf-dot green"><el-icon :size="12"><Document /></el-icon></span>
-                <span>创建维修工单</span>
+                <span>{{ $t('创建维修工单') }}</span>
               </div>
               <div class="wf-item">
                 <span class="wf-dot amber"><el-icon :size="12"><Notebook /></el-icon></span>
-                <span>搜索设备手册</span>
+                <span>{{ $t('搜索设备手册') }}</span>
               </div>
             </div>
-            <p class="welcome-hint">试试下方快捷指令</p>
+            <p class="welcome-hint">{{ $t('试试下方快捷指令') }}</p>
           </div>
         </div>
         <div v-else class="msg" :class="msg.role">
@@ -92,7 +92,7 @@
             <button
               v-if="msg.role === 'assistant'"
               class="msg-copy"
-              title="复制内容"
+              :title="$t('复制内容')"
               @click="copyText(msg.content)"
             >
               <el-icon :size="13"><CopyDocument /></el-icon>
@@ -100,7 +100,7 @@
             <div v-if="msg.plan && msg.plan.length" class="msg-plan">
               <div class="plan-label">
                 <el-icon :size="12"><List /></el-icon>
-                <span>执行计划 <em v-if="msg.intentLabel">· {{ msg.intentLabel }}</em></span>
+                <span>{{ $t('执行计划') }} <em v-if="msg.intentLabel">· {{ msg.intentLabel }}</em></span>
               </div>
               <div v-for="p in msg.plan" :key="p.step" class="plan-item">
                 <span class="plan-num">{{ p.step }}</span>
@@ -112,7 +112,7 @@
             <div v-if="msg.pending?.length" class="msg-pending">
               <div v-for="(p, pi) in msg.pending" :key="pi" class="pending-item">
                 <span class="pending-desc">
-                  待确认操作：<b>{{ p.tool }}</b>
+                  {{ $t('待确认操作：') }}<b>{{ p.tool }}</b>
                   <code>{{ JSON.stringify(p.args) }}</code>
                 </span>
                 <el-button
@@ -120,13 +120,13 @@
                   type="primary"
                   :loading="store.loading"
                   @click="store.confirmPending([p])"
-                >确认执行</el-button>
+                >{{ $t('确认执行') }}</el-button>
               </div>
             </div>
             <div v-if="msg.report" class="msg-report">
               <div v-if="msg.report.summary" class="report-summary">{{ msg.report.summary }}</div>
               <div v-if="msg.report.key_points?.length" class="report-section">
-                <div class="report-label">关键结论</div>
+                <div class="report-label">{{ $t('关键结论') }}</div>
                 <ul class="report-points">
                   <li v-for="(kp, ki) in msg.report.key_points" :key="ki">{{ kp }}</li>
                 </ul>
@@ -145,7 +145,7 @@
                 </table>
               </div>
               <div v-if="msg.report.recommendations?.length" class="report-section">
-                <div class="report-label">处置建议</div>
+                <div class="report-label">{{ $t('处置建议') }}</div>
                 <ul class="report-points rec">
                   <li v-for="(r, ri) in msg.report.recommendations" :key="ri">
                     <el-icon :size="12"><CircleCheckFilled /></el-icon>{{ r }}
@@ -154,7 +154,7 @@
               </div>
             </div>
             <div v-if="msg.steps && msg.steps.length" class="msg-steps">
-              <div class="steps-label">Agent 执行步骤</div>
+              <div class="steps-label">{{ $t('Agent 执行步骤') }}</div>
               <div
                 v-for="(step, j) in msg.steps"
                 :key="j"
@@ -175,11 +175,11 @@
                 <Transition name="step-expand">
                   <div v-if="step.expanded" class="step-detail">
                     <div class="detail-row">
-                      <span class="detail-label">参数</span>
+                      <span class="detail-label">{{ $t('参数') }}</span>
                       <pre>{{ formatJson(step.args) }}</pre>
                     </div>
                     <div class="detail-row">
-                      <span class="detail-label">结果</span>
+                      <span class="detail-label">{{ $t('结果') }}</span>
                       <pre>{{ formatJson(step.result, 800) }}</pre>
                     </div>
                   </div>
@@ -196,8 +196,8 @@
         <div class="ai-empty-orb">
           <el-icon :size="26"><MagicStick /></el-icon>
         </div>
-        <h3 class="ai-empty-title">你好，我是 <span>AI 生产助理</span></h3>
-        <p class="ai-empty-desc">用自然语言查询设备状态、诊断异常、生成报表，或直接下达生产指令。</p>
+        <h3 class="ai-empty-title">{{ $t('你好，我是') }} <span>{{ $t('AI 生产助理') }}</span></h3>
+        <p class="ai-empty-desc">{{ $t('用自然语言查询设备状态、诊断异常、生成报表，或直接下达生产指令。') }}</p>
         <div class="ai-empty-grid">
           <button
             v-for="tip in suggestions.slice(0, 4)"
@@ -220,7 +220,7 @@
           <div class="thinking-bar">
             <span class="thinking-bar-inner"></span>
           </div>
-          <span class="thinking-text">Agent 正在分析...</span>
+          <span class="thinking-text">{{ $t('Agent 正在分析...') }}</span>
         </div>
       </div>
     </div>
@@ -232,7 +232,7 @@
           v-model="input"
           class="msg-input"
           :disabled="store.loading"
-          placeholder="输入生产指令，例如：查看 DEV-001 温度状态"
+          :placeholder="$t('输入生产指令，例如：查看 DEV-001 温度状态')"
           @keydown.enter.exact.prevent="handleSend"
         />
         <button
@@ -267,16 +267,16 @@
         <div class="history-header">
           <div class="history-title">
             <el-icon :size="15"><ChatDotRound /></el-icon>
-            <span>对话历史</span>
+            <span>{{ $t('对话历史') }}</span>
             <span class="history-count">{{ filteredConversations.length }}</span>
           </div>
-          <button class="history-close" title="收起" @click="historyOpen = false">
+          <button class="history-close" :title="$t('收起')" @click="historyOpen = false">
             <el-icon :size="14"><Close /></el-icon>
           </button>
         </div>
         <div class="history-search">
           <el-icon :size="13"><Search /></el-icon>
-          <input v-model="historySearch" class="history-input" placeholder="搜索对话" />
+          <input v-model="historySearch" class="history-input" :placeholder="$t('搜索对话')" />
         </div>
         <div class="history-list">
           <div
@@ -287,22 +287,22 @@
             @click="pickConversation(conv.id)"
           >
             <div class="history-item-info">
-              <span class="history-item-title">{{ conv.title || '新对话' }}</span>
+              <span class="history-item-title">{{ conv.title || $t('新对话') }}</span>
               <span class="history-item-time">{{ relTime(conv.updated_at) }}</span>
             </div>
-            <button class="history-item-del" title="删除" @click.stop="handleRemoveConversation(conv.id)">
+            <button class="history-item-del" :title="$t('删除')" @click.stop="handleRemoveConversation(conv.id)">
               <el-icon :size="12"><Delete /></el-icon>
             </button>
           </div>
-          <div v-if="store.loadingList" class="history-note">加载中...</div>
+          <div v-if="store.loadingList" class="history-note">{{ $t('加载中...') }}</div>
           <div v-else-if="!filteredConversations.length" class="history-note">
-            {{ historySearch ? '无匹配对话' : '暂无历史对话' }}
+            {{ historySearch ? $t('无匹配对话') : $t('暂无历史对话') }}
           </div>
         </div>
         <div class="history-footer">
           <button class="history-new" @click="handleNewChat">
             <el-icon :size="13"><Plus /></el-icon>
-            <span>新建对话</span>
+            <span>{{ $t('新建对话') }}</span>
           </button>
         </div>
       </div>
@@ -314,6 +314,7 @@
 import { ref, nextTick, watch, onMounted, onUnmounted, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import type { Component } from 'vue'
 import { renderSafeMarkdown } from '@/utils/markdown'
 import {
@@ -343,6 +344,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const store = useAiChatStore()
 const router = useRouter()
+const { t, locale } = useI18n()
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const bodyRef = ref<HTMLElement | null>(null)
@@ -352,16 +354,16 @@ const historySearch = ref('')
 
 interface Suggestion { icon: Component; text: string }
 
-const defaultSuggestions: Suggestion[] = [
-  { icon: DataAnalysis, text: '查看所有设备状态' },
-  { icon: Search, text: '查看 DEV-001 温度' },
-  { icon: Notebook, text: '主轴温度过高怎么处理' },
-  { icon: DocIcon, text: '温度超过55°C就创建工单' },
-]
+const defaultSuggestions = computed<Suggestion[]>(() => [
+  { icon: DataAnalysis, text: t('查看所有设备状态') },
+  { icon: Search, text: t('查看 DEV-001 温度') },
+  { icon: Notebook, text: t('主轴温度过高怎么处理') },
+  { icon: DocIcon, text: t('温度超过55°C就创建工单') },
+])
 
 /** 页面自定义场景优先，否则用默认快捷指令 */
 const suggestions = computed<Suggestion[]>(() =>
-  (props.scenarios && props.scenarios.length ? props.scenarios : defaultSuggestions).map(s => ({
+  (props.scenarios && props.scenarios.length ? props.scenarios : defaultSuggestions.value).map(s => ({
     icon: s.icon || MagicStick,
     text: s.text,
   })),
@@ -414,9 +416,9 @@ async function handleRemoveConversation(id: string) {
 async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success('已复制')
+    ElMessage.success(t('已复制'))
   } catch {
-    ElMessage.warning('复制失败')
+    ElMessage.warning(t('复制失败'))
   }
 }
 
@@ -469,20 +471,22 @@ const MD_CACHE_MAX = 200
 
 function renderMarkdown(text: string): string {
   if (!text) return ''
-  const cached = mdCache.get(text)
+  const cacheKey = `${locale.value}|${text}`
+  const cached = mdCache.get(cacheKey)
   if (cached) return cached
   // marked 的输出必须经 DOMPurify 消毒后才能进 v-html
   let html = renderSafeMarkdown(text)
   // 消毒之后，再注入我们自己构造的设备链接（DEV-XXX 由下方正则严格限定字符集）
-  html = html.replace(/DEV-[\w-]+/g, (m) =>
-    `<a class="device-link" data-device-link="${m}" href="/device?device=${encodeURIComponent(m)}" rel="noopener noreferrer" title="查看 ${m} 数字孪生模型">🔗 ${m}</a>`
-  )
+  html = html.replace(/DEV-[\w-]+/g, (m) => {
+    const title = t('查看 {code} 数字孪生模型', { code: m }).replace(/"/g, '&quot;')
+    return `<a class="device-link" data-device-link="${m}" href="/device?device=${encodeURIComponent(m)}" rel="noopener noreferrer" title="${title}">🔗 ${m}</a>`
+  })
   // Map 保持插入顺序：超限时删除第一条（即最旧的缓存）
   if (mdCache.size >= MD_CACHE_MAX) {
     const oldest = mdCache.keys().next().value
     if (oldest !== undefined) mdCache.delete(oldest)
   }
-  mdCache.set(text, html)
+  mdCache.set(cacheKey, html)
   return html
 }
 
@@ -504,17 +508,17 @@ function formatJson(obj: any, maxLen?: number): string {
 }
 
 function formatTime(d: Date): string {
-  return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString(locale.value === 'en-US' ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
 function relTime(iso: string): string {
   const d = new Date(iso), n = new Date()
   const diff = n.getTime() - d.getTime()
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3600_000) return Math.floor(diff / 60_000) + ' 分钟前'
-  if (diff < 86400_000) return Math.floor(diff / 3600_000) + ' 小时前'
-  if (diff < 7 * 86400_000) return Math.floor(diff / 86400_000) + ' 天前'
-  return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
+  if (diff < 60_000) return t('刚刚')
+  if (diff < 3600_000) return t('{n} 分钟前', { n: Math.floor(diff / 60_000) })
+  if (diff < 86400_000) return t('{n} 小时前', { n: Math.floor(diff / 3600_000) })
+  if (diff < 7 * 86400_000) return t('{n} 天前', { n: Math.floor(diff / 86400_000) })
+  return d.toLocaleDateString(locale.value === 'en-US' ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric' })
 }
 
 function pickSuggestion(tip: Suggestion) {

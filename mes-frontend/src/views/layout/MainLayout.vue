@@ -11,15 +11,15 @@
           <transition name="fade-slide">
             <div v-show="!isCollapse" class="brand-info">
               <span class="brand-kicker"><i></i>VIRTUAL PATH</span>
-              <span class="brand-title">MES<span class="brand-sub">制造执行系统</span></span>
+              <span class="brand-title">MES<span class="brand-sub">{{ $t('制造执行系统') }}</span></span>
             </div>
           </transition>
         </div>
         <button
           class="collapse-btn"
           type="button"
-          :aria-label="isCollapse ? '展开侧边栏' : '收起侧边栏'"
-          :title="isCollapse ? '展开侧边栏' : '收起侧边栏'"
+          :aria-label="isCollapse ? $t('展开侧边栏') : $t('收起侧边栏')"
+          :title="isCollapse ? $t('展开侧边栏') : $t('收起侧边栏')"
           @click="toggleCollapse"
         >
           <el-icon :size="13"><DArrowLeft v-if="!isCollapse" /><DArrowRight v-else /></el-icon>
@@ -32,22 +32,22 @@
           v-if="!isCollapse"
           type="button"
           class="search-trigger"
-          title="搜索页面或功能"
+          :title="$t('搜索页面或功能')"
           @click="openCommand"
         >
           <el-icon><Search /></el-icon>
-          <span>搜索功能</span>
+          <span>{{ $t('搜索功能') }}</span>
           <kbd>{{ hotkeyLabel }}</kbd>
         </button>
-        <el-tooltip v-else content="搜索功能" placement="right" :show-after="150">
-          <button type="button" class="search-trigger search-trigger--icon" aria-label="搜索功能" @click="openCommand">
+        <el-tooltip v-else :content="$t('搜索功能')" placement="right" :show-after="150">
+          <button type="button" class="search-trigger search-trigger--icon" :aria-label="$t('搜索功能')" @click="openCommand">
             <el-icon><Search /></el-icon>
           </button>
         </el-tooltip>
       </div>
 
       <!-- 自定义分组导航 -->
-      <nav class="menu-scroll" aria-label="主导航">
+      <nav class="menu-scroll" :aria-label="$t('主导航')">
         <div v-for="(group, gi) in visibleMenuGroups" :key="group.title" class="nav-group">
           <button
             v-if="!isCollapse"
@@ -56,7 +56,7 @@
             :aria-expanded="!isGroupCollapsed(group.title)"
             @click="toggleGroup(group.title)"
           >
-            <span class="nav-group-label">{{ group.title }}</span>
+            <span class="nav-group-label">{{ $t(group.title) }}</span>
             <el-icon class="nav-group-chevron" :class="{ collapsed: isGroupCollapsed(group.title) }"><ArrowDown /></el-icon>
           </button>
           <div v-else-if="gi > 0" class="nav-group-sep"></div>
@@ -64,7 +64,7 @@
             <el-tooltip
               v-for="item in group.items"
               :key="item.path"
-              :content="item.title"
+              :content="$t(item.title)"
               :disabled="!isCollapse"
               placement="right"
               :show-after="150"
@@ -78,7 +78,7 @@
                 @click="navigateTo(item.path)"
               >
                 <el-icon class="nav-icon"><component :is="item.icon" /></el-icon>
-                <span v-if="!isCollapse" class="nav-label">{{ item.title }}</span>
+                <span v-if="!isCollapse" class="nav-label">{{ $t(item.title) }}</span>
               </button>
             </el-tooltip>
           </div>
@@ -98,14 +98,14 @@
       <!-- 顶部栏 -->
       <header class="topbar">
         <div class="topbar-left">
-          <span class="breadcrumb-parent">{{ pageGroup }}</span>
+          <span class="breadcrumb-parent">{{ $t(pageGroup) }}</span>
           <el-icon class="breadcrumb-sep"><ArrowRight /></el-icon>
-          <span class="breadcrumb-current">{{ currentTabLabel }}</span>
+          <span class="breadcrumb-current">{{ $t(currentTabLabel) }}</span>
         </div>
         <div class="topbar-right">
           <el-popover placement="bottom-end" :width="366" trigger="click" popper-class="mes-notice-popover" :show-arrow="false">
             <template #reference>
-              <button class="topbar-btn notice-btn" :aria-label="noticeStore.unread ? `通知中心，${noticeStore.unread} 条未读` : '通知中心'" title="通知中心">
+              <button class="topbar-btn notice-btn" :aria-label="noticeStore.unread ? $t('通知中心，{n} 条未读', { n: noticeStore.unread }) : $t('通知中心')" :title="$t('通知中心')">
                 <el-badge :value="noticeStore.unread" :max="99" :hidden="noticeStore.unread === 0" class="notice-badge">
                   <el-icon><Bell /></el-icon>
                 </el-badge>
@@ -114,17 +114,17 @@
             <div class="notice-panel">
               <div class="notice-head">
                 <div class="notice-head-title">
-                  通知中心
-                  <span v-if="noticeStore.unread" class="notice-unread">{{ noticeStore.unread }} 条未读</span>
+                  {{ $t('通知中心') }}
+                  <span v-if="noticeStore.unread" class="notice-unread">{{ $t('{n} 条未读', { n: noticeStore.unread }) }}</span>
                 </div>
                 <div class="notice-head-actions">
-                  <button :disabled="!noticeStore.notifications.length" @click="noticeStore.markAllRead()">全部已读</button>
-                  <button :disabled="!noticeStore.notifications.length" @click="noticeStore.clearAll()">清空</button>
+                  <button :disabled="!noticeStore.notifications.length" @click="noticeStore.markAllRead()">{{ $t('全部已读') }}</button>
+                  <button :disabled="!noticeStore.notifications.length" @click="noticeStore.clearAll()">{{ $t('清空') }}</button>
                 </div>
               </div>
               <div v-if="!noticeStore.notifications.length" class="notice-empty">
                 <el-icon :size="22"><Bell /></el-icon>
-                <span>暂无通知</span>
+                <span>{{ $t('暂无通知') }}</span>
               </div>
               <div v-else class="notice-list">
                 <div
@@ -141,14 +141,14 @@
                       <span class="notice-item-time">{{ noticeTime(n.time) }}</span>
                     </div>
                     <div class="notice-item-msg">{{ n.message }}</div>
-                    <div class="notice-item-meta">{{ NOTICE_TYPE_LABEL[n.type] || n.type }}</div>
+                    <div class="notice-item-meta">{{ $t(NOTICE_TYPE_LABEL[n.type] || n.type) }}</div>
                   </div>
                 </div>
               </div>
             </div>
           </el-popover>
-          <el-tooltip :content="themeStore.isDark ? '切换亮色模式' : '切换暗色模式'" placement="bottom">
-            <button class="topbar-btn" :aria-label="themeStore.isDark ? '切换亮色模式' : '切换暗色模式'" @click="themeStore.toggleTheme()">
+          <el-tooltip :content="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')" placement="bottom">
+            <button class="topbar-btn" :aria-label="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')" @click="themeStore.toggleTheme()">
               <el-icon><Sunny v-if="themeStore.isDark" /><Moon v-else /></el-icon>
             </button>
           </el-tooltip>
@@ -156,15 +156,15 @@
             <div class="user-card">
               <div class="user-avatar-small">{{ userInitial }}</div>
               <div class="user-meta">
-                <span class="user-name">{{ userStore.userInfo?.username || '管理员' }}</span>
+                <span class="user-name">{{ userStore.userInfo?.username || $t('管理员') }}</span>
                 <span class="user-role">{{ roleLabel }}</span>
               </div>
             </div>
             <template #dropdown>
               <el-dropdown-menu class="dd-menu">
-                <el-dropdown-item command="profile"><el-icon><User /></el-icon>个人中心</el-dropdown-item>
-                <el-dropdown-item command="settings"><el-icon><Setting /></el-icon>系统设置</el-dropdown-item>
-                <el-dropdown-item divided command="logout"><el-icon><SwitchButton /></el-icon>退出登录</el-dropdown-item>
+                <el-dropdown-item command="profile"><el-icon><User /></el-icon>{{ $t('个人中心') }}</el-dropdown-item>
+                <el-dropdown-item command="settings"><el-icon><Setting /></el-icon>{{ $t('系统设置') }}</el-dropdown-item>
+                <el-dropdown-item divided command="logout"><el-icon><SwitchButton /></el-icon>{{ $t('退出登录') }}</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -183,7 +183,7 @@
             @mouseup.middle="closeTab(tab)"
           >
             <span class="tab-dot" :class="{ on: tab.path === route.path }"></span>
-            <span class="tab-label">{{ tab.label }}</span>
+            <span class="tab-label">{{ $t(tab.label) }}</span>
             <span v-if="tabs.length > 1" class="tab-close" @click.stop="closeTab(tab)">
               <el-icon><Close /></el-icon>
             </span>
@@ -196,8 +196,8 @@
             </button>
             <template #dropdown>
               <el-dropdown-menu class="dd-menu">
-                <el-dropdown-item command="closeOther">关闭其他</el-dropdown-item>
-                <el-dropdown-item command="closeAll">关闭所有</el-dropdown-item>
+                <el-dropdown-item command="closeOther">{{ $t('关闭其他') }}</el-dropdown-item>
+                <el-dropdown-item command="closeAll">{{ $t('关闭所有') }}</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -218,7 +218,7 @@
     <Teleport to="body">
       <Transition name="cmdk-fade">
         <div v-if="commandOpen" class="cmdk-overlay" @mousedown.self="closeCommand">
-          <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="功能搜索">
+          <div class="cmdk-panel" role="dialog" aria-modal="true" :aria-label="$t('功能搜索')">
             <div class="cmdk-search">
               <el-icon class="cmdk-search-icon"><Search /></el-icon>
               <input
@@ -226,7 +226,7 @@
                 v-model="commandQuery"
                 class="cmdk-input"
                 type="text"
-                placeholder="搜索页面或功能…"
+                :placeholder="$t('搜索页面或功能…')"
                 autocomplete="off"
                 @keydown.down.prevent="moveCommand(1)"
                 @keydown.up.prevent="moveCommand(-1)"
@@ -246,20 +246,20 @@
                 @click="runCommand(r)"
               >
                 <span class="cmdk-item-icon"><el-icon><component :is="r.icon" /></el-icon></span>
-                <span class="cmdk-item-title">{{ r.title }}</span>
-                <span class="cmdk-item-group">{{ r.group }}</span>
+                <span class="cmdk-item-title">{{ $t(r.title) }}</span>
+                <span class="cmdk-item-group">{{ $t(r.group) }}</span>
                 <span v-if="idx === commandIndex" class="cmdk-enter">↵</span>
               </button>
             </div>
             <div v-else class="cmdk-empty">
               <el-icon :size="22"><Search /></el-icon>
-              <p>没有找到与「{{ commandQuery }}」匹配的功能</p>
+              <p>{{ $t('没有找到与「{query}」匹配的功能', { query: commandQuery }) }}</p>
             </div>
             <div class="cmdk-foot">
-              <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
-              <span><kbd>↵</kbd> 打开</span>
-              <span><kbd>ESC</kbd> 关闭</span>
-              <span class="cmdk-foot-count">共 {{ commandResults.length }} 项功能</span>
+              <span><kbd>↑</kbd><kbd>↓</kbd> {{ $t('选择') }}</span>
+              <span><kbd>↵</kbd> {{ $t('打开') }}</span>
+              <span><kbd>ESC</kbd> {{ $t('关闭') }}</span>
+              <span class="cmdk-foot-count">{{ $t('共 {n} 项功能', { n: commandResults.length }) }}</span>
             </div>
           </div>
         </div>
@@ -271,6 +271,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessageBox, ElNotification } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
@@ -285,6 +286,7 @@ import { Bell, Close, Cpu, User, Sunny, Moon, ArrowDown, ArrowRight, Setting, Sw
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const userStore = useUserStore()
 const themeStore = useThemeStore()
 const permissionStore = usePermissionStore()
@@ -356,7 +358,10 @@ const ROLE_LABELS: Record<string, string> = {
   ENGINEER: '设备工程师',
 }
 const userInitial = computed(() => String(userStore.userInfo?.username || 'A').slice(0, 1).toUpperCase())
-const roleLabel = computed(() => ROLE_LABELS[userStore.userInfo?.role] || userStore.userInfo?.role || '成员')
+const roleLabel = computed(() => {
+  const role = userStore.userInfo?.role
+  return role ? t(ROLE_LABELS[role] || role) : t('成员')
+})
 
 /** 品牌 logo：public/logo.png 存在则显示，加载失败回退内置图标 */
 const logoOk = ref(true)
@@ -427,12 +432,10 @@ const commandItems = computed<CommandEntry[]>(() =>
 const commandResults = computed<CommandEntry[]>(() => {
   const q = commandQuery.value.trim().toLowerCase()
   if (!q) return commandItems.value
-  return commandItems.value.filter(
-    (i) =>
-      i.title.toLowerCase().includes(q) ||
-      i.group.toLowerCase().includes(q) ||
-      i.path.toLowerCase().includes(q)
-  )
+  return commandItems.value.filter((i) => {
+    const hay = `${i.title} ${t(i.title)} ${i.group} ${t(i.group)} ${i.path}`.toLowerCase()
+    return hay.includes(q)
+  })
 })
 
 watch(commandQuery, () => {
@@ -513,8 +516,8 @@ watch(() => route.path, (p) => {
 /* ===== 通知中心与全局设备监控 ===== */
 const noticeTime = (ts: number) => {
   const diff = Date.now() - ts
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`
+  if (diff < 60_000) return t('刚刚')
+  if (diff < 3_600_000) return t('{n} 分钟前', { n: Math.floor(diff / 60_000) })
   const d = new Date(ts)
   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   if (d.toDateString() === new Date().toDateString()) return hm
@@ -571,18 +574,18 @@ const checkDevicesForNotice = (raw: any) => {
     if (!sig || sig === prev) return
 
     if (offline) {
-      issues.push({ title: '设备离线', message: `${name}（${key}）已离线，请检查设备连接`, tone: 'warning' })
+      issues.push({ title: t('设备离线'), message: t('{name}（{code}）已离线，请检查设备连接', { name, code: key }), tone: 'warning' })
     } else if (overdue) {
       issues.push({
-        title: '设备心跳超时',
-        message: `${name}（${key}）已超过 ${s.heartbeatTimeout} 秒未上报心跳`,
+        title: t('设备心跳超时'),
+        message: t('{name}（{code}）已超过 {timeout} 秒未上报心跳', { name, code: key, timeout: s.heartbeatTimeout }),
         tone: 'error'
       })
     }
     if (tempOver) {
       issues.push({
-        title: '设备温度超限',
-        message: `${name}（${key}）当前温度 ${temp.toFixed(1)}°C，超过阈值 ${tempLimit}°C`,
+        title: t('设备温度超限'),
+        message: t('{name}（{code}）当前温度 {temp}°C，超过阈值 {limit}°C', { name, code: key, temp: temp.toFixed(1), limit: tempLimit }),
         tone: 'error'
       })
     }
@@ -606,8 +609,8 @@ const checkDevicesForNotice = (raw: any) => {
   issues.forEach((it) => noticeStore.notifyDevice(it.title, it.message, { toast: false, tone: it.tone }))
   try {
     ElNotification({
-      title: '设备告警',
-      message: `检测到 ${issues.length} 条设备异常，请在右上角通知中心查看详情`,
+      title: t('设备告警'),
+      message: t('检测到 {n} 条设备异常，请在右上角通知中心查看详情', { n: issues.length }),
       type: 'warning',
       duration: 4800,
       position: 'bottom-right',
@@ -682,8 +685,8 @@ onMounted(async () => {
   if (settingsStore.settings.systemNotify && !localStorage.getItem(key)) {
     const ok = noticeStore.push(
       'system',
-      '系统公告',
-      `Virtual Path MES v${APP_VERSION} 已就绪，系统与设备消息可在右上角通知中心查看。`,
+      t('系统公告'),
+      t('Virtual Path MES v{version} 已就绪，系统与设备消息可在右上角通知中心查看。', { version: APP_VERSION }),
       { toast: false, dedupeKey: key, dedupeWindow: 12 * 3600 * 1000 },
     )
     if (ok) localStorage.setItem(key, '1')
@@ -703,7 +706,11 @@ const handleCommand = (cmd: string) => {
   if (cmd === 'profile') router.push('/profile')
   else if (cmd === 'settings') router.push('/settings')
   else if (cmd === 'logout') {
-    ElMessageBox.confirm('确定退出登录?', '提示', { type: 'warning' })
+    ElMessageBox.confirm(t('确定退出登录?'), t('提示'), {
+      type: 'warning',
+      confirmButtonText: t('确定'),
+      cancelButtonText: t('取消'),
+    })
       .then(async () => {
         wsService.disconnect()
         aiChatStore.reset()

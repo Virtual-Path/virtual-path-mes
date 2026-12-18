@@ -4,14 +4,14 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><Key /></el-icon>
-          <h1>角色管理</h1>
+          <h1>{{ $t('角色管理') }}</h1>
         </div>
-        <p class="page-desc">系统角色与权限配置</p>
+        <p class="page-desc">{{ $t('系统角色与权限配置') }}</p>
       </div>
       <div class="header-actions">
         <el-button type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
-          新增角色
+          {{ $t('新增角色') }}
         </el-button>
       </div>
     </div>
@@ -21,21 +21,21 @@
         <div class="stat-icon-wrap info"><el-icon size="22"><Key /></el-icon></div>
         <div class="stat-content">
           <div class="stat-value">{{ roles.length }}</div>
-          <div class="stat-label">角色总数</div>
+          <div class="stat-label">{{ $t('角色总数') }}</div>
         </div>
       </div>
       <div class="stat-card" :class="{ active: statusFilter === 1 }" @click="setFilter(1)">
         <div class="stat-icon-wrap success"><el-icon size="22"><CircleCheck /></el-icon></div>
         <div class="stat-content">
           <div class="stat-value">{{ enabledCount }}</div>
-          <div class="stat-label">已启用</div>
+          <div class="stat-label">{{ $t('已启用') }}</div>
         </div>
       </div>
       <div class="stat-card" :class="{ active: statusFilter === 0 }" @click="setFilter(0)">
         <div class="stat-icon-wrap warning"><el-icon size="22"><CircleClose /></el-icon></div>
         <div class="stat-content">
           <div class="stat-value">{{ disabledCount }}</div>
-          <div class="stat-label">已禁用</div>
+          <div class="stat-label">{{ $t('已禁用') }}</div>
         </div>
       </div>
     </div>
@@ -65,58 +65,58 @@
             <span class="role-code">{{ role.roleCode }}</span>
           </div>
           <span :class="['status-tag', role.status === 1 ? 'status-tag--enabled' : 'status-tag--disabled']">
-            {{ role.status === 1 ? '启用' : '禁用' }}
+            {{ role.status === 1 ? $t('启用') : $t('禁用') }}
           </span>
         </div>
-        <div class="role-desc">{{ role.description || '暂无描述' }}</div>
+        <div class="role-desc">{{ role.description || $t('暂无描述') }}</div>
         <div class="role-footer">
           <span class="role-stats">
             <el-icon :size="12"><Lock /></el-icon>
-            权限数量: {{ role.permissionCount || 0 }}
+            {{ $t('权限数量: {n}', { n: role.permissionCount || 0 }) }}
           </span>
           <div class="role-actions">
             <el-button type="primary" size="small" link @click="handleEdit(role)">
-              <el-icon><Edit /></el-icon>编辑
+              <el-icon><Edit /></el-icon>{{ $t('编辑') }}
             </el-button>
             <el-button type="success" size="small" link @click="handlePermission(role)">
-              <el-icon><Key /></el-icon>权限
+              <el-icon><Key /></el-icon>{{ $t('权限') }}
             </el-button>
             <el-button v-if="role.roleCode !== 'ADMIN'" type="danger" size="small" link @click="handleDelete(role)">
-              <el-icon><Delete /></el-icon>删除
+              <el-icon><Delete /></el-icon>{{ $t('删除') }}
             </el-button>
           </div>
         </div>
       </div>
       <div v-if="!filteredRoles.length" class="empty-state">
         <el-icon :size="40"><Key /></el-icon>
-        <span>暂无角色数据</span>
+        <span>{{ $t('暂无角色数据') }}</span>
       </div>
     </div>
 
     <!-- 角色编辑弹窗 -->
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @closed="resetRoleForm">
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="500px" :close-on-click-modal="false" @closed="resetRoleForm">
       <el-form ref="roleFormRef" :model="form" :rules="roleRules" label-width="84px" @submit.prevent>
-        <el-form-item label="角色名称" prop="roleName">
-          <el-input v-model="form.roleName" placeholder="请输入角色名称" maxlength="50" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('角色名称')" prop="roleName">
+          <el-input v-model="form.roleName" :placeholder="$t('请输入角色名称')" maxlength="50" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="角色编码" prop="roleCode">
-          <el-input v-model="form.roleCode" placeholder="如: QC_LEADER" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('角色编码')" prop="roleCode">
+          <el-input v-model="form.roleCode" :placeholder="$t('如: QC_LEADER')" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="可选，描述该角色的职责范围" />
+        <el-form-item :label="$t('描述')" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="200" show-word-limit :placeholder="$t('可选，描述该角色的职责范围')" />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item :label="$t('状态')">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 权限分配弹窗 -->
-    <el-dialog v-model="permissionVisible" title="分配权限" width="600px" top="8vh" :close-on-click-modal="false">
+    <el-dialog v-model="permissionVisible" :title="$t('分配权限')" width="600px" top="8vh" :close-on-click-modal="false">
       <div class="permission-tree">
         <el-tree
           ref="treeRef"
@@ -128,8 +128,8 @@
         />
       </div>
       <template #footer>
-        <el-button :disabled="permissionSubmitting" @click="permissionVisible = false">取消</el-button>
-        <el-button type="primary" :loading="permissionSubmitting" @click="handlePermissionSubmit">确定</el-button>
+        <el-button :disabled="permissionSubmitting" @click="permissionVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="permissionSubmitting" @click="handlePermissionSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -137,9 +137,12 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Key, Plus, User, Lock, Edit, Delete, CircleCheck, CircleClose } from '@element-plus/icons-vue'
 import { getRoleList, getRolePermissionsTree, getRolePermissions, assignRolePermissions, createRole, updateRole, deleteRole } from '@/api/system'
+
+const { t } = useI18n()
 
 const roles = ref<any[]>([])
 const permissions = ref<any[]>([])
@@ -164,10 +167,10 @@ const form = reactive({
   status: 1
 })
 
-const roleRules = {
-  roleName: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
-  roleCode: [{ required: true, message: '请输入角色编码', trigger: 'blur' }]
-}
+const roleRules = computed(() => ({
+  roleName: [{ required: true, message: t('请输入角色名称'), trigger: 'blur' }],
+  roleCode: [{ required: true, message: t('请输入角色编码'), trigger: 'blur' }]
+}))
 
 const resetRoleForm = () => {
   roleFormRef.value?.clearValidate?.()
@@ -191,7 +194,7 @@ const loadRoles = async () => {
     roles.value = res.data || res || []
   } catch (e) {
     console.error('Load roles error:', e)
-    ElMessage.error('加载角色失败')
+    ElMessage.error(t('加载角色失败'))
     roles.value = []
   } finally {
     loading.value = false
@@ -203,7 +206,7 @@ const loadPermissions = async () => {
     const res = await getRolePermissionsTree()
     permissions.value = res.data || res || []
   } catch {
-    ElMessage.error('加载权限失败')
+    ElMessage.error(t('加载权限失败'))
     permissions.value = []
   }
 }
@@ -253,15 +256,15 @@ const handleSubmit = async () => {
     }
     if (form.id) {
       await updateRole(form.id, payload)
-      ElMessage.success('更新成功')
+      ElMessage.success(t('更新成功'))
     } else {
       await createRole(payload)
-      ElMessage.success('创建成功')
+      ElMessage.success(t('创建成功'))
     }
     dialogVisible.value = false
     loadRoles()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '操作失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('操作失败'))
   } finally {
     submitting.value = false
   }
@@ -274,7 +277,7 @@ const handlePermission = async (role: any) => {
     checkedPermissions.value = res.data || []
   } catch {
     checkedPermissions.value = []
-    ElMessage.error('加载角色权限失败')
+    ElMessage.error(t('加载角色权限失败'))
   }
   permissionVisible.value = true
 }
@@ -287,24 +290,24 @@ const handlePermissionSubmit = async () => {
   const checkedKeys = [...(tree.getCheckedKeys() || []), ...(tree.getHalfCheckedKeys() || [])]
   try {
     await assignRolePermissions(currentRoleId.value!, checkedKeys)
-    ElMessage.success('权限分配成功')
+    ElMessage.success(t('权限分配成功'))
     permissionVisible.value = false
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || e?.message || '权限分配失败')
+    ElMessage.error(e?.response?.data?.message || e?.message || t('权限分配失败'))
   } finally {
     permissionSubmitting.value = false
   }
 }
 
 const handleDelete = (role: any) => {
-  ElMessageBox.confirm(`确定删除角色 "${role.roleName}" 吗？`, '删除确认', { type: 'warning' })
+  ElMessageBox.confirm(t('确定删除角色 "{name}" 吗？', { name: role.roleName }), t('删除确认'), { type: 'warning' })
     .then(async () => {
       try {
         await deleteRole(role.id)
-        ElMessage.success('删除成功')
+        ElMessage.success(t('删除成功'))
         loadRoles()
       } catch {
-        ElMessage.error('删除失败')
+        ElMessage.error(t('删除失败'))
       }
     }).catch(() => {})
 }

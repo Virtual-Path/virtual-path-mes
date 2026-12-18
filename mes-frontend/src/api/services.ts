@@ -61,10 +61,6 @@ export function getTemplatePage(params: any) {
   return request({ url: '/process/template/page', method: 'get', params })
 }
 
-export function getTemplateDetail(id: number) {
-  return request({ url: `/process/template/${id}`, method: 'get' })
-}
-
 export function getTemplateDetailInfo(id: number) {
   return request({ url: `/process/template/${id}/detail`, method: 'get' })
 }
@@ -87,10 +83,6 @@ export function updateTemplateParameter(paramId: number, data: any) {
 
 export function deleteTemplateParameter(paramId: number) {
   return request({ url: `/process/template/parameters/${paramId}`, method: 'delete' })
-}
-
-export function getTemplateSteps(id: number) {
-  return request({ url: `/process/template/${id}/steps`, method: 'get' })
 }
 
 export function addTemplateStep(id: number, data: any) {
@@ -231,10 +223,6 @@ export function getBomList(params?: any) {
   return request({ url: '/dashboard/bom/list', method: 'get', params })
 }
 
-export function getBomDetail(id: number) {
-  return request({ url: `/dashboard/bom/${id}`, method: 'get' })
-}
-
 export function createBom(data: any) {
   return request({ url: '/dashboard/bom', method: 'post', data })
 }
@@ -270,10 +258,6 @@ export function deleteBomItem(bomId: number, id: number) {
 // ==================== 排产看板 (Planning Board) ====================
 export function getPlanningBoard(windowStart?: string, windowEnd?: string) {
   return request({ url: '/workorder/planning/board', method: 'get', params: { windowStart, windowEnd } })
-}
-
-export function savePlanningOrder(data: { groups: { equipmentId: number; workOrderIds: number[] }[] }) {
-  return request({ url: '/workorder/planning/save-order', method: 'post', data })
 }
 
 export function movePlanningTask(data: {

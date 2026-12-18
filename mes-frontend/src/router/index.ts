@@ -5,6 +5,7 @@ import { usePermissionStore } from '@/stores/permission'
 import { ElMessage } from 'element-plus'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
+import { translate } from '@/i18n'
 
 /**
  * Router guard before each route navigation
@@ -178,7 +179,7 @@ router.beforeEach(async (to, _from, next) => {
   }
   const required = to.meta.permission as string | undefined
   if (required && !permissionStore.hasPermission(required)) {
-    ElMessage.warning('无权限访问该页面')
+    ElMessage.warning(translate('无权限访问该页面'))
     next('/dashboard')
     return
   }

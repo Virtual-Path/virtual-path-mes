@@ -4,18 +4,18 @@
       <div class="header-left">
         <div class="page-title">
           <el-icon><Setting /></el-icon>
-          <h1>工艺管理</h1>
+          <h1>{{ $t('工艺管理') }}</h1>
         </div>
-        <p class="page-desc">工艺模板 · 版本管理 · 流程配置</p>
+        <p class="page-desc">{{ $t('工艺模板 · 版本管理 · 流程配置') }}</p>
       </div>
       <div class="header-right">
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
-          AI 助手
+          {{ $t('AI 助手') }}
         </el-button>
         <el-button type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
-          新建模板
+          {{ $t('新建模板') }}
         </el-button>
       </div>
     </div>
@@ -23,7 +23,7 @@
     <div class="filter-bar">
       <el-input
         v-model="searchForm.keyword"
-        placeholder="搜索模板名称 / 编码 / 型号..."
+        :placeholder="$t('搜索模板名称 / 编码 / 型号...')"
         clearable
         class="search-input"
         @keyup.enter="handleSearch"
@@ -31,12 +31,12 @@
       >
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
-      <el-select v-model="searchForm.status" placeholder="全部状态" clearable class="status-select" @change="handleSearch">
-        <el-option label="草稿" value="DRAFT" />
-        <el-option label="已发布" value="PUBLISHED" />
+      <el-select v-model="searchForm.status" :placeholder="$t('全部状态')" clearable class="status-select" @change="handleSearch">
+        <el-option :label="$t('草稿')" value="DRAFT" />
+        <el-option :label="$t('已发布')" value="PUBLISHED" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
-      <el-button @click="handleReset">重置</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
     </div>
 
     <div v-if="loading" class="card-grid">
@@ -67,27 +67,27 @@
           </div>
           <div class="template-time">
             <el-icon><Clock /></el-icon>
-            <span>更新: {{ row.updateTime ? row.updateTime.substring(0, 16) : '-' }}</span>
+            <span>{{ $t('更新: {time}', { time: row.updateTime ? row.updateTime.substring(0, 16) : '-' }) }}</span>
           </div>
         </div>
         
         <div class="card-footer">
           <span :class="['status-tag', row.status === 'PUBLISHED' ? 'status-tag--success' : 'status-tag--info']">
-            {{ row.status === 'PUBLISHED' ? '已发布' : '草稿' }}
+            {{ row.status === 'PUBLISHED' ? $t('已发布') : $t('草稿') }}
           </span>
           <div class="card-actions" @click.stop>
-            <el-button size="small" link @click="handleDetail(row)">详情</el-button>
+            <el-button size="small" link @click="handleDetail(row)">{{ $t('详情') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd: string) => handleCommand(cmd, row)">
               <el-button size="small" link>
                 <el-icon><MoreFilled /></el-icon>
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="copy">复制为草稿</el-dropdown-item>
-                  <el-dropdown-item command="check">参数校验</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'DRAFT'" command="edit">编辑</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'DRAFT'" command="publish">发布</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'DRAFT'" command="delete" divided :class="'danger-item'">删除</el-dropdown-item>
+                  <el-dropdown-item command="copy">{{ $t('复制为草稿') }}</el-dropdown-item>
+                  <el-dropdown-item command="check">{{ $t('参数校验') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 'DRAFT'" command="edit">{{ $t('编辑') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 'DRAFT'" command="publish">{{ $t('发布') }}</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status === 'DRAFT'" command="delete" divided :class="'danger-item'">{{ $t('删除') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -97,7 +97,7 @@
       
       <div v-if="tableData.length === 0 && !loading" class="empty-state">
         <el-icon size="48"><Setting /></el-icon>
-        <p>暂无模板数据</p>
+        <p>{{ $t('暂无模板数据') }}</p>
       </div>
     </div>
 
@@ -115,155 +115,155 @@
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="520px" :close-on-click-modal="false" @closed="resetTemplateForm">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="88px" @submit.prevent>
-        <el-form-item label="模板名称" prop="templateName">
-          <el-input v-model="form.templateName" placeholder="请输入模板名称" maxlength="100" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('模板名称')" prop="templateName">
+          <el-input v-model="form.templateName" :placeholder="$t('请输入{label}', { label: $t('模板名称') })" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="模板编码" prop="templateCode">
-          <el-input v-model="form.templateCode" placeholder="如: CNC-001" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('模板编码')" prop="templateCode">
+          <el-input v-model="form.templateCode" :placeholder="$t('如: CNC-001')" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="产品型号" prop="productModel">
-          <el-input v-model="form.productModel" placeholder="请输入产品型号" maxlength="100" clearable @keyup.enter="handleSubmit" />
+        <el-form-item :label="$t('产品型号')" prop="productModel">
+          <el-input v-model="form.productModel" :placeholder="$t('请输入{label}', { label: $t('产品型号') })" maxlength="100" clearable @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="版本" prop="version">
+        <el-form-item :label="$t('版本')" prop="version">
           <el-input-number v-model="form.version" :min="1" :step="1" controls-position="right" style="width: 160px" />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="可选，描述模板的适用范围和注意事项" />
+        <el-form-item :label="$t('描述')" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit :placeholder="$t('可选，描述模板的适用范围和注意事项')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="submitting" @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">确定</el-button>
+        <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="模板详情" width="760px">
+    <el-dialog v-model="detailVisible" :title="$t('模板详情')" width="760px">
       <el-descriptions :column="2" border>
-        <el-descriptions-item label="模板名称">{{ detail.template?.templateName }}</el-descriptions-item>
-        <el-descriptions-item label="版本">v{{ detail.template?.version }}</el-descriptions-item>
-        <el-descriptions-item label="模板编码">{{ detail.template?.templateCode }}</el-descriptions-item>
-        <el-descriptions-item label="状态">
+        <el-descriptions-item :label="$t('模板名称')">{{ detail.template?.templateName }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('版本')">v{{ detail.template?.version }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('模板编码')">{{ detail.template?.templateCode }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('状态')">
           <span :class="['status-tag', detail.template?.status === 'PUBLISHED' ? 'status-tag--success' : 'status-tag--info']">
-            {{ detail.template?.status === 'PUBLISHED' ? '已发布' : '草稿' }}
+            {{ detail.template?.status === 'PUBLISHED' ? $t('已发布') : $t('草稿') }}
           </span>
         </el-descriptions-item>
-        <el-descriptions-item label="产品型号" :span="2">{{ detail.template?.productModel || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="描述" :span="2">{{ detail.template?.description || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('产品型号')" :span="2">{{ detail.template?.productModel || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('描述')" :span="2">{{ detail.template?.description || '-' }}</el-descriptions-item>
       </el-descriptions>
 
       <div class="detail-section">
         <div class="section-title">
-          <span>工艺参数（{{ detail.parameters?.length || 0 }}）</span>
-          <el-button v-if="detailEditable" size="small" type="primary" link @click="openParamDialog(null)">+ 新增参数</el-button>
+          <span>{{ $t('工艺参数（{n}）', { n: detail.parameters?.length || 0 }) }}</span>
+          <el-button v-if="detailEditable" size="small" type="primary" link @click="openParamDialog(null)">+ {{ $t('新增参数') }}</el-button>
         </div>
         <el-table :data="detail.parameters || []" size="small" border>
-          <el-table-column prop="paramCode" label="参数编码" width="120" />
-          <el-table-column prop="paramName" label="参数名称" width="120" />
-          <el-table-column prop="paramValue" label="默认值" width="90" />
-          <el-table-column label="范围" min-width="120">
+          <el-table-column prop="paramCode" :label="$t('参数编码')" width="120" />
+          <el-table-column prop="paramName" :label="$t('参数名称')" width="120" />
+          <el-table-column prop="paramValue" :label="$t('默认值')" width="90" />
+          <el-table-column :label="$t('范围')" min-width="120">
             <template #default="{ row }">{{ row.minValue ?? '-' }} ~ {{ row.maxValue ?? '-' }} {{ row.unit || '' }}</template>
           </el-table-column>
-          <el-table-column v-if="detailEditable" label="操作" width="110">
+          <el-table-column v-if="detailEditable" :label="$t('操作')" width="110">
             <template #default="{ row }">
-              <el-button size="small" link type="primary" @click="openParamDialog(row)">编辑</el-button>
-              <el-button size="small" link type="danger" @click="handleDeleteParam(row)">删除</el-button>
+              <el-button size="small" link type="primary" @click="openParamDialog(row)">{{ $t('编辑') }}</el-button>
+              <el-button size="small" link type="danger" @click="handleDeleteParam(row)">{{ $t('删除') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
-        <div v-if="!detail.parameters?.length" class="section-empty">暂无参数配置</div>
+        <div v-if="!detail.parameters?.length" class="section-empty">{{ $t('暂无参数配置') }}</div>
       </div>
 
       <div class="detail-section">
         <div class="section-title">
-          <span>工序步骤（{{ detail.steps?.length || 0 }}）</span>
-          <el-button v-if="detailEditable" size="small" type="primary" link @click="openStepDialog(null)">+ 新增工序</el-button>
+          <span>{{ $t('工序步骤（{n}）', { n: detail.steps?.length || 0 }) }}</span>
+          <el-button v-if="detailEditable" size="small" type="primary" link @click="openStepDialog(null)">+ {{ $t('新增工序') }}</el-button>
         </div>
         <el-table :data="detail.steps || []" size="small" border>
-          <el-table-column prop="sequence" label="顺序" width="60" />
-          <el-table-column prop="stepNo" label="序号" width="60" />
-          <el-table-column prop="stepName" label="工序名称" width="140" />
-          <el-table-column prop="stepDesc" label="描述" min-width="160" />
-          <el-table-column prop="durationMin" label="工时(分)" width="80" />
-          <el-table-column v-if="detailEditable" label="操作" width="110">
+          <el-table-column prop="sequence" :label="$t('顺序')" width="60" />
+          <el-table-column prop="stepNo" :label="$t('序号')" width="60" />
+          <el-table-column prop="stepName" :label="$t('工序名称')" width="140" />
+          <el-table-column prop="stepDesc" :label="$t('描述')" min-width="160" />
+          <el-table-column prop="durationMin" :label="$t('工时(分)')" width="80" />
+          <el-table-column v-if="detailEditable" :label="$t('操作')" width="110">
             <template #default="{ row }">
-              <el-button size="small" link type="primary" @click="openStepDialog(row)">编辑</el-button>
-              <el-button size="small" link type="danger" @click="handleDeleteStep(row)">删除</el-button>
+              <el-button size="small" link type="primary" @click="openStepDialog(row)">{{ $t('编辑') }}</el-button>
+              <el-button size="small" link type="danger" @click="handleDeleteStep(row)">{{ $t('删除') }}</el-button>
             </template>
           </el-table-column>
         </el-table>
-        <div v-if="!detail.steps?.length" class="section-empty">暂无工序步骤</div>
+        <div v-if="!detail.steps?.length" class="section-empty">{{ $t('暂无工序步骤') }}</div>
       </div>
 
       <template #footer>
-        <el-button @click="detailVisible = false">关闭</el-button>
+        <el-button @click="detailVisible = false">{{ $t('关闭') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="paramDialogVisible" :title="paramForm.id ? '编辑参数' : '新增参数'" width="520px" :close-on-click-modal="false" @closed="resetParamForm">
+    <el-dialog v-model="paramDialogVisible" :title="paramForm.id ? $t('编辑参数') : $t('新增参数')" width="520px" :close-on-click-modal="false" @closed="resetParamForm">
       <el-form ref="paramFormRef" :model="paramForm" :rules="paramRules" label-width="88px" @submit.prevent>
-        <el-form-item label="参数名称" prop="paramName">
-          <el-input v-model="paramForm.paramName" placeholder="如: 主轴转速" maxlength="50" clearable @keyup.enter="handleSubmitParam" />
+        <el-form-item :label="$t('参数名称')" prop="paramName">
+          <el-input v-model="paramForm.paramName" :placeholder="$t('如: 主轴转速')" maxlength="50" clearable @keyup.enter="handleSubmitParam" />
         </el-form-item>
-        <el-form-item label="参数编码" prop="paramCode">
-          <el-input v-model="paramForm.paramCode" placeholder="如: SPINDLE_SPEED" maxlength="50" clearable @keyup.enter="handleSubmitParam" />
+        <el-form-item :label="$t('参数编码')" prop="paramCode">
+          <el-input v-model="paramForm.paramCode" :placeholder="$t('如: SPINDLE_SPEED')" maxlength="50" clearable @keyup.enter="handleSubmitParam" />
         </el-form-item>
-        <el-form-item label="默认值" prop="paramValue">
-          <el-input v-model="paramForm.paramValue" placeholder="可选" maxlength="50" clearable />
+        <el-form-item :label="$t('默认值')" prop="paramValue">
+          <el-input v-model="paramForm.paramValue" :placeholder="$t('可选')" maxlength="50" clearable />
         </el-form-item>
         <div class="form-row-2">
-          <el-form-item label="下限" prop="minValue">
+          <el-form-item :label="$t('下限')" prop="minValue">
             <el-input-number v-model="paramForm.minValue" controls-position="right" style="width: 100%" />
           </el-form-item>
-          <el-form-item label="上限" prop="maxValue">
+          <el-form-item :label="$t('上限')" prop="maxValue">
             <el-input-number v-model="paramForm.maxValue" controls-position="right" style="width: 100%" />
           </el-form-item>
         </div>
         <div class="form-row-2">
-          <el-form-item label="单位" prop="unit">
-            <el-input v-model="paramForm.unit" placeholder="如: rpm / ℃ / mm" maxlength="20" clearable />
+          <el-form-item :label="$t('单位')" prop="unit">
+            <el-input v-model="paramForm.unit" :placeholder="$t('如: rpm / ℃ / mm')" maxlength="20" clearable />
           </el-form-item>
-          <el-form-item label="排序" prop="sortOrder">
+          <el-form-item :label="$t('排序')" prop="sortOrder">
             <el-input-number v-model="paramForm.sortOrder" :min="1" controls-position="right" style="width: 100%" />
           </el-form-item>
         </div>
       </el-form>
       <template #footer>
-        <el-button :disabled="paramSubmitting" @click="paramDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="paramSubmitting" @click="handleSubmitParam">确定</el-button>
+        <el-button :disabled="paramSubmitting" @click="paramDialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="paramSubmitting" @click="handleSubmitParam">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="stepDialogVisible" :title="stepForm.id ? '编辑工序' : '新增工序'" width="520px" :close-on-click-modal="false" @closed="resetStepForm">
+    <el-dialog v-model="stepDialogVisible" :title="stepForm.id ? $t('编辑工序') : $t('新增工序')" width="520px" :close-on-click-modal="false" @closed="resetStepForm">
       <el-form ref="stepFormRef" :model="stepForm" :rules="stepRules" label-width="88px" @submit.prevent>
-        <el-form-item label="工序名称" prop="stepName">
-          <el-input v-model="stepForm.stepName" placeholder="如: 粗加工" maxlength="50" clearable @keyup.enter="handleSubmitStep" />
+        <el-form-item :label="$t('工序名称')" prop="stepName">
+          <el-input v-model="stepForm.stepName" :placeholder="$t('如: 粗加工')" maxlength="50" clearable @keyup.enter="handleSubmitStep" />
         </el-form-item>
         <div class="form-row-2">
-          <el-form-item label="工序序号" prop="stepNo">
+          <el-form-item :label="$t('工序序号')" prop="stepNo">
             <el-input-number v-model="stepForm.stepNo" :min="1" controls-position="right" style="width: 100%" />
           </el-form-item>
-          <el-form-item label="执行顺序" prop="sequence">
+          <el-form-item :label="$t('执行顺序')" prop="sequence">
             <el-input-number v-model="stepForm.sequence" :min="1" controls-position="right" style="width: 100%" />
           </el-form-item>
         </div>
-        <el-form-item label="工时(分)" prop="durationMin">
+        <el-form-item :label="$t('工时(分)')" prop="durationMin">
           <el-input-number v-model="stepForm.durationMin" :min="0" controls-position="right" style="width: 160px" />
         </el-form-item>
-        <el-form-item label="描述" prop="stepDesc">
-          <el-input v-model="stepForm.stepDesc" type="textarea" :rows="2" maxlength="300" show-word-limit placeholder="可选" />
+        <el-form-item :label="$t('描述')" prop="stepDesc">
+          <el-input v-model="stepForm.stepDesc" type="textarea" :rows="2" maxlength="300" show-word-limit :placeholder="$t('可选')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button :disabled="stepSubmitting" @click="stepDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="stepSubmitting" @click="handleSubmitStep">确定</el-button>
+        <el-button :disabled="stepSubmitting" @click="stepDialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="stepSubmitting" @click="handleSubmitStep">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="checkVisible" title="参数校验" width="560px">
+    <el-dialog v-model="checkVisible" :title="$t('参数校验')" width="560px">
       <el-form v-if="checkParams.length" :model="checkForm" label-width="140px">
-        <el-form-item v-for="p in checkParams" :key="p.paramCode" :label="`${p.paramName} (${p.unit || '无量纲'})`">
+        <el-form-item v-for="p in checkParams" :key="p.paramCode" :label="`${p.paramName} (${p.unit || $t('无量纲')})`">
           <el-input-number v-model="checkForm[p.paramCode]" :min="0" style="width: 100%" />
-          <div v-if="p.minValue != null || p.maxValue != null" class="form-hint">范围: {{ p.minValue ?? '-' }} ~ {{ p.maxValue ?? '-' }}</div>
+          <div v-if="p.minValue != null || p.maxValue != null" class="form-hint">{{ $t('范围') }}: {{ p.minValue ?? '-' }} ~ {{ p.maxValue ?? '-' }}</div>
         </el-form-item>
       </el-form>
       <div v-if="checkResult" class="check-result">
@@ -271,7 +271,7 @@
           <el-icon :class="checkResult.passed ? 'check-ok' : 'check-fail'">
             <CircleCheck v-if="checkResult.passed" /><WarningFilled v-else />
           </el-icon>
-          <span>{{ checkResult.passed ? '校验通过' : '校验不通过' }}</span>
+          <span>{{ checkResult.passed ? $t('校验通过') : $t('校验不通过') }}</span>
         </div>
         <ul v-if="checkResult.errors?.length">
           <li v-for="(err, i) in checkResult.errors" :key="i" class="check-err">{{ err }}</li>
@@ -281,8 +281,8 @@
         </ul>
       </div>
       <template #footer>
-        <el-button @click="checkVisible = false">关闭</el-button>
-        <el-button type="primary" :loading="checking" @click="handleDoCheck">开始校验</el-button>
+        <el-button @click="checkVisible = false">{{ $t('关闭') }}</el-button>
+        <el-button type="primary" :loading="checking" @click="handleDoCheck">{{ $t('开始校验') }}</el-button>
       </template>
     </el-dialog>
 
@@ -300,6 +300,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getTemplatePage, createTemplate, updateTemplate, publishTemplate, deleteTemplate,
@@ -311,25 +312,31 @@ import {
 import { Setting, Plus, Search, Box, Clock, CircleCheck, WarningFilled, MoreFilled, MagicStick, Notebook, Document, DataAnalysis } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 
+const { t } = useI18n()
+
 const loading = ref(false)
 const dialogVisible = ref(false)
-const dialogTitle = ref('新建模板')
+const dialogTitle = ref(t('新建模板'))
 const detailVisible = ref(false)
 const detail = ref<any>({})
 const tableData = ref<any[]>([])
 
 /* ===== 页面级 AI 助手（工艺管理） ===== */
 const aiVisible = ref(false)
-const aiScenarios = [
-  { icon: DataAnalysis, text: '分析工艺参数合理性（CPK/公差）' },
-  { icon: Document, text: '模板参数配置建议（机加工艺）' },
-  { icon: Notebook, text: '工序步骤优化建议' },
-  { icon: MagicStick, text: '对比不同模板的工艺路线' },
-]
+const aiScenarios = computed(() => [
+  { icon: DataAnalysis, text: t('分析工艺参数合理性（CPK/公差）') },
+  { icon: Document, text: t('模板参数配置建议（机加工艺）') },
+  { icon: Notebook, text: t('工序步骤优化建议') },
+  { icon: MagicStick, text: t('对比不同模板的工艺路线') },
+])
 const aiContext = computed(() => ({
-  page: '工艺管理',
+  page: t('工艺管理'),
   filters: { status: searchForm.status || null, keyword: searchForm.keyword || null },
-  summary: `当前页面显示 ${tableData.value.length} 个工艺模板（筛选：${searchForm.status || '全部状态'}${searchForm.keyword ? '，关键字 ' + searchForm.keyword : ''}）。模板列表：` +
+  summary: t('当前页面显示 {count} 个工艺模板（筛选：{status}{keyword}）。模板列表：', {
+    count: tableData.value.length,
+    status: searchForm.status === 'PUBLISHED' ? t('已发布') : searchForm.status === 'DRAFT' ? t('草稿') : t('全部状态'),
+    keyword: searchForm.keyword ? t('，关键字 {keyword}', { keyword: searchForm.keyword }) : '',
+  }) +
     tableData.value.map((r: any) => ({
       name: r.templateName,
       code: r.templateCode,
@@ -359,26 +366,26 @@ const form = reactive({
   description: ''
 })
 
-const rules = {
-  templateName: [{ required: true, message: '请输入模板名称', trigger: 'blur' }],
-  templateCode: [{ required: true, message: '请输入模板编码', trigger: 'blur' }],
-  productModel: [{ required: true, message: '请输入产品型号', trigger: 'blur' }]
-}
-const paramRules = {
-  paramName: [{ required: true, message: '请输入参数名称', trigger: 'blur' }],
-  paramCode: [{ required: true, message: '请输入参数编码', trigger: 'blur' }],
+const rules = computed(() => ({
+  templateName: [{ required: true, message: t('请输入{label}', { label: t('模板名称') }), trigger: 'blur' }],
+  templateCode: [{ required: true, message: t('请输入{label}', { label: t('模板编码') }), trigger: 'blur' }],
+  productModel: [{ required: true, message: t('请输入{label}', { label: t('产品型号') }), trigger: 'blur' }]
+}))
+const paramRules = computed(() => ({
+  paramName: [{ required: true, message: t('请输入{label}', { label: t('参数名称') }), trigger: 'blur' }],
+  paramCode: [{ required: true, message: t('请输入{label}', { label: t('参数编码') }), trigger: 'blur' }],
   maxValue: [{
     validator: (_r: any, value: any, cb: any) => {
       if (value != null && paramForm.minValue != null && Number(value) < Number(paramForm.minValue)) {
-        cb(new Error('上限不能小于下限'))
+        cb(new Error(t('上限不能小于下限')))
       } else cb()
     },
     trigger: 'change'
   }]
-}
-const stepRules = {
-  stepName: [{ required: true, message: '请输入工序名称', trigger: 'blur' }]
-}
+}))
+const stepRules = computed(() => ({
+  stepName: [{ required: true, message: t('请输入{label}', { label: t('工序名称') }), trigger: 'blur' }]
+}))
 const resetTemplateForm = () => {
   formRef.value?.clearValidate?.()
   submitting.value = false
@@ -436,7 +443,7 @@ const handleReset = () => { searchForm.keyword = ''; searchForm.status = ''; pag
 const handleCreate = () => {
   form.id = null
   Object.assign(form, { templateName: '', templateCode: '', productModel: '', version: 1, description: '' })
-  dialogTitle.value = '新建模板'
+  dialogTitle.value = t('新建模板')
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
 }
@@ -450,7 +457,7 @@ const handleEdit = (row: any) => {
     version: row.version ?? 1,
     description: row.description || '',
   })
-  dialogTitle.value = '编辑模板'
+  dialogTitle.value = t('编辑模板')
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
 }
@@ -468,11 +475,11 @@ const handleSubmit = async () => {
       version: form.version,
       description: form.description,
     }
-    if (form.id) { await updateTemplate(form.id, payload); ElMessage.success('更新成功') }
-    else { await createTemplate(payload); ElMessage.success('创建成功') }
+    if (form.id) { await updateTemplate(form.id, payload); ElMessage.success(t('更新成功')) }
+    else { await createTemplate(payload); ElMessage.success(t('创建成功')) }
     dialogVisible.value = false
     loadData()
-  } catch (error: any) { ElMessage.error(error?.message || '操作失败') }
+  } catch (error: any) { ElMessage.error(error?.message || t('操作失败')) }
   finally { submitting.value = false }
 }
 
@@ -488,18 +495,18 @@ const handleDetail = async (row: any) => {
 
 const handleCopy = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`复制模板 "${row.templateName}" 为新草稿？`, '复制模板', { type: 'info' })
+    await ElMessageBox.confirm(t('复制模板 "{name}" 为新草稿？', { name: row.templateName }), t('复制模板'), { type: 'info' })
     await copyTemplate(row.id)
-    ElMessage.success('复制成功，已生成草稿副本')
+    ElMessage.success(t('复制成功，已生成草稿副本'))
     loadData()
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '复制失败') }
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('复制失败')) }
 }
 
 const handlePublish = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`确定发布模板 "${row.templateName}" 吗？发布后不可修改`, '发布确认', { type: 'warning' })
-    await publishTemplate(row.id); ElMessage.success('发布成功'); loadData()
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '发布失败') }
+    await ElMessageBox.confirm(t('确定发布模板 "{name}" 吗？发布后不可修改', { name: row.templateName }), t('发布确认'), { type: 'warning' })
+    await publishTemplate(row.id); ElMessage.success(t('发布成功')); loadData()
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('发布失败')) }
 }
 
 const handleParamCheck = async (row: any) => {
@@ -510,13 +517,13 @@ const handleParamCheck = async (row: any) => {
     const params = await getTemplateParameters(row.id)
     const list = params?.data || []
     if (!list.length) {
-      ElMessage.warning('该模板未配置工艺参数，请先添加参数')
+      ElMessage.warning(t('该模板未配置工艺参数，请先添加参数'))
       return
     }
     checkParams.value = list
     checkVisible.value = true
   } catch (e: any) {
-    ElMessage.error(e?.message || '加载参数失败')
+    ElMessage.error(e?.message || t('加载参数失败'))
   }
 }
 
@@ -527,10 +534,10 @@ const handleDoCheck = async () => {
     const res = await checkParameters({ templateId: checkParams.value[0]?.templateId, paramValues: checkForm })
     const data = res?.data
     if (res?.code === 200 || typeof data === 'string') {
-      checkResult.value = { passed: true, errors: [], details: checkParams.value.map(p => `${p.paramName}: ${checkForm[p.paramCode] ?? p.paramValue ?? '-'} ${p.unit || ''}（范围 ${p.minValue ?? '-'}~${p.maxValue ?? '-'}）`) }
+      checkResult.value = { passed: true, errors: [], details: checkParams.value.map(p => t('{name}: {value} {unit}（范围 {min}~{max}）', { name: p.paramName, value: checkForm[p.paramCode] ?? p.paramValue ?? '-', unit: p.unit || '', min: p.minValue ?? '-', max: p.maxValue ?? '-' })) }
     }
   } catch (e: any) {
-    checkResult.value = { passed: false, errors: [(e?.message || '校验不通过').replace(/^[^:]+:\s*/, '')], details: [] }
+    checkResult.value = { passed: false, errors: [(e?.message || t('校验不通过')).replace(/^[^:]+:\s*/, '')], details: [] }
   } finally {
     checking.value = false
   }
@@ -560,22 +567,22 @@ const handleSubmitParam = async () => {
     }
     if (paramForm.id) { await updateTemplateParameter(paramForm.id, payload) }
     else { await addTemplateParameter(tplId, payload) }
-    ElMessage.success(paramForm.id ? '参数已更新' : '参数已添加')
+    ElMessage.success(paramForm.id ? t('参数已更新') : t('参数已添加'))
     paramDialogVisible.value = false
     const res = await getTemplateDetailInfo(tplId)
     detail.value = res?.data || {}
-  } catch (e: any) { ElMessage.error(e?.message || '保存参数失败') }
+  } catch (e: any) { ElMessage.error(e?.message || t('保存参数失败')) }
   finally { paramSubmitting.value = false }
 }
 
 const handleDeleteParam = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`删除参数 "${row.paramName}"？`, '删除确认', { type: 'warning' })
+    await ElMessageBox.confirm(t('删除参数 "{name}"？', { name: row.paramName }), t('删除确认'), { type: 'warning' })
     await deleteTemplateParameter(row.id)
-    ElMessage.success('参数已删除')
+    ElMessage.success(t('参数已删除'))
     const res = await getTemplateDetailInfo(detail.value.template?.id)
     detail.value = res?.data || {}
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '删除失败') }
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('删除失败')) }
 }
 
 const openStepDialog = (row: any) => {
@@ -598,29 +605,29 @@ const handleSubmitStep = async () => {
     const payload = { ...stepForm, stepName: stepForm.stepName.trim() }
     if (stepForm.id) { await updateTemplateStep(stepForm.id, payload) }
     else { await addTemplateStep(tplId, payload) }
-    ElMessage.success(stepForm.id ? '工序已更新' : '工序已添加')
+    ElMessage.success(stepForm.id ? t('工序已更新') : t('工序已添加'))
     stepDialogVisible.value = false
     const res = await getTemplateDetailInfo(tplId)
     detail.value = res?.data || {}
-  } catch (e: any) { ElMessage.error(e?.message || '保存工序失败') }
+  } catch (e: any) { ElMessage.error(e?.message || t('保存工序失败')) }
   finally { stepSubmitting.value = false }
 }
 
 const handleDeleteStep = async (row: any) => {
   try {
-    await ElMessageBox.confirm(`删除工序 "${row.stepName}"？`, '删除确认', { type: 'warning' })
+    await ElMessageBox.confirm(t('删除工序 "{name}"？', { name: row.stepName }), t('删除确认'), { type: 'warning' })
     await deleteTemplateStep(row.id)
-    ElMessage.success('工序已删除')
+    ElMessage.success(t('工序已删除'))
     const res = await getTemplateDetailInfo(detail.value.template?.id)
     detail.value = res?.data || {}
-  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || '删除失败') }
+  } catch (e: any) { if (e !== 'cancel') ElMessage.error(e?.message || t('删除失败')) }
 }
 
 const handleDelete = (row: any) => {
-  ElMessageBox.confirm(`确定删除模板 "${row.templateName}" 吗？`, '删除确认', { type: 'warning' })
+  ElMessageBox.confirm(t('确定删除模板 "{name}" 吗？', { name: row.templateName }), t('删除确认'), { type: 'warning' })
     .then(async () => {
-      try { await deleteTemplate(row.id); ElMessage.success('删除成功'); loadData() }
-      catch (e: any) { ElMessage.error(e?.message || '删除失败') }
+      try { await deleteTemplate(row.id); ElMessage.success(t('删除成功')); loadData() }
+      catch (e: any) { ElMessage.error(e?.message || t('删除失败')) }
     }).catch(() => {})
 }
 
