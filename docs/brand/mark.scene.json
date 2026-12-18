@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "title": "mark",
+  "size": 1024,
+  "palette": null,
+  "font": "archivo-expanded-black",
+  "background": null,
+  "elements": [
+    {
+      "id": "element-1",
+      "name": "Mark cube top",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A84FF",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          252.2,
+          362
+        ],
+        [
+          512,
+          212
+        ],
+        [
+          771.8,
+          362
+        ],
+        [
+          512,
+          512
+        ]
+      ]
+    },
+    {
+      "id": "element-2",
+      "name": "Mark cube left",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F2F0E9",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          252.2,
+          362
+        ],
+        [
+          512,
+          512
+        ],
+        [
+          512,
+          812
+        ],
+        [
+          252.2,
+          662
+        ]
+      ]
+    },
+    {
+      "id": "element-3",
+      "name": "Mark cube right",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#4E535C",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          512,
+          512
+        ],
+        [
+          771.8,
+          362
+        ],
+        [
+          771.8,
+          662
+        ],
+        [
+          512,
+          812
+        ]
+      ]
+    }
+  ]
+}

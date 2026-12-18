@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "title": "icon",
+  "size": 512,
+  "palette": null,
+  "font": "archivo-expanded-black",
+  "background": null,
+  "elements": [
+    {
+      "id": "element-1",
+      "name": "App tile",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A0B0D",
+      "strokeWidth": 2,
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "width": 512,
+      "height": 512,
+      "rx": 112
+    },
+    {
+      "id": "element-2",
+      "name": "Icon cube top",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A84FF",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          124.4,
+          180
+        ],
+        [
+          256,
+          104
+        ],
+        [
+          387.6,
+          180
+        ],
+        [
+          256,
+          256
+        ]
+      ]
+    },
+    {
+      "id": "element-3",
+      "name": "Icon cube left",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F2F0E9",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          124.4,
+          180
+        ],
+        [
+          256,
+          256
+        ],
+        [
+          256,
+          408
+        ],
+        [
+          124.4,
+          332
+        ]
+      ]
+    },
+    {
+      "id": "element-4",
+      "name": "Icon cube right",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#4E535C",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          256,
+          256
+        ],
+        [
+          387.6,
+          180
+        ],
+        [
+          387.6,
+          332
+        ],
+        [
+          256,
+          408
+        ]
+      ]
+    }
+  ]
+}

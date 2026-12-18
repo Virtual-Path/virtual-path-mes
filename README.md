@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png" />
+  <img src="docs/brand/logo.png" alt="Virtual Path MES" width="320" />
+</picture>
+
 # Virtual Path MES
 
 **开源虚拟路径MES系统** — 面向离散制造业的工业互联网平台
@@ -334,6 +339,21 @@ curl http://localhost:9090/api/workorder/page?current=1&size=10 \
 > - 网关全局 JWT 鉴权 + CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）；WebSocket 经网关 `/api/ws/**` 连接并校验 token
 > - 业务写操作按权限码/角色控制（`@RequirePermission` / `@RequireRole`）；管理员创建用户密码自动 BCrypt 加密
 > - 数据库密码默认 `123455`、JWT 密钥 `JWT_SECRET` 强制环境变量化，详见 [开发指南](docs/DEVELOPMENT.md)
+
+---
+
+## 品牌
+
+Logo 与品牌资产位于 [`docs/brand/`](docs/brand/README.md)。标识由扁平等距立方体与几何化 `MES`
+字标组成，采用 Virtual Path 家族统一的 Ink / Paper / Path Blue 配色；所有 SVG 均由 Sigilgen
+场景生成，保持纯扁平矢量与确定性输出。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.png" />
+    <img src="docs/brand/wordmark.png" alt="Virtual Path MES wordmark" width="360" />
+  </picture>
+</p>
 
 ---
 

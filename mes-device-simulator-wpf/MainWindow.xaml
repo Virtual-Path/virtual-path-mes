@@ -1,7 +1,7 @@
 <Window x:Class="MESDeviceSimulator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MES设备模拟器" Height="800" Width="1360"
+        Title="Virtual Path MES 设备模拟器" Height="800" Width="1360"
         WindowStartupLocation="CenterScreen"
         MinHeight="680" MinWidth="1150"
         Background="#0B1220">
@@ -211,9 +211,7 @@
 
                 <!-- Logo + 标题 -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="#0EA5E9" CornerRadius="4" Padding="9,4" Margin="0,0,10,0">
-                        <TextBlock Text="MES" FontSize="11" FontWeight="Bold" Foreground="White"/>
-                    </Border>
+                    <Image Source="/Assets/AppIcon.png" Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Center"/>
                     <StackPanel>
                         <TextBlock x:Name="subtitleText" Text="设备模拟器" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
                         <TextBlock x:Name="descText" Text="SCADA 上位机风格 · 实时数据模拟" FontSize="10" Foreground="{DynamicResource ThemeMuted}"/>

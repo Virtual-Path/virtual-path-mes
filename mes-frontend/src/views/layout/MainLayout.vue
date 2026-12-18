@@ -10,8 +10,8 @@
           </span>
           <transition name="fade-slide">
             <div v-show="!isCollapse" class="brand-info">
-              <span class="brand-title">Smart MES</span>
-              <span class="brand-sub">制造执行系统</span>
+              <span class="brand-kicker"><i></i>VIRTUAL PATH</span>
+              <span class="brand-title">MES<span class="brand-sub">制造执行系统</span></span>
             </div>
           </transition>
         </div>
@@ -310,25 +310,30 @@ const handleCommand = (cmd: string) => {
   padding: 0 12px; 
   flex-shrink: 0; 
   border-bottom: 1px solid var(--border-color); 
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.07), transparent 60%);
+  background: transparent;
   position: relative;
 }
 .brand-logo { display: flex; align-items: center; gap: 10px; overflow: hidden; }
 .brand-mark { 
   width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-  background: var(--gradient-primary); border-radius: 9px; color: #fff; flex-shrink: 0;
-  box-shadow: 0 2px 12px rgba(99, 102, 241, 0.45);
+  background: transparent; border-radius: 8px; flex-shrink: 0;
   overflow: hidden;
 }
-.brand-img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; }
-.brand-info { display: flex; flex-direction: column; overflow: hidden; white-space: nowrap; }
-.brand-title {
-  font-size: 15px; font-weight: 700; letter-spacing: .3px; line-height: 1.1;
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.brand-mark .el-icon { color: var(--accent); }
+.brand-img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 8px; }
+.brand-info { display: flex; flex-direction: column; gap: 2px; overflow: hidden; white-space: nowrap; }
+.brand-kicker {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 8.5px; font-weight: 600; letter-spacing: 1.6px; line-height: 1;
+  color: var(--text-muted);
 }
-.brand-sub { font-size: 10px; color: var(--text-muted); font-weight: 500; letter-spacing: 1px; }
+.brand-kicker i { width: 5px; height: 5px; background: #0A84FF; flex-shrink: 0; }
+.brand-title {
+  display: flex; align-items: baseline; gap: 5px;
+  font-size: 18px; font-weight: 800; letter-spacing: 1px; line-height: 1.05;
+  color: var(--text-primary);
+}
+.brand-sub { font-size: 9px; color: var(--text-muted); font-weight: 500; letter-spacing: .2px; }
 .collapse-btn { 
   width: 24px; height: 24px; 
   display: flex; align-items: center; justify-content: center; 

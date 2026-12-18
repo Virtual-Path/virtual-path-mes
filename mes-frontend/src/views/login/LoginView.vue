@@ -3,23 +3,20 @@
     <!-- ===== 左侧品牌展示区 ===== -->
     <div class="login-left">
       <div class="left-bg">
-        <div class="bg-circle circle-1"></div>
-        <div class="bg-circle circle-2"></div>
-        <div class="bg-circle circle-3"></div>
         <div class="bg-grid"></div>
-        <div class="bg-particle p1"></div>
-        <div class="bg-particle p2"></div>
-        <div class="bg-particle p3"></div>
-        <div class="bg-particle p4"></div>
       </div>
 
       <div class="brand-content">
-        <div class="brand-logo">
-          <img v-if="logoOk" src="/logo.png" alt="logo" @error="logoOk = false" />
-          <el-icon v-else :size="40"><Cpu /></el-icon>
+        <div class="brand-lockup">
+          <div class="brand-tile">
+            <img v-if="logoOk" src="/logo.png" alt="" @error="logoOk = false" />
+            <el-icon v-else :size="34"><Cpu /></el-icon>
+          </div>
+          <div class="brand-wordmark">
+            <span class="brand-kicker"><i></i>VIRTUAL PATH</span>
+            <h1>MES</h1>
+          </div>
         </div>
-
-        <h1>Virtual Path MES</h1>
         <p class="brand-slogan">虚拟路径MES系统</p>
 
         <div class="feature-list">
@@ -352,11 +349,11 @@ onUnmounted(() => {
   background: var(--bg-app);
 }
 
-/* ===== 左侧品牌区（固定暗色科技风） ===== */
+/* ===== 左侧品牌区（Ink 品牌画板） ===== */
 .login-left {
   flex: 0 0 46%;
   width: 46%;
-  background: linear-gradient(160deg, #101828 0%, #0b1222 55%, #090d18 100%);
+  background: #0A0B0D;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -365,54 +362,15 @@ onUnmounted(() => {
   overflow: hidden;
 }
 .left-bg { position: absolute; inset: 0; pointer-events: none; }
-.bg-circle { position: absolute; border-radius: 50%; }
-.circle-1 {
-  width: 460px; height: 460px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, transparent 70%);
-  top: -160px; right: -120px;
-  animation: drift 18s ease-in-out infinite alternate;
-}
-.circle-2 {
-  width: 340px; height: 340px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.16) 0%, transparent 70%);
-  bottom: -120px; left: -90px;
-  animation: drift 22s ease-in-out infinite alternate-reverse;
-}
-.circle-3 {
-  width: 220px; height: 220px;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.12) 0%, transparent 70%);
-  top: 42%; left: 18%;
-  animation: drift 16s ease-in-out infinite alternate;
-}
-@keyframes drift {
-  from { transform: translate(0, 0) scale(1); }
-  to { transform: translate(26px, -20px) scale(1.08); }
-}
 .bg-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
-  background-size: 44px 44px;
-  mask-image: radial-gradient(ellipse at 40% 50%, black 30%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse at 40% 50%, black 30%, transparent 75%);
-}
-.bg-particle {
-  position: absolute;
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: rgba(139, 92, 246, 0.8);
-  filter: blur(1px);
-  animation: float-up 9s ease-in-out infinite;
-}
-.p1 { left: 15%; bottom: 8%; animation-delay: 0s; }
-.p2 { left: 32%; bottom: 20%; animation-delay: 2.2s; background: rgba(34, 211, 238, 0.7); }
-.p3 { left: 55%; bottom: 12%; animation-delay: 4.5s; }
-.p4 { left: 72%; bottom: 26%; animation-delay: 6.8s; background: rgba(34, 211, 238, 0.7); }
-@keyframes float-up {
-  0%, 100% { transform: translateY(0); opacity: 0.35; }
-  50% { transform: translateY(-46px); opacity: 0.9; }
+    linear-gradient(rgba(242, 240, 233, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(242, 240, 233, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 46%, black 20%, transparent 82%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 46%, black 20%, transparent 82%);
 }
 
 .brand-content {
@@ -420,44 +378,67 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
   position: relative;
   z-index: 1;
 }
-.brand-logo {
+.brand-lockup {
   display: flex;
-  justify-content: center;
-  margin-bottom: 22px;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 26px;
 }
-.brand-logo img {
-  width: 68px; height: 68px;
+.brand-tile {
+  width: 72px; height: 72px;
   border-radius: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #0A0B0D;
+}
+.brand-tile img {
+  width: 100%; height: 100%;
+  display: block;
   object-fit: cover;
-  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.45);
-}
-.brand-logo .el-icon {
-  width: 68px; height: 68px;
   border-radius: 16px;
-  background: var(--gradient-primary);
-  color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.45);
 }
-.login-left h1 {
-  font-size: 34px;
-  font-weight: 800;
-  color: #fff;
-  text-align: center;
-  letter-spacing: 1px;
-  background: linear-gradient(120deg, #fff 30%, #a5b4fc 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.brand-tile .el-icon {
+  width: 72px; height: 72px;
+  border-radius: 16px;
+  background: rgba(242, 240, 233, 0.08);
+  color: #F2F0E9;
+  display: flex; align-items: center; justify-content: center;
+}
+.brand-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.brand-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  line-height: 1;
+  color: rgba(242, 240, 233, 0.55);
+}
+.brand-kicker i { width: 8px; height: 8px; background: #0A84FF; flex-shrink: 0; }
+.brand-wordmark h1 {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 4px;
+  color: #F2F0E9;
 }
 .brand-slogan {
   text-align: center;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(242, 240, 233, 0.5);
   font-size: 14px;
   letter-spacing: 3px;
-  margin-top: 8px;
+  margin-top: 0;
   margin-bottom: 34px;
 }
 
@@ -465,7 +446,9 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 0 40px;
+  width: 100%;
+  max-width: 400px;
+  padding: 0;
 }
 .feature-item {
   display: flex;
@@ -475,22 +458,19 @@ onUnmounted(() => {
 .fi-icon {
   width: 40px; height: 40px;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 11px;
-  background: rgba(99, 102, 241, 0.16);
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  color: #818cf8;
+  border-radius: 10px;
+  background: rgba(10, 132, 255, 0.12);
+  border: 1px solid rgba(10, 132, 255, 0.32);
+  color: #4DA6FF;
   flex-shrink: 0;
   font-size: 18px;
 }
-.feature-item:nth-child(2) .fi-icon { color: #c084fc; border-color: rgba(192, 132, 252, 0.35); background: rgba(192, 132, 252, 0.14); }
-.feature-item:nth-child(3) .fi-icon { color: #22d3ee; border-color: rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.12); }
-.feature-item:nth-child(4) .fi-icon { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.12); }
 .fi-text { display: flex; flex-direction: column; gap: 2px; }
 .fi-text b { color: rgba(255, 255, 255, 0.92); font-size: 14px; font-weight: 600; }
-.fi-text span { color: rgba(255, 255, 255, 0.45); font-size: 12px; }
+.fi-text span { color: rgba(242, 240, 233, 0.45); font-size: 12px; }
 
 .brand-footer p {
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(242, 240, 233, 0.32);
   font-size: 12px;
   text-align: center;
   position: relative;
@@ -663,8 +643,10 @@ onUnmounted(() => {
   .login-left { flex: none; width: 100%; min-height: 240px; padding: 32px 24px; }
   .feature-list { display: none; }
   .brand-content { flex-direction: row; align-items: center; gap: 18px; justify-content: center; }
-  .brand-logo { margin-bottom: 0; }
-  .brand-logo img { width: 48px; height: 48px; }
+  .brand-lockup { margin-bottom: 0; gap: 14px; }
+  .brand-tile, .brand-tile .el-icon { width: 48px; height: 48px; border-radius: 11px; }
+  .brand-wordmark h1 { font-size: 38px; letter-spacing: 3px; }
+  .brand-kicker { font-size: 9px; letter-spacing: 2.2px; }
   .brand-slogan { display: none; }
   .brand-footer { display: none; }
   .login-right { padding: 28px 20px; }
