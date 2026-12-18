@@ -27,9 +27,9 @@
 
 | 文件 | 内容 | 何时用 |
 |------|------|--------|
-| `docker-compose.yml` | 基础设施：mysql / redis / zookeeper / kafka / emqx + mes-network | 必用 |
-| `docker-compose.dev.yml` | influxdb + 6 个 Java 微服务（build + 环境变量锚点） | 必用 |
-| `docker-compose.prod.yml` | mes-ai-service + mes-frontend（build args） | 必用 |
+| `docker-compose.yml` | 基础设施：mysql / redis / influxdb / zookeeper / kafka / emqx + mes-network（本地开发也可单独使用） | 必用 |
+| `docker-compose.dev.yml` | 6 个 Java 微服务（build + 环境变量锚点） | 后端容器化部署时必用 |
+| `docker-compose.prod.yml` | mes-ai-service + mes-frontend（build args） | 生产部署叠加 |
 
 **动态设备展示数据链路**：
 
@@ -67,7 +67,7 @@ cd virtual-path-mes
 
 ```bash
 cp .env.example .env
-vim .env   # 必填：JWT_SECRET（≥32 位随机串）、ZHIPU_API_KEY（需要大模型功能时）
+vim .env   # 必填 .env.example 中所有「部署必填」项（JWT_SECRET、MYSQL_ROOT_PASSWORD、REDIS_PASSWORD、INFLUXDB_TOKEN、INFLUXDB_ADMIN_PASSWORD、EMQX_DEFAULT_PASSWORD）；ZHIPU_API_KEY 按需填写
 ```
 
 环境变量清单见 [§4](#4-环境变量清单)。
@@ -102,20 +102,21 @@ cd /home/admin/virtual-path-mes
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.prod.yml up -d --build
 ```
 
-首次会拉取基础镜像并构建（已配国内源，见 [§5](#5-镜像与构建加速)）。
+首次会拉取基础镜像并构建（镜像源配置见 [§5](#5-镜像与构建加速)）。
 
 ### 3.5 初始化数据库
 
 **全新部署**：只需导入 `sql/init.sql`（已含全部 30 张表的最新结构，含 device_type 等所有修复）：
 
 ```bash
-docker exec -i mes-mysql mysql -uroot -p123455 mes_db < sql/init.sql
+docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**已有部署升级**：按序号执行新增的 `sql/V*.sql` 迁移（如 V14 补 device_type 列，幂等可重复执行）：
+**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V17，幂等可重复执行；全新安装只导 init.sql）：
 
 ```bash
-docker exec -i mes-mysql mysql -uroot -p123455 mes_db < sql/V14__add_device_type.sql
+# 示例：仅执行 V14（其余 V*.sql 同理，按版本号升序）
+docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/V14__add_device_type.sql
 ```
 
 ### 3.6 验证
@@ -137,16 +138,17 @@ curl http://localhost:8087/api/v1/health         # AI 服务 → {"status":"heal
 
 | 变量 | 必填 | 默认值 | 用途 |
 |------|:---:|--------|------|
-| `JWT_SECRET` | ✅ | - | 网关/Java 服务/AI 共享的 HS256 密钥，≥32 字符 |
-| `ZHIPU_API_KEY` | ⚠️ | - | 智谱 AI Key；不填则大模型功能降级（预测/分析不受影响） |
-| `MYSQL_ROOT_PASSWORD` | - | `123455` | MySQL root 密码（Java 服务与 AI 同用） |
-| `INFLUXDB_ADMIN_PASSWORD` | - | `123455` | InfluxDB 管理密码 |
-| `INFLUXDB_TOKEN` | - | 固定值 | InfluxDB token（compose 已内置默认值，重建不变） |
-| `EMQX_DEFAULT_PASSWORD` | - | `public` | EMQX 控制台密码 |
-| `CORS_ALLOWED_ORIGINS` | - | 已预设 | 网关跨域白名单（逗号分隔，含 `https://*.reality-blog.asia`） |
-| `AI_PORT` / `AI_HOST` | - | `8087` / `0.0.0.0` | AI 服务监听覆盖 |
+| `JWT_SECRET` | ✅ | - | 网关 / Java 服务 / AI 共享的 HS256 密钥，≥32 字符 |
+| `MYSQL_ROOT_PASSWORD` | ✅ | - | MySQL root 密码（Java 服务与 AI 连接同一 MySQL） |
+| `REDIS_PASSWORD` | ✅ | - | Redis 口令（compose 开启 `--requirepass`，Java 网关/服务与 AI 共用） |
+| `INFLUXDB_ADMIN_PASSWORD` | ✅ | - | InfluxDB 管理员密码（容器初始化用） |
+| `INFLUXDB_TOKEN` | ✅ | - | InfluxDB API token（看板服务读写时序数据；缺失 compose 拒绝启动） |
+| `EMQX_DEFAULT_PASSWORD` | ✅ | - | EMQX 控制台 / 设备接入口令 |
+| `ZHIPU_API_KEY` | ⚠️ | - | 智谱 AI Key；不填则大模型对话/洞察降级（预测与分析不受影响） |
+| `CORS_ALLOWED_ORIGINS` | - | 见 `mes-gateway` 配置 | 网关跨域白名单（逗号分隔，支持通配符；生产环境请覆盖为自有域名） |
+| `AI_HOST` / `AI_PORT` | - | `0.0.0.0` / `8087` | AI 服务监听覆盖 |
 
-> 容器内互连变量（`MYSQL_HOST`/`REDIS_HOST`/`KAFKA_BOOTSTRAP_SERVERS`/`MES_*_URI` 等）已由 compose 的 `x-common-env` 锚点统一注入，**无需也不要在 `.env` 中重复设置**。
+> 容器内互连变量（`MYSQL_HOST`/`REDIS_HOST`/`KAFKA_BOOTSTRAP_SERVERS`/`MES_*_URI` 等）已由 compose 的 `x-common-env` 锚点统一注入，**无需也不要在 `.env` 中重复设置**。本地开发可使用 `npm run dev` 自动生成 `.env` 随机密钥并编排基础设施（详见 [开发指南](DEVELOPMENT.md)）。
 
 ---
 
@@ -155,7 +157,7 @@ curl http://localhost:8087/api/v1/health         # AI 服务 → {"status":"heal
 | 依赖 | 默认源 | 配置位置 |
 |------|--------|----------|
 | npm | npmmirror（`registry.npmmirror.com`） | `mes-frontend/Dockerfile` ARG `NPM_REGISTRY` |
-| pip | 清华源（`pypi.tuna.tsinghua.edu.cn`） | `mes-ai-service/Dockerfile` ARG `PIP_INDEX` |
+| pip | 官方 PyPI（`pypi.org`） | `mes-ai-service/Dockerfile` ARG `PIP_INDEX`（国内可覆盖为清华源） |
 | apt | 阿里云 Debian 源 | 6 个 Java Dockerfile 内置 sed 替换 |
 | Docker 基础镜像 | Docker Hub | 服务器 `/etc/docker/daemon.json` 配镜像加速器 |
 
@@ -230,7 +232,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 - `cloudflared` 隧道指向 **`localhost:3000`**（容器 nginx，不是 80）
 - **SSL/TLS 模式必须为 Flexible**（CF 代理 HTTPS → 源站 HTTP）
-- CORS 默认已放行 `https://*.reality-blog.asia`；换域名更新 `CORS_ALLOWED_ORIGINS`
+- CORS 默认值由 `CORS_ALLOWED_ORIGINS` 控制（`mes-gateway` 的 docker profile 含仓库维护者默认域名）；生产换域名请显式设置 `CORS_ALLOWED_ORIGINS`
 
 ---
 
@@ -266,8 +268,8 @@ docker system prune -a -f     # 清无用镜像/构建缓存
 docker compose down           # 停止（保留数据卷）
 docker compose down -v        # 停止并清数据卷（⚠️ 慎用，丢数据）
 
-# 数据备份
-docker exec mes-mysql mysqldump -uroot -p123455 mes_db > backup-$(date +%F).sql
+# 数据备份（在容器内使用其环境变量中的 root 口令）
+docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' > backup-$(date +%F).sql
 ```
 
 ---
@@ -305,5 +307,6 @@ docker exec mes-mysql mysqldump -uroot -p123455 mes_db > backup-$(date +%F).sql
 ## 11. 数据库迁移说明
 
 - `sql/init.sql`：全量最新 schema（30 张表），**全新部署只导这一个**
-- `sql/V2__*.sql` ~ `sql/V14__*.sql`：历史增量迁移，已有部署按序补执行
-- V14 用 information_schema 判断列存在，**幂等**，已手工加过列的环境可安全执行
+- `sql/V2__*.sql` ~ `sql/V17__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
+- 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
+

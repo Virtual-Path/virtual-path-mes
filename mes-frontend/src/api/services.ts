@@ -1,4 +1,5 @@
 import request from './index'
+import type { FlexibleList } from './dashboard'
 
 export function getWorkOrderPage(params: any) {
   return request({ url: '/workorder/page', method: 'get', params })
@@ -100,8 +101,8 @@ export function publishTemplate(id: number) {
   return request({ url: `/process/template/${id}/publish`, method: 'post' })
 }
 
-export function checkParameters(data: any) {
-  return request({ url: '/process/template/parameter/check', method: 'post', data })
+export function checkParameters(data: any): Promise<ApiEnvelope> {
+  return request<unknown, ApiEnvelope>({ url: '/process/template/parameter/check', method: 'post', data })
 }
 
 export function deleteTemplate(id: number) {
@@ -134,6 +135,22 @@ export function forwardTrace(sn: string) {
 
 const AI_BASE_URL = import.meta.env.VITE_AI_SERVICE_URL || '/ai'
 
+/** AI 服务统一响应结构 */
+export interface AiServiceResponse {
+  success: boolean
+  content: string | null
+  [key: string]: unknown
+}
+
+/** 通用后端信封（部分接口返回 { code, message, data }） */
+export interface ApiEnvelope<T = unknown> {
+  code?: number | string
+  message?: string
+  msg?: string
+  data?: T
+  [key: string]: unknown
+}
+
 export function predictDeviceFault(data: any) {
   return request({ url: `${AI_BASE_URL}/api/v1/predict/device/fault`, method: 'post', data })
 }
@@ -146,16 +163,20 @@ export function analyzeSPC(data: any) {
   return request({ url: `${AI_BASE_URL}/api/v1/analysis/spc/analyze`, method: 'post', data })
 }
 
-export function llmChat(data: any) {
-  return request({ url: `${AI_BASE_URL}/api/v1/llm/chat`, method: 'post', data })
+export function llmChat(data: any): Promise<AiServiceResponse> {
+  return request<unknown, AiServiceResponse>({
+    url: `${AI_BASE_URL}/api/v1/llm/chat`,
+    method: 'post',
+    data,
+  })
 }
 
 export function optimizeEnergy(data: any) {
   return request({ url: `${AI_BASE_URL}/api/v1/analysis/energy/optimize`, method: 'post', data })
 }
 
-export function getAlarmDevices() {
-  return request({ url: '/dashboard/alarms', method: 'get' })
+export function getAlarmDevices(): Promise<FlexibleList<unknown>> {
+  return request<unknown, FlexibleList<unknown>>({ url: '/dashboard/alarms', method: 'get' })
 }
 
 export function startDevice(deviceId: number) {

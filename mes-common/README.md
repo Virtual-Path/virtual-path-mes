@@ -9,9 +9,12 @@
 | 类 | 说明 |
 |-----|------|
 | `JwtUtils` | JWT 签发/解析（HS256/384/512 按密钥长度）；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动 |
-| `TokenAuthFilter` | 全局认证过滤器：白名单 `/auth/login,/auth/register,/actuator/`，解析 Bearer → `UserContext` |
+| `TokenAuthFilter` | 全局认证过滤器：白名单由 `mes.security.whitelist` 配置（默认 `/auth/login,/auth/register,/actuator/health`），解析 Bearer → `UserContext`；仅 `mes.security.websocket-path`（默认 `/ws/**`）额外接受 `Sec-WebSocket-Protocol` / `?token=` |
+| `WebSocketTokenSupport` | WebSocket 握手取 Token 工具：子协议头 `bearer, <token>` / `bearer.<token>` 与 `?token=`，**仅**在 WS 路径生效 |
+| `TokenBlacklistChecker` | Token 黑名单检查接口（登出/改密后失效） |
+| `RedisTokenBlacklistChecker` | Redis 黑名单实现（`auth:blacklist:<sha256>`，TTL = Token 剩余有效期），Redis 不可用时降级放行并告警 |
 | `SecurityInterceptor` | 权限拦截器：读取 `@RequireRole` / `@RequirePermission`（方法级优先于类级），ADMIN 全量放行 |
-| `PermissionService` | 权限码查询（sys_role_permission → sys_permission），5 分钟本地缓存 + `evict`/`evictAll` 即时失效 |
+| `PermissionService` | 权限码查询（sys_role_permission → sys_permission），有界本地缓存（默认 5 分钟 TTL + 1000 条上限）+ `evict`/`evictAll` 即时失效 |
 | `UserContext` | ThreadLocal 用户上下文（userId/username/role） |
 | `@RequireRole` / `@RequirePermission` | 权限注解 |
 
@@ -33,7 +36,18 @@
 
 ### 工具
 
-- `MesConstants` 常量 · `TimeUtils` · 雪花 ID 配置
+- 雪花 ID 配置（`MybatisPlusConfig`，`id-type: assign_id`）
+
+> 注：历史文档中的 `MesConstants` / `TimeUtils` 均不存在，已删除相关说明。
+
+## 安全配置项
+
+| 配置项 | 默认值 | 说明 |
+|-------|-------|------|
+| `mes.security.whitelist` | 网关 `/api/auth/login,/api/auth/register,/api/auth/health`；业务服务 `/auth/login,/auth/register,/actuator/health` | 免鉴权路径，各服务在 `application.yml` 中显式声明 |
+| `mes.security.websocket-path` | 网关 `/api/ws/**`；业务服务 `/ws/**` | 允许从子协议头 / `?token=` 读取 Token 的路径 |
+| `mes.security.permission-cache.ttl-ms` | `300000` | 权限缓存 TTL |
+| `mes.security.permission-cache.max-size` | `1000` | 权限缓存条目上限 |
 
 ## 单元测试
 

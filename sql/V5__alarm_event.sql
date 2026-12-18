@@ -1,3 +1,5 @@
+USE mes_db;
+
 -- Alarm Event Table
 CREATE TABLE IF NOT EXISTS dash_alarm_event (
     id BIGINT NOT NULL COMMENT 'Primary Key' PRIMARY KEY,

@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,23 +41,32 @@ public class MenuController {
                 .orderByAsc(Menu::getSort)
         );
 
-        Set<String> allowedCodes = null;
         if (UserContext.isAuthenticated() && !"ADMIN".equalsIgnoreCase(UserContext.getRole())) {
-            allowedCodes = permissionService.permissionsOf(UserContext.getUserId());
-            Set<String> allowed = allowedCodes;
-            allMenus = allMenus.stream()
+            Set<String> allowed = permissionService.permissionsOf(UserContext.getUserId());
+            // 1) 先按权限码过滤出用户真正可见的菜单
+            Set<Long> visibleIds = allMenus.stream()
                     .filter(m -> allowed.contains(m.getMenuCode()))
-                    .collect(Collectors.toList());
-            // 补回被隐藏子菜单的父菜单
-            Set<Long> childIds = allMenus.stream()
-                    .map(Menu::getParentId)
-                    .filter(p -> p != null && p > 0)
+                    .map(Menu::getId)
                     .collect(Collectors.toSet());
-            if (!childIds.isEmpty()) {
+            // 2) 收集这些菜单的父级 ID
+            Set<Long> parentIds = allMenus.stream()
+                    .filter(m -> visibleIds.contains(m.getId()))
+                    .map(Menu::getParentId)
+                    .filter(p -> p != null && p > 0 && !visibleIds.contains(p))
+                    .collect(Collectors.toSet());
+            // 3) 用「可见菜单 ∪ 其父级」一次性回查。
+            //    注意：父级只用于补齐树形结构，不再按权限码过滤（否则父菜单若未单独授权会整棵丢失），
+            //    也绝不覆盖掉已过滤的结果（历史实现把 allMenus 整体替换成父级，导致非 ADMIN 菜单树只剩父节点）。
+            Set<Long> queryIds = new LinkedHashSet<>(visibleIds);
+            queryIds.addAll(parentIds);
+            if (queryIds.isEmpty()) {
+                allMenus = List.of();
+            } else {
                 allMenus = menuMapper.selectList(
                         new LambdaQueryWrapper<Menu>()
                                 .eq(Menu::getStatus, 1)
-                                .in(Menu::getId, childIds)
+                                .in(Menu::getId, queryIds)
+                                .orderByAsc(Menu::getSort)
                 );
             }
         }

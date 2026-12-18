@@ -60,8 +60,9 @@ export default defineConfig({
       '/quality': safeProxy('http://localhost:8084'),
       '/dashboard': safeProxy('http://localhost:8085'),
       '/alarm': safeProxy('http://localhost:8085'),
-      '/api': safeProxy('http://localhost:9090'),
+      '/api': safeProxy('http://localhost:9090', { ws: true }),
       '/auth': safeProxy('http://localhost:8081'),
+      '/actuator': safeProxy('http://localhost:9090'),
       '/ai': safeProxy('http://localhost:8087', {
         rewrite: (path) => path.replace(/^\/ai/, ''),
       }),

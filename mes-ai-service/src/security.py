@@ -1,7 +1,13 @@
-"""JWT 鉴权（HS256，标准库实现，无第三方依赖）。
+"""JWT 鉴权（HS256 家族，标准库实现，无第三方依赖）。
 
 与 Java 后端 JwtUtils（jjwt）签名算法一致：
-  base64url(header).base64url(payload).base64url(hmac_sha256(header.payload, JWT_SECRET))
+  base64url(header).base64url(payload).base64url(hmac(header.payload, JWT_SECRET))
+
+安全约束（曾经的漏洞）：
+  * ``exp`` 缺失 / 非数字时必须拒绝 —— 否则 token 永不过期
+  * 摘要算法必须来自服务端白名单并与 header 声明**一致** ——
+    不能让攻击者用 header 里的 alg 决定我们用哪种 HMAC
+  * ``nbf`` / ``iss`` / ``aud`` 存在时必须校验
 """
 import base64
 import hashlib
@@ -11,12 +17,30 @@ import logging
 import os
 import time
 from contextvars import ContextVar
+from typing import Any, Dict
 
 from fastapi import HTTPException, Request
 
 logger = logging.getLogger(__name__)
 
 _current_token: ContextVar[str] = ContextVar("mes_user_token", default="")
+
+#: 服务端允许的签名算法（与 Java 端 jjwt 保持一致）。
+#: 密钥长度决定实际使用的算法（48 字节密钥 → HS384），但必须落在本白名单内。
+ALLOWED_ALGORITHMS: Dict[str, Any] = {
+    "HS256": hashlib.sha256,
+    "HS384": hashlib.sha384,
+    "HS512": hashlib.sha512,
+}
+
+def _expected_issuer() -> str:
+    """动态读取预期签发者（支持测试用 monkeypatch.setenv 在运行时切换）"""
+    return os.environ.get("JWT_ISSUER", "").strip()
+
+
+def _expected_audience() -> str:
+    """动态读取预期受众（支持测试用 monkeypatch.setenv 在运行时切换）"""
+    return os.environ.get("JWT_AUDIENCE", "").strip()
 
 
 def get_token() -> str:
@@ -33,38 +57,118 @@ def _b64url_decode(s: str) -> bytes:
     return base64.urlsafe_b64decode(s + padding)
 
 
+def _b64url_encode(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def _require_numeric_claim(payload: Dict[str, Any], claim: str) -> float:
+    """读取必需的数值型时间声明；缺失或非数字一律 401"""
+    if claim not in payload:
+        raise HTTPException(status_code=401, detail=f"Token 缺少 {claim} 声明")
+    value = payload[claim]
+    # bool 是 int 的子类，必须显式排除
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise HTTPException(status_code=401, detail=f"Token {claim} 声明类型无效")
+    return float(value)
+
+
 def decode_jwt(token: str) -> dict:
+    """校验并解码 HS256/384/512 JWT。"""
     secret = os.environ.get("JWT_SECRET", "")
     if not secret:
         raise HTTPException(status_code=500, detail="JWT_SECRET 未配置")
+
     parts = token.split(".")
-    if len(parts) != 3:
+    if len(parts) != 3 or not all(parts):
         raise HTTPException(status_code=401, detail="Token 无效")
+
     try:
         header = json.loads(_b64url_decode(parts[0]))
         payload = json.loads(_b64url_decode(parts[1]))
     except Exception:
         raise HTTPException(status_code=401, detail="Token 内容无效")
-    # 与 Java 端 jjwt 对齐：密钥长度决定 HS256/384/512（如 48 字节密钥 → HS384）
-    hash_mod = {"HS256": hashlib.sha256, "HS384": hashlib.sha384, "HS512": hashlib.sha512}.get(header.get("alg"))
+    if not isinstance(header, dict) or not isinstance(payload, dict):
+        raise HTTPException(status_code=401, detail="Token 内容无效")
+
+    # ---- 算法白名单：先校验声明，再据此选摘要（不再盲信攻击者控制的 alg）----
+    alg = header.get("alg")
+    if not isinstance(alg, str):
+        raise HTTPException(status_code=401, detail="Token 缺少签名算法声明")
+    if alg == "none" or alg.lower().endswith("none"):
+        raise HTTPException(status_code=401, detail="Token 签名算法无效")
+    hash_mod = ALLOWED_ALGORITHMS.get(alg)
     if hash_mod is None:
-        raise HTTPException(status_code=401, detail=f"不支持的签名算法: {header.get('alg')}")
+        raise HTTPException(status_code=401, detail=f"不支持的签名算法: {alg}")
+    if header.get("typ") not in (None, "JWT", "jwt"):
+        raise HTTPException(status_code=401, detail="Token 类型无效")
+
     header_payload = f"{parts[0]}.{parts[1]}".encode()
-    expected = base64.urlsafe_b64encode(
-        hmac.new(secret.encode(), header_payload, hash_mod).digest()
-    ).rstrip(b"=").decode()
+    expected = _b64url_encode(hmac.new(secret.encode(), header_payload, hash_mod).digest())
     if not hmac.compare_digest(expected, parts[2]):
         raise HTTPException(status_code=401, detail="Token 签名无效")
-    exp = payload.get("exp")
-    if isinstance(exp, (int, float)) and exp < time.time():
+
+    now = time.time()
+
+    # ---- exp 必须存在且为数字 ----
+    exp = _require_numeric_claim(payload, "exp")
+    if exp <= now:
         raise HTTPException(status_code=401, detail="登录已过期")
+
+    # ---- nbf / iss / aud：存在即校验 ----
+    if "nbf" in payload:
+        nbf = payload["nbf"]
+        if isinstance(nbf, bool) or not isinstance(nbf, (int, float)):
+            raise HTTPException(status_code=401, detail="Token nbf 声明类型无效")
+        if float(nbf) > now:
+            raise HTTPException(status_code=401, detail="Token 尚未生效")
+
+    if _expected_issuer():
+        issuer = payload.get("iss")
+        if not isinstance(issuer, str) or issuer != _expected_issuer():
+            raise HTTPException(status_code=401, detail="Token 签发者无效")
+
+    if _expected_audience():
+        aud = payload.get("aud")
+        aud_ok = (
+            aud == _expected_audience()
+            or (isinstance(aud, list) and _expected_audience() in aud)
+        )
+        if not aud_ok:
+            raise HTTPException(status_code=401, detail="Token 受众无效")
+
     return payload
 
 
 def verify_token(request: Request) -> dict:
-    """FastAPI 依赖：校验 Authorization: Bearer <JWT>（token 由中间件注入 contextvar）"""
+    """FastAPI 依赖：校验 Authorization: Bearer <JWT>（并校验 Redis 登出黑名单）"""
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="未登录或Token缺失")
     token = auth[len("Bearer "):].strip()
-    return decode_jwt(token)
+    payload = decode_jwt(token)
+    # 与 Java 网关/服务共享同一 Redis 黑名单 key：auth:blacklist:<sha256(token)>（DB 0）
+    try:
+        from src.services.redis_store import redis_store
+        if redis_store.enabled and redis_store.client is not None:
+            key = "auth:blacklist:" + hashlib.sha256(token.encode("utf-8")).hexdigest()
+            if redis_store.client.exists(key):
+                raise HTTPException(status_code=401, detail="Token已失效，请重新登录")
+    except HTTPException:
+        raise
+    except Exception as e:  # Redis 故障时保持可用性（与网关降级口径一致）
+        logger.warning("查询 Token 黑名单失败（Redis 不可用，降级放行）: %s", e)
+    return payload
+
+
+def current_user(payload: Dict[str, Any]) -> str:
+    """从已校验的 JWT payload 提取调用者身份。
+
+    绝不允许客户端通过查询参数/请求体指定 user_id —— 那等于没有鉴权。
+    优先 sub，其次 userId/username；都没有时拒绝（401），不允许退化成共享的
+    "default" 账号。
+    """
+    for claim in ("sub", "userId", "userName", "username"):
+        value = payload.get(claim)
+        if isinstance(value, (str, int)) and str(value).strip():
+            return str(value).strip()[:50]
+    raise HTTPException(status_code=401, detail="Token 缺少用户身份声明 (sub)")

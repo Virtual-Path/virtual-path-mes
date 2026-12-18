@@ -40,7 +40,7 @@ _INTENT_TOOL_CHAIN: Dict[str, List[str]] = {
     "health_overview": ["get_all_device_health"],
     "device_monitor": ["get_device_digital_twin"],
     "alarm_diagnosis": ["get_device_alarms", "get_device_trend", "query_device_docs"],
-    "work_order": ["list_work_orders", "create_work_order"],
+    "work_order": ["list_work_orders"],
     "knowledge_query": ["query_device_docs"],
     "analysis": ["list_devices", "get_device_trend"],
     "inventory": ["list_materials", "list_boms", "get_inventory"],
@@ -110,8 +110,10 @@ def _build_plan(intent: str, message: str, device_code: Optional[str]) -> List[D
     elif intent == "work_order":
         if any(kw in message for kw in ["查", "看", "列表", "有哪些", "状态"]):
             add("list_work_orders", {}, "查询工单列表")
-        if any(kw in message for kw in ["创建", "新建", "开", "下", "维修单"]):
-            add("create_work_order", {"product_name": "__query__", "quantity": 1}, "创建工单")
+        # 注意：create_work_order 是写操作，**不再**自动加入计划。
+        # 它被划入 MUTATING_TOOLS，既不出现在暴露给模型的 TOOL_DEFINITIONS 里，
+        # 也必须经用户显式确认才能执行（见 AgentService / execute_tool）。
+        # 自动把"创建工单"塞进计划，等于给了提示注入一条可执行的写路径。
 
     elif intent == "knowledge_query":
         add("query_device_docs", {"query": message[:60]}, "检索知识库相关文档")
@@ -159,12 +161,23 @@ class TaskPlanner:
 
     # ---- 多轮交互：会话焦点记忆 ----
 
+    def _focus_key(self, session_id: str) -> str:
+        """焦点缓存按当前用户 Token 摘要隔离，避免跨用户串读"""
+        try:
+            from src.security import get_token
+            import hashlib
+            token = get_token()
+            scope = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16] if token else "anon"
+        except Exception:
+            scope = "anon"
+        return f"agent:focus:{scope}:{session_id}"
+
     def save_focus(self, session_id: Optional[str], entities: Dict[str, Any]):
         """保存本轮实体焦点（设备编码等），供后续轮次继承"""
         if not session_id or not entities or self.redis is None:
             return
         try:
-            self.redis.set_json(f"agent:focus:{session_id}", self.focus_ttl, entities)
+            self.redis.set_json(self._focus_key(session_id), self.focus_ttl, entities)
         except Exception as e:
             logger.debug(f"保存会话焦点失败: {e}")
 
@@ -172,7 +185,7 @@ class TaskPlanner:
         if not session_id or self.redis is None:
             return {}
         try:
-            focus = self.redis.get_json(f"agent:focus:{session_id}")
+            focus = self.redis.get_json(self._focus_key(session_id))
             return focus if isinstance(focus, dict) else {}
         except Exception:
             return {}

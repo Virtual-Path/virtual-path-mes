@@ -1,27 +1,25 @@
 package com.mes.quality.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.mes.common.entity.BaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
-
 /**
  * 追溯记录实体类
  * @author MES
  * @description 存储产品追溯信息，支持正向追溯和反向追溯
+ *
+ * <p>主键与创建时间统一由 {@code BaseEntity} 提供。本类此前重复声明了
+ * {@code id} 与 {@code createTime}：重复字段会遮蔽父类字段，
+ * Lombok 生成的 getter 读的是子类字段（永远 null），而 MyBatis-Plus
+ * 的 resultMap 回填与 {@code createTime} 自动填充作用在父类字段上，
+ * 业务代码读到的却是另一个值。</p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("qms_traceability")
 public class Traceability extends BaseEntity {
-
-    /** 追溯ID */
-    @TableId(type = IdType.AUTO)
-    private Long id;
 
     /** 产品序列号SN */
     private String sn;
@@ -46,7 +44,4 @@ public class Traceability extends BaseEntity {
 
     /** 质量结果 */
     private String qualityResult;
-
-    /** 创建时间 */
-    private LocalDateTime createTime;
 }

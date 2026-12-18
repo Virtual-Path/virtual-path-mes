@@ -46,14 +46,14 @@ ZHIPU_API_KEY=your-api-key-here
 JWT_SECRET=your-jwt-secret-at-least-32-chars-long-change-me
 ```
 
-> **鉴权说明**：除 `/api/v1/health` 与 `/api/v1/model/status` 外，所有接口必须携带 `Authorization: Bearer <JWT>`（与 Java 后端共享 `JWT_SECRET`，HS256 校验，实现见 `src/security.py`，无第三方依赖）。Agent 工具调用后端 API 时自动透传用户 token。
+> **鉴权说明**：除 `/api/v1/health` 外，所有接口必须携带 `Authorization: Bearer <JWT>`（与 Java 后端共享 `JWT_SECRET`，HS256 校验，实现见 `src/security.py`）；登出黑名单与 Java 共用 Redis DB 0 的 `auth:blacklist:<sha256(token)>`。Agent 工具调用后端 API 时自动透传用户 token。
 
 ### Docker部署
 
 **方式一（推荐）：compose 编排**（根目录，与 Java 服务一起启动）：
 
 ```bash
-# 环境变量：JWT_SECRET、ZHIPU_API_KEY 必填；MYSQL_*、REDIS_* 按需覆盖
+# 环境变量：JWT_SECRET、MYSQL_PASSWORD、REDIS_PASSWORD 必填；MYSQL_*、REDIS_* 按需覆盖
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.prod.yml up -d --build
 ```
 
@@ -61,14 +61,16 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose
 
 ```bash
 docker build -t mes-ai-service .
-docker run -p 8087:8087 \
-  -e MYSQL_HOST=mysql -e MYSQL_USERNAME=root -e MYSQL_PASSWORD=123455 \
-  -e REDIS_HOST=redis \
-  -e JWT_SECRET=your-jwt-secret -e ZHIPU_API_KEY=your-api-key \
+docker run -p 127.0.0.1:8087:8087 \
+  -e MYSQL_HOST=mysql -e MYSQL_USERNAME=root -e MYSQL_PASSWORD='<你的数据库密码>' \
+  -e REDIS_HOST=redis -e REDIS_PASSWORD='<你的 Redis 口令>' -e REDIS_DB=0 \
+  -e JWT_SECRET='<至少32字符随机串>' -e ZHIPU_API_KEY='<智谱API Key>' \
   mes-ai-service
 ```
 
-> 说明：镜像默认国内 pip 源（清华），海外构建可用 `--build-arg PIP_INDEX=https://pypi.org/simple`。容器内建表自动完成（`CREATE TABLE IF NOT EXISTS`），无需手工导入 SQL。
+> 说明：镜像默认官方 PyPI 源，国内构建可用 `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`。
+> 容器内建表自动完成（`CREATE TABLE IF NOT EXISTS`），无需手工导入 SQL。
+> 模型文件位于 `src/models/saved_models/`：优先加载 ONNX，缺失时回退到已修复的 pickle 推理实现。
 
 ### 本地开发
 ```bash
@@ -94,9 +96,7 @@ py -3.12 -m venv .venv
 | POST | `/api/v1/predict/device/fault` | 设备故障预测 |
 | POST | `/api/v1/predict/process/recommend` | 工艺参数推荐 |
 | POST | `/api/v1/predict/anomaly` | 异常检测 |
-| POST | `/api/v1/predict/production` | 产量预测 |
-| GET | `/api/v1/model/status` | 模型状态 |
-| POST | `/api/v1/model/retrain` | 触发重训练 |
+| GET | `/api/v1/model/status` | 模型状态（需鉴权） |
 
 ### 大模型API
 
@@ -114,23 +114,28 @@ py -3.12 -m venv .venv
 | GET | `/api/v1/agent/tools` | 可用工具列表 |
 | POST | `/api/v1/agent/kb/search` | 知识库搜索 |
 | POST | `/api/v1/agent/conversations` | 新建对话 |
-| GET | `/api/v1/agent/conversations` | 列表（按 user_id 过滤） |
-| GET | `/api/v1/agent/conversations/{id}` | 详情（含消息） |
-| POST | `/api/v1/agent/conversations/{id}/messages` | 保存消息 |
-| DELETE | `/api/v1/agent/conversations/{id}` | 删除对话（逻辑删除） |
-| POST | `/api/v1/agent/analysis` | 保存分析历史（返回记录 id） |
+| GET | `/api/v1/agent/conversations` | 列表（user_id 取自 JWT，非查询参数） |
+| GET | `/api/v1/agent/conversations/{id}` | 详情（含消息，仅限本人；他人返回 404） |
+| POST | `/api/v1/agent/conversations/{id}/messages` | 保存消息（仅限本人） |
+| DELETE | `/api/v1/agent/conversations/{id}` | 删除对话（逻辑删除，仅限本人） |
+| POST | `/api/v1/agent/analysis` | 保存分析历史（返回记录 id，user_id 取自 JWT） |
 | GET | `/api/v1/agent/analysis` | 分析历史列表（按 user_id / type / device_code 过滤） |
-| DELETE | `/api/v1/agent/analysis/{id}` | 删除分析历史（物理删除，校验 user_id） |
+| DELETE | `/api/v1/agent/analysis/{id}` | 删除分析历史（物理删除，校验 user_id）
 
 ### 智能分析 API
+
+> 产能预测 / 根因分析 / 交期预测依赖**真实历史数据**。未提供历史序列时，
+> 响应中 `data.data_source` 为 `unavailable` 并附 `unavailable_reason`，
+> 服务**不会**返回任何合成数值。
+> SPC 数据点少于 5 个时返回 HTTP 422。
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | POST | `/api/v1/analysis/energy/optimize` | 能耗优化（企业级多维策略） |
 | POST | `/api/v1/analysis/spc/analyze` | SPC 统计过程控制分析 |
-| POST | `/api/v1/analysis/capacity/predict` | 产能预测 |
-| POST | `/api/v1/analysis/root-cause/analyze` | 质量根因分析 |
-| POST | `/api/v1/analysis/delivery/predict` | 交期预测 |
+| POST | `/api/v1/analysis/capacity/predict` | 产能预测（可选 `historical_outputs`） |
+| POST | `/api/v1/analysis/root-cause/analyze` | 质量根因分析（可选 `parameters`） |
+| POST | `/api/v1/analysis/delivery/predict` | 交期预测（可选 `historical_lead_times`） |
 
 ### 健康检查
 
@@ -220,13 +225,13 @@ database:
   host: "localhost"       # 可用 MYSQL_HOST / MYSQL_PORT / MYSQL_USERNAME / MYSQL_PASSWORD 覆盖
   port: 3306
   username: "root"
-  password: "123455"
+  password: ""            # 不要写入口令；由环境变量 MYSQL_PASSWORD 注入（缺失即快速失败）
   database: "mes_db"
 
 redis:
-  host: "localhost"       # 可用 REDIS_HOST / REDIS_PORT 覆盖
+  host: "localhost"       # 可用 REDIS_HOST / REDIS_PORT / REDIS_PASSWORD 覆盖
   port: 6379
-  db: 1
+  db: 0
 
 feature:
   sliding_window_size: 60
@@ -250,9 +255,9 @@ mes-ai-service/
 │   ├── app.py              # FastAPI应用
 │   ├── security.py         # JWT 鉴权（HS256，标准库实现，与后端共用 JWT_SECRET）
 │   ├── models/             # 模型加载与推理
-│   │   ├── prediction_model.py   # 质量预测模型（onnx 缺失自动回退 pkl）
+│   │   ├── prediction_model.py   # 质量预测模型（优先 ONNX，缺失自动回退 pkl）
 │   │   ├── regression_model.py   # 产量预测模型
-│   │   └── saved_models/         # 模型文件（.pkl 入库，.onnx gitignore）
+│   │   └── saved_models/         # 模型文件（.pkl 与 .onnx 均已入库，开箱即用）
 │   ├── services/            # 业务逻辑
 │   │   ├── quality_predictor.py   # 质量预测服务
 │   │   ├── inference_service.py   # 推理服务
@@ -265,7 +270,6 @@ mes-ai-service/
 │   │   ├── report_builder.py      # Agent结果交付（结构化报告）
 │   │   ├── tools.py               # Agent工具层（19个MES工具+统一执行器）
 │   │   ├── knowledge_base.py      # RAG知识库（TF-IDF检索）
-│   │   └── feature_engineering.py # 特征工程
 │   ├── router/             # 路由
 │   │   ├── prediction.py   # 预测路由
 │   │   ├── llm.py          # 大模型路由

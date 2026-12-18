@@ -22,6 +22,7 @@ target/
 # ==================== OS ====================
 .DS_Store
 Thumbs.db
+*.tsbuildinfo
 
 # ==================== Log ====================
 logs/
@@ -77,6 +78,7 @@ docker-compose.local.yml
 __pycache__/
 *.py[cod]
 *$py.class
+.pytest_cache/
 .venv/
 .vs/
 
@@ -87,12 +89,14 @@ obj/
 
 # ==================== AI Models (binary) ====================
 *.onnx
+!mes-ai-service/src/models/saved_models/*.onnx
 
 # ==================== Legacy ====================
 scripts/*
 !scripts/README.md
 !scripts/*.sh
 !scripts/ci-smoke.sh
+!scripts/dev.mjs
 mqtt-broker.js
 *.exe
 *.pdb

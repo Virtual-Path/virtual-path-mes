@@ -50,7 +50,7 @@ public class QualityServiceImpl implements QualityService {
         record.setSn(dto.getSn());
         record.setDeviceId(dto.getDeviceId());
         record.setWorkstationId(dto.getWorkstationId());
-        record.setOperatorId(dto.getOperatorId());
+        record.setOperatorId(com.mes.common.security.UserContext.getUserId());
         record.setCheckType(dto.getCheckType());
         record.setCheckResult(dto.getCheckResult());
         record.setDefectType(dto.getDefectType());
@@ -82,7 +82,8 @@ public class QualityServiceImpl implements QualityService {
     }
 
     private Long getCurrentUserId() {
-        return 1L;
+        Long userId = com.mes.common.security.UserContext.getUserId();
+        return userId != null ? userId : 1L;
     }
 
     /**

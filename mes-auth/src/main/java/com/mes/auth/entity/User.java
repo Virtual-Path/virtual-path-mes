@@ -15,7 +15,8 @@ import lombok.EqualsAndHashCode;
 public class User extends BaseEntity {
     /** 用户名（登录账号） */
     private String username;
-    /** 密码（加密存储） */
+    /** 密码（加密存储，绝不序列化返回给客户端） */
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String password;
     /** 真实姓名 */
     private String realName;
@@ -27,6 +28,8 @@ public class User extends BaseEntity {
     private String email;
     /** 头像URL */
     private String avatar;
+    /** 个人设置 JSON（独立字段，不再复用 avatar） */
+    private String settings;
     /** 员工编号 */
     private String employeeNo;
     /** 部门 */
@@ -41,4 +44,7 @@ public class User extends BaseEntity {
     private Integer status;
     /** 角色：ADMIN-管理员 MANAGER-主管 USER-普通用户 */
     private String role;
+    /** 角色ID（关联 sys_role.id），权限码按 role_id 解析 */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Long roleId;
 }

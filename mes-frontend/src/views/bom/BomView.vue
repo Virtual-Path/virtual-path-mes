@@ -69,22 +69,22 @@
     </div>
 
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑BOM' : '新建BOM'" width="560px" top="10vh">
-      <el-form :model="form" label-width="100px">
+      <el-form ref="bomFormRef" :model="form" :rules="bomRules" label-width="100px">
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="BOM编号" required>
+            <el-form-item label="BOM编号" prop="bomCode" required>
               <el-input v-model="form.bomCode" placeholder="如 BOM-001" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="BOM名称" required>
+            <el-form-item label="BOM名称" prop="bomName" required>
               <el-input v-model="form.bomName" placeholder="请输入名称" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="产品ID" required>
+            <el-form-item label="产品ID" prop="productId" required>
               <el-input-number v-model="form.productId" :min="1" style="width:100%" />
             </el-form-item>
           </el-col>
@@ -212,6 +212,23 @@ const currentBom = ref<any>(null)
 const itemForm = reactive<any>({})
 const editingItemIndex = ref(-1)
 
+const bomFormRef = ref()
+const bomRules = {
+  bomCode: [
+    { required: true, message: '请输入BOM编号', trigger: 'blur' },
+    { pattern: /^[A-Za-z0-9-_]+$/, message: '编号只能包含字母、数字、横线和下划线', trigger: 'blur' },
+    { min: 3, max: 50, message: '编号长度 3-50 字符', trigger: 'blur' }
+  ],
+  bomName: [
+    { required: true, message: '请输入BOM名称', trigger: 'blur' },
+    { min: 2, max: 100, message: '名称长度 2-100 字符', trigger: 'blur' }
+  ],
+  productId: [
+    { required: true, message: '请选择产品', trigger: 'change' },
+    { type: 'number', message: '产品ID必须为数字', trigger: 'change' }
+  ]
+}
+
 const materialMap = computed(() => new Map(materials.value.map(m => [m.id, m])))
 
 function enrichItems(list: any[]) {
@@ -265,6 +282,12 @@ function handleEdit(row: any) {
 }
 
 async function handleSubmit() {
+  if (!bomFormRef.value) return
+  try {
+    await bomFormRef.value.validate()
+  } catch {
+    return // 验证失败，不关闭弹窗
+  }
   if (!form.bomCode || !form.bomName) {
     ElMessage.warning('请填写BOM编号和名称')
     return

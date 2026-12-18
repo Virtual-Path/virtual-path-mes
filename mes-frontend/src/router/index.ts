@@ -30,7 +30,8 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'workorder',
         name: 'WorkOrder',
-        component: () => import('@/views/workorder/WorkOrderView.vue')
+        component: () => import('@/views/workorder/WorkOrderView.vue'),
+        meta: { permission: 'workorder:view' }
       },
       {
         path: 'planning-board',
@@ -41,22 +42,26 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'process',
         name: 'Process',
-        component: () => import('@/views/process/ProcessView.vue')
+        component: () => import('@/views/process/ProcessView.vue'),
+        meta: { permission: 'process:view' }
       },
       {
         path: 'quality',
         name: 'Quality',
-        component: () => import('@/views/quality/QualityView.vue')
+        component: () => import('@/views/quality/QualityView.vue'),
+        meta: { permission: 'quality:view' }
       },
       {
         path: 'device',
         name: 'Device',
-        component: () => import('@/views/device/DeviceView.vue')
+        component: () => import('@/views/device/DeviceView.vue'),
+        meta: { permission: 'device:view' }
       },
       {
         path: 'report',
         name: 'Report',
-        component: () => import('@/views/report/ReportView.vue')
+        component: () => import('@/views/report/ReportView.vue'),
+        meta: { permission: 'report:view' }
       },
       {
         path: 'profile',
@@ -71,7 +76,14 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'role',
         name: 'Role',
-        component: () => import('@/views/role/RoleView.vue')
+        component: () => import('@/views/role/RoleView.vue'),
+        meta: { permission: 'role:manage' }
+      },
+      {
+        path: 'user',
+        name: 'User',
+        component: () => import('@/views/user/UserView.vue'),
+        meta: { permission: 'user:manage' }
       },
       {
         path: 'alarm',
@@ -81,12 +93,14 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'menu',
         name: 'Menu',
-        component: () => import('@/views/menu/MenuView.vue')
+        component: () => import('@/views/menu/MenuView.vue'),
+        meta: { permission: 'role:manage' }
       },
       {
         path: 'permission',
         name: 'Permission',
-        component: () => import('@/views/permission/PermissionView.vue')
+        component: () => import('@/views/permission/PermissionView.vue'),
+        meta: { permission: 'permission:manage' }
       },
       {
         path: 'production-line',
@@ -114,6 +128,10 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ai/AiAssistantView.vue')
       }
     ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/dashboard'
   }
 ]
 
@@ -125,7 +143,7 @@ const router = createRouter({
 /**
  * Route navigation guard - check authentication before each route
  */
-router.beforeEach(async (to, from, next) => {
+router.beforeEach(async (to, _from, next) => {
   NProgress.start()
   const userStore = useUserStore()
   
@@ -147,7 +165,8 @@ router.beforeEach(async (to, from, next) => {
     try {
       await userStore.getUserInfo()
     } catch (e) {
-      userStore.logout()
+      await userStore.logout()
+      usePermissionStore().reset()
       next('/login')
       return
     }

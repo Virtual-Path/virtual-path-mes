@@ -5,6 +5,7 @@ import com.mes.dashboard.entity.DeviceStatus;
 import com.mes.dashboard.entity.OeeData;
 import com.mes.dashboard.entity.ProductionStats;
 import com.mes.dashboard.service.DashboardService;
+import com.mes.dashboard.util.DeviceCodeValidator;
 import com.mes.common.result.Result;
 import com.mes.common.security.RequirePermission;
 import io.swagger.v3.oas.annotations.Operation;
@@ -50,6 +51,11 @@ public class DashboardController {
         List<String> errors = new java.util.ArrayList<>();
         if (devices != null) {
             for (DeviceStatus device : devices) {
+                if (device == null) {
+                    skipped++;
+                    errors.add("?: 设备对象不能为空");
+                    continue;
+                }
                 try {
                     dashboardService.createDevice(device);
                     created++;
@@ -168,6 +174,8 @@ public class DashboardController {
             @PathVariable String deviceCode,
             @RequestParam(defaultValue = "24") int hours,
             @RequestParam(defaultValue = "60") int interval) {
+        // 路径参数白名单校验：非法编码直接 400，不进入 InfluxDB 查询构造
+        DeviceCodeValidator.requireValid(deviceCode);
         return Result.ok(dashboardService.getDeviceHistory(deviceCode, hours, interval));
     }
 

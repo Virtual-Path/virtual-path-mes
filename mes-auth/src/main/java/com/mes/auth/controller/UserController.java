@@ -71,6 +71,10 @@ public class UserController {
         if (!StringUtils.hasText(user.getPassword())) {
             return Result.fail(400, "密码不能为空");
         }
+        if (!StringUtils.hasText(user.getRole())) {
+            user.setRole("USER");
+        }
+        user.setRoleId(userMapper.selectRoleIdByCode(user.getRole()));
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         userMapper.insert(user);
         return Result.ok();
@@ -83,6 +87,9 @@ public class UserController {
     @Operation(summary = "更新用户")
     public Result<Void> update(@PathVariable Long id, @RequestBody User user) {
         user.setId(id);
+        if (StringUtils.hasText(user.getRole())) {
+            user.setRoleId(userMapper.selectRoleIdByCode(user.getRole()));
+        }
         if (StringUtils.hasText(user.getPassword())) {
             user.setPassword(passwordEncoder.encode(user.getPassword()));
         } else {
@@ -90,6 +97,7 @@ public class UserController {
             user.setPassword(null);
         }
         userMapper.updateById(user);
+        permissionService.evict(id);
         return Result.ok();
     }
 
@@ -100,6 +108,7 @@ public class UserController {
     @Operation(summary = "删除用户")
     public Result<Void> delete(@PathVariable Long id) {
         userMapper.deleteById(id);
+        permissionService.evict(id);
         return Result.ok();
     }
 
@@ -112,6 +121,7 @@ public class UserController {
         User existingUser = userMapper.selectById(id);
         if (existingUser != null) {
             existingUser.setRole(user.getRole());
+            existingUser.setRoleId(userMapper.selectRoleIdByCode(user.getRole()));
             userMapper.updateById(existingUser);
             // 角色变更后立即清除该用户的权限缓存
             permissionService.evict(id);

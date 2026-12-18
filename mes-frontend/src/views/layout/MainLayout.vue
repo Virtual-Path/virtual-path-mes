@@ -144,6 +144,8 @@ import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { usePermissionStore } from '@/stores/permission'
+import { useAiChatStore } from '@/stores/aiChat'
+import { wsService } from '@/utils/websocket'
 import { Close, Cpu, User, Sunny, Moon, ArrowDown, ArrowRight, Setting, SwitchButton, DArrowLeft, DArrowRight } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -151,6 +153,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const themeStore = useThemeStore()
 const permissionStore = usePermissionStore()
+const aiChatStore = useAiChatStore()
 
 const isCollapse = ref(false)
 const menuRef = ref()
@@ -186,6 +189,7 @@ const menuGroups = computed<MG[]>(() => [
   ]},
   { title: '系统管理', icon: 'Setting', items: [
     { path: '/role', title: '角色管理', icon: 'Key', perm: 'role:manage' },
+    { path: '/user', title: '用户管理', icon: 'UserFilled', perm: 'user:manage' },
     { path: '/menu', title: '菜单管理', icon: 'Menu', perm: 'role:manage' },
     { path: '/permission', title: '权限管理', icon: 'Lock', perm: 'permission:manage' },
     { path: '/settings', title: '系统设置', icon: 'Setting' },
@@ -279,7 +283,13 @@ const handleCommand = (cmd: string) => {
   else if (cmd === 'settings') router.push('/settings')
   else if (cmd === 'logout') {
     ElMessageBox.confirm('确定退出登录?', '提示', { type: 'warning' })
-      .then(() => { userStore.logout(); permissionStore.reset(); router.push('/login') }).catch(() => {})
+      .then(async () => {
+        wsService.disconnect()
+        aiChatStore.reset()
+        await userStore.logout()
+        permissionStore.reset()
+        router.push('/login')
+      }).catch(() => {})
   }
 }
 </script>

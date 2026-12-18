@@ -642,7 +642,7 @@ erDiagram
 - **Host**: localhost:3306 (Docker: mes-mysql:3306)
 - **Database**: mes_db
 - **User**: root
-- **Password**: 123455（可通过环境变量 `MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD` 覆盖）
+- **Password**: 由 `.env` / 环境变量 `MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD` 注入（无默认值）
 
 ### 常用查询
 

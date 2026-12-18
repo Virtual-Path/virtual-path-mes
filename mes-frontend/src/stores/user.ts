@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { getToken, setToken, removeToken } from '@/utils/auth'
-import { login as loginApi, getUserInfo as getUserInfoApi } from '@/api/auth'
+import { login as loginApi, getUserInfo as getUserInfoApi, logout as logoutApi } from '@/api/auth'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(getToken() || '')
@@ -11,9 +11,9 @@ export const useUserStore = defineStore('user', () => {
   const isLoggedIn = computed(() => !!token.value)
 
   /**
- * User login function
- */
-async function login(username: string, password: string, remember = true) {
+   * User login function
+   */
+  async function login(username: string, password: string, remember = true) {
     const res = await loginApi({ username, password })
     if (res.data) {
       token.value = res.data.token
@@ -23,9 +23,9 @@ async function login(username: string, password: string, remember = true) {
   }
 
   /**
- * Get current user information
- */
-async function getUserInfo() {
+   * Get current user information
+   */
+  async function getUserInfo() {
     if (!token.value) return
     const res = await getUserInfoApi()
     if (res.data) {
@@ -36,9 +36,16 @@ async function getUserInfo() {
   }
 
   /**
- * User logout function
- */
-function logout() {
+   * User logout function：先调用后端将当前 Token 加入黑名单，再清理本地状态
+   */
+  async function logout() {
+    if (token.value) {
+      try {
+        await logoutApi()
+      } catch {
+        // 网络/Token 已失效时仍允许本地登出
+      }
+    }
     token.value = ''
     userInfo.value = null
     roles.value = []

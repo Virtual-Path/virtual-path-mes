@@ -1,10 +1,13 @@
 package com.mes.gateway.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -20,30 +23,62 @@ import reactor.core.publisher.Mono;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.logging.Logger;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 网关全局 JWT 鉴权过滤器。
  * - 白名单（登录/注册/CORS 预检/健康检查）直接放行；
- * - 其余请求必须携带有效 Bearer Token，否则返回 401；
- * - 校验通过后向后端透传 X-User-Id / X-User-Name / X-User-Role 请求头。
+ * - 其余请求必须携带有效 Bearer Token，且未被拉黑，否则返回 401；
+ * - 校验通过后向后端透传 X-User-Id / X-User-Name / X-User-Role 请求头；
+ * - 入站的同名请求头<b>一律先剥离</b>，避免客户端伪造身份（白名单路径同样剥离）。
+ *
+ * <p><b>WebSocket 握手</b>：浏览器无法设置 {@code Authorization} 头，因此仅在
+ * {@link #websocketPath} 命中的路径上额外接受 {@code Sec-WebSocket-Protocol} 头或
+ * {@code ?token=} 查询参数；普通路径一律只看 Authorization 头。WS 路径不进白名单，
+ * 而是在此完成签名 + 有效期 + 黑名单的完整校验。</p>
  */
+@Slf4j
 @Component
 public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
 
-    private static final Logger log = Logger.getLogger(JwtAuthGlobalFilter.class.getName());
-    private static final String BEARER_PREFIX = "Bearer ";
+    /** 未授权时的业务错误码，与 mes-common Result 约定一致 */
+    private static final int CODE_UNAUTHORIZED = 401;
 
-    @Value("${jwt.secret:}")
-    private String secret;
+    /** 网关向下游透传的用户身份头 */
+    static final String HDR_USER_ID = "X-User-Id";
+    static final String HDR_USER_NAME = "X-User-Name";
+    static final String HDR_USER_ROLE = "X-User-Role";
 
-    @Value("${mes.security.whitelist:/api/auth/login,/api/auth/register,/actuator/**}")
-    private String whitelist;
+    /** HS256 要求密钥至少 32 字节 */
+    private static final int MIN_SECRET_BYTES = 32;
+    /** 启动校验用的字符长度下限 */
+    private static final int MIN_SECRET_LENGTH = 32;
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    private final String secret;
+    private final String whitelist;
+    private final String websocketPath;
+    private final TokenBlacklistChecker blacklistChecker;
+    private final SecretKey secretKey;
+
+    public JwtAuthGlobalFilter(@Value("${jwt.secret:}") String secret,
+                               @Value("${mes.security.whitelist:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}") String whitelist,
+                               @Value("${mes.security.websocket-path:/api/ws/**}") String websocketPath,
+                               ObjectProvider<TokenBlacklistChecker> blacklistCheckerProvider) {
+        this.secret = secret;
+        this.whitelist = whitelist;
+        this.websocketPath = websocketPath;
+        this.blacklistChecker = blacklistCheckerProvider.getIfAvailable();
+        byte[] keyBytes = secret == null ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
+        // 密钥非法时不在构造期抛 WeakKeyException，由 validateSecret() 给出更明确的启动报错
+        this.secretKey = keyBytes.length < MIN_SECRET_BYTES ? null : Keys.hmacShaKeyFor(keyBytes);
+    }
 
     @PostConstruct
     public void validateSecret() {
-        if (secret == null || secret.length() < 32) {
+        if (secret == null || secret.length() < MIN_SECRET_LENGTH) {
             throw new IllegalStateException(
                     "网关 JWT 签名密钥未配置或过短: 请设置环境变量 JWT_SECRET（长度 >= 32），禁止使用默认值启动");
         }
@@ -54,62 +89,131 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
 
+        // 无论是否鉴权，先无条件剥离客户端伪造的身份头
+        ServerHttpRequest sanitized = request.mutate()
+                .headers(headers -> {
+                    headers.remove(HDR_USER_ID);
+                    headers.remove(HDR_USER_NAME);
+                    headers.remove(HDR_USER_ROLE);
+                })
+                .build();
+        ServerWebExchange sanitizedExchange = sanitized == request
+                ? exchange
+                : exchange.mutate().request(sanitized).build();
+
         if ("OPTIONS".equalsIgnoreCase(request.getMethod().name()) || isWhitelisted(path)) {
-            return chain.filter(exchange);
+            return chain.filter(sanitizedExchange);
         }
 
-        String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
-            return reject(exchange, "未登录或Token缺失");
+        String token = resolveToken(request, path);
+        if (token == null) {
+            return reject(sanitizedExchange, "未登录或Token缺失");
         }
-        String token = authHeader.substring(BEARER_PREFIX.length()).trim();
 
         Claims claims;
+        if (secretKey == null) {
+            // 密钥非法时网关不应继续鉴权（正常情况下 @PostConstruct 已阻止启动）
+            log.error("JWT 签名密钥不可用，拒绝处理请求: {}", path);
+            return reject(sanitizedExchange, "鉴权服务异常，请稍后重试");
+        }
         try {
-            SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-            claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+            claims = Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token).getPayload();
         } catch (JwtException | IllegalArgumentException e) {
-            return reject(exchange, "登录已过期，请重新登录");
+            return reject(sanitizedExchange, "登录已过期，请重新登录");
         }
 
+        TokenBlacklistChecker checker = blacklistChecker;
+        if (checker == null) {
+            log.warn("网关未装配 TokenBlacklistChecker 实现，本次请求跳过 Token 黑名单检查");
+            return forward(sanitizedExchange, claims, chain);
+        }
+
+        return checker.isTokenBlacklisted(token)
+                .flatMap(blacklisted -> {
+                    if (Boolean.TRUE.equals(blacklisted)) {
+                        return reject(sanitizedExchange, "Token已失效，请重新登录");
+                    }
+                    return forward(sanitizedExchange, claims, chain);
+                })
+                .onErrorResume(e -> {
+                    // checker 自身已做降级；此处兜底，保证鉴权链路不会因异常而放行脏请求
+                    log.error("Token 黑名单检查异常，按拒绝处理", e);
+                    return reject(sanitizedExchange, "鉴权服务异常，请稍后重试");
+                });
+    }
+
+    private Mono<Void> forward(ServerWebExchange exchange, Claims claims, GatewayFilterChain chain) {
         String userId = claims.getSubject();
         String username = claims.get("username", String.class);
         String role = claims.get("role", String.class);
 
-        ServerHttpRequest mutated = request.mutate()
+        ServerHttpRequest mutated = exchange.getRequest().mutate()
                 .headers(headers -> {
-                    headers.set("X-User-Id", userId == null ? "" : userId);
+                    // 再次确保干净（forward 可能在被篡改的 exchange 上被调用）
+                    headers.remove(HDR_USER_ID);
+                    headers.remove(HDR_USER_NAME);
+                    headers.remove(HDR_USER_ROLE);
+                    headers.set(HDR_USER_ID, userId == null ? "" : userId);
                     if (username != null) {
-                        headers.set("X-User-Name", username);
+                        headers.set(HDR_USER_NAME, username);
                     }
                     if (role != null) {
-                        headers.set("X-User-Role", role);
+                        headers.set(HDR_USER_ROLE, role);
                     }
                 })
                 .build();
         return chain.filter(exchange.mutate().request(mutated).build());
     }
 
+    /**
+     * 解析请求携带的 Token：普通路径只认 {@code Authorization}；
+     * WebSocket 路径额外接受 {@code Sec-WebSocket-Protocol} 头与 {@code ?token=} 查询参数。
+     */
+    String resolveToken(ServerHttpRequest request, String path) {
+        String token = WebSocketTokenSupport.extractBearer(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+        if (token != null) {
+            return token;
+        }
+        if (!WebSocketTokenSupport.matchesPath(path, websocketPath)) {
+            return null;
+        }
+        token = WebSocketTokenSupport.extractSubProtocolToken(
+                request.getHeaders().getFirst(WebSocketTokenSupport.SEC_WEBSOCKET_PROTOCOL));
+        if (token != null) {
+            return token;
+        }
+        return WebSocketTokenSupport.extractQueryToken(request.getURI().getRawQuery());
+    }
+
     private boolean isWhitelisted(String path) {
-        if (whitelist == null || whitelist.isBlank()) {
+        if (!StringUtils.hasText(whitelist)) {
             return false;
         }
-        List<String> paths = List.of(whitelist.split(","));
-        return paths.stream().anyMatch(p -> {
-            String trim = p.trim();
-            if (trim.endsWith("/**")) {
-                return path.startsWith(trim.substring(0, trim.length() - 3));
+        for (String p : whitelist.split(",")) {
+            if (WebSocketTokenSupport.matchesPath(path, p)) {
+                return true;
             }
-            return path.equals(trim) || path.startsWith(trim + "/");
-        });
+        }
+        return false;
     }
 
     private Mono<Void> reject(ServerWebExchange exchange, String message) {
         exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
-        String body = "{\"code\":5002,\"message\":\"" + message + "\",\"data\":null,\"timestamp\":"
-                + System.currentTimeMillis() + "}";
-        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        Map<String, Object> body = new HashMap<>();
+        body.put("code", CODE_UNAUTHORIZED);
+        body.put("message", message);
+        body.put("data", null);
+        body.put("timestamp", System.currentTimeMillis());
+        String json;
+        try {
+            json = OBJECT_MAPPER.writeValueAsString(body);
+        } catch (Exception e) {
+            log.warn("序列化 401 响应失败，回退到内置报文: {}", e.getMessage());
+            json = "{\"code\":" + CODE_UNAUTHORIZED + ",\"message\":\"" + message
+                    + "\",\"data\":null,\"timestamp\":" + System.currentTimeMillis() + "}";
+        }
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         return exchange.getResponse().writeWith(Mono.just(exchange.getResponse()
                 .bufferFactory().wrap(bytes)));
     }

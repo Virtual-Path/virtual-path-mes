@@ -1,16 +1,21 @@
 """FastAPI 应用构建模块"""
+from contextlib import asynccontextmanager
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.openapi.utils import get_openapi
+
 from src.security import verify_token
 from src.schemas.schemas import ModelStatusResponse
 from src.services.inference_service import InferenceService
-from src.services.feature_engineering import FeatureEngineering
 from src.services.conversation_store import init_db
+from src.env_loader import load_project_env
 from src.router.prediction import router as prediction_router
 from src.router.llm import router as llm_router
 from src.router.analysis import router as analysis_router
 from src.router.agent import router as agent_router
-from datetime import datetime
+from datetime import datetime, timezone
 import yaml
 import os
 import logging
@@ -22,22 +27,56 @@ with open(config_path, "r", encoding="utf-8") as f:
     config = yaml.safe_load(f)
 
 inference_service = InferenceService(config)
-feature_engineering = FeatureEngineering(config)
+
+#: 关闭 /docs /redoc /openapi.json（生产环境暴露完整接口结构无收益且方便攻击面测绘）
+DOCS_ENABLED = os.getenv("AI_ENABLE_DOCS", "false").strip().lower() in ("1", "true", "yes", "on")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    # 关闭进程级 LLM 单例底层的 httpx 连接池
+    try:
+        from src.services.llm_service import close_llm_service
+        close_llm_service()
+    except Exception as e:  # pragma: no cover - 关闭失败不应影响退出
+        logger.warning("关闭 LLM 客户端失败: %s", e)
 
 
 def create_app() -> FastAPI:
-    """创建并配置 FastAPI 应用实例"""
+    """创建并配置 FastAPI 应用实例。
+
+    注意：``load_project_env()`` 在这里调用（幂等），而**不是**只在 main.py 里。
+    运维文档给出的开发命令是
+    ``uvicorn src.app:create_app --factory``，那条路径完全不经过 main.py，
+    于是 JWT_SECRET / ZHIPU_API_KEY / MYSQL_PASSWORD 全部缺失，
+    每个业务接口都 500 ``{"detail":"JWT_SECRET 未配置"}``。
+    """
+    # 必须早于任何读取 os.environ 的业务模块初始化
+    load_project_env()
+
     init_db()
     logger.info("对话历史数据库已初始化")
     app = FastAPI(
         title="MES AI Service",
         description="虚拟路径AI服务 - 质量预测与产量预测",
         version="1.0.0",
+        # 文档默认关闭；显式开启时也放在鉴权之后（见下方受保护的 /docs）
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
     )
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://localhost:5173"],
+        allow_origins=[
+            origin.strip()
+            for origin in os.getenv(
+                "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173"
+            ).split(",")
+            if origin.strip() and origin.strip() != "*"
+        ],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -61,15 +100,35 @@ def create_app() -> FastAPI:
 
     @app.get("/api/v1/health")
     async def health_check():
-        return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
+        return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
 
-    @app.get("/api/v1/model/status", response_model=ModelStatusResponse)
+    # 模型状态：移入鉴权之后（之前任何人都能拉到模型元信息），
+    # 且报告**真实**后端（onnx / pickle / none）而不是硬编码 lightgbm，
+    # last_trained 来自模型文件真实 mtime，不是 datetime.utcnow()。
+    @app.get("/api/v1/model/status", response_model=ModelStatusResponse,
+             dependencies=auth_deps)
     async def model_status():
         return ModelStatusResponse(
             quality_model=inference_service.get_quality_model_status(),
             production_model=inference_service.get_production_model_status(),
-            last_trained=datetime.utcnow(),
+            last_trained=inference_service.get_last_trained() or datetime.now(timezone.utc),
         )
+
+    # ---- 可选文档（仅在 AI_ENABLE_DOCS=true 时开放，且始终需要有效 JWT）----
+    if DOCS_ENABLED:
+        @app.get("/openapi.json", include_in_schema=False)
+        async def protected_openapi(_: dict = Depends(verify_token)):
+            return get_openapi(title=app.title, version=app.version, routes=app.routes)
+
+        @app.get("/docs", include_in_schema=False)
+        async def protected_swagger_ui(_: dict = Depends(verify_token)):
+            return get_swagger_ui_html(openapi_url="/openapi.json", title=f"{app.title} - API")
+
+        @app.get("/redoc", include_in_schema=False)
+        async def protected_redoc(_: dict = Depends(verify_token)):
+            return get_redoc_html(openapi_url="/openapi.json", title=f"{app.title} - API")
+    else:
+        logger.info("API 文档已禁用（如需开启请设置 AI_ENABLE_DOCS=true）")
 
     app.include_router(prediction_router, dependencies=auth_deps)
     app.include_router(llm_router, dependencies=auth_deps)

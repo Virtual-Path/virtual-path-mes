@@ -19,9 +19,9 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/mes_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/mes_db?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:123455}
+    password: ${MYSQL_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.alibaba.druid.pool.DruidDataSource
     druid:
@@ -33,7 +33,9 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
-      database: 1
+      # 与 mes-auth / mes-gateway 保持一致：黑名单共享 DB 0
+      password: ${REDIS_PASSWORD:}
+      database: 0
 
 mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
@@ -42,7 +44,9 @@ mybatis-plus:
     map-underscore-to-camel-case: true
   global-config:
     db-config:
-      id-type: auto
+      # 与实体保持一致：质检模块的实体统一继承 BaseEntity，用 @TableId(ASSIGN_ID) 雪花ID。
+      # 原先写的是 id-type: auto，但字段级 @TableId 永远优先，该配置属于误导性死配置。
+      id-type: assign_id
 
 jwt:
   secret: ${JWT_SECRET:}
@@ -57,7 +61,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health
   endpoint:
     health:
       show-details: when-authorized
+

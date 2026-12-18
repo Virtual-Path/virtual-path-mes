@@ -205,8 +205,6 @@ function makePalette(dark: boolean) {
     glass: 0xa8d4ee, glassOp: 0.26, screen: 0x22d3ee,
   }
 }
-type Palette = ReturnType<typeof makePalette>
-
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0')
 
 // ─── materials ───
@@ -526,13 +524,16 @@ function buildMachine(device: any, dark: boolean, tier: number): THREE.Group {
   // ── 底座 ──
   root.add(part(rbox(2.4, 0.18, 1.9, 0.04), mDark, 0, 0.11, 0, true, true))
   // ── 主体外壳（五面板 + 开放前脸，玻璃门内可见舱体） ──
-  ;[[2.2, 0.08, 1.66, 0, 0.24, 0, true, true],   // 底板
+  // 显式声明元组类型，否则会被推断成 (number | boolean)[]，解构出���的几何参数无法喂给 BoxGeometry
+  const SHELL_PANELS: [number, number, number, number, number, number, boolean, boolean][] = [
+   [2.2, 0.08, 1.66, 0, 0.24, 0, true, true],   // 底板
    [2.2, 0.08, 1.66, 0, 1.88, 0, true, false],  // 顶板
    [0.08, 1.56, 1.66, -1.06, 1.06, 0, true, true],// 左侧板（顶/底让位，避免与顶板共面闪屏）
    [0.08, 1.56, 1.66, 1.06, 1.06, 0, true, true], // 右侧板
-   [2.2, 1.8, 0.08, 0, 1.06, -0.79, true, true]] // 背板
-    .forEach(([w, h, d, x, y, z, cs, rs]) =>
-      root.add(part(new THREE.BoxGeometry(w, h, d), mBody, x, y, z, cs, rs)))
+   [2.2, 1.8, 0.08, 0, 1.06, -0.79, true, true], // 背板
+  ]
+  SHELL_PANELS.forEach(([w, h, d, x, y, z, cs, rs]) =>
+    root.add(part(new THREE.BoxGeometry(w, h, d), mBody, x, y, z, cs, rs)))
   // ── 顶盖（略外挑） ──
   root.add(part(rbox(2.34, 0.14, 1.84, 0.05), mDark, 0, 1.99, 0, true))
 

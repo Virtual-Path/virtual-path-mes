@@ -36,7 +36,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BizException.class)
     public Result<Void> handleBizException(BizException e, HttpServletResponse response) {
         int code = e.getCode();
-        response.setStatus(code == 401 ? HttpStatus.UNAUTHORIZED.value() : HttpStatus.BAD_REQUEST.value());
+        response.setStatus(switch (code) {
+            case 401 -> HttpStatus.UNAUTHORIZED.value();
+            case 403 -> HttpStatus.FORBIDDEN.value();
+            case 404 -> HttpStatus.NOT_FOUND.value();
+            default -> HttpStatus.BAD_REQUEST.value();
+        });
         if (code == 401) {
             log.warn("认证失败: {}", e.getMessage());
         } else {
@@ -85,9 +90,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleHttpMessageNotReadable(HttpMessageNotReadableException e) {
-        String message = "请求体解析失败: " + e.getMessage();
-        log.error(message, e);
-        return Result.fail(400, message);
+        log.error("请求体解析失败: {}", e.getMessage());
+        return Result.fail(400, "请求体解析失败，请检查 JSON 格式与字段类型");
     }
 
     /**
@@ -155,22 +159,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleDataIntegrity(DataIntegrityViolationException e) {
-        String sqlMessage = e.getMostSpecificCause().getMessage();
-        String message = "数据操作失败";
-        if (sqlMessage != null) {
-            if (sqlMessage.contains("cannot be null") || sqlMessage.contains("doesn't have a default value")) {
-                String field = extractFieldFromSQLMessage(sqlMessage);
-                message = field + " 不能为空";
-            } else if (sqlMessage.contains("Duplicate entry")) {
-                message = extractDuplicateMessage(sqlMessage);
-            } else if (sqlMessage.contains("Unknown column")) {
-                message = "数据库字段不匹配: " + sqlMessage.substring(0, Math.min(sqlMessage.length(), 100));
-            } else {
-                message = "数据错误: " + sqlMessage.substring(0, Math.min(sqlMessage.length(), 100));
-            }
-        }
-        log.error("数据完整性异常: {}", message);
-        return Result.fail(400, message);
+        log.error("数据完整性异常: {}", e.getMostSpecificCause().getMessage());
+        return Result.fail(400, "数据操作失败：数据不合法或违反完整性约束，请检查输入");
     }
 
     /**
@@ -179,15 +169,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.jdbc.BadSqlGrammarException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleBadSqlGrammar(org.springframework.jdbc.BadSqlGrammarException e) {
-        String sqlMessage = e.getMostSpecificCause() != null ? e.getMostSpecificCause().getMessage() : e.getMessage();
-        String message = "数据库查询失败，可能存在字段/表结构不一致";
-        if (sqlMessage != null && sqlMessage.contains("Unknown column")) {
-            message = "数据库字段与实体不一致: " + sqlMessage.substring(0, Math.min(sqlMessage.length(), 100));
-        } else if (sqlMessage != null) {
-            message = "数据库查询失败: " + sqlMessage.substring(0, Math.min(sqlMessage.length(), 100));
-        }
-        log.error("SQL 语法异常: {}", message, e);
-        return Result.fail(400, message);
+        log.error("SQL 语法/表结构异常: {}", e.getMostSpecificCause() != null ? e.getMostSpecificCause().getMessage() : e.getMessage(), e);
+        return Result.fail(400, "数据库查询失败，可能存在字段/表结构不一致");
     }
 
     /**
@@ -207,6 +190,15 @@ public class GlobalExceptionHandler {
     public Result<Void> handleIllegalState(IllegalStateException e, HttpServletRequest request) {
         log.warn("业务状态异常: {} - {}", request.getRequestURI(), e.getMessage());
         return Result.fail(400, e.getMessage() == null ? "操作不合法" : e.getMessage());
+    }
+
+    /** 将非法枚举/字段值等参数错误映射为 400，而不是 500 */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public Result<Void> handleIllegalArgument(IllegalArgumentException e, HttpServletRequest request,
+                                               HttpServletResponse response) {
+        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        log.warn("请求参数异常: {} - {}", request.getRequestURI(), e.getMessage());
+        return Result.fail(400, "请求参数不合法");
     }
 
     /**

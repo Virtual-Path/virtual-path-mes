@@ -1,3 +1,5 @@
+USE mes_db;
+
 -- =====================================================
 -- V13__sync_permission_codes.sql
 -- 补齐 sys_permission 权限码 + 角色分配，与 init.sql 定义对齐

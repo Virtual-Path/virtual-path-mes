@@ -114,14 +114,37 @@ def _rule_fallback(intent: str, user_message: str, steps: List[Dict]) -> Dict:
                 tables.append({"title": "工单列表", "columns": ["工单号", "产品", "状态", "数量"], "rows": rows})
 
     if failed:
-        key_points.append(f"有 {len(failed)} 个工具步骤执行失败（{'、'.join(s.get('tool', '') for s in failed)}）")
+        failed_tools = "、".join(s.get("tool", "") for s in failed)
+        key_points.append(f"有 {len(failed)} 个工具步骤执行失败（{failed_tools}）")
         recommendations.append("部分后端服务可能未启动，请检查 8082/8085 服务状态")
+
+    # 上游数据取不到时（upstream_error），绝不能落进 "all_normal / 一切正常" 的叙述
+    upstream_failed = [s for s in steps if s.get("result", {}).get("upstream_error")]
+    if upstream_failed:
+        errs = "；".join(
+            s["result"].get("error", "") for s in upstream_failed if s.get("result", {}).get("error")
+        )
+        key_points.append(f"部分数据源不可用，未能获取实时数据：{errs}")
+        recommendations.append("请确认 mes-dashboard(8085) 等后端服务已启动后重试（本次未对设备状态做任何结论）")
 
     if not key_points and not tables:
         key_points = ["已完成任务处理，未获取到结构化数据"]
 
+    # 之前 summary 里既没用 user_message，也没说明任何实际结论 —— 一律返回同一句
+    # "已根据指令完成处理"，读起来像是成功了。这里显式回显用户诉求并说明数据状态。
+    topic = (user_message or "").strip().replace("\n", " ")
+    topic = topic[:60] + ("…" if len(topic) > 60 else "")
+    if not topic:
+        summary = "已根据指令完成处理"
+    elif upstream_failed:
+        summary = f"针对「{topic}」的请求未能完成：所需数据源不可用，未产生任何结论"
+    elif failed:
+        summary = f"针对「{topic}」的请求部分完成：{len(failed)} 个工具步骤失败"
+    else:
+        summary = f"针对「{topic}」的请求已完成"
+
     return {
-        "summary": f"已根据指令完成处理（意图：{intent}）",
+        "summary": summary,
         "key_points": key_points,
         "tables": tables,
         "recommendations": recommendations,

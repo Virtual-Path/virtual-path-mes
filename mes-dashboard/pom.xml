@@ -50,12 +50,19 @@
             <artifactId>druid-spring-boot-3-starter</artifactId>
         </dependency>
 
-        <!-- InfluxDB client - optional for local development -->
+        <!-- InfluxDB client：必须是运行时依赖。
+             原来这里写了 <scope>provided</scope>，provided 不进 Spring Boot repackage 的 fat jar，
+             而 Dockerfile 只拷贝 app.jar → 容器里直接 NoClassDefFoundError。
+             scope 去掉后由 spring-boot-maven-plugin 打进 BOOT-INF/lib。
+
+             版本必须在此显式指定：根 pom 的 dependencyManagement 里写的 1.35.0
+             在 Maven Central 上并不存在（influxdb-client-java 的 1.x 线止于 1.15.0，
+             之后依次是 2.x/3.x/4.x/5.x/6.x/7.x），改用 managed 版本会让构建直接失败。
+             7.1.0 是当前实际编译通过的版本。 -->
         <dependency>
             <groupId>com.influxdb</groupId>
             <artifactId>influxdb-client-java</artifactId>
             <version>7.1.0</version>
-            <scope>provided</scope>
         </dependency>
 
         <dependency>
@@ -82,6 +89,12 @@
         <dependency>
             <groupId>org.springframework.kafka</groupId>
             <artifactId>spring-kafka</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

@@ -6,7 +6,10 @@ database:
   host: "localhost"
   port: 3306
   username: "root"
-  password: "123455"
+  # 口令**不要**写在这里。留空后 src/services/conversation_store.py 会
+  # 强制要求从环境变量 MYSQL_PASSWORD 读取（缺失即快速失败）。
+  # 仓库里曾提交过明文 root 口令 "123455"，已移除。
+  password: ""
   database: "mes_db"
 
 model:
@@ -26,7 +29,7 @@ llm:
 redis:
   host: "localhost"
   port: 6379
-  db: 1
+  db: 0
 
 feature:
   sliding_window_size: 60

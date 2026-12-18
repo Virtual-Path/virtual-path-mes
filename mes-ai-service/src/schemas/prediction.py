@@ -8,26 +8,26 @@ class QualityPredictionRequest(BaseModel):
     """质量预测请求模型"""
     model_config = {"extra": "allow"}
     
-    work_order_id: int = Field(..., description="工单ID")
-    product_name: str = Field(..., description="产品名称")
-    device_code: str = Field(..., description="设备编码")
-    temperature: float = Field(..., description="温度(°C)")
-    speed: float = Field(..., description="速度(m/min)")
-    pressure: float = Field(..., description="压力(MPa)")
-    raw_material: Optional[str] = Field(None, description="原材料类型")
-    humidity: Optional[float] = Field(None, description="湿度(%)")
-    vibration: Optional[float] = Field(None, description="振动值(mm/s)")
+    work_order_id: int = Field(..., ge=0, le=2**63 - 1, description="工单ID")
+    product_name: str = Field(..., min_length=1, max_length=200, description="产品名称")
+    device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")
+    temperature: float = Field(..., ge=-100.0, le=1000.0, description="温度(°C)")
+    speed: float = Field(..., ge=0.0, le=100000.0, description="速度(m/min)")
+    pressure: float = Field(..., ge=0.0, le=1000.0, description="压力(MPa)")
+    raw_material: Optional[str] = Field(None, max_length=64, description="原材料类型")
+    humidity: Optional[float] = Field(None, ge=0.0, le=100.0, description="湿度(%)")
+    vibration: Optional[float] = Field(None, ge=0.0, le=1000.0, description="振动值(mm/s)")
 
 
 class QualityPredictionResponse(BaseModel):
     """质量预测响应模型"""
     model_config = {"extra": "allow"}
     
-    prediction_id: str = Field(..., description="预测ID")
+    prediction_id: str = Field(..., max_length=64, description="预测ID")
     probability: float = Field(..., ge=0.0, le=1.0, description="合格概率")
-    prediction: str = Field(..., description="预测结果 PASS/FAIL")
+    prediction: str = Field(..., pattern="^(PASS|FAIL)$", description="预测结果 PASS/FAIL")
     confidence: float = Field(..., ge=0.0, le=1.0, description="置信度")
-    factors: List[Dict[str, Any]] = Field(..., description="影响预测的关键因素")
+    factors: List[Dict[str, Any]] = Field(..., max_length=20, description="影响预测的关键因素")
     model_version: str = Field(..., description="模型版本号")
     timestamp: datetime = Field(..., description="预测时间戳")
 
@@ -36,7 +36,9 @@ class BatchPredictionRequest(BaseModel):
     """批量预测请求模型"""
     model_config = {"extra": "allow"}
     
-    predictions: List[QualityPredictionRequest] = Field(..., description="预测请求列表")
+    # 无上限时一次请求可以塞进任意多条预测，把 CPU/内存全部占满
+    predictions: List[QualityPredictionRequest] = Field(
+        ..., min_length=1, max_length=200, description="预测请求列表（最多 200 条）")
 
 
 class BatchPredictionResponse(BaseModel):
@@ -65,8 +67,10 @@ class DeviceFaultPredictionRequest(BaseModel):
     """设备故障预测请求模型"""
     model_config = {"extra": "allow"}
     
-    device_code: str = Field(..., description="设备编码")
-    history_data: List[Dict[str, float]] = Field(..., description="历史运行数据")
+    device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")
+    # 之前无上限：历史数据可达任意长度，直接把服务内存打满
+    history_data: List[Dict[str, float]] = Field(
+        ..., min_length=1, max_length=10_000, description="历史运行数据（最多 10000 条）")
     hours_ahead: int = Field(default=24, ge=1, le=168, description="预测小时数")
 
 
@@ -78,7 +82,7 @@ class DeviceFaultPredictionResponse(BaseModel):
     fault_probability: float = Field(..., ge=0.0, le=1.0, description="故障概率")
     prediction: str = Field(..., description="预测结果 NORMAL/WARNING/FAULT")
     confidence: float = Field(..., ge=0.0, le=1.0, description="置信度")
-    risk_factors: List[Dict[str, Any]] = Field(..., description="风险因素")
+    risk_factors: List[Dict[str, Any]] = Field(..., max_length=100, description="风险因素")
     model_version: str = Field(..., description="模型版本号")
     timestamp: datetime = Field(..., description="预测时间戳")
 
@@ -87,8 +91,9 @@ class ProcessParamRecommendationRequest(BaseModel):
     """工艺参数推荐请求模型"""
     model_config = {"extra": "allow"}
     
-    product_type: str = Field(..., description="产品类型")
-    material_properties: Optional[Dict[str, float]] = Field(None, description="材料特性")
+    product_type: str = Field(..., min_length=1, max_length=200, description="产品类型")
+    material_properties: Optional[Dict[str, float]] = Field(
+        None, max_length=64, description="材料特性")
 
 
 class ProcessParamRecommendationResponse(BaseModel):
@@ -106,8 +111,8 @@ class AnomalyDetectionRequest(BaseModel):
     """异常检测请求模型"""
     model_config = {"extra": "allow"}
     
-    sensor_data: Dict[str, float] = Field(..., description="传感器数据")
-    device_code: str = Field(..., description="设备编码")
+    sensor_data: Dict[str, float] = Field(..., max_length=200, description="传感器数据")
+    device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")
 
 
 class AnomalyDetectionResponse(BaseModel):

@@ -44,8 +44,9 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(summary = "用户注册")
     public Result<Void> register(@Valid @RequestBody RegisterDTO dto) {
+        // 用户名是否已占用不会体现在响应里，避免该接口被用于枚举系统内已有账号
         authService.register(dto);
-        return Result.ok();
+        return Result.ok("注册成功", null);
     }
 
     @GetMapping("/info")
@@ -101,6 +102,11 @@ public class AuthController {
         if (authHeader == null || authHeader.isEmpty()) {
             throw new com.mes.common.exception.BizException(401, "请先登录");
         }
-        return authHeader;
+        // 与 TokenAuthFilter 使用同一套大小写不敏感 + trim 的 Bearer 解析
+        String token = com.mes.common.security.WebSocketTokenSupport.extractBearer(authHeader);
+        if (token == null) {
+            throw new com.mes.common.exception.BizException(401, "请先登录");
+        }
+        return token;
     }
 }

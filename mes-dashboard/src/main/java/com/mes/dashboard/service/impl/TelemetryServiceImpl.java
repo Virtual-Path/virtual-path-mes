@@ -8,6 +8,7 @@ import com.influxdb.query.FluxRecord;
 import com.influxdb.query.FluxTable;
 import com.mes.dashboard.entity.DeviceStatus;
 import com.mes.dashboard.service.TelemetryService;
+import com.mes.dashboard.util.DeviceCodeValidator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -29,8 +30,12 @@ import java.util.Map;
 public class TelemetryServiceImpl implements TelemetryService {
 
     private static final String MEASUREMENT = "device_telemetry";
-    private static final String BUCKET_KEY = "mes_metrics";
-    private static final String ORG_KEY = "mes";
+
+    @org.springframework.beans.factory.annotation.Value("${influxdb.bucket:mes_metrics}")
+    private String bucketKey = "mes_metrics";
+
+    @org.springframework.beans.factory.annotation.Value("${influxdb.org:mes}")
+    private String orgKey = "mes";
 
     /**
      * InfluxDB 客户端（可选注入：未配置 INFLUXDB_URL/INFLUXDB_TOKEN 时为 null，历史遥测降级不可用但不影响启动）
@@ -61,6 +66,11 @@ public class TelemetryServiceImpl implements TelemetryService {
         if (!isEnabled() || deviceCode == null || deviceCode.isBlank()) {
             return;
         }
+        // 白名单校验：不合法直接拒绝写入，避免污染时序库并消除行协议注入面
+        if (!DeviceCodeValidator.isValid(deviceCode)) {
+            log.warn("Rejected telemetry write for invalid deviceCode: {}", deviceCode);
+            return;
+        }
         try {
             WriteApiBlocking writeApi = influxDBClient.getWriteApiBlocking();
             String line = String.format(
@@ -69,7 +79,7 @@ public class TelemetryServiceImpl implements TelemetryService {
                     escapeTag(deviceCode),
                     escapeFieldValue(status == null ? "UNKNOWN" : status),
                     temperature, speed, pressure, power);
-            writeApi.writeRecord(BUCKET_KEY, ORG_KEY, WritePrecision.S, line);
+            writeApi.writeRecord(bucketKey, orgKey, WritePrecision.S, line);
         } catch (Exception e) {
             log.debug("Write telemetry to InfluxDB failed: {}", e.getMessage());
         }
@@ -85,7 +95,11 @@ public class TelemetryServiceImpl implements TelemetryService {
         result.put("power", new ArrayList<Double>());
         result.put("enabled", isEnabled());
 
-        if (!isEnabled() || deviceCode == null || deviceCode.isBlank()) {
+        // 边界校验：deviceCode 会进入 Flux 查询串，白名单之外的输入一律拒绝（400）。
+        // 不依赖「转义后就安全」——转义只是第二道防线，白名单才是根治。
+        DeviceCodeValidator.requireValid(deviceCode);
+
+        if (!isEnabled()) {
             return result;
         }
 
@@ -99,10 +113,10 @@ public class TelemetryServiceImpl implements TelemetryService {
                     "|> filter(fn: (r) => r._measurement == \"%s\" and r.device_code == \"%s\") " +
                     "|> filter(fn: (r) => r._field == \"temperature\" or r._field == \"speed\" or r._field == \"pressure\" or r._field == \"power\") " +
                     "|> aggregateWindow(every: %ds, fn: mean, createEmpty: false)",
-                    BUCKET_KEY, safeHours, MEASUREMENT, escapeTag(deviceCode), safeInterval);
+                    bucketKey, safeHours, MEASUREMENT, escapeFluxStringLiteral(deviceCode), safeInterval);
 
             QueryApi queryApi = influxDBClient.getQueryApi();
-            List<FluxTable> tables = queryApi.query(flux, ORG_KEY);
+            List<FluxTable> tables = queryApi.query(flux, orgKey);
 
             // 按时间轴聚合：time -> field -> value
             Map<Long, Map<String, Double>> series = new java.util.TreeMap<>();
@@ -156,8 +170,26 @@ public class TelemetryServiceImpl implements TelemetryService {
         return 0d;
     }
 
+    /**
+     * 转义行协议 tag 值：行协议里 {@code \ , = space} 都有语法含义，必须转义。
+     * 反斜杠必须最先转义，否则会把后续转义产生的 {@code \} 再转义一次。
+     */
     private String escapeTag(String value) {
-        return value.replace(",", "\\,").replace(" ", "\\ ").replace("=", "\\=");
+        return value.replace("\\", "\\\\")
+                .replace(",", "\\,")
+                .replace(" ", "\\ ")
+                .replace("=", "\\=");
+    }
+
+    /**
+     * 转义 Flux 字符串字面量内容。
+     *
+     * <p>Flux 的字符串字面量由 {@code "} 界定，其中 {@code "} 与 {@code \} 是转义符。
+     * 原实现只转义 tag 字符（{@code , space =}），一旦 deviceCode 里出现 {@code "}
+     * 就能提前闭合字面量并插入任意 Flux 表达式（查询注入）。</p>
+     */
+    private String escapeFluxStringLiteral(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /** 转义字段字符串值（引号/反斜杠/换行），防止破坏 InfluxDB 行协议 */
@@ -168,3 +200,4 @@ public class TelemetryServiceImpl implements TelemetryService {
                 .replace("\r", "\\r");
     }
 }
+

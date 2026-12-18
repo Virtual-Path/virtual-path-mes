@@ -235,10 +235,10 @@
 
     <!-- ===== 解决弹窗 ===== -->
     <el-dialog v-model="resolveDialogVisible" title="解决告警" width="440px">
-      <el-form label-width="80px">
+      <el-form ref="resolveFormRef" :model="resolveForm" :rules="resolveRules" label-width="80px">
         <el-form-item label="告警">{{ currentAlarm.alarmCode }} - {{ currentAlarm.message }}</el-form-item>
-        <el-form-item label="解决备注" required>
-          <el-input v-model="resolveRemarks" type="textarea" rows="4" placeholder="请描述解决方案和处理结果..." />
+        <el-form-item label="解决备注" prop="remarks" required>
+          <el-input v-model="resolveForm.remarks" type="textarea" rows="4" placeholder="请描述解决方案和处理结果..." />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -324,7 +324,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getAllAlarms, acknowledgeAlarm, resolveAlarm, deleteAlarm, llmChat } from '@/api/services'
 import {
@@ -335,7 +335,7 @@ import { useUserStore } from '@/stores/user'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import ChartMini from '@/components/common/ChartMini.vue'
 import { useChartTheme } from '@/composables/useChartTheme'
-import { mdToHtml } from '@/utils/markdown'
+import { renderSafeMarkdown } from '@/utils/markdown'
 
 const userStore = useUserStore()
 const chartTheme = useChartTheme()
@@ -370,7 +370,14 @@ const dateRange = ref<[Date, Date] | null>(null)
 const currentPage = ref(1)
 const pageSize = ref(10)
 const resolveDialogVisible = ref(false)
-const resolveRemarks = ref('')
+const resolveFormRef = ref()
+const resolveForm = reactive({ remarks: '' })
+const resolveRules = {
+  remarks: [
+    { required: true, message: '请填写解决备注', trigger: 'blur' },
+    { min: 5, max: 500, message: '备注长度 5-500 字符', trigger: 'blur' }
+  ]
+}
 const currentAlarm = ref<any>({})
 
 /* ===== 详情抽屉 + AI 分析 ===== */
@@ -378,7 +385,7 @@ const detailVisible = ref(false)
 const detailAlarm = ref<any>(null)
 const aiAnalyzing = ref(false)
 const aiAdvice = ref('')
-const aiAdviceHtml = computed(() => mdToHtml(aiAdvice.value))
+const aiAdviceHtml = computed(() => renderSafeMarkdown(aiAdvice.value))
 
 const openDetail = (row: any) => {
   detailAlarm.value = row
@@ -647,7 +654,7 @@ const batchAck = async () => {
 
 const handleResolve = async (row: any) => {
   currentAlarm.value = row
-  resolveRemarks.value = ''
+  resolveForm.remarks = ''
   resolveDialogVisible.value = true
 }
 
@@ -672,13 +679,20 @@ const batchResolve = async () => {
 }
 
 const submitResolve = async () => {
+  if (!resolveFormRef.value) return
   try {
-    await resolveAlarm(currentAlarm.value.id, userStore.userInfo?.username || 'unknown', resolveRemarks.value)
+    await resolveFormRef.value.validate()
+  } catch {
+    return
+  }
+  try {
+    await resolveAlarm(currentAlarm.value.id, userStore.userInfo?.username || 'unknown', resolveForm.remarks)
     ElMessage.success('告警已解决')
     resolveDialogVisible.value = false
+    resolveForm.remarks = ''
     loadAlarms()
-  } catch {
-    ElMessage.error('操作失败')
+  } catch (e: any) {
+    ElMessage.error(e?.message || '解决告警失败，请稍后重试')
   }
 }
 

@@ -220,9 +220,11 @@ virtual-path-mes/
 ├── mes-ai-service/                  # Python AI 服务 (8087) — 预测 / Agent / RAG
 ├── mes-frontend/                    # Vue 3 前端 (3000) — 生产看板 / 3D 数字孪生
 ├── mes-device-simulator-wpf/        # WPF 设备模拟器 — 批量模拟 / 场景预设 / 双通道上报
-├── sql/                             # 数据库脚本（init + V2~V14 迁移）
-├── Makefile                         # 统一启动 / 构建命令
-└── docker-compose.yml               # 基础设施编排（MySQL / Redis / Kafka / EMQX）
+├── sql/                             # 数据库脚本（init + V2~V17 迁移）
+├── scripts/dev.mjs                  # 跨平台一键开发启动器（零依赖）
+├── package.json                     # 开发脚本入口（npm run dev:*）
+├── Makefile                         # 传统 Unix 构建/启动命令（make dev 委托 dev.mjs）
+└── docker-compose.yml               # 基础设施编排（MySQL / Redis / InfluxDB / Kafka / EMQX）
 ```
 
 ---
@@ -236,42 +238,53 @@ virtual-path-mes/
 | Docker | 24+ | 基础设施（MySQL / Redis / Kafka / EMQX） |
 | JDK | 17+ | Java 后端服务 |
 | Maven | 3.9+ | 后端构建 |
-| Node.js | 18+ | 前端开发 |
+| Node.js | 20+（Docker 镜像使用 22） | 前端开发 |
 | Python | 3.12+ | AI 服务（可选） |
 | .NET SDK | 8.0+ | 设备网关（可选） |
 
 > **架构说明**：Docker 仅运行基础设施，Java 后端在宿主机直接运行，便于开发调试。
 >
-> **安全配置**：数据库密码默认 `123455`（可用 `MYSQL_ROOT_PASSWORD` 覆盖）；所有 Java 服务强制要求 `JWT_SECRET`（长度 ≥ 32，未设置则启动失败）。本地开发只需复制 `.env.example` 为 `.env` 并填写 `JWT_SECRET`，服务会自动读取（IDE 直接启动即可）；生产环境请通过环境变量注入 `JWT_SECRET` / `MYSQL_PASSWORD` / `INFLUXDB_TOKEN` / `ZHIPU_API_KEY` 等。
+> **安全配置**：所有密钥/口令均无内置默认值。复制 `.env.example` 为 `.env` 后必须填写
+> `JWT_SECRET`（长度 ≥ 32）、`MYSQL_ROOT_PASSWORD`、`REDIS_PASSWORD`、`INFLUXDB_ADMIN_PASSWORD`、`INFLUXDB_TOKEN`、`EMQX_DEFAULT_PASSWORD`（缺失时 `docker compose` 会直接报错退出）；
+> 本地直跑时同样需要填写 `MYSQL_PASSWORD`（与 `MYSQL_ROOT_PASSWORD` 一致）等连接项；本地服务同时自动读取 `.env`（IDE 直接启动即可）。生产环境请通过环境变量注入 `JWT_SECRET` / `MYSQL_PASSWORD` / `INFLUXDB_TOKEN` / `ZHIPU_API_KEY` 等。
 
-### 一键启动（推荐）
+### 一键启动（推荐，跨平台）
+
+需要本机已有 **Node.js 20+、Docker、JDK 17+、Maven 3.9+**；Python 3.10+ 与 .NET SDK 8+ 为可选项（缺少时分别用 `--no-ai` / `--no-gateway` 跳过）。Windows PowerShell / cmd、macOS、Linux 使用同一组命令，**不依赖 `make`**：
 
 ```bash
-# ① 复制环境变量模板并设置 JWT_SECRET（服务自动读取 .env，IDE 直接启动即可）
-cp .env.example .env   # 然后编辑 .env 填入随机 JWT_SECRET（长度 >= 32）
+# ①（可选）检查环境并生成 .env：自动填充随机本地密钥（.env 已被 .gitignore 忽略）
+npm run dev:doctor
+npm run dev:init
 
-# ② 启动基础设施（MySQL / Redis / Kafka / EMQX）
-make docker
+# ② 一键启动：Docker 基础设施 + 数据库自动初始化 + Java 后端 + AI + 设备网关 + 前端
+npm run dev
 
-# ③ 启动 Java 后端（自动编译）
-make backend
-
-# ④ 启动 .NET 设备网关 + AI 服务 + 前端
-make dotnet-gateway
-make ai
-make frontend
+# ③ 日常开发辅助命令
+npm run dev:status              # 查看进程、健康检查与容器状态
+npm run dev:logs -- gateway -f  # 跟踪单个服务日志（服务名见 scripts/README.md）
+npm run dev:restart             # 重启应用进程（保留基础设施）
+npm run dev:restart -- --build  # 强制重新编译后端并重启
+npm run dev:stop                # 停止应用进程（保留 Docker 基础设施）
+npm run dev:down                # 停止应用并关闭基础设施容器
 ```
 
-### 手动启动
+> - 首次运行 `npm run dev` 会自动：从 `.env.example` 生成 `.env`（若缺失）→ 启动基础设施容器并等待健康 → 全新数据库自动执行 `sql/init.sql` 与 `sql/V*.sql` → 按需构建 Java/.NET/前端依赖 → 后台启动全部服务并输出访问地址。
+> - 服务在后台运行，日志写入 `logs/dev/<service>.log`，PID 状态写入 `var/dev/`；关闭终端不会停止服务。
+> - 前端默认 `http://localhost:3000`；若端口被占用会自动顺延到下一个空闲端口并在输出中提示（可用 `FRONTEND_PORT=3001` 或 `npm run dev -- --frontend-port 3001` 指定）。
+> - 可选在 `.env` 中填写 `ZHIPU_API_KEY` 以启用大模型对话/AI 洞察；不填时预测与其余功能不受影响。
+> - 完整命令与选项：`npm run dev:help`，或阅读 [scripts/README.md](scripts/README.md) 与 [开发指南](docs/DEVELOPMENT.md)。
+
+### 手动启动（备选）
 
 ```bash
 # ① 编译后端
 mvn clean package -DskipTests
 
-# ② 启动基础设施（含 EMQX MQTT Broker）
+# ② 启动基础设施（MySQL / Redis / InfluxDB / Kafka / EMQX）
 docker compose up -d
 
-# ③ 设置 JWT 密钥并启动 Java 服务（所有服务密钥必须一致）
+# ③ 设置 JWT 密钥并启动 Java 服务（所有服务密钥必须一致；本地服务会自动读取根目录 .env）
 export JWT_SECRET=your-jwt-secret-at-least-32-chars-long   # Windows: set JWT_SECRET=...
 java -jar mes-auth/target/mes-auth-1.0.0-SNAPSHOT.jar
 java -jar mes-workorder/target/mes-workorder-1.0.0-SNAPSHOT.jar
@@ -315,13 +328,13 @@ curl http://localhost:9090/api/workorder/page?current=1&size=10 \
 | 看板服务 | http://localhost:8085/doc.html | - |
 | AI 服务 | http://localhost:8087/docs | FastAPI 文档 |
 | 设备网关 | http://localhost:5000 | ASP.NET Core |
-| MySQL | localhost:3306 | root / 123455 |
-| Redis | localhost:6379 | 无密码 |
+| MySQL | 127.0.0.1:3306 | root / 使用 `.env` 中 `MYSQL_ROOT_PASSWORD` |
+| Redis | 127.0.0.1:6379 | 使用 `.env` 中 `REDIS_PASSWORD` |
 
 | 系统 | 账号 | 密码 |
 |------|------|------|
-| 前端登录 | `admin` | `admin123` |
-| EMQX | `admin` | `public` |
+| 前端登录 | `admin` | `admin123`（初始演示口令，首次部署请立即修改） |
+| EMQX | `admin` | 使用 `.env` 中 `EMQX_DEFAULT_PASSWORD` |
 
 **内置角色**（`sys_role`，登录后按角色/权限码控制菜单与按钮）：
 
@@ -333,12 +346,13 @@ curl http://localhost:9090/api/workorder/page?current=1&size=10 \
 | 质检员 | `QC` | 质量检验相关权限 |
 | 设备工程师 | `ENGINEER` | 设备维护相关权限 |
 
-> 权限码数据以 `sys_permission` 表为准（初始化见 `sql/init.sql`，旧库升级执行 `sql/V13__sync_permission_codes.sql`，幂等可重复执行）。
+> 权限码数据以 `sys_permission` 表为准（初始化见 `sql/init.sql`，旧库升级执行 `sql/V13__sync_permission_codes.sql` 与 `sql/V16__user_settings.sql`，幂等可重复执行）。
 >
 > **安全说明**（v1.0.48 起）：
-> - 网关全局 JWT 鉴权 + CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）；WebSocket 经网关 `/api/ws/**` 连接并校验 token
-> - 业务写操作按权限码/角色控制（`@RequirePermission` / `@RequireRole`）；管理员创建用户密码自动 BCrypt 加密
-> - 数据库密码默认 `123455`、JWT 密钥 `JWT_SECRET` 强制环境变量化，详见 [开发指南](docs/DEVELOPMENT.md)
+> - 网关全局 JWT 鉴权 + CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）；WebSocket 经网关 `/api/ws/**` 连接，使用 `Sec-WebSocket-Protocol` 传递 token（兼容 `?token=`）
+> - 业务写操作按权限码/角色控制（`@RequirePermission` / `@RequireRole`，权限以数据库当前角色为准）；管理员创建用户密码自动 BCrypt 加密
+> - 登出/改密 Token 进入共享 Redis 黑名单（DB 0）；AI 服务同样校验黑名单；个人设置存独立 `settings` 列
+> - 所有数据库/中间件口令与 `JWT_SECRET` 均通过 `.env` / 环境变量注入，详见 [开发指南](docs/DEVELOPMENT.md)
 
 ---
 

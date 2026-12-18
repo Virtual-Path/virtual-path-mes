@@ -23,6 +23,13 @@ export interface AgentReport {
   follow_ups: string[]
 }
 
+export interface PendingConfirmation {
+  tool: string
+  args: Record<string, unknown>
+  confirmation_token: string
+  error?: string
+}
+
 export interface AgentResponse {
   success: boolean
   content: string | null
@@ -33,31 +40,57 @@ export interface AgentResponse {
   intent_label: string | null
   session_id: string | null
   timestamp: string
+  pending_confirmation?: PendingConfirmation[]
+}
+
+export interface AgentToolDescriptor {
+  name: string
+  description?: string
+  parameters?: Record<string, unknown>
+}
+
+export interface KnowledgeChunk {
+  text: string
+  score?: number
+  source?: string
 }
 
 export async function runAgent(
   message: string,
   history?: { role: string; content: string }[],
   context?: any,
+  confirmedActions?: PendingConfirmation[],
 ): Promise<AgentResponse> {
-  const res = await request.post(`${AI_BASE_URL}/api/v1/agent/run`, {
+  const payload: Record<string, unknown> = {
     message,
     history: history || [],
     context: context || null,
-  }, { timeout: 150000 })  // Agent 多轮工具调用较慢，覆盖全局 30s 超时
+  }
+  if (confirmedActions?.length) {
+    payload.confirmed_actions = confirmedActions
+  }
+  const res = await request.post<unknown, AgentResponse>(`${AI_BASE_URL}/api/v1/agent/run`, payload, {
+    timeout: 150000,
+  }) // Agent 多轮工具调用较慢，覆盖全局 30s 超时
   return res
 }
 
-export async function getAgentTools() {
-  const res = await request.get(`${AI_BASE_URL}/api/v1/agent/tools`)
-  return res
+export function getAgentTools(): Promise<AgentToolDescriptor[]> {
+  return request.get<unknown, { success: boolean; tools: AgentToolDescriptor[] }>(
+    `${AI_BASE_URL}/api/v1/agent/tools`,
+  ).then(res => res?.tools || [])
 }
 
-export async function searchKnowledgeBase(query: string, topK = 3) {
-  const res = await request.post(`${AI_BASE_URL}/api/v1/agent/kb/search`, null, {
-    params: { query, top_k: topK },
-  })
-  return res
+export async function searchKnowledgeBase(
+  query: string,
+  topK = 3,
+): Promise<KnowledgeChunk[]> {
+  const res = await request.post<unknown, { success: boolean; results: KnowledgeChunk[] }>(
+    `${AI_BASE_URL}/api/v1/agent/kb/search`,
+    null,
+    { params: { query, top_k: topK } },
+  )
+  return res?.results || []
 }
 
 // ========== 对话历史 ==========
@@ -85,22 +118,46 @@ export interface ConversationDetail {
   messages: ConversationMessage[]
 }
 
-export async function createConversation(userId: string, title = '新对话'): Promise<ConversationListItem> {
-  const res = await request.post(`${AI_BASE_URL}/api/v1/agent/conversations`, { title }, {
-    params: { user_id: userId },
-  })
+interface ConversationListPayload {
+  conversation: ConversationListItem
+}
+interface ConversationListAllPayload {
+  conversations: ConversationListItem[]
+}
+interface ConversationDetailPayload {
+  conversation: ConversationDetail
+}
+interface SaveAnalysisPayload {
+  id: number
+}
+interface AnalysisListPayload {
+  analyses: AnalysisRecord[]
+}
+
+export async function createConversation(
+  userId: string,
+  title = '新对话',
+): Promise<ConversationListItem> {
+  const res = await request.post<unknown, ConversationListPayload>(
+    `${AI_BASE_URL}/api/v1/agent/conversations`,
+    { title },
+    { params: { user_id: userId } },
+  )
   return res.conversation
 }
 
 export async function listConversations(userId: string): Promise<ConversationListItem[]> {
-  const res = await request.get(`${AI_BASE_URL}/api/v1/agent/conversations`, {
-    params: { user_id: userId },
-  })
+  const res = await request.get<unknown, ConversationListAllPayload>(
+    `${AI_BASE_URL}/api/v1/agent/conversations`,
+    { params: { user_id: userId } },
+  )
   return res.conversations || []
 }
 
 export async function getConversation(id: string): Promise<ConversationDetail> {
-  const res = await request.get(`${AI_BASE_URL}/api/v1/agent/conversations/${id}`)
+  const res = await request.get<unknown, ConversationDetailPayload>(
+    `${AI_BASE_URL}/api/v1/agent/conversations/${id}`,
+  )
   return res.conversation
 }
 
@@ -135,7 +192,7 @@ export interface AnalysisRecord {
 }
 
 export async function saveAnalysis(userId: string, deviceCode: string, deviceName: string, analysisType: string, resultData: any): Promise<number> {
-  const res = await request.post(`${AI_BASE_URL}/api/v1/agent/analysis`, {
+  const res = await request.post<unknown, SaveAnalysisPayload>(`${AI_BASE_URL}/api/v1/agent/analysis`, {
     user_id: userId,
     device_code: deviceCode,
     device_name: deviceName,
@@ -146,7 +203,7 @@ export async function saveAnalysis(userId: string, deviceCode: string, deviceNam
 }
 
 export async function listAnalyses(userId: string, type?: string, deviceCode?: string): Promise<AnalysisRecord[]> {
-  const res = await request.get(`${AI_BASE_URL}/api/v1/agent/analysis`, { params: { user_id: userId, type, device_code: deviceCode } })
+  const res = await request.get<unknown, AnalysisListPayload>(`${AI_BASE_URL}/api/v1/agent/analysis`, { params: { user_id: userId, type, device_code: deviceCode } })
   return res.analyses || []
 }
 

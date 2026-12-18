@@ -1,17 +1,21 @@
 """Agent API 路由 — 智能生产助理"""
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 import yaml
 import os
 
-from src.services.llm_service import LLmService
+from src.security import current_user, verify_token
+from src.services.llm_service import get_llm_service
 from src.services.knowledge_base import KnowledgeBase
 from src.services.agent_service import AgentService
-from src.services.conversation_store import conversation_store, init_db
+from src.services.conversation_store import (
+    ConversationNotOwnedError,
+    conversation_store,
+)
 from src.schemas.conversation import (
     ConversationListResponse, ConversationListItem,
     ConversationDetailResponse, ConversationResponse, MessageResponse,
@@ -28,19 +32,60 @@ try:
 except Exception:
     config = {"llm": {"model": "glm-4-flash"}}
 
-llm_service = LLmService(config)
+# 进程级单例（此前与 llm.py / analysis.py 各自持有一个从不关闭的 httpx.Client）
+llm_service = get_llm_service(config)
 kb = KnowledgeBase()
 agent_service = AgentService(llm_service, knowledge_base=kb)
 
 router = APIRouter(prefix="/api/v1/agent", tags=["AI 生产助理"])
 
+def get_user_id(payload: Dict[str, Any] = Depends(verify_token)) -> str:
+    """从已校验的 JWT 提取调用者身份。
+
+    客户端**不能**通过查询参数/请求体自选 user_id —— 那等于完全没有鉴权。
+    """
+    return current_user(payload)
+
+
+#: 路由级依赖：user_id 只来自 token
+UserId = Depends(get_user_id)
+
+#: 请求体 context 的原始大小上限（防止超大负载 / 滥用）。
+#: 页面上下文（设备/工单/排产看板摘要等）通常 2~6KB；真正注入提示词的内容由
+#: AgentService 统一截断到 MAX_CONTEXT_CHARS（2000 字符），因此这里只做粗粒度保护，
+#: 不能沿用 2000 字符上限，否则正常页面上下文会直接 422 导致前端误报“AI 服务未连接”。
+MAX_CONTEXT_REQUEST_CHARS = 20000
+
 
 class AgentRequest(BaseModel):
     """Agent 请求模型"""
     message: str = Field(..., description="用户消息", min_length=1, max_length=2000)
-    history: Optional[List[Dict[str, str]]] = Field(None, description="对话历史")
-    session_id: Optional[str] = Field(None, description="会话ID（用于保持上下文）")
-    context: Optional[Dict[str, Any]] = Field(None, description="页面上下文（用户所在页面/筛选/数据摘要）")
+    history: Optional[List[Dict[str, str]]] = Field(
+        None, max_length=50, description="对话历史")
+    session_id: Optional[str] = Field(
+        None, max_length=64, description="会话ID（用于保持上下文）")
+    context: Optional[Dict[str, Any]] = Field(
+        None, description="页面上下文（用户所在页面/筛选/数据摘要）—— 视为不可信数据")
+    #: 兼容旧字段：客户端声明的已确认工具名；服务端不再以此作为放行依据
+    confirmed_tools: Optional[List[str]] = Field(
+        None, max_length=10, description="已弃用：请使用 confirmed_actions")
+    #: 用户在 pending_confirmation 流程中显式确认的操作（含 confirmation_token）
+    confirmed_actions: Optional[List[Dict[str, Any]]] = Field(
+        None, max_length=10, description="用户已显式确认的变更操作列表")
+
+    @field_validator("context")
+    @classmethod
+    def _limit_context(cls, v):
+        if v is not None:
+            try:
+                import json
+                if len(json.dumps(v, ensure_ascii=False, default=str)) > MAX_CONTEXT_REQUEST_CHARS:
+                    raise ValueError(f"context 过大（最多 {MAX_CONTEXT_REQUEST_CHARS} 字符）")
+            except ValueError:
+                raise
+            except Exception:
+                raise ValueError("context 必须是可序列化的对象")
+        return v
 
 
 class AgentStep(BaseModel):
@@ -52,7 +97,7 @@ class AgentStep(BaseModel):
 
 class AgentPlanStep(BaseModel):
     """执行计划步骤"""
-    step: int = Field(0, description="步骤序号")
+    step: int = Field(default=0, description="步骤序号")
     tool: str = Field("", description="建议工具")
     args: Dict[str, Any] = Field(default_factory=dict, description="建议参数")
     purpose: str = Field("", description="步骤目的")
@@ -78,10 +123,13 @@ class AgentResponse(BaseModel):
     intent_label: Optional[str] = Field(None, description="意图中文名")
     session_id: Optional[str] = Field(None, description="会话ID")
     timestamp: datetime = Field(..., description="时间戳")
+    #: 存在变更类操作等待用户确认时返回，供客户端走确认流程
+    pending_confirmation: Optional[List[Dict[str, Any]]] = Field(
+        None, description="等待人工确认的变更操作")
 
 
 @router.post("/run", response_model=AgentResponse)
-async def run_agent(request: AgentRequest):
+async def run_agent(request: AgentRequest, user_id: str = UserId):
     """执行 Agent 任务
 
     接收用户自然语言指令，自动编排工具调用并返回结果。
@@ -99,23 +147,28 @@ async def run_agent(request: AgentRequest):
                 success=False,
                 content="大模型服务暂不可用，请配置智谱AI API Key（ZHIPU_API_KEY）",
                 session_id=request.session_id,
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(timezone.utc),
             )
         result = await agent_service.run(
             message=request.message,
             history=request.history,
             session_id=request.session_id,
             context=request.context,
+            confirmed_tools=request.confirmed_tools,
+            confirmed_actions=request.confirmed_actions,
+            user_id=user_id,
         )
 
-        steps = []
-        for s in result.get("steps", []):
-            steps.append(AgentStep(tool=s.get("tool", ""), args=s.get("args", {}), result=s.get("result", {})))
+        steps = [
+            AgentStep(tool=s.get("tool", ""), args=s.get("args", {}), result=s.get("result", {}))
+            for s in result.get("steps", [])
+        ]
 
-        plan = []
-        for p in result.get("plan", []):
-            plan.append(AgentPlanStep(step=p.get("step", 0), tool=p.get("tool", ""),
-                                      args=p.get("args", {}), purpose=p.get("purpose", "")))
+        plan = [
+            AgentPlanStep(step=p.get("step", 0), tool=p.get("tool", ""),
+                          args=p.get("args", {}), purpose=p.get("purpose", ""))
+            for p in result.get("plan", [])
+        ]
 
         report = None
         if result.get("report"):
@@ -137,12 +190,15 @@ async def run_agent(request: AgentRequest):
             intent=result.get("intent"),
             intent_label=result.get("intent_label"),
             session_id=request.session_id,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
+            pending_confirmation=result.get("pending_confirmation"),
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Agent 执行失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="AI 服务内部错误，请稍后重试")
 
 
 @router.get("/kb/categories")
@@ -166,19 +222,23 @@ async def search_kb(query: str, top_k: int = 3):
     Returns:
         匹配的知识库文档
     """
+    if not query or len(query) > 200:
+        raise HTTPException(status_code=400, detail="query 长度必须在 1~200 字符之间")
+    top_k = max(1, min(top_k, 20))
     return kb.search(query, top_k=top_k)
 
 
 @router.get("/tools")
 async def list_tools():
-    """获取所有可用工具列表"""
-    from src.services.tools import TOOL_DEFINITIONS
+    """获取所有可用工具列表（含是否需要人工确认）"""
+    from src.services.tools import is_mutating_tool, TOOL_DEFINITIONS
     return {
         "success": True,
         "tools": [
             {
                 "name": t["function"]["name"],
                 "description": t["function"]["description"],
+                "requires_confirmation": is_mutating_tool(t["function"]["name"]),
             }
             for t in TOOL_DEFINITIONS
         ],
@@ -186,9 +246,10 @@ async def list_tools():
 
 
 # ========== 对话历史 CRUD ==========
+# 所有 user_id 均来自已校验的 JWT；不再从查询参数读取。
 
 @router.post("/conversations", response_model=CreateConversationResponse)
-async def create_conversation(req: CreateConversationRequest, user_id: str = "default"):
+async def create_conversation(req: CreateConversationRequest, user_id: str = UserId):
     conv = await conversation_store.create_conversation(user_id=user_id, title=req.title)
     return CreateConversationResponse(
         conversation=ConversationListItem(
@@ -199,7 +260,7 @@ async def create_conversation(req: CreateConversationRequest, user_id: str = "de
 
 
 @router.get("/conversations", response_model=ConversationListResponse)
-async def list_conversations(user_id: str = "default"):
+async def list_conversations(user_id: str = UserId):
     convs = await conversation_store.list_conversations(user_id=user_id)
     return ConversationListResponse(conversations=[
         ConversationListItem(id=c["id"], title=c["title"], created_at=c["created_at"], updated_at=c["updated_at"])
@@ -208,12 +269,13 @@ async def list_conversations(user_id: str = "default"):
 
 
 @router.get("/conversations/{conv_id}", response_model=ConversationDetailResponse)
-async def get_conversation(conv_id: str):
-    conv = await conversation_store.get_conversation(conv_id)
+async def get_conversation(conv_id: str, user_id: str = UserId):
+    # 归属过滤在 SQL 里完成；他人对话一律 404（不泄露资源是否存在）
+    conv = await conversation_store.get_conversation(conv_id, user_id=user_id)
     if not conv:
         raise HTTPException(status_code=404, detail="对话不存在")
     return ConversationDetailResponse(conversation=ConversationResponse(
-        id=conv["id"], user_id=conv.get("user_id", "default"),
+        id=conv["id"], user_id=conv.get("user_id", user_id),
         title=conv["title"], created_at=conv["created_at"], updated_at=conv["updated_at"],
         messages=[MessageResponse(
             id=m["id"], role=m["role"], content=m["content"],
@@ -223,37 +285,46 @@ async def get_conversation(conv_id: str):
 
 
 @router.post("/conversations/{conv_id}/messages", response_model=AddMessageResponse)
-async def add_message(conv_id: str, req: AddMessageRequest):
-    conv = await conversation_store.get_conversation(conv_id)
+async def add_message(conv_id: str, req: AddMessageRequest, user_id: str = UserId):
+    conv = await conversation_store.get_conversation(conv_id, user_id=user_id)
     if not conv:
+        # 他人对话 → 404，与"不存在"不可区分
         raise HTTPException(status_code=404, detail="对话不存在")
-    await conversation_store.add_message(conv_id, req.role, req.content, req.steps)
+    try:
+        await conversation_store.add_message(
+            conv_id, req.role, req.content, req.steps, user_id=user_id
+        )
+    except ConversationNotOwnedError:
+        raise HTTPException(status_code=404, detail="对话不存在")
     if req.auto_title and req.role == "user" and (not conv.get("messages")):
         title = req.content[:30] + ("..." if len(req.content) > 30 else "")
-        await conversation_store.update_title(conv_id, title)
+        await conversation_store.update_title(conv_id, title, user_id=user_id)
     return AddMessageResponse()
 
 
 @router.delete("/conversations/{conv_id}", response_model=DeleteResponse)
-async def delete_conversation(conv_id: str):
-    conv = await conversation_store.get_conversation(conv_id)
-    if not conv:
+async def delete_conversation(conv_id: str, user_id: str = UserId):
+    deleted = await conversation_store.delete_conversation(conv_id, user_id=user_id)
+    if not deleted:
         raise HTTPException(status_code=404, detail="对话不存在")
-    await conversation_store.delete_conversation(conv_id)
     return DeleteResponse()
 
 
 # ========== 分析历史 ==========
 
-from pydantic import BaseModel, Field
-from typing import Optional as Opt, Any
-
 class SaveAnalysisRequest(BaseModel):
-    device_code: str = ""
-    device_name: str = ""
+    device_code: str = Field("", max_length=64)
+    device_name: str = Field("", max_length=128)
     analysis_type: str = Field(..., pattern="^(spc|energy|capacity|llm)$")
     result_data: dict = Field(default_factory=dict)
-    user_id: str = "default"
+
+    @field_validator("result_data")
+    @classmethod
+    def _limit_result_data(cls, v):
+        import json
+        if len(json.dumps(v, ensure_ascii=False, default=str)) > 50_000:
+            raise ValueError("result_data 过大（最多 50000 字符）")
+        return v
 
 class AnalysisItem(BaseModel):
     id: int
@@ -269,9 +340,10 @@ class AnalysisListResponse(BaseModel):
 
 
 @router.post("/analysis")
-async def save_analysis(req: SaveAnalysisRequest):
+async def save_analysis(req: SaveAnalysisRequest, user_id: str = UserId):
+    # user_id 一律取自 JWT —— 请求体里的 user_id 字段已移除
     analysis_id = await conversation_store.save_analysis(
-        user_id=req.user_id, device_code=req.device_code,
+        user_id=user_id, device_code=req.device_code,
         device_name=req.device_name, analysis_type=req.analysis_type,
         result_data=req.result_data,
     )
@@ -279,14 +351,15 @@ async def save_analysis(req: SaveAnalysisRequest):
 
 
 @router.get("/analysis", response_model=AnalysisListResponse)
-async def list_analyses(user_id: str = "default", type: Opt[str] = None, device_code: Opt[str] = None):
+async def list_analyses(user_id: str = UserId, type: Optional[str] = None, device_code: Optional[str] = None):
     rows = await conversation_store.list_analyses(user_id=user_id, analysis_type=type, device_code=device_code)
     return AnalysisListResponse(analyses=[AnalysisItem(**r) for r in rows])
 
 
 @router.delete("/analysis/{analysis_id}", response_model=DeleteResponse)
-async def delete_analysis(analysis_id: int, user_id: str = "default"):
+async def delete_analysis(analysis_id: int, user_id: str = UserId):
     deleted = await conversation_store.delete_analysis(analysis_id=analysis_id, user_id=user_id)
     if not deleted:
+        # 归属检查失败 → 404，不区分"不存在"与"非本人"
         raise HTTPException(status_code=404, detail="分析记录不存在")
     return DeleteResponse()

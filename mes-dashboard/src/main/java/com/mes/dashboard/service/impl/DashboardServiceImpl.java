@@ -5,6 +5,7 @@ import com.influxdb.client.InfluxDBClient;
 import com.influxdb.client.WriteApiBlocking;
 import com.influxdb.client.domain.WritePrecision;
 import com.mes.dashboard.dto.OeeQueryDTO;
+import com.mes.dashboard.dto.OverviewVO;
 import com.mes.dashboard.entity.DeviceStatus;
 import com.mes.dashboard.entity.OeeData;
 import com.mes.dashboard.entity.ProductionStats;
@@ -26,6 +27,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -71,18 +73,30 @@ public class DashboardServiceImpl implements DashboardService {
     private static final Duration CACHE_TTL = Duration.ofSeconds(5);
 
     /**
+     * Redis 不可用时只告警一次，避免 WebSocket 广播线程每 5 秒打一条堆栈把日志刷爆。
+     */
+    private volatile boolean redisDegraded = false;
+
+    /**
      * 获取生产总览数据
+     *
+     * <p>返回值始终是同一组 Java 类型（{@code long} / {@code List<ProductionStats>}），
+     * 与 Redis 缓存命中与否无关，因此序列化后的 JSON 载荷是稳定的。</p>
+     *
      * @return 总览数据
      */
     @Override
     public Map<String, Object> getOverview() {
         String cacheKey = CACHE_PREFIX + "overview";
-        String cached = redisTemplate.opsForValue().get(cacheKey);
+        String cached = readCache(cacheKey);
         if (cached != null) {
-            return parseMap(cached);
+            OverviewVO vo = parseOverview(cached);
+            if (vo != null) {
+                return toMap(vo);
+            }
         }
 
-        Map<String, Object> overview = new HashMap<>();
+        OverviewVO vo = new OverviewVO();
         LambdaQueryWrapper<DeviceStatus> onlineQuery = new LambdaQueryWrapper<>();
         onlineQuery.eq(DeviceStatus::getStatus, "ONLINE");
         Long onlineCount = deviceStatusMapper.selectCount(onlineQuery);
@@ -96,13 +110,61 @@ public class DashboardServiceImpl implements DashboardService {
         statsQuery.eq(ProductionStats::getStatDate, today);
         List<ProductionStats> statsList = productionStatsMapper.selectList(statsQuery);
 
-        overview.put("onlineDevices", onlineCount);
-        overview.put("alarmCount", alarmCount);
-        overview.put("todayStats", statsList);
-        overview.put("timestamp", System.currentTimeMillis());
+        vo.setOnlineDevices(onlineCount == null ? 0L : onlineCount);
+        vo.setAlarmCount(alarmCount == null ? 0L : alarmCount);
+        vo.setTodayStats(statsList == null ? new ArrayList<>() : statsList);
+        vo.setTimestamp(System.currentTimeMillis());
 
-        redisTemplate.opsForValue().set(cacheKey, toJson(overview), CACHE_TTL);
-        return overview;
+        writeCache(cacheKey, toJson(vo));
+        return toMap(vo);
+    }
+
+    /** DTO → 稳定的 Map 表示（缓存命中与未命中走同一条路径） */
+    private Map<String, Object> toMap(OverviewVO vo) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("onlineDevices", vo.getOnlineDevices());
+        map.put("alarmCount", vo.getAlarmCount());
+        map.put("todayStats", vo.getTodayStats());
+        map.put("timestamp", vo.getTimestamp());
+        return map;
+    }
+
+    private OverviewVO parseOverview(String json) {
+        try {
+            return objectMapper.readValue(json, OverviewVO.class);
+        } catch (Exception e) {
+            log.warn("总览缓存反序列化失败，回源数据库: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Redis 降级读取：Redis 宕机时返回 null 走数据库，与 {@code mes-auth.AuthService} 的降级策略一致。
+     */
+    private String readCache(String key) {
+        try {
+            return redisTemplate.opsForValue().get(key);
+        } catch (Exception e) {
+            logRedisUnavailable("读取", key, e);
+            return null;
+        }
+    }
+
+    private void writeCache(String key, String value) {
+        try {
+            redisTemplate.opsForValue().set(key, value, CACHE_TTL);
+        } catch (Exception e) {
+            logRedisUnavailable("写入", key, e);
+        }
+    }
+
+    private void logRedisUnavailable(String op, String key, Exception e) {
+        if (!redisDegraded) {
+            redisDegraded = true;
+            log.warn("Redis 不可用（{} 缓存 {} 失败），已降级为直查数据库: {}", op, key, e.getMessage());
+        } else {
+            log.debug("Redis 仍不可用（{} 缓存 {} 失败）: {}", op, key, e.getMessage());
+        }
     }
 
     /**
@@ -165,11 +227,26 @@ public class DashboardServiceImpl implements DashboardService {
             return oeeData;
         }
 
-        double availability = (double) oeeData.getRunTime() / (oeeData.getRunTime() + oeeData.getDowntime());
+        // downtime / goodProducts 在 DDL 中可空，必须先做零值兜底，否则求和与除法都会 NPE
+        long runTime = oeeData.getRunTime();
+        long downtime = oeeData.getDowntime() == null ? 0L : oeeData.getDowntime();
+        int totalProducts = oeeData.getTotalProducts();
+        int goodProducts = oeeData.getGoodProducts() == null ? 0 : oeeData.getGoodProducts();
+
+        long totalTime = runTime + downtime;
+        if (totalTime <= 0) {
+            oeeData.setAvailability(0.0);
+            oeeData.setPerformance(0.0);
+            oeeData.setQuality(0.0);
+            oeeData.setOee(0.0);
+            return oeeData;
+        }
+
+        double availability = (double) runTime / totalTime;
         // idealCycleTime 缺失时按 0 计性能（避免 NPE），产品数/工时已在上方校验非零
         double cycle = oeeData.getIdealCycleTime() != null ? oeeData.getIdealCycleTime() : 0.0;
-        double performance = (cycle * oeeData.getTotalProducts()) / oeeData.getRunTime();
-        double quality = (double) oeeData.getGoodProducts() / oeeData.getTotalProducts();
+        double performance = (cycle * totalProducts) / runTime;
+        double quality = (double) goodProducts / totalProducts;
 
         availability = Math.min(availability, 1.0);
         performance = Math.min(performance, 1.0);
@@ -195,17 +272,28 @@ public class DashboardServiceImpl implements DashboardService {
         Map<String, Object> trend = new HashMap<>();
         LocalDate endDate = LocalDate.now();
         LocalDate startDate = endDate.minusDays(days - 1);
-        List<Map<String, Object>> dailyData = new ArrayList<>();
 
+        // 单次 IN 查询取回整个窗口的统计数据（原来按天循环查询，days 天 = days 次 DB 往返）
+        List<String> dateKeys = new ArrayList<>(days);
         for (int i = 0; i < days; i++) {
-            LocalDate date = startDate.plusDays(i);
-            String dateStr = date.format(DateTimeFormatter.ISO_LOCAL_DATE);
-            LambdaQueryWrapper<ProductionStats> query = new LambdaQueryWrapper<>();
-            query.eq(ProductionStats::getStatDate, dateStr);
-            List<ProductionStats> stats = productionStatsMapper.selectList(query);
-            Map<String, Object> dayMap = new HashMap<>();
+            dateKeys.add(startDate.plusDays(i).format(DateTimeFormatter.ISO_LOCAL_DATE));
+        }
+        Map<String, List<ProductionStats>> byDate = Collections.emptyMap();
+        if (!dateKeys.isEmpty()) {
+            byDate = productionStatsMapper.selectList(
+                            new LambdaQueryWrapper<ProductionStats>()
+                                    .in(ProductionStats::getStatDate, dateKeys))
+                    .stream()
+                    .filter(s -> s.getStatDate() != null)
+                    .collect(Collectors.groupingBy(ProductionStats::getStatDate));
+
+        }
+
+        List<Map<String, Object>> dailyData = new ArrayList<>(dateKeys.size());
+        for (String dateStr : dateKeys) {
+            Map<String, Object> dayMap = new LinkedHashMap<>();
             dayMap.put("date", dateStr);
-            dayMap.put("stats", stats);
+            dayMap.put("stats", byDate.getOrDefault(dateStr, Collections.emptyList()));
             dailyData.add(dayMap);
         }
 
@@ -237,7 +325,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         String realtimeKey = CACHE_PREFIX + "device:" + data.getDeviceCode();
-        redisTemplate.opsForValue().set(realtimeKey, toJson(data), CACHE_TTL);
+        writeCache(realtimeKey, toJson(data));
 
         // 遥测写入 InfluxDB（历史趋势数据源）
         telemetryService.writeTelemetry(data);
@@ -309,9 +397,14 @@ public class DashboardServiceImpl implements DashboardService {
         }
         device.setStatus("ONLINE");
         deviceStatusMapper.updateById(device);
-        
-        redisTemplate.opsForValue().set("device:control:" + deviceId, "START", Duration.ofMinutes(5));
-        
+
+        // 下发指令：Redis 不可用时降级（数据库状态已更新，返回 500 会误导调用方）
+        try {
+            redisTemplate.opsForValue().set("device:control:" + deviceId, "START", Duration.ofMinutes(5));
+        } catch (Exception e) {
+            logRedisUnavailable("下发启动指令", "device:control:" + deviceId, e);
+        }
+
         log.info("设备启动成功: deviceId={}, code={}", deviceId, device.getDeviceCode());
     }
 
@@ -323,9 +416,14 @@ public class DashboardServiceImpl implements DashboardService {
         }
         device.setStatus("OFFLINE");
         deviceStatusMapper.updateById(device);
-        
-        redisTemplate.opsForValue().set("device:control:" + deviceId, "STOP", Duration.ofMinutes(5));
-        
+
+        // 下发指令：Redis 不可用时降级（数据库状态已更新，返回 500 会误导调用方）
+        try {
+            redisTemplate.opsForValue().set("device:control:" + deviceId, "STOP", Duration.ofMinutes(5));
+        } catch (Exception e) {
+            logRedisUnavailable("下发停止指令", "device:control:" + deviceId, e);
+        }
+
         log.info("设备停止成功: deviceId={}, code={}", deviceId, device.getDeviceCode());
     }
 
@@ -333,12 +431,28 @@ public class DashboardServiceImpl implements DashboardService {
     public Map<String, Object> getProductionReport(String startDate, String endDate, String dimension) {
         Map<String, Object> report = new HashMap<>();
 
-        LambdaQueryWrapper<ProductionStats> query = new LambdaQueryWrapper<>();
-        if (startDate != null && !startDate.isEmpty()) {
-            query.ge(ProductionStats::getStatDate, startDate);
+        // 用户输入先解析成 LocalDate：非法格式直接 400，而不是让 LocalDate.parse 抛
+        // DateTimeParseException 变成 500（并且 SQL 过滤条件也会退化成全表扫描）
+        LocalDate parsedStart = parseDate(startDate, "startDate");
+        LocalDate parsedEnd = parseDate(endDate, "endDate");
+        if (parsedStart != null && parsedEnd != null) {
+            // 限制报表跨度，避免按日循环数千年导致 CPU/内存 DoS
+            if (parsedEnd.isBefore(parsedStart)) {
+                LocalDate tmp = parsedStart;
+                parsedStart = parsedEnd;
+                parsedEnd = tmp;
+            }
+            if (parsedEnd.isAfter(parsedStart.plusDays(366))) {
+                parsedEnd = parsedStart.plusDays(366);
+            }
         }
-        if (endDate != null && !endDate.isEmpty()) {
-            query.le(ProductionStats::getStatDate, endDate);
+
+        LambdaQueryWrapper<ProductionStats> query = new LambdaQueryWrapper<>();
+        if (parsedStart != null) {
+            query.ge(ProductionStats::getStatDate, parsedStart.format(DateTimeFormatter.ISO_LOCAL_DATE));
+        }
+        if (parsedEnd != null) {
+            query.le(ProductionStats::getStatDate, parsedEnd.format(DateTimeFormatter.ISO_LOCAL_DATE));
         }
         query.orderByDesc(ProductionStats::getStatDate);
 
@@ -384,10 +498,8 @@ public class DashboardServiceImpl implements DashboardService {
             });
         } else {
             // 按日聚合，区间内无数据日期补零
-            LocalDate start = startDate != null && !startDate.isEmpty()
-                    ? LocalDate.parse(startDate) : LocalDate.now().minusDays(6);
-            LocalDate end = endDate != null && !endDate.isEmpty()
-                    ? LocalDate.parse(endDate) : LocalDate.now();
+            LocalDate start = parsedStart != null ? parsedStart : LocalDate.now().minusDays(6);
+            LocalDate end = parsedEnd != null ? parsedEnd : LocalDate.now();
             if (end.isBefore(start)) {
                 LocalDate tmp = start;
                 start = end;
@@ -421,7 +533,8 @@ public class DashboardServiceImpl implements DashboardService {
         report.put("totalOutput", totalOutput);
         report.put("totalQualified", totalQualified);
         report.put("totalDefective", totalDefective);
-        report.put("qualifyRate", totalOutput > 0 ? round2((double) totalQualified / totalOutput * 100) : 0);
+        // 始终返回 double：原来这条分支是 Integer 0、另一分支是 Double，同一字段类型抖动
+        report.put("qualifyRate", totalOutput > 0 ? round2((double) totalQualified / totalOutput * 100) : 0.0);
         report.put("avgOee", round2(avgOee));
         report.put("avgAvailability", round2(dailyData.stream().filter(r -> ((Double) r.get("availability")) != 0).mapToDouble(r -> (Double) r.get("availability")).average().orElse(0.0)));
         report.put("avgPerformance", round2(dailyData.stream().filter(r -> ((Double) r.get("performance")) != 0).mapToDouble(r -> (Double) r.get("performance")).average().orElse(0.0)));
@@ -434,6 +547,20 @@ public class DashboardServiceImpl implements DashboardService {
 
     private int sumInt(List<ProductionStats> list, java.util.function.Function<ProductionStats, Integer> getter) {
         return list.stream().mapToInt(s -> getter.apply(s) != null ? getter.apply(s) : 0).sum();
+    }
+
+    /**
+     * 解析用户传入的 yyyy-MM-dd 日期；空串视为未传，非法格式抛 400 业务异常。
+     */
+    private LocalDate parseDate(String raw, String paramName) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(raw.trim(), DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (Exception e) {
+            throw new BizException(400, paramName + " 日期格式非法，应为 yyyy-MM-dd: " + raw);
+        }
     }
 
     private double avgRate(List<ProductionStats> list, java.util.function.Function<ProductionStats, Double> getter) {
@@ -455,16 +582,6 @@ public class DashboardServiceImpl implements DashboardService {
         } catch (Exception e) {
             log.error("JSON serialization failed", e);
             return "{}";
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> parseMap(String json) {
-        try {
-            return objectMapper.readValue(json, Map.class);
-        } catch (Exception e) {
-            log.error("JSON deserialization failed", e);
-            return new HashMap<>();
         }
     }
 }

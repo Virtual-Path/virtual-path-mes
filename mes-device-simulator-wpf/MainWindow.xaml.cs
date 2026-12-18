@@ -32,19 +32,31 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// 确保已登录（v1.0.48 起后端全链路 JWT 鉴权）：
-    /// 调 mes-auth 登录接口获取 token，并挂到 HttpClient 默认请求头。
-    /// 幂等：token 未过期时直接复用。
+    /// 通过所配置的 API 网关登录接口获取 token，并挂到 HttpClient 默认请求头。
+    /// 凭据由操作者在 <see cref="LoginDialog"/> 中显式输入，绝不内置默认账号密码。
     /// </summary>
     private async Task EnsureAuthAsync()
     {
         if (!string.IsNullOrEmpty(_authToken) && DateTime.Now < _authExpireAt)
             return;
 
+        string apiBase = apiServerInput.Text.Trim().TrimEnd('/');
+        if (string.IsNullOrEmpty(apiBase))
+            apiBase = "http://localhost:9090";
+
+        (string Username, string Password)? credentials = await Dispatcher.InvokeAsync(() =>
+        {
+            var dialog = new LoginDialog { Owner = this };
+            return dialog.ShowDialog() == true ? dialog.Credentials : null;
+        });
+        if (credentials == null)
+            throw new HttpRequestException("已取消登录，无法连接后端 API");
+        var (username, password) = credentials.Value;
+
         try
         {
-            // 认证服务固定 8081（与 apiServerInput 无关）
-            var payload = new { username = "admin", password = "admin123" };
-            var resp = await _httpClient.PostAsJsonAsync("http://localhost:8081/auth/login", payload);
+            var payload = new { username, password };
+            var resp = await _httpClient.PostAsJsonAsync($"{apiBase}/api/auth/login", payload);
             if (resp.IsSuccessStatusCode)
             {
                 var json = JsonConvert.DeserializeObject<dynamic>(await resp.Content.ReadAsStringAsync());
@@ -58,7 +70,7 @@ public partial class MainWindow : Window
                     return;
                 }
             }
-            throw new HttpRequestException($"认证失败: HTTP {(int)resp.StatusCode}（请确认 mes-auth:8081 已启动）");
+            throw new HttpRequestException($"认证失败: HTTP {(int)resp.StatusCode}（请确认网关 {apiBase} 与 mes-auth 已启动）");
         }
         catch (HttpRequestException)
         {
@@ -66,7 +78,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            throw new HttpRequestException($"无法连接认证服务 mes-auth:8081（{ex.Message}）");
+            throw new HttpRequestException($"无法连接 API 网关 {apiBase}（{ex.Message}）");
         }
     }
 
@@ -164,7 +176,7 @@ public partial class MainWindow : Window
 
         if (_isDarkTheme)
         {
-        ApplyLightTheme();
+            ApplyDarkTheme();
             btnTheme.Content = "☀️ 亮色模式";
         }
         else

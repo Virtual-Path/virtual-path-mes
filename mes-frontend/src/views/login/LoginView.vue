@@ -146,25 +146,6 @@
           </el-button>
         </el-form>
 
-        <!-- 演示账号快捷填充 -->
-        <div class="demo-section">
-          <div class="demo-label">
-            <span class="demo-line"></span>
-            演示账号 · 点击填充
-            <span class="demo-line"></span>
-          </div>
-          <div class="demo-chips">
-            <span
-              v-for="acc in demoAccounts"
-              :key="acc.username"
-              class="demo-chip"
-              :class="{ active: form.username === acc.username }"
-              @click="fillDemo(acc)"
-            >
-              {{ acc.label }} <em>{{ acc.username }}</em>
-            </span>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -190,14 +171,6 @@ const captchaRef = ref<HTMLCanvasElement>()
 const captchaText = ref('')
 
 const form = reactive({ username: '', password: '', captcha: '' })
-
-const demoAccounts = [
-  { label: '管理员', username: 'admin' },
-  { label: '生产主管', username: 'zhangsan' },
-  { label: '操作员', username: 'lisi' },
-  { label: '质检员', username: 'wangwu' },
-  { label: '工程师', username: 'zhaoliu' },
-]
 
 /* ===== 企业公告（轮播） ===== */
 const notices = [
@@ -271,9 +244,13 @@ const probeSystem = async () => {
   const timer = setTimeout(() => controller.abort(), 4000)
   const t0 = performance.now()
   try {
-    await fetch('/auth/actuator/health', { signal: controller.signal, cache: 'no-store' })
-    sysOnline.value = true
-    sysLatency.value = Math.round(performance.now() - t0)
+    const resp = await fetch('/actuator/health', { signal: controller.signal, cache: 'no-store' })
+    if (resp.ok) {
+      sysOnline.value = true
+      sysLatency.value = Math.round(performance.now() - t0)
+    } else {
+      sysOnline.value = false
+    }
   } catch {
     sysOnline.value = false
   } finally {
@@ -290,14 +267,9 @@ const rules = {
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 4, max: 32, message: '长度 4-32 个字符', trigger: 'blur' },
+    { min: 8, max: 32, message: '长度 8-32 个字符', trigger: 'blur' },
   ],
   captcha: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
-}
-
-const fillDemo = (acc: { username: string }) => {
-  form.username = acc.username
-  form.password = 'admin123'
 }
 
 const handleLogin = async () => {
@@ -456,7 +428,7 @@ onUnmounted(() => {
   font-size: 18px;
 }
 .fi-text { display: flex; flex-direction: column; gap: 2px; }
-.fi-text b { color: rgba(255, 255, 255, 0.92); font-size: 14px; font-weight: 600; }
+.fi-text b { color: rgba(242, 240, 233, 0.92); font-size: 14px; font-weight: 600; }
 .fi-text span { color: rgba(242, 240, 233, 0.45); font-size: 12px; }
 
 .brand-footer p {

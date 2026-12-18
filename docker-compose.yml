@@ -4,14 +4,15 @@ services:
     container_name: mes-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123455}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD 未设置，请在 .env 中配置}
       MYSQL_DATABASE: mes_db
     ports:
-      - "3306:3306"
+      # 仅绑定回环：避免 root 口令在局域网裸奔（容器间仍走 mes-network）
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-123455}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:?}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -28,12 +29,15 @@ services:
     container_name: mes-redis
     restart: always
     ports:
-      - "6379:6379"
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes
+      # 仅绑定回环：Redis 无密码，绝不能暴露到局域网
+      - "127.0.0.1:6379:6379"
+    command: >-
+      redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD 未设置，请在 .env 中配置}
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -53,16 +57,24 @@ services:
     # (服务器实测 137 个)；init: true 注入 tini 作为 PID 1 统一回收
     init: true
     ports:
-      - "2181:2181"
+      - "127.0.0.1:2181:2181"
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+      # 显式开放 4lw 命令，避免镜像默认仅白名单 srvr 导致 ruok 健康检查失败
+      ZOOKEEPER_4LW_COMMANDS_WHITELIST: "srvr,ruok"
     healthcheck:
-      test: ["CMD-SHELL", "echo ruok | nc -w 2 localhost 2181 | grep imok"]
+      # 使用白名单内命令 srvr 校验（输出包含 Mode: standalone/leader）
+      test: ["CMD-SHELL", "echo srvr | nc -w 2 localhost 2181 | grep -q 'Mode:'"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 20s
+    volumes:
+      # 同时持久化 data 与 txn log：只挂 data 会因最近的 /cluster/id 事务日志丢失，
+      # 导致 down/up 后 ZK cluster id 变化，与 Kafka meta.properties 不一致而启动失败
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-log:/var/lib/zookeeper/log
     deploy:
       resources:
         limits:
@@ -80,7 +92,7 @@ services:
       zookeeper:
         condition: service_healthy
     ports:
-      - "9092:9092"
+      - "127.0.0.1:9092:9092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_internal:PLAINTEXT
@@ -110,18 +122,49 @@ services:
     networks:
       - mes-network
 
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: mes-influxdb
+    restart: always
+    ports:
+      # 仅绑定回环：看板服务通过 INFLUXDB_URL 访问，无需暴露到局域网
+      - "127.0.0.1:8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_ADMIN_PASSWORD:?INFLUXDB_ADMIN_PASSWORD 未设置，请在 .env 中配置}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-mes}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-mes_metrics}
+      # 管理员 token 必须显式提供（曾因默认值泄露，请勿写回公开默认值）
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:?INFLUXDB_TOKEN 未设置，请在 .env 中配置}
+    healthcheck:
+      test: ["CMD-SHELL", "influx ping >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    networks:
+      - mes-network
+
   emqx:
     image: emqx/emqx:5.8.3
     container_name: mes-emqx
     restart: always
     ports:
-      - "1883:1883"      # MQTT
-      - "18083:18083"    # Dashboard 控制台
+      # MQTT 需要被局域网设备/模拟器访问，保持对外；控制台仅本机
+      - "1883:1883"          # MQTT
+      - "127.0.0.1:18083:18083"   # Dashboard 控制台
     environment:
       EMQX_NODE_NAME: mes-emqx@127.0.0.1
-      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DEFAULT_PASSWORD:-public}
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DEFAULT_PASSWORD:?EMQX_DEFAULT_PASSWORD 未设置，请在 .env 中配置}
     healthcheck:
-      test: ["CMD-SHELL", "emqx ctl status | grep -q 'is running'"]
+      test: ["CMD-SHELL", "emqx ctl status | grep -qE 'is (started|running)'"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -137,6 +180,9 @@ volumes:
   mysql-data:
   redis-data:
   kafka-data:
+  zookeeper-data:
+  zookeeper-log:
+  influxdb-data:
 
 networks:
   mes-network:

@@ -143,7 +143,7 @@
               <span class="security-title">登录令牌</span>
               <span class="security-desc">当前登录状态，有效期至 2026-04-13</span>
             </div>
-            <el-button type="danger" size="small" @click="handleLogoutAll">强制下线</el-button>
+            <el-button type="danger" size="small" @click="handleLogoutAll">退出登录</el-button>
           </div>
         </div>
       </div>
@@ -239,9 +239,11 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getUserInfo, updateProfile, changePassword } from '@/api/auth'
+import { useUserStore } from '@/stores/user'
 import { Camera, Document, Edit, Lock, Iphone, Message, Key, Operation, Monitor, Setting, Download, User } from '@element-plus/icons-vue'
 
 const router = useRouter()
+const userStore = useUserStore()
 
 const userInfo = ref<any>({
   username: '',
@@ -273,12 +275,12 @@ const passwordRules = {
   oldPassword: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 6, message: '密码长度至少6位', trigger: 'blur' }
+    { min: 8, max: 32, message: '密码长度至少8位', trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: '请确认新密码', trigger: 'blur' },
     {
-      validator: (rule: any, value: string, callback: any) => {
+      validator: (_rule: any, value: string, callback: any) => {
         if (value !== passwordForm.newPassword) {
           callback(new Error('两次输入的密码不一致'))
         } else {
@@ -346,10 +348,11 @@ const handleChangePassword = async () => {
   }
 }
 
-const handleLogoutAll = () => {
-  ElMessageBox.confirm('确定要强制下线当前登录的所有设备吗？', '提示', { type: 'warning' })
-    .then(() => {
-      ElMessage.success('已强制下线其他设备')
+const handleLogoutAll = async () => {
+  ElMessageBox.confirm('确定退出当前登录账号吗？', '提示', { type: 'warning' })
+    .then(async () => {
+      await userStore.logout()
+      router.push('/login')
     })
     .catch(() => {})
 }

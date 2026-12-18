@@ -5,10 +5,10 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.mes.common.entity.Bom;
 import com.mes.common.entity.BomItem;
-import com.mes.common.entity.Inventory;
-import com.mes.common.entity.InventoryTransaction;
 import com.mes.common.entity.Material;
 import com.mes.common.exception.BizException;
+import com.mes.dashboard.entity.Inventory;
+import com.mes.dashboard.entity.InventoryTransaction;
 import com.mes.dashboard.mapper.BomItemMapper;
 import com.mes.dashboard.mapper.BomMapper;
 import com.mes.dashboard.mapper.InventoryMapper;
@@ -27,7 +27,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -39,8 +39,6 @@ public class BomServiceImpl implements BomService {
     private final BomItemMapper bomItemMapper;
     private final InventoryMapper inventoryMapper;
     private final InventoryTransactionMapper inventoryTransactionMapper;
-
-    private static final AtomicLong txCounter = new AtomicLong(0);
 
     // ==================== Material ====================
 
@@ -72,7 +70,8 @@ public class BomServiceImpl implements BomService {
 
     @Override
     public PageResult<Material> listMaterials(String keyword, String materialType, String status, int page, int size) {
-        Page<Material> p = new Page<>(page, size);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        Page<Material> p = new Page<>(Math.max(page, 1), safeSize);
         LambdaQueryWrapper<Material> query = new LambdaQueryWrapper<>();
         if (StringUtils.isNotBlank(keyword)) {
             query.and(w -> w.like(Material::getMaterialCode, keyword)
@@ -133,6 +132,7 @@ public class BomServiceImpl implements BomService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteBom(Long id) {
         bomMapper.deleteById(id);
         bomItemMapper.delete(new LambdaQueryWrapper<BomItem>().eq(BomItem::getBomId, id));
@@ -233,58 +233,65 @@ public class BomServiceImpl implements BomService {
         if (StringUtils.isNotBlank(warehouse)) {
             query.eq(Inventory::getWarehouse, warehouse);
         }
-        query.eq(Inventory::getDeleted, 0);
-        query.orderByDesc(Inventory::getCreateTime);
+        // inventory 表无 deleted / create_time 列（见实体注释），按更新时间倒序
+        query.orderByDesc(Inventory::getUpdateTime);
         return inventoryMapper.selectList(query);
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Inventory adjustInventory(Long inventoryId, BigDecimal quantity, String remark) {
+        if (quantity == null || quantity.compareTo(BigDecimal.ZERO) == 0) {
+            throw new BizException("调整数量不能为 0");
+        }
         Inventory inv = inventoryMapper.selectById(inventoryId);
         if (inv == null) {
             throw new BizException("Inventory not found: " + inventoryId);
         }
+        BigDecimal oldQuantity = inv.getQuantity() == null ? BigDecimal.ZERO : inv.getQuantity();
 
-        BigDecimal oldQuantity = inv.getQuantity();
-        BigDecimal newQuantity = oldQuantity.add(quantity);
-        if (newQuantity.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BizException("Insufficient inventory: current=" + oldQuantity + ", adjust=" + quantity);
-        }
-
-        // 并发安全：条件更新（库存必须 >= |delta|），防止并发调整互相覆盖导致超卖/漏减
+        // 并发安全：把「加法」放到 SQL 里做（增量更新），而不是读-改-写绝对值。
+        // 否则两个并发 +5 都会读到 10、都算出 15、都通过 WHERE，最后都写 15，丢一次增量。
+        // {0} 占位符参数化，杜绝拼接注入。WHERE 上的 ge 只是防负库存的护栏，
+        // 不再承担并发正确性（并发正确性由数据库对行的行锁 + 增量表达式保证）。
         BigDecimal minRequired = quantity.compareTo(BigDecimal.ZERO) >= 0 ? BigDecimal.ZERO : quantity.negate();
         int updated = inventoryMapper.update(null, new LambdaUpdateWrapper<Inventory>()
+                .setSql("quantity = quantity + {0}", quantity)
                 .eq(Inventory::getId, inventoryId)
                 .ge(Inventory::getQuantity, minRequired)
-                .set(Inventory::getQuantity, newQuantity)
                 .set(Inventory::getLastTransactionTime, LocalDateTime.now()));
         if (updated == 0) {
-            Inventory latest = inventoryMapper.selectById(inventoryId);
-            BigDecimal current = latest == null ? BigDecimal.ZERO : latest.getQuantity();
-            throw new BizException("库存已被并发调整，请刷新后重试（当前=" + current + "）");
+            throw new BizException("库存不足或已被并发调整，当前库存=" + oldQuantity + "，调整量=" + quantity);
         }
+
+        // 更新后重读，取真实的结存（可能已包含其它事务刚提交的增量），
+        // 保证交易记录里的 balance_after 与库中实际值一致。
+        Inventory latest = inventoryMapper.selectById(inventoryId);
+        BigDecimal balanceAfter = latest != null && latest.getQuantity() != null
+                ? latest.getQuantity()
+                : oldQuantity.add(quantity);
 
         InventoryTransaction tx = new InventoryTransaction();
         tx.setTransactionNo(generateTransactionNo());
         tx.setMaterialId(inv.getMaterialId());
         tx.setTransactionType(quantity.compareTo(BigDecimal.ZERO) >= 0 ? "IN" : "OUT");
         tx.setQuantity(quantity);
-        tx.setBalanceAfter(newQuantity);
+        tx.setBalanceAfter(balanceAfter);
         tx.setBatchNo(inv.getBatchNo());
         tx.setReferenceType("ADJUST");
         tx.setReferenceId(inventoryId);
         tx.setRemark(remark);
-        tx.setCreateBy("SYSTEM");
-        tx.setDeleted(0);
+        // create_by 在 DDL 中是 BIGINT，系统自动调整没有登录用户时留空
+        tx.setCreateBy(com.mes.common.security.UserContext.getUserId());
         inventoryTransactionMapper.insert(tx);
 
-        inv.setQuantity(newQuantity);
+        inv.setQuantity(balanceAfter);
         // available_quantity 为数据库生成列，仅用于响应展示，不做持久化赋值
-        inv.setAvailableQuantity(newQuantity.subtract(inv.getLockedQuantity()));
+        inv.setAvailableQuantity(balanceAfter.subtract(
+                inv.getLockedQuantity() == null ? BigDecimal.ZERO : inv.getLockedQuantity()));
         inv.setLastTransactionTime(LocalDateTime.now());
 
-        log.info("Inventory adjusted: id={}, old={}, new={}, delta={}", inventoryId, oldQuantity, newQuantity, quantity);
+        log.info("Inventory adjusted: id={}, old={}, new={}, delta={}", inventoryId, oldQuantity, balanceAfter, quantity);
         return inv;
     }
 
@@ -297,14 +304,20 @@ public class BomServiceImpl implements BomService {
         if (StringUtils.isNotBlank(transactionType)) {
             query.eq(InventoryTransaction::getTransactionType, transactionType);
         }
-        query.eq(InventoryTransaction::getDeleted, 0);
+        // inventory_transaction 表无 deleted 列，不能按 deleted=0 过滤（否则 SQL 报 1054）
         query.orderByDesc(InventoryTransaction::getCreateTime);
         return inventoryTransactionMapper.selectList(query);
     }
 
+    /**
+     * 生成全局唯一的交易编号。
+     * 原来的 {@code AtomicLong % 999999} 是 JVM 本地的：多副本部署或累计 100 万次调整后必然重复，
+     * 而 transaction_no 上并没有唯一约束兜底，重复编号会让流水无法对账。
+     * 这里改用 UUID 派生后缀，多副本天然不碰撞，也不需要额外基础设施。
+     */
     private String generateTransactionNo() {
         String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long seq = txCounter.incrementAndGet() % 999999;
-        return "TX" + datePart + String.format("%06d", seq);
+        String rand = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+        return "TX" + datePart + rand;
     }
 }

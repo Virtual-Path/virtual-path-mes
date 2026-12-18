@@ -1,4 +1,5 @@
 """智能分析服务模块"""
+import contextlib
 import numpy as np
 from typing import Dict, List, Optional, Any
 from datetime import datetime, timedelta
@@ -8,6 +9,19 @@ import pymysql
 from src.services.conversation_store import DB_CONFIG
 
 logger = logging.getLogger(__name__)
+
+#: 数据不可用时统一的显式标记 —— 绝不用合成数值冒充模型/统计输出
+DATA_UNAVAILABLE = "unavailable"
+
+
+class AnalysisDataUnavailableError(RuntimeError):
+    """缺少完成该分析所需的历史数据。
+
+    之前这些函数在没有数据时会静默返回 ``base=1000, slope=5.0`` /
+    硬编码根因 / ``offset = (order_id*127+31) % 1000`` 之类的**编造数值**，
+    路由再以 HTTP 200 + ``success: true`` 返回，前端无从分辨真假。
+    现在一律显式失败。
+    """
 
 
 class EnergyOptimizationService:
@@ -185,14 +199,16 @@ class EnergyOptimizationService:
         """从 dash_device_status 读取真实遥测"""
         try:
             conn = pymysql.connect(**DB_CONFIG)
-            cur = conn.cursor()
-            cur.execute(
-                "SELECT device_code, device_name, device_type, status, temperature, speed "
-                "FROM dash_device_status WHERE device_code = %s AND deleted = 0 LIMIT 1",
-                (device_code,),
-            )
-            row = cur.fetchone()
-            conn.close()
+            try:
+                cur = conn.cursor()
+                cur.execute(
+                    "SELECT device_code, device_name, device_type, status, temperature, speed "
+                    "FROM dash_device_status WHERE device_code = %s AND deleted = 0 LIMIT 1",
+                    (device_code,),
+                )
+                row = cur.fetchone()
+            finally:
+                conn.close()
             return dict(row) if row else None
         except Exception as e:
             logger.warning(f"读取设备{device_code}遥测失败，使用请求参数: {e}")
@@ -288,8 +304,13 @@ class SPCService:
         parameter: str,
         measurements: List[float],
     ) -> Dict[str, Any]:
+        # 数据量不足是**业务失败**，不是 200 里的一个 error 字段。
+        # 之前这里 return {"error": ...}，路由再包成 {"success": True, ...}。
         if not measurements or len(measurements) < 5:
-            return {"error": "数据量不足，需要至少5个数据点"}
+            raise AnalysisDataUnavailableError(
+                f"SPC 分析需要至少 5 个数据点，当前仅 {len(measurements or [])} 个。"
+                "请先采集设备历史测量数据。"
+            )
 
         arr = np.array(measurements, dtype=float)
         n = len(arr)
@@ -416,6 +437,7 @@ class SPCService:
     def _load_spec(self, parameter: str) -> dict:
         """从 proc_parameter 读取真实工艺规格限"""
         aliases = self.PARAM_ALIAS.get(parameter, [parameter])
+        conn = None
         try:
             conn = pymysql.connect(**DB_CONFIG)
             cur = conn.cursor()
@@ -428,16 +450,17 @@ class SPCService:
                 )
                 row = cur.fetchone()
                 if row:
-                    conn.close()
                     return {
                         "name": row["param_name"], "unit": row.get("unit", ""),
                         "lsl": float(row["min_value"]), "usl": float(row["max_value"]),
                         "target": float(row["param_value"]) if row.get("param_value") is not None else None,
                         "source": "proc_parameter(工艺参数表)",
                     }
-            conn.close()
         except Exception as e:
             logger.warning(f"读取工艺规格失败: {e}")
+        finally:
+            if conn is not None:
+                conn.close()
         return {"lsl": None, "usl": None, "target": None, "source": "estimated(6σ窗口估算)"}
 
     def _check_rule(self, rule: dict, z: np.ndarray, arr: np.ndarray) -> tuple:
@@ -514,7 +537,16 @@ class SPCService:
 
 
 class CapacityPredictionService:
-    """产能预测 — 时序趋势+周期"""
+    """产能预测 — 历史产量驱动的时序趋势预测
+
+    **必须**提供真实历史产量：没有历史时返回 ``data_source: unavailable``，
+    绝不返回 ``base=1000, slope=5.0`` 这类凭空捏造的曲线。
+    """
+
+    #: 至少需要多少个历史点才能拟合趋势（低于此值线性外推不可信）
+    MIN_HISTORY = 3
+    #: 单次预测最大天数（防止 range(days_ahead) 分配巨量内存）
+    MAX_DAYS = 90
 
     def predict(
         self,
@@ -524,12 +556,37 @@ class CapacityPredictionService:
         days_ahead: int = 7,
         historical_outputs: Optional[List[float]] = None,
     ) -> Dict[str, Any]:
-        if historical_outputs and len(historical_outputs) >= 3:
-            hist = np.array(historical_outputs)
-            base = float(np.mean(hist))
-            slope = float(np.polyfit(np.arange(len(hist)), hist, 1)[0])
-        else:
-            base, slope = 1000.0, 5.0
+        # 防御 days_ahead：0 会导致 ZeroDivisionError，负数/超大值无意义
+        if days_ahead is None:
+            days_ahead = 7
+        days_ahead = int(days_ahead)
+        if days_ahead < 1 or days_ahead > self.MAX_DAYS:
+            raise ValueError(f"days_ahead 必须在 1..{self.MAX_DAYS} 之间，收到 {days_ahead}")
+
+        hist = [float(v) for v in (historical_outputs or []) if v is not None]
+        if len(hist) < self.MIN_HISTORY:
+            # 无真实历史 → 显式声明不可用，而不是编造 base=1000/slope=5.0
+            return {
+                "production_line_id": production_line_id,
+                "product_type": product_type,
+                "predictions": [],
+                "data_source": DATA_UNAVAILABLE,
+                "unavailable_reason": (
+                    f"产能预测需要至少 {self.MIN_HISTORY} 个历史产量点，"
+                    f"当前收到 {len(hist)} 个。请接入产线产量历史后重试。"
+                ),
+                "required_field": "historical_outputs",
+                "summary": {
+                    "total": 0,
+                    "daily_avg": 0,
+                    "trend": DATA_UNAVAILABLE,
+                    "confidence": 0.0,
+                },
+            }
+
+        arr = np.array(hist)
+        base = float(np.mean(arr))
+        slope = float(np.polyfit(np.arange(len(arr)), arr, 1)[0])
 
         weekday_names = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
         today = datetime.now()
@@ -553,17 +610,30 @@ class CapacityPredictionService:
             "production_line_id": production_line_id,
             "product_type": product_type,
             "predictions": predictions,
+            "data_source": "historical_outputs",
+            "history_points": len(hist),
             "summary": {
                 "total": round(total, 0),
+                # days_ahead 已保证 >= 1，此处不会除零
                 "daily_avg": round(total / days_ahead, 0),
                 "trend": "上升" if slope > 0 else "下降" if slope < 0 else "稳定",
-                "confidence": round(min(0.95, 0.7 + 0.02 * len(historical_outputs or [])), 2),
+                "confidence": round(min(0.95, 0.7 + 0.02 * len(hist)), 2),
             },
         }
 
 
 class RootCauseAnalysisService:
-    """根因分析 — Z-Score异常检测"""
+    """根因分析 — 基于真实工艺参数序列的 Z-Score 异常检测。
+
+    没有真实参数序列时返回 ``data_source: unavailable``，**不**返回硬编码的
+    "温度偏离/速度波动/材料偏差..." 五条编造根因，也**不**编造
+    ``QC-{2024000+id}`` 这样的相似案例 ID。
+    """
+
+    #: 每个参数至少需要多少个采样点才做 Z-Score
+    MIN_POINTS = 3
+    #: |z| 超过该阈值才认为异常
+    Z_THRESHOLD = 1.5
 
     def analyze(
         self, quality_record_id: int, include_similar_cases: bool = True,
@@ -572,15 +642,15 @@ class RootCauseAnalysisService:
         causes = []
         if parameters:
             for name, vals in parameters.items():
-                if len(vals) < 3:
+                if not isinstance(vals, (list, tuple)) or len(vals) < self.MIN_POINTS:
                     continue
-                arr = np.array(vals)
+                arr = np.array([float(v) for v in vals])
                 mu, sigma = float(np.mean(arr)), float(np.std(arr))
                 if sigma < 0.01 * abs(mu + 0.01):
                     continue
                 last = vals[-1]
                 z = abs(last - mu) / sigma
-                if z > 1.5:
+                if z > self.Z_THRESHOLD:
                     direction = "偏高" if last > mu else "偏低"
                     causes.append({
                         "cause": f"{name}{direction}",
@@ -592,26 +662,41 @@ class RootCauseAnalysisService:
                         "recommendation": self._r(name, direction),
                     })
 
-        if not causes:
-            causes = [{"cause": c, "impact": i, "probability": p, "recommendation": r} for c, i, p, r in [
-                ("温度偏离", 0.35, 0.82, "检查温控系统PID参数"),
-                ("速度波动", 0.28, 0.65, "检查电机驱动器稳定性"),
-                ("材料偏差", 0.22, 0.48, "抽检原材料批次"),
-                ("压力异常", 0.12, 0.31, "检查气路密封"),
-                ("振动加剧", 0.08, 0.25, "检查轴承和传动"),
-            ]]
-
         causes.sort(key=lambda x: x["impact"], reverse=True)
-        primary, secondary = causes[:3], causes[3:]
-        similar = [{"case_id": f"QC-{2024000+quality_record_id-i*11}", "similarity": round(0.88-i*0.12, 2), "root_cause": c["cause"]} for i, c in enumerate(primary)] if include_similar_cases else []
 
+        if not causes:
+            # 无真实数据 / 未检出异常 —— 显式声明，绝不填充编造根因
+            return {
+                "quality_record_id": quality_record_id,
+                "primary_causes": [],
+                "secondary_causes": [],
+                "similar_cases": [],
+                "actions": [],
+                "method": "z_score_analysis",
+                "data_source": DATA_UNAVAILABLE,
+                "unavailable_reason": (
+                    "缺少可用的工艺参数历史序列，无法计算 Z-Score 根因。"
+                    "请传入 parameters（形如 {'temperature': [..], 'speed': [..]}，"
+                    f"每项至少 {self.MIN_POINTS} 个采样点）。"
+                    if not parameters
+                    else "所提供的工艺参数序列中未检出 |z| > 1.5 的异常点。"
+                ),
+                "required_field": "parameters",
+            }
+
+        primary, secondary = causes[:3], causes[3:]
         return {
             "quality_record_id": quality_record_id,
             "primary_causes": primary,
             "secondary_causes": secondary,
-            "similar_cases": similar,
+            # 相似案例需要真实案例库查询；当前未接入，因此**不**生成
+            # QC-{2024000+...} 这类编造 ID。
+            "similar_cases": [],
+            "similar_cases_available": False,
+            "similar_cases_note": "相似案例库尚未接入，不提供（避免返回不存在的案例编号）",
             "actions": [f"{i+1}. {c['recommendation']}" for i, c in enumerate(primary)] + ["加强过程监控"],
-            "method": "z_score_analysis" if parameters else "knowledge_base",
+            "method": "z_score_analysis",
+            "data_source": "process_parameters",
         }
 
     def _r(self, p: str, d: str) -> str:
@@ -621,24 +706,58 @@ class RootCauseAnalysisService:
 
 
 class DeliveryPredictionService:
-    """交期预测 — 历史数据驱动"""
+    """交期预测 — 历史交期驱动的区间估计
 
-    def predict(self, order_ids: List[int], historical_lead_times: Optional[List[float]] = None) -> Dict[str, Any]:
-        if historical_lead_times and len(historical_lead_times) >= 3:
-            hist = np.array(historical_lead_times)
-            mean_lt = float(np.mean(hist))
-            std_lt = float(np.std(hist))
+    **不**再使用 ``offset = ((order_id * 127 + 31) % 1000) / 1000 - 0.5``
+    这种由订单号推导出的伪随机偏移 —— 那会让每个工单都拿到一个看起来
+    精确、实则纯属捏造的交期与风险等级。没有真实历史交期时返回
+    ``data_source: unavailable``。
+    """
+
+    MIN_HISTORY = 3
+
+    def predict(self, order_ids: List[int],
+                historical_lead_times: Optional[List[float]] = None) -> Dict[str, Any]:
+        if not order_ids:
+            raise ValueError("order_ids 不能为空")
+
+        hist = [float(v) for v in (historical_lead_times or []) if v is not None]
+        if len(hist) < self.MIN_HISTORY:
+            return {
+                "orders": [],
+                "data_source": DATA_UNAVAILABLE,
+                "unavailable_reason": (
+                    f"交期预测需要至少 {self.MIN_HISTORY} 个历史交期样本，"
+                    f"当前收到 {len(hist)} 个。请接入历史交期数据后重试。"
+                ),
+                "required_field": "historical_lead_times",
+                "summary": {
+                    "total": 0, "on_time": 0, "at_risk": 0, "delayed": 0,
+                    "overall_risk": DATA_UNAVAILABLE,
+                },
+                "avg_lead_time": None,
+                "recommendations": [],
+            }
+
+        mean_lt = float(np.mean(hist))
+        std_lt = float(np.std(hist))
+        # 只有真实统计才有意义：离散度为 0 时退化为确定性预测
+        if std_lt <= 0:
+            lead_time_days: Optional[float] = mean_lt
         else:
-            mean_lt, std_lt = 7.0, 2.0
+            lead_time_days = None
 
         today = datetime.now()
         orders = []
         for order_id in order_ids:
-            # 确定性偏移（基于order_id mod，不使用random seed）
-            offset = ((order_id * 127 + 31) % 1000) / 1000 - 0.5  # [-0.5, 0.5]
-            lt = max(1, mean_lt + offset * std_lt)
+            if lead_time_days is not None:
+                lt = lead_time_days
+            else:
+                # 用真实历史分布的分位数做区间估计（而非按 ID 生成的伪随机数）
+                lt = float(np.percentile(hist, 75))
+            lt = max(1.0, lt)
             comp = today + timedelta(days=int(lt))
-            delay = max(0, int(lt - mean_lt - std_lt * 0.5))
+            delay = max(0, int(lt - mean_lt - std_lt * 0.5)) if std_lt > 0 else 0
             risk = "HIGH" if delay > 0 else "MEDIUM" if lt > mean_lt else "LOW"
             orders.append({
                 "order_id": order_id,
@@ -654,6 +773,8 @@ class DeliveryPredictionService:
 
         return {
             "orders": orders,
+            "data_source": "historical_lead_times",
+            "history_points": len(hist),
             "summary": {
                 "total": len(order_ids), "on_time": len(order_ids) - delayed - at_risk,
                 "at_risk": at_risk, "delayed": delayed, "overall_risk": overall,

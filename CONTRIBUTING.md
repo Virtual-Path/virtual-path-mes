@@ -14,9 +14,13 @@
 
 1. Fork 本仓库，从 `develop` 创建特性分支：`git checkout -b feat/xxx develop`
 2. 遵循现有代码风格与分层规范（Controller → Service → ServiceImpl → Mapper）
-3. 本地验证通过后再提交（见下方"提交前检查"）
-4. 提交后推送到你的 Fork，并向 `develop` 发起 Pull Request
-5. 等待 Review 与 CI 通过后合并
+3. 本地启动开发环境（跨平台一键启动，详见 [scripts/README.md](scripts/README.md)）：
+   - `npm run dev:doctor`（可选，检查本机工具链与端口）
+   - `npm run dev`（自动生成 `.env`、启动基础设施/数据库/全部后端/AI/设备网关/前端）
+   - `npm run dev:status` / `npm run dev:logs -- <服务> -f` / `npm run dev:stop` / `npm run dev:down`
+4. 本地验证通过后再提交（见下方"提交前检查"）
+5. 提交后推送到你的 Fork，并向 `develop` 发起 Pull Request
+6. 等待 Review 与 CI 通过后合并
 
 ## 提交前检查
 

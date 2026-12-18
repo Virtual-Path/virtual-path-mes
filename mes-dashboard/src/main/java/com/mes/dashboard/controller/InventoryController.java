@@ -1,9 +1,9 @@
 package com.mes.dashboard.controller;
 
-import com.mes.common.entity.Inventory;
-import com.mes.common.entity.InventoryTransaction;
 import com.mes.common.result.Result;
 import com.mes.common.security.RequireRole;
+import com.mes.dashboard.entity.Inventory;
+import com.mes.dashboard.entity.InventoryTransaction;
 import com.mes.dashboard.service.BomService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -43,10 +43,14 @@ public class InventoryController {
         if (inventoryIdValue == null || quantityValue == null) {
             return Result.fail(400, "参数缺失: inventoryId / quantity 不能为空");
         }
-        Long inventoryId = Long.valueOf(inventoryIdValue.toString());
-        BigDecimal quantity = new BigDecimal(quantityValue.toString());
-        String remark = (String) params.getOrDefault("remark", "");
-        return Result.ok(bomService.adjustInventory(inventoryId, quantity, remark));
+        try {
+            Long inventoryId = Long.valueOf(inventoryIdValue.toString());
+            BigDecimal quantity = new BigDecimal(quantityValue.toString());
+            String remark = params.get("remark") == null ? "" : String.valueOf(params.get("remark"));
+            return Result.ok(bomService.adjustInventory(inventoryId, quantity, remark));
+        } catch (NumberFormatException | ClassCastException e) {
+            return Result.fail(400, "参数格式错误: inventoryId/quantity 必须为数字");
+        }
     }
 
     @GetMapping("/transaction/list")

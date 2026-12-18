@@ -1,11 +1,6 @@
 package com.mes.quality.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 
 import com.mes.common.entity.BaseEntity;
 import lombok.Data;
@@ -17,16 +12,16 @@ import java.time.LocalDateTime;
  * 质检记录实体类
  * @author MES
  * @description 存储质检记录信息，包括工单、产品SN、检验结果等
+ *
+ * <p>主键策略统一由 {@code BaseEntity} 提供（{@code @TableId(ASSIGN_ID)}）。
+ * 本类此前重复声明了 {@code @TableId(type = IdType.AUTO) private Long id}，
+ * 会遮蔽父类字段：Lombok 生成的 getter 读子类字段（永远 null），
+ * 而 MyBatis-Plus 映射/回填的是父类字段，两边指向不同的存储位置。</p>
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("qms_quality_record")
 public class QualityRecord extends BaseEntity {
-
-    /** 记录ID */
-    @TableId(type = IdType.AUTO)
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long id;
 
     /** 工单ID */
     private Long workOrderId;

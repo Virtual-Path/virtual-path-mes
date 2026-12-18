@@ -1,3 +1,5 @@
+USE mes_db;
+
 -- =====================================================
 -- V12__planning_permissions.sql
 -- 排产看板权限：菜单 + 权限码(planning:view / planning:edit) + 角色分配

@@ -303,7 +303,7 @@ const onClick = (e: MouseEvent) => {
     const entry = root ? deviceMeshes.find((m) => m.mesh === root) : null
     if (entry) {
       const d = entry.userData
-      router.push({ path: '/device', query: { code: d.deviceCode || d.deviceName } })
+      router.push({ path: '/device', query: { device: d.deviceCode || d.deviceName } })
       return
     }
   }
@@ -332,7 +332,7 @@ onMounted(() => {
       if (!scene) return
       scene.traverse((o: any) => {
         if (o instanceof THREE.GridHelper) {
-          ;(o.material as THREE.Material).color.set(themeStore.isDark ? 0x6366f1 : 0x4444aa)
+          ;(o.material as THREE.LineBasicMaterial).color.set(themeStore.isDark ? 0x6366f1 : 0x4444aa)
         }
       })
     }

@@ -1,3 +1,5 @@
+USE mes_db;
+
 -- =====================================================
 -- V14__add_device_type.sql
 -- 为 dash_device_status 表补 device_type 字段（幂等）

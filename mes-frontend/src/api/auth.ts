@@ -53,3 +53,7 @@ export function changePassword(data: {
 }) {
   return request({ url: '/auth/password', method: 'put', data })
 }
+
+export function logout() {
+  return request({ url: '/auth/logout', method: 'post' })
+}

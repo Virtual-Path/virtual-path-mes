@@ -9,11 +9,13 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.listener.ListenerExecutionFailedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,52 +30,95 @@ public class KafkaAlarmEventConsumer {
 
     private final AlarmMapper alarmMapper;
     private final DeviceStatusMapper deviceStatusMapper;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    /** Spring 托管的 ObjectMapper；手写 new ObjectMapper() 会丢掉 JavaTimeModule 等全部定制 */
+    private final ObjectMapper objectMapper;
 
+    /**
+     * 消费告警事件。
+     *
+     * <p><b>不再吞异常</b>：原实现 catch 之后正常返回，Spring Kafka 认为处理成功 → 提交 offset →
+     * 消息永久丢失。异常一律外抛，由 {@code KafkaErrorHandlerConfig} 的 DefaultErrorHandler
+     * 重试，失败则进 {@code mes-alarm-event.DLT} 死信队列。</p>
+     */
     @KafkaListener(topics = "mes-alarm-event", groupId = "mes-dashboard-consumer")
     public void consumeAlarmEvent(String message) {
+        Map<String, Object> data;
         try {
-            Map<String, Object> data = objectMapper.readValue(message, Map.class);
-
-            String deviceId = (String) data.get("deviceId");
-            if (deviceId == null) {
-                deviceId = (String) data.get("deviceCode");
-            }
-            if (deviceId == null) {
-                log.warn("Alarm message missing deviceId/deviceCode");
-                return;
-            }
-
-            String status = (String) data.get("status");
-            if (status == null) {
-                log.warn("Alarm message missing status for device {}", deviceId);
-                return;
-            }
-
-            // 同步设备状态
-            updateDeviceStatus(deviceId, status);
-
-            // 仅 ALARM 状态产生告警记录
-            if (!"ALARM".equalsIgnoreCase(status)) {
-                return;
-            }
-
-            DeviceStatus device = findDevice(deviceId);
-            AlarmEvent alarm = new AlarmEvent();
-            alarm.setAlarmCode("ALM-" + deviceId + "-" + System.currentTimeMillis());
-            alarm.setMessage(buildAlarmMessage(deviceId, device, data));
-            alarm.setLevel(resolveLevel(data));
-            alarm.setAlarmType("DEVICE_STATUS");
-            alarm.setDeviceCode(deviceId);
-            alarm.setDeviceName(device != null ? device.getDeviceName() : null);
-            alarm.setStatus("ACTIVE");
-            alarm.setDeleted(0);
-            alarm.setOccurrenceTime(resolveOccurrenceTime(data));
-
-            alarmMapper.insert(alarm);
-            log.info("Alarm recorded for device {}: {}", deviceId, alarm.getMessage());
+            data = objectMapper.readValue(message, Map.class);
         } catch (Exception e) {
-            log.error("Failed to process alarm event: {}", e.getMessage());
+            throw new ListenerExecutionFailedException("告警事件消息不是合法JSON", e);
+        }
+
+        String deviceId = (String) data.get("deviceId");
+        if (deviceId == null) {
+            deviceId = (String) data.get("deviceCode");
+        }
+        if (deviceId == null) {
+            throw new ListenerExecutionFailedException("告警消息缺少 deviceId/deviceCode");
+        }
+
+        String status = (String) data.get("status");
+        if (status == null) {
+            throw new ListenerExecutionFailedException("告警消息缺少 status: device=" + deviceId);
+        }
+
+        // 同步设备状态
+        updateDeviceStatus(deviceId, status);
+
+        // 仅 ALARM 状态产生告警记录；离开 ALARM 时自动关闭旧告警，
+        // 这样同一设备再次告警时不会被下面的幂等守卫误判成重复。
+        if (!"ALARM".equalsIgnoreCase(status)) {
+            resolveActiveAlarms(deviceId, "设备状态恢复为 " + status + "，自动解决");
+            return;
+        }
+
+        DeviceStatus device = findDevice(deviceId);
+        String level = resolveLevel(data);
+
+        // 幂等守卫：(device_code, alarm_code) 上已有 ACTIVE 告警 → 说明同一次告警已记录过，
+        // 跳过。Kafka 重投 / 设备重复上报 ALARM 都不会再插一条重复的 dash_alarm_event。
+        String alarmCode = "ALM-" + deviceId + "-" + level;
+        if (hasActiveAlarm(deviceId, alarmCode)) {
+            log.info("告警已存在，跳过重复写入: device={}, alarmCode={}", deviceId, alarmCode);
+            return;
+        }
+
+        AlarmEvent alarm = new AlarmEvent();
+        alarm.setAlarmCode(alarmCode);
+        alarm.setMessage(buildAlarmMessage(deviceId, device, data));
+        alarm.setLevel(level);
+        alarm.setAlarmType("DEVICE_STATUS");
+        alarm.setDeviceCode(deviceId);
+        alarm.setDeviceName(device != null ? device.getDeviceName() : null);
+        alarm.setStatus("ACTIVE");
+        alarm.setDeleted(0);
+        alarm.setOccurrenceTime(resolveOccurrenceTime(data));
+
+        alarmMapper.insert(alarm);
+        log.info("Alarm recorded for device {}: {}", deviceId, alarm.getMessage());
+    }
+
+    /** (device_code, alarm_code) 上是否已有活跃告警 */
+    private boolean hasActiveAlarm(String deviceCode, String alarmCode) {
+        Long count = alarmMapper.selectCount(new LambdaQueryWrapper<AlarmEvent>()
+                .eq(AlarmEvent::getDeviceCode, deviceCode)
+                .eq(AlarmEvent::getAlarmCode, alarmCode)
+                .eq(AlarmEvent::getStatus, "ACTIVE"));
+        return count != null && count > 0;
+    }
+
+    /** 自动解决该设备全部活跃告警 */
+    private void resolveActiveAlarms(String deviceId, String remarks) {
+        List<AlarmEvent> actives = alarmMapper.selectList(new LambdaQueryWrapper<AlarmEvent>()
+                .eq(AlarmEvent::getDeviceCode, deviceId)
+                .eq(AlarmEvent::getStatus, "ACTIVE"));
+        for (AlarmEvent a : actives) {
+            a.setStatus("RESOLVED");
+            a.setResolveTime(LocalDateTime.now());
+            a.setResolveUser("SYSTEM");
+            a.setRemarks(remarks);
+            alarmMapper.updateById(a);
+            log.info("自动解决告警: {} ({})", a.getAlarmCode(), deviceId);
         }
     }
 
@@ -88,7 +133,8 @@ public class KafkaAlarmEventConsumer {
             device.setLastHeartbeat(LocalDateTime.now());
             deviceStatusMapper.updateById(device);
         } catch (Exception e) {
-            log.warn("Failed to sync device status for {}: {}", deviceId, e.getMessage());
+            // 设备状态同步失败不阻断告警落库，但必须让调用方看到：抛出去交给重试/DLQ
+            throw new IllegalStateException("同步设备状态失败: " + deviceId, e);
         }
     }
 

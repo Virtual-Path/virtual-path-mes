@@ -1,8 +1,8 @@
-FROM node:18-alpine AS builder
+FROM node:22-alpine AS builder
 
-# 构建期 Vite 环境变量（docker compose build.args 传入，缺省用 .env.production）
-ARG VITE_API_BASE_URL
-ARG VITE_AI_SERVICE_URL
+# 构建期 Vite 环境变量（docker compose build.args 可覆盖；缺省使用生产路径 /api、/ai）
+ARG VITE_API_BASE_URL=/api
+ARG VITE_AI_SERVICE_URL=/ai
 # npm 镜像源（国内服务器默认 npmmirror，海外可用 --build-arg NPM_REGISTRY=https://registry.npmjs.org 覆盖）
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}

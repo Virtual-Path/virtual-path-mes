@@ -22,4 +22,9 @@ public class SysUserAuth extends BaseEntity {
     @TableField("role")
     @JsonIgnore
     private String role;
+
+    /** 状态：1-在职 0-离职 */
+    @TableField("status")
+    @JsonIgnore
+    private Integer status;
 }

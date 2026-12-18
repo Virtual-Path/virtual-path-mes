@@ -1,13 +1,15 @@
 """大模型路由模块"""
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+import asyncio
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 import yaml
 import os
 
-from src.services.llm_service import LLmService
+from src.security import current_user, verify_token
+from src.services.llm_service import get_llm_service
 
 logger = logging.getLogger(__name__)
 
@@ -18,16 +20,40 @@ try:
 except Exception:
     config = {"llm": {"model": "glm-4"}}
 
-llm_service = LLmService(config)
+# 进程级单例（此前本模块、analysis.py、agent.py 各自 new 了一个 LLmService）
+llm_service = get_llm_service(config)
 
 router = APIRouter(prefix="/api/v1/llm", tags=["大模型"])
 
 
 class ChatRequest(BaseModel):
     """对话请求模型"""
-    message: str = Field(..., description="用户消息")
+    message: str = Field(..., min_length=1, max_length=4000, description="用户消息")
     context: Optional[Dict[str, Any]] = Field(None, description="上下文数据")
-    history: Optional[List[Dict[str, str]]] = Field(None, description="对话历史")
+    history: Optional[List[Dict[str, str]]] = Field(
+        None, max_length=50, description="对话历史")
+
+    @field_validator("history")
+    @classmethod
+    def _limit_history(cls, v):
+        if v is None:
+            return v
+        for item in v:
+            if not isinstance(item, dict):
+                raise ValueError("history 条目必须是对象")
+            content = item.get("content")
+            if not isinstance(content, str) or len(content) > 4000:
+                raise ValueError("history 单条内容不能超过 4000 字符")
+        return v
+
+    @field_validator("context")
+    @classmethod
+    def _limit_context(cls, v):
+        if v is not None:
+            import json
+            if len(json.dumps(v, ensure_ascii=False, default=str)) > 4000:
+                raise ValueError("context 过大（最多 4000 字符）")
+        return v
 
 
 class ChatResponse(BaseModel):
@@ -58,8 +84,8 @@ class AnalyzeResponse(BaseModel):
 
 class RecommendRequest(BaseModel):
     """推荐请求模型"""
-    product_type: str = Field(..., description="产品类型")
-    target_yield: Optional[float] = Field(0.95, description="目标良率")
+    product_type: str = Field(..., min_length=1, max_length=200, description="产品类型")
+    target_yield: float = Field(0.95, gt=0, le=1, description="目标良率")
     material_properties: Optional[Dict[str, float]] = Field(None, description="材料特性")
 
 
@@ -80,47 +106,56 @@ class ModelInfoResponse(BaseModel):
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """通用对话接口
-    
+
     与AI助手进行对话，可以传入上下文信息
-    
+
     Args:
         request: 对话请求
-        
+        payload: 已校验的 JWT payload（用于按用户限流）
+
     Returns:
         对话响应
     """
     try:
-        result = llm_service.chat(
+        user_id = current_user(payload)
+        # 同步 zhipuai SDK 放入线程池 —— 直接在事件循环里调用会阻塞整个服务
+        result = await asyncio.to_thread(
+            llm_service.chat,
             message=request.message,
             context=request.context,
             history=request.history,
+            user_id=user_id,
         )
-        return ChatResponse(**result, timestamp=datetime.utcnow())
+        return ChatResponse(**result, timestamp=datetime.now(timezone.utc))
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"对话失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
 @router.post("/analyze", response_model=AnalyzeResponse)
-async def analyze(request: AnalyzeRequest):
+async def analyze(request: AnalyzeRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """智能分析接口
-    
+
     根据设备、质量、故障等数据进行智能分析
-    
+
     Args:
         request: 分析请求
-        
+        payload: 已校验的 JWT payload
+
     Returns:
         分析响应
     """
     try:
+        user_id = current_user(payload)
         if not llm_service.is_available():
             return AnalyzeResponse(
                 success=False,
                 message="大模型服务暂不可用，请配置智谱AI API Key",
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(timezone.utc),
             )
         
         context = {}
@@ -134,52 +169,62 @@ async def analyze(request: AnalyzeRequest):
             context["fault"] = request.fault
         
         prompt = "请分析以下数据并给出专业建议："
-        result = llm_service.chat(prompt, context=context)
+        result = await asyncio.to_thread(
+            llm_service.chat, prompt, context=context, user_id=user_id
+        )
         
         return AnalyzeResponse(
             success=result.get("success", False),
             analysis=result.get("content"),
             message=result.get("message"),
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"分析失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
 @router.post("/recommend", response_model=RecommendResponse)
-async def recommend(request: RecommendRequest):
+async def recommend(request: RecommendRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """工艺参数推荐接口
-    
+
     根据产品类型和目标良率推荐最佳工艺参数
-    
+
     Args:
         request: 推荐请求
-        
+        payload: 已校验的 JWT payload
+
     Returns:
         推荐响应
     """
     try:
+        user_id = current_user(payload)
         if not llm_service.is_available():
             return RecommendResponse(
                 success=False,
                 message="大模型服务暂不可用，请配置智谱AI API Key",
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(timezone.utc),
             )
         
-        result = llm_service.recommend_process_params(
+        result = await asyncio.to_thread(
+            llm_service.recommend_process_params,
             product_type=request.product_type,
             target_yield=request.target_yield,
+            user_id=user_id,
         )
         
         return RecommendResponse(
             success=True if result else False,
             recommendation=result,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"推荐失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
 @router.get("/info", response_model=ModelInfoResponse)
@@ -190,4 +235,4 @@ async def get_model_info():
         return ModelInfoResponse(**info)
     except Exception as e:
         logger.error(f"获取信息失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")

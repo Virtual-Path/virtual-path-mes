@@ -1,6 +1,39 @@
 import axios from 'axios'
 import { getToken, removeToken } from '@/utils/auth'
 
+/**
+ * 响应拦截器（下方）会把后端返回的**业务负载**直接作为 Promise 的解析值，
+ * 而不是完整的 `AxiosResponse`。这里用声明合并把实例方法的返回值类型改成
+ * `R`（默认仍是 `AxiosResponse<T>`，兼容原生 axios 语义），使
+ * `request.get<MyPayload>(...)` 能正确推断出 `Promise<MyPayload>`。
+ *
+ * 用法：`request.get<Payload>(url)` → `Promise<Payload>`
+ */
+declare module 'axios' {
+  interface AxiosInstance {
+    request<T = any, R = AxiosResponse<T>, D = any>(config: AxiosRequestConfig<D>): Promise<R>
+    get<T = any, R = AxiosResponse<T>, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>
+    delete<T = any, R = AxiosResponse<T>, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>
+    head<T = any, R = AxiosResponse<T>, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>
+    options<T = any, R = AxiosResponse<T>, D = any>(url: string, config?: AxiosRequestConfig<D>): Promise<R>
+    post<T = any, R = AxiosResponse<T>, D = any>(
+      url: string,
+      data?: D,
+      config?: AxiosRequestConfig<D>,
+    ): Promise<R>
+    put<T = any, R = AxiosResponse<T>, D = any>(
+      url: string,
+      data?: D,
+      config?: AxiosRequestConfig<D>,
+    ): Promise<R>
+    patch<T = any, R = AxiosResponse<T>, D = any>(
+      url: string,
+      data?: D,
+      config?: AxiosRequestConfig<D>,
+    ): Promise<R>
+  }
+}
+
 const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 30000
@@ -54,12 +87,25 @@ request.interceptors.response.use(
       // 后端/代理返回了内容：优先取 JSON 里的 message，否则给出友好提示
       let message: string
       const data = response.data
+      // FastAPI 校验错误（422）把信息放在 detail 字符串/数组中，提取为可读文本
+      const detailMsg = (() => {
+        if (!data || typeof data !== 'object') return ''
+        const detail = data.detail
+        if (typeof detail === 'string') return detail
+        if (Array.isArray(detail)) {
+          return detail
+            .map((d: any) => (typeof d === 'string' ? d : d?.msg || ''))
+            .filter(Boolean)
+            .join('；')
+        }
+        return ''
+      })()
       if (data && typeof data === 'object') {
-        message = data.message || data.msg || `请求失败 (HTTP ${response.status})`
+        message = data.message || data.msg || detailMsg || `请求失败 (HTTP ${response.status})`
       } else if (typeof data === 'string' && data.trim().startsWith('{')) {
         try {
           const parsed = JSON.parse(data)
-          message = parsed?.message || `请求失败 (HTTP ${response.status})`
+          message = parsed?.message || parsed?.msg || `请求失败 (HTTP ${response.status})`
         } catch {
           message = `服务暂时不可用 (HTTP ${response.status})，请检查后端服务是否已启动`
         }
@@ -69,7 +115,8 @@ request.interceptors.response.use(
       }
       console.error('API Error:', message)
       const err = new Error(message) as Error & { response?: unknown }
-      err.response = { data }
+      // 保留 status 与响应体，调用方据此区分“服务不可达（无响应）”与业务校验失败 / 网关错误
+      err.response = { status: response.status, data }
       return Promise.reject(err)
     }
     // 网络层错误：后端未启动 / 代理不通 / 跨域 / 超时

@@ -1,3 +1,5 @@
+USE mes_db;
+
 -- =====================================================
 -- Virtual Path MES - Planning Board (排产看板)
 -- Version: V10
@@ -31,13 +33,20 @@ CALL mes_v10_add_sort_order();
 
 DROP PROCEDURE IF EXISTS mes_v10_add_sort_order;
 
--- 初始化既有工单的排产顺序（按计划开始时间升序,同设备内编号；重复执行幂等）
+-- 初始化尚未排产的工单顺序（按计划开始时间升序，同设备内编号）。
+--
+-- 安全说明：本语句必须幂等且**非破坏性**。
+-- sort_order 是 APS 排产看板的实时调度顺序，会被拖拽/自动排产持续改写。
+-- 若每次重跑都无条件重算，将静默清空用户已排好的生产顺序，
+-- 因此这里只处理「从未排过产」的行（sort_order 为 0 或 NULL）。
 UPDATE `wo_work_order` w
     JOIN (
         SELECT id, workstation_id,
                ROW_NUMBER() OVER (PARTITION BY workstation_id ORDER BY planned_start_time ASC, id ASC) AS rn
         FROM wo_work_order
         WHERE deleted = 0 AND workstation_id IS NOT NULL
+          AND (sort_order IS NULL OR sort_order = 0)
     ) t ON w.id = t.id
 SET w.sort_order = t.rn
-WHERE w.workstation_id IS NOT NULL;
+WHERE w.workstation_id IS NOT NULL
+  AND (w.sort_order IS NULL OR w.sort_order = 0);

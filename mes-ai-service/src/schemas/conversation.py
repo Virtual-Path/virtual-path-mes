@@ -8,7 +8,7 @@ class MessageResponse(BaseModel):
     id: int
     role: str
     content: str
-    steps: List[Dict[str, Any]] = []
+    steps: List[Dict[str, Any]] = Field(default_factory=list, max_length=50)
     created_at: str
 
 
@@ -18,7 +18,7 @@ class ConversationResponse(BaseModel):
     title: str
     created_at: str
     updated_at: str
-    messages: List[MessageResponse] = []
+    messages: List[MessageResponse] = Field(default_factory=list, max_length=5000)
 
 
 class ConversationListItem(BaseModel):
@@ -39,7 +39,7 @@ class ConversationDetailResponse(BaseModel):
 
 
 class CreateConversationRequest(BaseModel):
-    title: str = Field("新对话", max_length=100)
+    title: str = Field("新对话", min_length=1, max_length=100)
 
 
 class CreateConversationResponse(BaseModel):
@@ -49,8 +49,9 @@ class CreateConversationResponse(BaseModel):
 
 class AddMessageRequest(BaseModel):
     role: str = Field(..., pattern="^(user|assistant)$")
-    content: str = Field(..., min_length=1)
-    steps: Optional[List[Dict[str, Any]]] = None
+    # 之前 content 无上限，一条 10MB 消息就能撑爆请求与存储
+    content: str = Field(..., min_length=1, max_length=20_000)
+    steps: Optional[List[Dict[str, Any]]] = Field(None, max_length=50)
     auto_title: bool = Field(True, description="根据首条用户消息自动生成标题")
 
 

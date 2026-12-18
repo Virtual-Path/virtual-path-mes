@@ -20,9 +20,9 @@ spring:
   datasource:
     type: com.alibaba.druid.pool.DruidDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/mes_db?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&useSSL=false
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/mes_db?useUnicode=true&characterEncoding=UTF-8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: ${MYSQL_USERNAME:root}
-    password: ${MYSQL_PASSWORD:123455}
+    password: ${MYSQL_PASSWORD:}
     druid:
       initial-size: 5
       min-idle: 5
@@ -31,6 +31,8 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      # 与 mes-auth / mes-process / mes-gateway 保持一致
+      password: ${REDIS_PASSWORD:}
       database: 0
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
@@ -50,7 +52,11 @@ mybatis-plus:
     map-underscore-to-camel-case: true
   global-config:
     db-config:
-      id-type: auto
+      # 与实体保持一致：本模块实体统一继承 BaseEntity，用 @TableId(ASSIGN_ID) 雪花ID。
+      # 原先写的是 id-type: auto，但字段级 @TableId 永远优先，该配置属于误导性死配置。
+      # 例外：Inventory / InventoryTransaction 两张表是 AUTO_INCREMENT 且不继承 BaseEntity，
+      # 已在实体上显式标注 @TableId(AUTO)。
+      id-type: assign_id
 
 influxdb:
   # 设备历史遥测时序存储（默认连本机 docker-compose.dev.yml 的 InfluxDB，IDE 直接启动即可用）
@@ -74,7 +80,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health
   endpoint:
     health:
       show-details: when-authorized
+

@@ -34,6 +34,7 @@ public class MaterialController {
                                          @RequestParam(required = false) String status,
                                          @RequestParam(defaultValue = "1") int page,
                                          @RequestParam(defaultValue = "20") int size) {
+        size = Math.min(Math.max(size, 1), 100);
         return Result.ok(bomService.listMaterials(keyword, materialType, status, page, size));
     }
 

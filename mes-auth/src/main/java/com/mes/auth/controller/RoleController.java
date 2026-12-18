@@ -106,6 +106,7 @@ public class RoleController {
     public Result<Void> update(@PathVariable Long id, @RequestBody Role role) {
         role.setId(id);
         roleMapper.updateById(role);
+        permissionService.evictAll();
         return Result.ok();
     }
 
@@ -116,6 +117,9 @@ public class RoleController {
     @Operation(summary = "删除角色")
     public Result<Void> delete(@PathVariable Long id) {
         roleMapper.deleteById(id);
+        // 清理角色-权限关联，避免被删角色的权限残留；同时清空所有权限缓存
+        rolePermissionMapper.deleteByRoleId(id);
+        permissionService.evictAll();
         return Result.ok();
     }
 

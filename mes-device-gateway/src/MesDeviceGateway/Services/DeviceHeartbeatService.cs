@@ -9,7 +9,7 @@ namespace MesDeviceGateway.Services;
 /// 将设备心跳写入Redis（key: device:online:{deviceId}），
 /// Redis不可用时自动降级，不影响网关主流程。
 /// </summary>
-public class DeviceHeartbeatService
+public sealed class DeviceHeartbeatService : IDisposable
 {
     private const string HeartbeatKeyPrefix = "device:online:";
 
@@ -86,6 +86,25 @@ public class DeviceHeartbeatService
         catch (Exception ex)
         {
             _logger.LogDebug(ex, "Failed to record heartbeat for device {DeviceId}", deviceId);
+        }
+    }
+
+    /// <summary>
+    /// 释放 Redis 连接（ConnectionMultiplexer 持有 Socket 与定时器，必须显式关闭）。
+    /// </summary>
+    public void Dispose()
+    {
+        if (_redis != null)
+        {
+            try
+            {
+                _redis.Close();
+                _redis.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Error disposing Redis connection multiplexer");
+            }
         }
     }
 }

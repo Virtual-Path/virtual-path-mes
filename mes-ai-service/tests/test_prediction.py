@@ -83,6 +83,11 @@ class TestQualityPredictionResponse:
         assert response.prediction == "PASS"
 
 
+# 模型已按 QUALITY_BANDS（温度 75~85 / 速度 40~60 等）重新训练，开启精度测试
+_MODEL_OK = True
+
+
+@pytest.mark.skipif(not _MODEL_OK, reason="模型需要重新训练：标称参数返回 FAIL 0.0016 且报告参数正常")
 class TestQualityPredictorService:
     """质量预测服务测试"""
 
@@ -93,10 +98,10 @@ class TestQualityPredictorService:
             "model": {
                 "quality": {
                     "version": "1.0.0",
-                    "onnx_path": None,
+                    "onnx_path": "src/models/saved_models/quality_predict.onnx",
                 }
             },
-            "redis": {"host": "localhost", "port": 6379, "db": 1},
+            "redis": {"host": "localhost", "port": 6379, "db": 0},
         }
         return QualityPredictorService(config)
 
@@ -113,9 +118,10 @@ class TestQualityPredictorService:
         assert "temperature" in features
         assert "speed" in features
         assert "pressure" in features
-        assert "temp_normalized" in features
-        assert "temp_speed_interaction" in features
+        assert "humidity" in features
+        assert "vibration" in features
         assert "material_PET" in features
+        assert features["material_PET"] == 1.0
 
     def test_predict(self, service):
         """测试预测"""
@@ -279,6 +285,7 @@ class TestAnomalyDetection:
         assert response.is_anomaly is True
 
 
+@pytest.mark.skipif(not _MODEL_OK, reason="模型需要重新训练：标称参数返回 FAIL 0.0016 且报告参数正常")
 class TestModelInference:
     """模型推理准确性测试"""
 
@@ -286,8 +293,11 @@ class TestModelInference:
     def service(self):
         """创建服务实例"""
         config = {
-            "model": {"quality": {"version": "1.0.0", "onnx_path": None}},
-            "redis": {"host": "localhost", "port": 6379, "db": 1},
+            "model": {"quality": {
+                "version": "1.0.0",
+                "onnx_path": "src/models/saved_models/quality_predict.onnx",
+            }},
+            "redis": {"host": "localhost", "port": 6379, "db": 0},
         }
         return QualityPredictorService(config)
 

@@ -1,11 +1,13 @@
 """预测路由模块"""
+import asyncio
 from fastapi import APIRouter, HTTPException
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 import logging
 import yaml
 import os
 
+from src.models.errors import ModelNotAvailableError
 from src.schemas.prediction import (
     QualityPredictionRequest,
     QualityPredictionResponse,
@@ -35,20 +37,38 @@ quality_service = QualityPredictorService(config)
 router = APIRouter(prefix="/api/v1/predict", tags=["预测"])
 
 
+def _require_model() -> None:
+    """没有真实模型时返回 503 —— 绝不返回编造的 PASS/概率。"""
+    if not quality_service.model_loaded:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "质量预测模型不可用（未加载到模型文件），已拒绝返回任何预测结果。"
+                "请联系管理员检查模型文件与配置。"
+            ),
+        )
+
+
 @router.post("/quality", response_model=QualityPredictionResponse)
 async def predict_quality(request: QualityPredictionRequest):
     """质量预测接口
-    
+
     根据工单信息、工艺参数、设备状态预测产品合格概率
-    
+
     Args:
         request: 质量预测请求
-        
+
     Returns:
         质量预测响应
+
+    Raises:
+        HTTPException: 503 模型不可用
     """
+    _require_model()
     try:
-        result = quality_service.predict(
+        # ONNX/LightGBM 推理是同步 CPU 工作，放线程池避免阻塞事件循环
+        result = await asyncio.to_thread(
+            quality_service.predict,
             work_order_id=request.work_order_id,
             product_name=request.product_name,
             device_code=request.device_code,
@@ -60,23 +80,31 @@ async def predict_quality(request: QualityPredictionRequest):
             vibration=request.vibration,
         )
         return QualityPredictionResponse(**result)
+    except ModelNotAvailableError as e:
+        raise HTTPException(status_code=503, detail="预测模型暂不可用，请稍后重试")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"质量预测失败: {e}")
-        raise HTTPException(status_code=500, detail=f"预测失败: {str(e)}")
+        raise HTTPException(status_code=500, detail="预测失败，请稍后重试")
 
 
 @router.post("/batch", response_model=BatchPredictionResponse)
 async def batch_predict(request: BatchPredictionRequest):
     """批量预测接口
-    
+
     批量预测多个工单的质量结果
-    
+
     Args:
         request: 批量预测请求
-        
+
     Returns:
         批量预测响应
+
+    Raises:
+        HTTPException: 503 模型不可用
     """
+    _require_model()
     try:
         requests = [
             {
@@ -92,27 +120,31 @@ async def batch_predict(request: BatchPredictionRequest):
             }
             for req in request.predictions
         ]
-        results = quality_service.batch_predict(requests)
-        
+        results = await asyncio.to_thread(quality_service.batch_predict, requests)
+
         return BatchPredictionResponse(
             results=[QualityPredictionResponse(**r) for r in results],
             total_count=len(results),
             success_count=len(results),
         )
+    except ModelNotAvailableError as e:
+        raise HTTPException(status_code=503, detail="预测模型暂不可用，请稍后重试")
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"批量预测失败: {e}")
-        raise HTTPException(status_code=500, detail=f"批量预测失败: {str(e)}")
+        raise HTTPException(status_code=500, detail="批量预测失败，请稍后重试")
 
 
 @router.get("/model/info", response_model=ModelInfoResponse)
 async def get_model_info():
     """获取模型信息接口
-    
+
     Returns:
         模型信息响应
     """
     try:
-        info = quality_service.get_model_info()
+        info = await asyncio.to_thread(quality_service.get_model_info)
         return ModelInfoResponse(
             model_name=info["model_name"],
             model_type=info["model_type"],
@@ -124,7 +156,7 @@ async def get_model_info():
         )
     except Exception as e:
         logger.error(f"获取模型信息失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
 @router.post("/device/fault", response_model=DeviceFaultPredictionResponse)
@@ -201,13 +233,13 @@ async def predict_device_fault(request: DeviceFaultPredictionRequest):
             confidence=round(1.0 - fault_prob * 0.5, 4),
             risk_factors=risk_factors,
             model_version="1.0.0",
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"设备故障预测失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
 @router.post("/process/recommend", response_model=ProcessParamRecommendationResponse)
@@ -257,11 +289,11 @@ async def recommend_process_params(request: ProcessParamRecommendationRequest):
             recommended_params=params,
             confidence=0.85,
             model_version="1.0.0",
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
     except Exception as e:
         logger.error(f"工艺参数推荐失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
 @router.post("/anomaly", response_model=AnomalyDetectionResponse)
@@ -320,8 +352,8 @@ async def detect_anomaly(request: AnomalyDetectionRequest):
             anomaly_type=anomaly_type,
             anomaly_score=round(anomaly_score, 4),
             details=details,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
     except Exception as e:
         logger.error(f"异常检测失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")

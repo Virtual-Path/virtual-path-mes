@@ -10,6 +10,25 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
+## 未发布（2026-12-18）
+
+### 开发者体验 / 开源工程规范
+
+- **一键开发启动器**：新增零依赖跨平台 `scripts/dev.mjs` 与根目录 `package.json`（`npm run dev` / `dev:init` / `dev:doctor` / `dev:status` / `dev:logs` / `dev:stop` / `dev:down` / `dev:restart` / `dev:build` / `dev:db`），Windows / macOS / Linux 通用，无需 `make`
+- **开箱即用**：自动生成 `.env` 本地随机密钥（仅本地开发、不覆盖已有值、`.env` 保持 gitignore）、自动拉起 Docker 基础设施并等待健康、全新数据库自动执行 `init.sql` + `V*.sql`（自然版本排序）、按需构建 Java/.NET/前端依赖、后台进程日志与 PID 统一落盘 `logs/dev/` 与 `var/dev/`
+- **端口与进程管理**：前端端口占用时自动顺延并提示（支持 `FRONTEND_PORT` / `--frontend-port`）；停止应用时跨平台终止进程树，`down` 可同时关闭基础设施（`--volumes` 清空数据卷）
+- **基础设施编排**：`docker-compose.yml` 纳入 InfluxDB（本地开发与生产叠加编排统一）；修复 Zookeeper `ruok` 4lw 白名单与 EMQX `emqx ctl status` 健康检查导致 `docker compose up` 阻塞的问题；补齐 Zookeeper data/txn log 持久化卷，修复 `down/up` 后 Kafka cluster id 不一致
+- **文档与协作**：README 快速开始、`docs/DEVELOPMENT.md`、`docs/DEPLOYMENT.md`、`CONTRIBUTING.md`、`scripts/README.md`、`sql/README.md` 同步更新；Makefile 新增 `make dev` 等委托目标；CI 增加启动器语法检查与 compose 配置校验
+
+### 安全加固与冗余清理
+
+- **鉴权与接口安全**：网关与服务共享 Redis Token 黑名单；WebSocket 支持子协议/查询参数令牌（仅 WS 路径生效）；登录接口限流、密码策略与 BCrypt 校验加固；AI Agent 变更类工具引入人工确认令牌并校验服务端权限与数据来源
+- **依赖与配置**：移除未使用的 Seata/Sentinel/Java ONNX Runtime 等依赖与失效的 Spring Cloud Alibaba BOM；所有数据库/中间件口令与 `JWT_SECRET` 改为环境变量必填、无公开默认值；AI 模型 ONNX 与 pickle 一并入库并支持 ONNX 缺失回退
+- **死代码清理**：删除未使用的前端组件 `ChartCard.vue` / `DeviceCard.vue` / `Device3DScene.vue`、AI 服务 `feature_engineering.py`、公共模块 `MesConstants.java`；`sql/V6__seed_data.sql` 重命名为 `sql/V6_1__seed_data.sql`（修复版本排序），新增 V15/V16/V17 幂等迁移
+- **文档同步**：更新部署/开发/数据库/安全/模块文档中的默认口令、迁移版本、端口与脚本说明，移除已删除文件与类的引用
+
+---
+
 ## v1.0.51 (2026-08-16)
 
 ### 工作台全面升级

@@ -16,6 +16,7 @@ import lombok.Data;
 public class CreateQualityRecordDTO {
 
     @Schema(description = "工单ID")
+    @jakarta.validation.constraints.NotNull(message = "工单ID不能为空")
     private Long workOrderId;
 
     @Schema(description = "工单号")

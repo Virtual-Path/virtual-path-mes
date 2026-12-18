@@ -30,10 +30,11 @@
 - `JWT_SECRET` 强制环境变量注入（长度 ≥ 32，缺失启动失败），禁止硬编码于配置文件或使用公开默认值
 - API 网关全局 JWT 鉴权（白名单仅登录/注册/健康检查）+ CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）
 - 业务接口按 `@RequirePermission` / `@RequireRole` 细粒度鉴权，ADMIN 角色全量放行
-- WebSocket 握手校验 JWT（`/api/ws/**?token=`），未授权连接拒绝
-- AI 服务（FastAPI）除 `/api/v1/health` 外全部接口校验 JWT，Agent 工具调用透传用户 token
-- 前端令牌：勾选"记住我"存 `localStorage`，否则存 `sessionStorage`；登出/改密后令牌进入 Redis 黑名单
-- 基础设施默认凭据（MySQL `123455` 等）仅为开发默认值，生产必须通过环境变量覆盖
+- WebSocket 握手校验 JWT（推荐 `Sec-WebSocket-Protocol: mes-token, <jwt>`，兼容 `/api/ws/**?token=`），未授权连接拒绝
+- 网关与服务共用 Redis DB 0 登出黑名单；AI 服务同样校验黑名单且不再直接暴露公网端口（默认仅绑定 127.0.0.1）
+- 个人设置独立存 `sys_user.settings`，不再复用 `avatar`；用户密码哈希不随 `/auth/info` 返回
+- AI 变更操作必须经人工确认令牌（HMAC 绑定工具名与参数）且服务端校验用户 JWT 权限
+- 基础设施默认凭据已移除：MySQL/Redis/InfluxDB/EMQX 密码必须在 `.env` 中显式配置（缺失 compose 启动失败）
 
 ## 修复流程
 

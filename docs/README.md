@@ -7,6 +7,8 @@
 | [DATABASE.md](./DATABASE.md) | 数据库设计文档 |
 | [CHANGELOG.md](./CHANGELOG.md) | 版本更新日志 |
 | [INTERVIEW.md](./INTERVIEW.md) | 架构演进、AI Agent 方案、比赛复盘 |
+| [COMPETITION.md](./COMPETITION.md) | GOAI 大赛参赛方案（作品简介 + Agent 设计 + 合规披露） |
+| [PPT_OUTLINE.md](./PPT_OUTLINE.md) | 方案 PPT 逐页详稿（可直接交给 AI 生成 PPT） |
 
 ### 模块文档
 

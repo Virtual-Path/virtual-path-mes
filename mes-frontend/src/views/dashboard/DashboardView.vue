@@ -225,7 +225,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { getDeviceStatus } from '@/api/dashboard'
+import { getDeviceStatus, toList } from '@/api/dashboard'
 import { llmChat } from '@/api/services'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
@@ -233,7 +233,7 @@ import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import FactoryTwin from '@/components/dashboard/FactoryTwin.vue'
 import { Refresh, Monitor, ArrowRight, MagicStick, Cpu, Timer, CircleCheck, VideoPause, Warning, WarningFilled, Lightning, AlarmClock, Star } from '@element-plus/icons-vue'
-import { mdToHtml } from '@/utils/markdown'
+import { renderSafeMarkdown } from '@/utils/markdown'
 
 const router = useRouter()
 const themeStore = useThemeStore()
@@ -244,7 +244,7 @@ const statusText = (s: string) =>
   ({ ONLINE: '运行中', OFFLINE: '空闲', ALARM: '告警', MAINTENANCE: '维护' } as Record<string, string>)[s] || '空闲'
 
 const goDevice = (d: any) => {
-  router.push({ path: '/device', query: { code: d.deviceCode || d.deviceName } })
+  router.push({ path: '/device', query: { device: d.deviceCode || d.deviceName } })
 }
 
 const loading = ref(false)
@@ -286,11 +286,6 @@ const runCountUp = () => {
   }, 16)
 }
 
-const ringPct = (i: number) => {
-  const total = Math.max(1, devices.value.length)
-  return Math.min(1, targetValues.value[i] / total)
-}
-
 /* ===== 系统健康检查 ===== */
 interface SvcStatus {
   key: string
@@ -303,13 +298,13 @@ interface SvcStatus {
 }
 
 const services = ref<SvcStatus[]>([
-  { key: 'gateway', name: 'API 网关', port: '9090', url: '/api/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
-  { key: 'auth', name: '认证服务', port: '8081', url: '/auth/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
-  { key: 'workorder', name: '工单服务', port: '8082', url: '/workorder/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
-  { key: 'process', name: '工艺服务', port: '8083', url: '/process/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
-  { key: 'quality', name: '质量服务', port: '8084', url: '/quality/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
-  { key: 'dashboard', name: '看板服务', port: '8085', url: '/dashboard/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
-  { key: 'ai', name: 'AI 服务', port: '8087', url: '/ai/api/v1/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'gateway', name: 'API 网关', port: '9090', url: '/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'auth', name: '认证服务', port: '8081', url: '/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'workorder', name: '工单服务', port: '8082', url: '/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'process', name: '工艺服务', port: '8083', url: '/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'quality', name: '质量服务', port: '8084', url: '/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'dashboard', name: '看板服务', port: '8085', url: '/actuator/health', status: 'unknown', latency: -1, note: '检测中' },
+  { key: 'ai', name: 'AI 服务', port: '8087', url: '/api/ai/api/v1/health', status: 'unknown', latency: -1, note: '检测中' },
 ])
 
 const onlineServices = computed(() => services.value.filter(s => s.status === 'up').length)
@@ -326,12 +321,15 @@ const probeService = async (svc: SvcStatus) => {
   try {
     const resp = await fetch(svc.url, { signal: controller.signal, cache: 'no-store' })
     const ms = Math.round(performance.now() - t0)
-    let body: any = null
-    try { body = await resp.json() } catch { /* 非 JSON */ }
-    // 能连通即视为在线（健康端点 404 仅代表 actuator 缺失，不代表服务宕机）
-    svc.status = 'up'
-    svc.latency = ms
-    svc.note = resp.ok ? `${ms}ms` : `HTTP ${resp.status}`
+    if (resp.ok) {
+      svc.status = 'up'
+      svc.latency = ms
+      svc.note = `${ms}ms`
+    } else {
+      svc.status = 'down'
+      svc.latency = -1
+      svc.note = `HTTP ${resp.status}`
+    }
   } catch {
     svc.status = 'down'
     svc.latency = -1
@@ -355,12 +353,12 @@ const typedLen = ref(0)
 let typeTimer: number | null = null
 let insightTimer: number | null = null
 
-const renderedContent = computed(() => mdToHtml(aiContent.value || ''))
+const renderedContent = computed(() => renderSafeMarkdown(aiContent.value || ''))
 const renderInsight = computed(() => {
   // 打字机：按字符截断渲染（不破坏已渲染 markdown 的稳定性，超过已打字数后整体渲染）
   if (typedLen.value < aiContent.value.length) {
     const slice = aiContent.value.slice(0, typedLen.value)
-    return mdToHtml(slice)
+    return renderSafeMarkdown(slice)
   }
   return renderedContent.value
 })
@@ -583,7 +581,7 @@ const refresh = async () => {
   error.value = ''
   try {
     const res = await getDeviceStatus()
-    const raw = res?.data || res
+    const raw = toList(res)
     devices.value = Array.isArray(raw) ? raw : []
     updateCharts()
     runCountUp()
@@ -596,8 +594,8 @@ const refresh = async () => {
 }
 
 /* ===== 生命周期 ===== */
-let timeInterval: number
-let healthInterval: number
+let timeInterval: ReturnType<typeof setInterval>
+let healthInterval: ReturnType<typeof setInterval>
 let wsUnsubscribe: (() => void) | null = null
 
 onMounted(() => {

@@ -134,7 +134,7 @@ function handleDelete(row: any) {
     .then(async () => { try { await request({ url: `/dashboard/material/${row.id}`, method: 'delete' }); ElMessage.success('已删除'); loadData() } catch { ElMessage.error('删除失败') } }).catch(() => {})
 }
 
-function handleInventory() { ElMessage.info('库存管理功能开发中') }
+function handleInventory(row: { materialName?: string }) { ElMessage.info(`「${row.materialName ?? ''}」库存管理功能开发中`) }
 
 onMounted(() => loadData())
 </script>

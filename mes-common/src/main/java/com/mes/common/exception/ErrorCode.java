@@ -33,8 +33,10 @@ public enum ErrorCode {
     QUALITY_RECORD_NOT_FOUND(4001, "质检记录不存在"),
 
     // 用户模块错误码 (5xxx)
+    /** 仅用于「已认证用户查不到资料」等场景；<b>禁止</b>用于登录，否则会泄露用户名是否存在 */
     USER_NOT_FOUND(5001, "用户不存在"),
-    USER_PASSWORD_ERROR(5002, "密码错误"),
+    /** 登录失败统一使用该错误码（文案不区分「用户不存在」与「密码错误」，防用户名枚举） */
+    USER_PASSWORD_ERROR(5002, "用户名或密码错误"),
     TOKEN_EXPIRED(5003, "Token已过期"),
     TOKEN_INVALID(5004, "Token无效"),
     USER_LOCKED(5005, "登录失败次数过多，账户已锁定，请15分钟后再试");

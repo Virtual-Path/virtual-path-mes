@@ -1,3 +1,5 @@
+USE mes_db;
+
 -- =====================================================
 -- V7: AI 生产助理对话历史
 -- 新增 ai_chat_conversations + ai_chat_messages 表

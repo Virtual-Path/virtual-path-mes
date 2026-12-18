@@ -25,19 +25,22 @@ dotnet run          # 或 make dotnet-gateway
 
 前置：EMQX（1883）与 Kafka（9092）已启动（`make docker`）。
 
-## 配置（appsettings.json）
+## 配置（appsettings.json / 环境变量 Gateway__*）
 
 ```jsonc
 {
   "Gateway": {
-    "MqttHost": "localhost",
+    "MqttServer": "localhost",
     "MqttPort": 1883,
-    "MqttUsername": "admin",
-    "MqttPassword": "public",     // 环境变量 Gateway__MqttPassword 覆盖
+    "MqttUsername": "",          // 可选；生产通过 Gateway__MqttUsername 注入
+    "MqttPassword": "",          // 可选；生产通过 Gateway__MqttPassword 注入
     "KafkaBootstrapServers": "localhost:9092"
   }
 }
 ```
+
+> MQTT 凭据不再内置默认值：未配置时以匿名方式连接 Broker 并输出 WARN；生产环境必须通过
+> `Gateway__MqttUsername` / `Gateway__MqttPassword`（或 `MES_Gateway__*`）注入。
 
 ## 目录结构
 

@@ -19,4 +19,7 @@ public interface UserMapper extends BaseMapper<User> {
      */
     @Select("SELECT * FROM sys_user WHERE username = #{username} AND deleted = 0 LIMIT 1")
     User selectByUsername(@Param("username") String username);
+
+    @Select("SELECT id FROM sys_role WHERE role_code = #{roleCode} AND deleted = 0 LIMIT 1")
+    Long selectRoleIdByCode(@Param("roleCode") String roleCode);
 }

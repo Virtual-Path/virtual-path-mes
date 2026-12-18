@@ -1,6 +1,8 @@
 package com.mes.common.utils;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
@@ -92,12 +94,31 @@ public class JwtUtils {
     }
 
     /**
-     * 判断令牌是否过期
+     * 判断令牌是否过期。
+     *
+     * <p>解析成功即代表未过期（jjwt 遇到过期 Token 会直接抛 {@link ExpiredJwtException}），
+     * 因此只需一次解析、一次验签，不再重复调用 {@link #parseToken(String)} 后再取 {@code exp} 比较。
+     * 空值、被篡改、签名不符等一律返回 {@code true}，调用方只需处理「不可用」一种情况。</p>
+     *
      * @param token 令牌字符串
-     * @return 是否过期
+     * @return 是否过期或无效
      */
     public boolean isTokenExpired(String token) {
-        return parseToken(token).getExpiration().before(new Date());
+        if (token == null || token.isBlank()) {
+            return true;
+        }
+        try {
+            Jwts.parser()
+                    .verifyWith(getSecretKey())
+                    .build()
+                    .parseSignedClaims(token);
+            return false;
+        } catch (ExpiredJwtException e) {
+            return true;
+        } catch (JwtException | IllegalArgumentException e) {
+            // 签名不符 / 结构损坏 —— 按「已过期」处理，避免把异常抛给调用方
+            return true;
+        }
     }
 
     /**

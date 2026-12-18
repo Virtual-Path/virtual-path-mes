@@ -1,169 +1,82 @@
-"""推理服务模块"""
-import json
-import time
-import hashlib
-import redis
-from typing import Dict, List, Any, Optional
-from src.models.prediction_model import QualityPredictor
+"""模型状态服务模块
+
+只负责暴露**真实**的模型加载状态；不提供任何预测接口（质量/产量预测分别由
+``QualityPredictorService`` 与 ``ProductionPredictor`` 承担），因此这里不再保留
+无人调用的 ``predict_quality`` / ``predict_production`` / ``batch_predict_quality`` /
+``trigger_retrain`` —— 尤其 ``trigger_retrain`` 原来只是把时间戳改成"现在"并返回
+``{"status": "triggered"}``，属于凭空捏造的重训练成功。
+"""
+import logging
+from datetime import datetime, timezone
+from typing import Dict, Optional
+
+from src.models.prediction_model import QUALITY_BANDS, QualityPredictor
 from src.models.regression_model import ProductionPredictor
+
+logger = logging.getLogger(__name__)
 
 
 class InferenceService:
-    """AI 推理服务，负责模型加载、预测和缓存管理"""
-    CACHE_TTL = 300
+    """模型加载与状态汇总（只读）"""
 
     def __init__(self, config: dict):
-        """初始化推理服务
-        
+        """初始化模型状态服务
+
         Args:
-            config: 配置字典，包含模型和 Redis 配置
+            config: 配置字典，包含 model 段
         """
         self.config = config
-        self.quality_predictor = QualityPredictor(
-            config["model"]["quality"].get("onnx_path")
-        )
-        self.production_predictor = ProductionPredictor(
-            config["model"]["production"].get("onnx_path")
-        )
-        self.redis_client = self._init_redis()
-        self._last_train_time = None
+        model_cfg = (config or {}).get("model", {}) or {}
+        quality_cfg = model_cfg.get("quality", {}) or {}
+        production_cfg = model_cfg.get("production", {}) or {}
+        self.quality_predictor = QualityPredictor(quality_cfg.get("onnx_path"))
+        self.production_predictor = ProductionPredictor(production_cfg.get("onnx_path"))
+        self._last_train_time: Optional[datetime] = None
 
-    def _init_redis(self) -> Optional[redis.Redis]:
-        """初始化 Redis 客户端"""
-        try:
-            rc = self.config.get("redis", {})
-            client = redis.Redis(
-                host=rc.get("host", "localhost"),
-                port=rc.get("port", 6379),
-                db=rc.get("db", 1),
-                decode_responses=True,
-            )
-            client.ping()
-            return client
-        except Exception:
-            return None
-
-    def _cache_key(self, prefix: str, device_id: str, data_hash: str) -> str:
-        """生成缓存键"""
-        raw = f"{prefix}:{device_id}:{data_hash}"
-        return f"ai_cache:{hashlib.md5(raw.encode()).hexdigest()}"
-
-    def _get_from_cache(self, key: str) -> Optional[Any]:
-        """从缓存获取数据"""
-        if not self.redis_client:
-            return None
-        try:
-            cached = self.redis_client.get(key)
-            if cached:
-                return json.loads(cached)
-        except Exception:
-            pass
-        return None
-
-    def _set_cache(self, key: str, value: Any, ttl: int = None):
-        """设置缓存"""
-        if not self.redis_client:
-            return
-        try:
-            self.redis_client.setex(key, ttl or self.CACHE_TTL, json.dumps(value))
-        except Exception:
-            pass
-
-    def predict_quality(
-        self, device_id: str, features: Dict[str, float]
-    ) -> Dict[str, Any]:
-        """预测产品质量
-        
-        Args:
-            device_id: 设备ID
-            features: 特征字典
-            
-        Returns:
-            预测结果字典
-        """
-        data_hash = hashlib.md5(json.dumps(features, sort_keys=True).encode()).hexdigest()
-        cache_key = self._cache_key("quality", device_id, data_hash)
-
-        cached = self._get_from_cache(cache_key)
-        if cached:
-            return cached
-
-        proba = self.quality_predictor.predict_proba(features)
-        prediction = self.quality_predictor.predict(features)
-        confidence = max(proba)
-
-        result = {
-            "pass_probability": round(float(proba[1]), 4),
-            "fail_probability": round(float(proba[0]), 4),
-            "prediction": prediction,
-            "confidence": round(confidence, 4),
-        }
-        self._set_cache(cache_key, result)
-        return result
-
-    def predict_production(
-        self, device_id: str, features: List[float]
-    ) -> Dict[str, Any]:
-        """预测产量
-        
-        Args:
-            device_id: 设备ID
-            features: 特征列表
-            
-        Returns:
-            预测结果字典
-        """
-        data_hash = hashlib.md5(str(features).encode()).hexdigest()
-        cache_key = self._cache_key("production", device_id, data_hash)
-
-        cached = self._get_from_cache(cache_key)
-        if cached:
-            return cached
-
-        predicted, lower, upper = self.production_predictor.predict(features)
-
-        result = {
-            "predicted_quantity": round(predicted, 2),
-            "lower_bound": round(lower, 2),
-            "upper_bound": round(upper, 2),
-        }
-        self._set_cache(cache_key, result)
-        return result
-
-    def batch_predict_quality(
-        self, requests: List[tuple]
-    ) -> List[Dict[str, Any]]:
-        """批量预测质量"""
-        results = []
-        for device_id, features in requests:
-            results.append(self.predict_quality(device_id, features))
-        return results
+    # ---------- 状态 ----------
 
     def get_quality_model_status(self) -> Dict:
-        """获取质量模型状态"""
+        """获取质量模型状态（backend 反映真实推理后端）"""
+        p = self.quality_predictor
         return {
-            "loaded": self.quality_predictor.model is not None
-            or self.quality_predictor._is_onnx,
-            "type": "lightgbm_binary_classification",
-            "features": QualityPredictor.FEATURE_NAMES,
-            "onnx_loaded": self.quality_predictor._is_onnx,
+            "loaded": p.is_loaded,
+            "backend": p.backend,
+            "type": f"{p.backend}_binary_classification" if p.is_loaded else "binary_classification",
+            "features": list(QualityPredictor.FEATURE_NAMES),
+            "quality_bands": {k: dict(v) for k, v in QUALITY_BANDS.items()},
+            "load_error": p.load_error,
         }
 
     def get_production_model_status(self) -> Dict:
         """获取产量模型状态"""
+        p = self.production_predictor
         return {
-            "loaded": self.production_predictor.model is not None
-            or self.production_predictor._is_onnx,
-            "type": "xgboost_regression",
-            "features": ProductionPredictor.FEATURE_NAMES,
-            "onnx_loaded": self.production_predictor._is_onnx,
+            "loaded": p.is_loaded,
+            "backend": p.backend,
+            "type": f"{p.backend}_regression" if p.is_loaded else "regression",
+            "features": list(ProductionPredictor.FEATURE_NAMES),
+            "load_error": p.load_error,
         }
 
-    def trigger_retrain(self) -> Dict[str, str]:
-        """触发模型重训练"""
-        self._last_train_time = time.time()
-        return {
-            "status": "triggered",
-            "timestamp": self._last_train_time,
-            "message": "Retrain job submitted successfully",
-        }
+    def get_last_trained(self) -> Optional[datetime]:
+        """真实训练时间。
+
+        训练发生在**离线脚本** ``train_models.py`` 中，进程内没有可靠的训练时刻，
+        这里读模型文件的修改时间 —— 之前是 ``datetime.utcnow()``，每次调用都
+        报告"刚刚训练过"。
+        """
+        if self._last_train_time is not None:
+            return self._last_train_time
+        import os
+        from src.models.prediction_model import QualityPredictor as _QP
+
+        for path in (self.quality_predictor.onnx_path, self.production_predictor.onnx_path):
+            if not path:
+                continue
+            resolved = self.quality_predictor._resolve_path(path)  # noqa: SLF001 - 同包内复用路径解析
+            try:
+                if os.path.exists(resolved):
+                    return datetime.fromtimestamp(os.path.getmtime(resolved), tz=timezone.utc)
+            except OSError:
+                continue
+        return None

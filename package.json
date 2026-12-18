@@ -1,0 +1,23 @@
+{
+  "name": "virtual-path-mes",
+  "version": "1.0.51",
+  "private": true,
+  "description": "Virtual Path MES — open-source manufacturing execution system (local dev tooling)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.18"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs up",
+    "dev:init": "node scripts/dev.mjs init",
+    "dev:doctor": "node scripts/dev.mjs doctor",
+    "dev:status": "node scripts/dev.mjs status",
+    "dev:logs": "node scripts/dev.mjs logs",
+    "dev:stop": "node scripts/dev.mjs stop",
+    "dev:down": "node scripts/dev.mjs down",
+    "dev:restart": "node scripts/dev.mjs restart",
+    "dev:build": "node scripts/dev.mjs build",
+    "dev:db": "node scripts/dev.mjs db",
+    "dev:help": "node scripts/dev.mjs help"
+  }
+}

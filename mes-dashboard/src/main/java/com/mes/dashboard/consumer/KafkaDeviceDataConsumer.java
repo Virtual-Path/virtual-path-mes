@@ -6,11 +6,14 @@ import com.mes.dashboard.entity.AlarmEvent;
 import com.mes.dashboard.entity.DeviceStatus;
 import com.mes.dashboard.mapper.AlarmMapper;
 import com.mes.dashboard.mapper.DeviceStatusMapper;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.listener.ListenerExecutionFailedException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -25,13 +28,19 @@ public class KafkaDeviceDataConsumer {
     private final DeviceStatusMapper deviceStatusMapper;
     private final AlarmMapper alarmMapper;
     private final com.mes.dashboard.service.TelemetryService telemetryService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    /** Spring 托管的 ObjectMapper；手写 new ObjectMapper() 会丢掉 JavaTimeModule 等全部定制 */
+    private final ObjectMapper objectMapper;
 
     /**
      * 启动兜底扫描：设备已在 ALARM 状态但无活跃告警时补建告警。
      * 覆盖"服务重启后 Kafka 已消费的状态变化事件不再重放"的场景。
+     *
+     * <p>改用 {@link ApplicationReadyEvent} 而非 {@code @PostConstruct}：
+     * {@code @PostConstruct} 在 Bean 初始化阶段执行，此时事务代理 / 数据源可能还没完全就绪，
+     * 一旦 SQL 失败会被 {@code catch} 吞掉，服务照常启动但兜底功能被静默关闭。</p>
      */
-    @PostConstruct
+    @EventListener(ApplicationReadyEvent.class)
+    @Scheduled(initialDelay = 60_000L, fixedDelay = 300_000L)
     public void reconcileAlarmsOnStartup() {
         try {
             List<DeviceStatus> alarmDevices = deviceStatusMapper.selectList(
@@ -50,45 +59,53 @@ public class KafkaDeviceDataConsumer {
                 created++;
             }
             if (created > 0) {
-                log.info("启动兜底扫描: 为 {} 台 ALARM 设备补建告警", created);
+                log.info("告警兜底扫描: 为 {} 台 ALARM 设备补建告警", created);
             }
         } catch (Exception e) {
-            log.warn("启动告警兜底扫描失败: {}", e.getMessage());
+            log.warn("告警兜底扫描失败（不影响服务可用性）: {}", e.getMessage());
         }
     }
 
+    /**
+     * 消费设备数据。
+     *
+     * <p><b>不再吞异常</b>：原先 catch 之后正常返回，Spring Kafka 会认为处理成功并提交 offset，
+     * 消息永久丢失。异常一律向外抛，由 {@code KafkaErrorHandlerConfig} 里的
+     * DefaultErrorHandler 负责重试，仍失败则投递到 {@code mes-device-data.DLT}。</p>
+     */
     @KafkaListener(topics = "mes-device-data", groupId = "mes-dashboard-consumer")
     public void consumeDeviceData(String message) {
+        Map<String, Object> data;
         try {
-            Map<String, Object> data = objectMapper.readValue(message, Map.class);
-            
-            String deviceId = (String) data.get("deviceId");
-            if (deviceId == null) {
-                deviceId = (String) data.get("deviceCode");
-            }
-            if (deviceId == null) {
-                log.warn("Message missing deviceId/deviceCode");
-                return;
-            }
-
-            DeviceStatus device = findOrCreateDevice(deviceId);
-            String oldStatus = device.getStatus();
-
-            updateDeviceStatus(device, data);
-            
-            deviceStatusMapper.updateById(device);
-
-            // 状态变化 → 自动产生/解决告警（报警中心真实数据源）
-            handleAlarmTransition(device, oldStatus);
-
-            // 遥测写入 InfluxDB（历史趋势数据源）
-            telemetryService.writeTelemetry(device);
-
-            log.debug("Updated device {} status", deviceId);
-            
+            data = objectMapper.readValue(message, Map.class);
         } catch (Exception e) {
-            log.error("Failed to process Kafka message: {}", e.getMessage());
+            // 消息本身非法（重试也不会变好），直接判死并进死信，避免阻塞分区
+            throw new ListenerExecutionFailedException("设备数据消息不是合法JSON", e);
         }
+
+        String deviceId = (String) data.get("deviceId");
+        if (deviceId == null) {
+            deviceId = (String) data.get("deviceCode");
+        }
+        if (deviceId == null) {
+            // 业务上无法处理，但也不值得重试
+            throw new ListenerExecutionFailedException("设备数据消息缺少 deviceId/deviceCode");
+        }
+
+        DeviceStatus device = findOrCreateDevice(deviceId);
+        String oldStatus = device.getStatus();
+
+        updateDeviceStatus(device, data);
+
+        deviceStatusMapper.updateById(device);
+
+        // 状态变化 → 自动产生/解决告警（报警中心真实数据源）
+        handleAlarmTransition(device, oldStatus);
+
+        // 遥测写入 InfluxDB（历史趋势数据源）
+        telemetryService.writeTelemetry(device);
+
+        log.debug("Updated device {} status", deviceId);
     }
 
     /**
@@ -165,11 +182,11 @@ public class KafkaDeviceDataConsumer {
         LambdaQueryWrapper<DeviceStatus> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(DeviceStatus::getDeviceCode, deviceId).last("LIMIT 1");
         DeviceStatus existing = deviceStatusMapper.selectOne(wrapper);
-        
+
         if (existing != null) {
             return existing;
         }
-        
+
         DeviceStatus newDevice = new DeviceStatus();
         newDevice.setDeviceCode(deviceId);
         newDevice.setDeviceName("设备-" + deviceId);
@@ -198,7 +215,7 @@ public class KafkaDeviceDataConsumer {
 
     private void updateDeviceStatus(DeviceStatus device, Map<String, Object> data) {
         device.setLastHeartbeat(LocalDateTime.now());
-        
+
         // 兼容三种消息结构：
         // 1) .NET 网关转发: { deviceId, timestamp, dataType, status, data: { temperature, speed } }
         // 2) 原始协议:     { deviceId, params: { temperature, speed } }
@@ -238,17 +255,17 @@ public class KafkaDeviceDataConsumer {
                 device.setSpeed(((Number) speed).doubleValue());
             }
         }
-        
+
         Object status = data.get("status");
         if (status != null) {
             device.setStatus((String) status);
         }
-        
+
         Object workstationId = data.get("workstationId");
         if (workstationId instanceof Number) {
             device.setWorkstationId(((Number) workstationId).longValue());
         }
-        
+
         Object productionLineId = data.get("productionLineId");
         if (productionLineId instanceof Number) {
             device.setProductionLineId(((Number) productionLineId).longValue());

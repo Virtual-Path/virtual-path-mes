@@ -14,7 +14,7 @@ jobs:
       mysql:
         image: mysql:8.0.33
         env:
-          MYSQL_ROOT_PASSWORD: 123455
+          MYSQL_ROOT_PASSWORD: ci-only-password
           MYSQL_DATABASE: mes_db
         ports:
           - 3306:3306
@@ -41,20 +41,32 @@ jobs:
           cache: 'npm'
           cache-dependency-path: mes-frontend/package-lock.json
 
+      - name: Check dev CLI syntax
+        run: node --check scripts/dev.mjs
+
+      - name: Validate Docker Compose config
+        run: docker compose -f docker-compose.yml config --quiet
+        env:
+          MYSQL_ROOT_PASSWORD: ci-placeholder
+          REDIS_PASSWORD: ci-placeholder
+          INFLUXDB_ADMIN_PASSWORD: ci-placeholder
+          INFLUXDB_TOKEN: ci-placeholder
+          EMQX_DEFAULT_PASSWORD: ci-placeholder
+
       - name: Build with Maven
         run: mvn clean package -q
         env:
           MYSQL_HOST: localhost
           MYSQL_PORT: 3306
           MYSQL_USERNAME: root
-          MYSQL_PASSWORD: 123455
+          MYSQL_PASSWORD: ci-only-password
           LOG_LEVEL: warn
 
       - name: Initialize Database Schema
         run: |
           sudo apt-get update && sudo apt-get install -y mysql-client >/dev/null 2>&1
-          mysql -h 127.0.0.1 -P 3306 -uroot -p123455 --default-character-set=utf8mb4 mes_db < sql/init.sql
-          mysql -h 127.0.0.1 -P 3306 -uroot -p123455 -e "SELECT COUNT(*) AS users FROM mes_db.sys_user"
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci-only-password --default-character-set=utf8mb4 mes_db < sql/init.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -pci-only-password -e "SELECT COUNT(*) AS users FROM mes_db.sys_user"
 
       - name: Install Frontend Dependencies
         run: |
@@ -88,12 +100,17 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      JWT_SECRET: ci-smoke-jwt-secret-at-least-32-characters-0123456789
+      MYSQL_ROOT_PASSWORD: ci-only-password
+      MYSQL_PASSWORD: ci-only-password
+      REDIS_PASSWORD: ""
 
     services:
       mysql:
         image: mysql:8.0.33
         env:
-          MYSQL_ROOT_PASSWORD: 123455
+          MYSQL_ROOT_PASSWORD: ci-only-password
           MYSQL_DATABASE: mes_db
         ports:
           - 3306:3306

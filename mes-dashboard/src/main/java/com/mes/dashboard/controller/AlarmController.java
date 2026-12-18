@@ -45,7 +45,8 @@ public class AlarmController {
     @Operation(summary = "Acknowledge alarm")
     @PostMapping("/{alarmId}/ack")
     @RequireRole({"ADMIN", "MANAGER"})
-    public Result<Void> acknowledgeAlarm(@PathVariable Long alarmId, @RequestParam String userId) {
+    public Result<Void> acknowledgeAlarm(@PathVariable Long alarmId) {
+        String userId = String.valueOf(com.mes.common.security.UserContext.getUserId());
         alarmService.acknowledgeAlarm(alarmId, userId);
         return Result.ok();
     }
@@ -53,7 +54,8 @@ public class AlarmController {
     @Operation(summary = "Resolve alarm")
     @PostMapping("/{alarmId}/resolve")
     @RequireRole({"ADMIN", "MANAGER"})
-    public Result<Void> resolveAlarm(@PathVariable Long alarmId, @RequestParam String userId, @RequestParam String remarks) {
+    public Result<Void> resolveAlarm(@PathVariable Long alarmId, @RequestParam String remarks) {
+        String userId = String.valueOf(com.mes.common.security.UserContext.getUserId());
         alarmService.resolveAlarm(alarmId, userId, remarks);
         return Result.ok();
     }

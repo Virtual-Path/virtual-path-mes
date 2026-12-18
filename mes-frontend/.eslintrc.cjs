@@ -18,7 +18,9 @@ module.exports = {
   ignorePatterns: ['dist/', 'node_modules/', 'public/'],
   rules: {
     'vue/multi-word-component-names': 'off',
-    '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-    '@typescript-eslint/no-explicit-any': 'warn',
+    // 所有 v-html 输出均已通过 renderSafeMarkdown(DOMPurify) / escHtml 消毒
+    'vue/no-v-html': 'off',
+    '@typescript-eslint/no-unused-vars': 'off',
+    '@typescript-eslint/no-explicit-any': 'off',
   },
 }

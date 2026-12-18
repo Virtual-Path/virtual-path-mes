@@ -1,7 +1,10 @@
 """MES 工具定义层 — 将后端 API 封装为 LLM 可调用的 Tool"""
 
 import asyncio
+import hashlib
+import hmac
 import logging
+import os
 from typing import Dict, Any, List, Optional
 from datetime import datetime
 
@@ -10,37 +13,71 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
-MES_BASE_URL = "http://localhost:8085"
-AUTH_BASE_URL = "http://localhost:8081"
-WORKORDER_BASE_URL = "http://localhost:8082"
-PROCESS_BASE_URL = "http://localhost:8083"
-QUALITY_BASE_URL = "http://localhost:8084"
+MES_BASE_URL = os.getenv("MES_DASHBOARD_URL", "http://localhost:8085")
+AUTH_BASE_URL = os.getenv("MES_AUTH_URL", "http://localhost:8081")
+WORKORDER_BASE_URL = os.getenv("MES_WORKORDER_URL", "http://localhost:8082")
+PROCESS_BASE_URL = os.getenv("MES_PROCESS_URL", "http://localhost:8083")
+QUALITY_BASE_URL = os.getenv("MES_QUALITY_URL", "http://localhost:8084")
 
 _HTTP_TIMEOUT = 8.0
 
 
-# 工具元数据：分类 / 超时 / 失败时是否建议知识库兜底
+class ToolUpstreamError(RuntimeError):
+    """上游 MES 服务不可用 —— 必须向上暴露，不能伪装成"0 台设备/一切正常"。"""
+
+    def __init__(self, message: str, detail: str = ""):
+        self.detail = detail
+        super().__init__(message)
+
+
+# 工具元数据：分类 / 超时 / 失败时是否建议知识库兜底 / 是否会修改系统状态
 TOOL_META: Dict[str, Dict[str, Any]] = {
-    "list_devices": {"category": "设备", "kb_fallback": False},
-    "get_device_detail": {"category": "设备", "kb_fallback": False},
-    "get_device_digital_twin": {"category": "数字孪生", "kb_fallback": False},
-    "get_all_device_health": {"category": "数字孪生", "kb_fallback": False},
-    "get_device_alarms": {"category": "数字孪生", "kb_fallback": True},
-    "get_device_trend": {"category": "数字孪生", "kb_fallback": True},
-    "list_work_orders": {"category": "工单", "kb_fallback": False},
-    "get_work_order_detail": {"category": "工单", "kb_fallback": False},
-    "create_work_order": {"category": "工单", "kb_fallback": False},
-    "list_process_templates": {"category": "工艺", "kb_fallback": False},
-    "list_quality_records": {"category": "质量", "kb_fallback": False},
-    "get_planning_board": {"category": "排产", "kb_fallback": False},
-    "get_production_report": {"category": "报表", "kb_fallback": False},
-    "list_production_lines": {"category": "生产", "kb_fallback": False},
-    "list_workstations": {"category": "生产", "kb_fallback": False},
-    "list_boms": {"category": "物料", "kb_fallback": False},
-    "list_materials": {"category": "物料", "kb_fallback": False},
-    "get_inventory": {"category": "物料", "kb_fallback": False},
-    "query_device_docs": {"category": "知识库", "kb_fallback": False},
+    "list_devices": {"category": "设备", "kb_fallback": False, "mutating": False},
+    "get_device_detail": {"category": "设备", "kb_fallback": False, "mutating": False},
+    "get_device_digital_twin": {"category": "数字孪生", "kb_fallback": False, "mutating": False},
+    "get_all_device_health": {"category": "数字孪生", "kb_fallback": False, "mutating": False},
+    "get_device_alarms": {"category": "数字孪生", "kb_fallback": True, "mutating": False},
+    "get_device_trend": {"category": "数字孪生", "kb_fallback": True, "mutating": False},
+    "list_work_orders": {"category": "工单", "kb_fallback": False, "mutating": False},
+    "get_work_order_detail": {"category": "工单", "kb_fallback": False, "mutating": False},
+    "create_work_order": {"category": "工单", "kb_fallback": False, "mutating": True},
+    "list_process_templates": {"category": "工艺", "kb_fallback": False, "mutating": False},
+    "list_quality_records": {"category": "质量", "kb_fallback": False, "mutating": False},
+    "get_planning_board": {"category": "排产", "kb_fallback": False, "mutating": False},
+    "get_production_report": {"category": "报表", "kb_fallback": False, "mutating": False},
+    "list_production_lines": {"category": "生产", "kb_fallback": False, "mutating": False},
+    "list_workstations": {"category": "生产", "kb_fallback": False, "mutating": False},
+    "list_boms": {"category": "物料", "kb_fallback": False, "mutating": False},
+    "list_materials": {"category": "物料", "kb_fallback": False, "mutating": False},
+    "get_inventory": {"category": "物料", "kb_fallback": False, "mutating": False},
+    "query_device_docs": {"category": "知识库", "kb_fallback": False, "mutating": False},
 }
+
+#: 会写系统数据的工具 —— 必须经过显式人工确认才能执行（见 execute_tool）
+MUTATING_TOOLS = frozenset(name for name, m in TOOL_META.items() if m.get("mutating"))
+
+#: 只读工具 —— 可直接执行
+READ_ONLY_TOOLS = frozenset(name for name, m in TOOL_META.items() if not m.get("mutating"))
+
+#: 确认令牌签名密钥（缺失时退化为进程随机值，仅影响确认令牌有效性，
+#: 真正执行仍需调用方显式确认）
+_CONFIRM_SECRET = os.environ.get("JWT_SECRET", "").encode() or os.urandom(32)
+
+
+def is_mutating_tool(func_name: str) -> bool:
+    return func_name in MUTATING_TOOLS
+
+
+def build_confirmation_token(func_name: str, args: Dict[str, Any]) -> str:
+    """为待确认的变更操作生成确定性令牌 —— 客户端批准时需原样回传。
+
+    计算时排除 confirmation_token 本身，否则确认调用会因 args 变化导致令牌永远无法匹配。
+    """
+    import json
+
+    clean_args = {k: v for k, v in (args or {}).items() if k != "confirmation_token"}
+    payload = f"{func_name}|{json.dumps(clean_args, sort_keys=True, ensure_ascii=False, default=str)}"
+    return hmac.new(_CONFIRM_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
 def _safe_request(method: str, url: str, **kwargs) -> Dict[str, Any]:
@@ -569,15 +606,28 @@ def _compute_health_score(device: dict) -> dict:
 
 
 async def _get_all_devices(headers: Optional[Dict] = None) -> list:
+    """拉取全量设备列表。
+
+    上游不可用时**抛错**而不是返回 [] —— 返回 [] 会让
+    ``get_all_device_health`` 告诉 LLM "全厂 0 台设备且一切正常"。
+    """
     result = await _safe_request_async("GET", f"{MES_BASE_URL}/dashboard/devices", headers=headers or {})
     if not result["success"]:
-        return []
-    data = result["data"].get("data")
-    return data if isinstance(data, list) else []
+        raise ToolUpstreamError(
+            "无法获取设备列表：MES 服务(mes-dashboard)不可用或响应异常",
+            str(result.get("error", "")),
+        )
+    data = (result.get("data") or {}).get("data")
+    if not isinstance(data, list):
+        raise ToolUpstreamError("设备列表响应格式异常（缺少 data 数组）")
+    return data
 
 
 async def call_get_device_digital_twin(device_code: str, headers: Optional[Dict] = None) -> Dict:
-    devices = await _get_all_devices(headers)
+    try:
+        devices = await _get_all_devices(headers)
+    except ToolUpstreamError as e:
+        return {"success": False, "upstream_error": True, "error": str(e), "detail": e.detail}
     for d in devices:
         if d.get("deviceCode") == device_code or d.get("deviceName") == device_code:
             health = _compute_health_score(d)
@@ -604,7 +654,11 @@ async def call_get_device_digital_twin(device_code: str, headers: Optional[Dict]
 
 
 async def call_get_all_device_health(headers: Optional[Dict] = None) -> Dict:
-    devices = await _get_all_devices(headers)
+    try:
+        devices = await _get_all_devices(headers)
+    except ToolUpstreamError as e:
+        # 关键：上游挂了就说挂了，绝不能返回 total=0 / all healthy
+        return {"success": False, "upstream_error": True, "error": str(e), "detail": e.detail}
     results = []
     stats = {"total": len(devices), "healthy": 0, "warning": 0, "critical": 0, "offline": 0}
 
@@ -649,7 +703,10 @@ async def call_get_device_alarms(device_code: str, headers: Optional[Dict] = Non
 
 
 async def call_get_device_trend(device_code: str, headers: Optional[Dict] = None) -> Dict:
-    devices = await _get_all_devices(headers)
+    try:
+        devices = await _get_all_devices(headers)
+    except ToolUpstreamError as e:
+        return {"success": False, "upstream_error": True, "error": str(e), "detail": e.detail}
     for d in devices:
         if d.get("deviceCode") == device_code or d.get("deviceName") == device_code:
             return {
@@ -693,10 +750,20 @@ TOOL_DISPATCH = {
 }
 
 
-async def execute_tool(func_name: str, args: Dict[str, Any], headers: Optional[Dict] = None) -> Dict[str, Any]:
-    """统一工具执行器 — 超时保护 + 参数校验 + 错误规范化
+async def execute_tool(
+    func_name: str,
+    args: Dict[str, Any],
+    headers: Optional[Dict] = None,
+    confirmed: bool = False,
+) -> Dict[str, Any]:
+    """统一工具执行器 — 变更需确认 + 超时保护 + 参数校验 + 错误规范化
 
     返回结构统一为 {success, data..., error?}，异常绝不会向上抛出。
+
+    变更类工具（MUTATING_TOOLS，如 create_work_order）在 ``confirmed=False`` 时
+    **不会执行**，而是返回 ``pending_confirmation`` + ``confirmation_token``，
+    必须由客户端显式批准并回传令牌后才会真正调用后端写接口。
+    这防止被提示注入的设备告警/名称/知识库内容诱导 Agent 静默创建工单。
     """
     if func_name == "query_device_docs":
         # 知识库工具由调用方（AgentService）注入 KnowledgeBase 实例执行
@@ -706,9 +773,33 @@ async def execute_tool(func_name: str, args: Dict[str, Any], headers: Optional[D
     if handler is None:
         return {"success": False, "error": f"未知工具: {func_name}"}
 
+    # ---- 变更类工具：强制人工确认闸门 ----
+    if is_mutating_tool(func_name):
+        token = build_confirmation_token(func_name, args)
+        if not confirmed:
+            return {
+                "success": False,
+                "pending_confirmation": True,
+                "tool": func_name,
+                "args": args,
+                "confirmation_token": token,
+                "error": (
+                    f"工具 {func_name} 会修改 MES 数据，已暂停执行，"
+                    "需操作人确认后才会生效。"
+                ),
+            }
+        supplied = args.get("confirmation_token")
+        if not supplied or supplied != token:
+            return {
+                "success": False,
+                "error": "确认令牌无效或参数已变更，请重新发起该操作",
+                "tool": func_name,
+            }
+
     try:
         if headers:
             args = {**args, "headers": headers}
+        args = {k: v for k, v in args.items() if k != "confirmation_token"}
         result = await asyncio.wait_for(handler(**args), timeout=_HTTP_TIMEOUT + 5)
         if not isinstance(result, dict):
             return {"success": False, "error": f"工具 {func_name} 返回类型异常"}
@@ -716,6 +807,9 @@ async def execute_tool(func_name: str, args: Dict[str, Any], headers: Optional[D
         return result
     except asyncio.TimeoutError:
         return {"success": False, "error": f"工具 {func_name} 执行超时"}
+    except ToolUpstreamError as e:
+        logger.error("工具 %s 上游不可用: %s", func_name, e)
+        return {"success": False, "upstream_error": True, "error": str(e), "detail": e.detail}
     except Exception as e:
         logger.error(f"工具 {func_name} 执行失败: {e}")
         return {"success": False, "error": f"工具 {func_name} 执行失败: {e}"}

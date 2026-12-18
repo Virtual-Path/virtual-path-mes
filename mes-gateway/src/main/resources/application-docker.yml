@@ -4,11 +4,47 @@ server:
 spring:
   application:
     name: mes-gateway
+  data:
+    # Redis：登录限流（RequestRateLimiter）与 Token 黑名单校验
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 1s
+      connect-timeout: 1s
   cloud:
     compatibility-verifier:
       enabled: false
     gateway:
+      # 路由按声明顺序匹配，第一条命中即生效；
+      # 需要限流的登录/注册路由必须排在通用 /api/auth/** 之前。
       routes:
+        - id: mes-auth-login
+          uri: http://mes-auth:8081
+          predicates:
+            - Path=/api/auth/login
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                deny-empty-key: true
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_LOGIN_REPLENISH_RATE:5}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_LOGIN_BURST_CAPACITY:5}
+                redis-rate-limiter.requestedTokens: 1
+        - id: mes-auth-register
+          uri: http://mes-auth:8081
+          predicates:
+            - Path=/api/auth/register
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                deny-empty-key: true
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_REGISTER_REPLENISH_RATE:3}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_REGISTER_BURST_CAPACITY:3}
+                redis-rate-limiter.requestedTokens: 1
         - id: mes-auth
           uri: http://mes-auth:8081
           predicates:
@@ -70,8 +106,16 @@ jwt:
   secret: ${JWT_SECRET:}
   expiration: ${JWT_EXPIRATION:86400000}
 
+mes:
+  security:
+    whitelist: ${MES_SECURITY_WHITELIST:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}
+    websocket-path: ${MES_SECURITY_WS_PATH:/api/ws/**}
+  rate-limit:
+    trust-forwarded-for: ${RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+
 management:
   endpoints:
     web:
+      # 仅暴露健康检查，避免 /actuator/metrics、/actuator/info 未授权可达
       exposure:
-        include: health,info,metrics
+        include: health

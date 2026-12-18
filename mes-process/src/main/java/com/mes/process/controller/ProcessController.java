@@ -145,7 +145,7 @@ public class ProcessController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "删除工艺模板")
-    @RequirePermission("process:delete")
+    @RequirePermission("process:edit")
     public Result<Void> delete(@PathVariable Long id) {
         Long userId = com.mes.common.security.UserContext.getUserId();
         return processTemplateService.delete(id, userId);
@@ -177,7 +177,7 @@ public class ProcessController {
 
     @Operation(summary = "删除工艺参数")
     @DeleteMapping("/parameters/{paramId}")
-    @RequirePermission("process:delete")
+    @RequirePermission("process:edit")
     public Result<Void> deleteParameter(@PathVariable Long paramId) {
         processTemplateService.deleteParameter(paramId);
         return Result.ok();
@@ -209,9 +209,10 @@ public class ProcessController {
 
     @Operation(summary = "删除工序步骤")
     @DeleteMapping("/steps/{stepId}")
-    @RequirePermission("process:delete")
+    @RequirePermission("process:edit")
     public Result<Void> deleteStep(@PathVariable Long stepId) {
         processTemplateService.deleteStep(stepId);
         return Result.ok();
     }
 }
+

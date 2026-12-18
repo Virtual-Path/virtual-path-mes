@@ -58,6 +58,12 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
         if (!end.isAfter(start)) {
             end = start.plusDays(14);
         }
+        // 限制窗口跨度，避免超大日期区间导致逐日计算/查询拖垮服务
+        if (end.isAfter(start.plusDays(366))) {
+            end = start.plusDays(366);
+        }
+        final LocalDateTime winStart = start;
+        final LocalDateTime winEnd = end;
 
         List<Workstation> workstations = workstationMapper.selectList(
                 new LambdaQueryWrapper<Workstation>()
@@ -66,10 +72,15 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
         List<WorkOrder> orders = workOrderMapper.selectList(
                 new LambdaQueryWrapper<WorkOrder>()
                         .eq(WorkOrder::getDeleted, 0));
-        List<ScheduleItem> items = scheduleItemMapper.selectList(
+        List<ScheduleItem> allItems = scheduleItemMapper.selectList(
                 new LambdaQueryWrapper<ScheduleItem>()
                         .eq(ScheduleItem::getDeleted, 0)
                         .orderByAsc(ScheduleItem::getPlannedStart));
+        // 仅返回与窗口 [start, end) 有交集的排产明细；窗口外任务不参与看板展示、负载与冲突统计
+        List<ScheduleItem> items = allItems.stream()
+                .filter(i -> i.getPlannedStart() != null && i.getPlannedEnd() != null
+                        && i.getPlannedStart().isBefore(winEnd) && i.getPlannedEnd().isAfter(winStart))
+                .collect(Collectors.toList());
         List<Shift> shifts = shiftMapper.selectList(new LambdaQueryWrapper<>());
         List<WorkCalendarDay> calendar = workCalendarMapper.selectList(
                 new LambdaQueryWrapper<WorkCalendarDay>()
@@ -90,12 +101,18 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
         }
 
         Set<Long> plannedOrderIds = new HashSet<>();
+        // 已排产工单按全量明细判断，避免仅排在窗口外的工单被误判为“待排产”
+        for (ScheduleItem item : allItems) {
+            WorkOrder o = orderMap.get(item.getWorkOrderId());
+            if (o != null && item.getWorkstationId() != null) {
+                plannedOrderIds.add(item.getWorkOrderId());
+            }
+        }
         for (ScheduleItem item : items) {
             WorkOrder o = orderMap.get(item.getWorkOrderId());
             if (o == null || item.getWorkstationId() == null) {
                 continue;
             }
-            plannedOrderIds.add(item.getWorkOrderId());
             PlanningTaskVO vo = toVO(item, o);
             byWs.computeIfAbsent(item.getWorkstationId(), k -> new ArrayList<>()).add(vo);
         }
@@ -136,6 +153,8 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
                 .sorted(Comparator.comparing(PlanningTaskVO::getPlannedEndTime,
                         Comparator.nullsLast(LocalDateTime::compareTo)))
                 .collect(Collectors.toList());
+        // 待排产工单补充按工艺模板汇总的预计总工时，供前端拖入排产时预估/重叠预检
+        fillUnassignedDuration(unassigned, orderMap);
 
         PlanningBoardVO board = new PlanningBoardVO();
         board.setWindowStart(start);
@@ -145,13 +164,57 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
         board.setUnassigned(unassigned);
         board.setShifts(shifts.stream().map(this::toShiftVO).collect(Collectors.toList()));
         board.setCalendar(calendar.stream().map(this::toCalendarVO).collect(Collectors.toList()));
-        board.setConflicts(detectConflicts(items, wsMap, orderMap));
+        board.setConflicts(detectConflicts(items, wsMap, orderMap, winStart, winEnd));
         board.setLogs(queryLogs());
         return board;
     }
 
+    /**
+     * 待排产工单预计总工时 = 工艺模板各工序工时之和；无模板/模板无工序时取默认单工序工时。
+     * 与 createPlanFromTemplate 顺序拆分工序的行为保持一致（总工时 = 各步工时之和）。
+     */
+    private void fillUnassignedDuration(List<PlanningTaskVO> unassigned, Map<Long, WorkOrder> orderMap) {
+        if (unassigned == null || unassigned.isEmpty()) {
+            return;
+        }
+        List<Long> templateIds = unassigned.stream()
+                .map(v -> orderMap.get(v.getId()))
+                .filter(Objects::nonNull)
+                .map(WorkOrder::getProcessTemplateId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<Long, Integer> templateDuration = new HashMap<>();
+        if (!templateIds.isEmpty()) {
+            List<ProcStep> steps = procStepMapper.selectList(new LambdaQueryWrapper<ProcStep>()
+                    .in(ProcStep::getTemplateId, templateIds)
+                    .eq(ProcStep::getDeleted, 0));
+            Map<Long, List<ProcStep>> byTpl = steps.stream()
+                    .collect(Collectors.groupingBy(ProcStep::getTemplateId));
+            for (Long tplId : templateIds) {
+                List<ProcStep> list = byTpl.getOrDefault(tplId, Collections.emptyList());
+                if (list.isEmpty()) {
+                    continue;
+                }
+                int sum = list.stream()
+                        .mapToInt(s -> s.getDurationMin() == null ? DEFAULT_STEP_DURATION_MIN : s.getDurationMin())
+                        .sum();
+                if (sum > 0) {
+                    templateDuration.put(tplId, sum);
+                }
+            }
+        }
+        for (PlanningTaskVO v : unassigned) {
+            WorkOrder o = orderMap.get(v.getId());
+            Integer dur = o != null && o.getProcessTemplateId() != null
+                    ? templateDuration.get(o.getProcessTemplateId()) : null;
+            v.setDurationMin(dur != null ? dur : DEFAULT_STEP_DURATION_MIN);
+        }
+    }
+
     private List<PlanningConflictVO> detectConflicts(List<ScheduleItem> items, Map<Long, Workstation> wsMap,
-                                                     Map<Long, WorkOrder> orderMap) {
+                                                     Map<Long, WorkOrder> orderMap,
+                                                     LocalDateTime winStart, LocalDateTime winEnd) {
         Map<Long, List<ScheduleItem>> byWs = items.stream()
                 .filter(i -> i.getWorkstationId() != null && i.getPlannedStart() != null && i.getPlannedEnd() != null)
                 .collect(Collectors.groupingBy(ScheduleItem::getWorkstationId));
@@ -178,9 +241,17 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
                     c.setScheduleBId(b.getId());
                     c.setOrderNoB(orderMap.containsKey(b.getWorkOrderId()) ? orderMap.get(b.getWorkOrderId()).getOrderNo() : null);
                     c.setStepNameB(b.getStepName());
-                    // 列表按plannedStart升序，重叠起点=较晚的起点(b)，终点=较早的终点(min)
-                    c.setOverlapStart(b.getPlannedStart());
-                    c.setOverlapEnd(a.getPlannedEnd().isBefore(b.getPlannedEnd()) ? a.getPlannedEnd() : b.getPlannedEnd());
+                    // 列表按plannedStart升序，重叠起点=较晚的起点(b)，终点=较早的终点(min)，并裁剪到窗口内
+                    LocalDateTime ovStart = b.getPlannedStart().isBefore(winStart) ? winStart : b.getPlannedStart();
+                    LocalDateTime ovEnd = a.getPlannedEnd().isBefore(b.getPlannedEnd()) ? a.getPlannedEnd() : b.getPlannedEnd();
+                    if (ovEnd.isAfter(winEnd)) {
+                        ovEnd = winEnd;
+                    }
+                    if (!ovEnd.isAfter(ovStart)) {
+                        continue;
+                    }
+                    c.setOverlapStart(ovStart);
+                    c.setOverlapEnd(ovEnd);
                     result.add(c);
                 }
             }
@@ -376,12 +447,26 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
         }
         if (dto.getUnassignedOrderIds() != null) {
             for (Long id : dto.getUnassignedOrderIds()) {
+                // 同步删除排产明细，否则刷新看板时该工单仍显示为已排产
+                List<ScheduleItem> orderItems = scheduleItemMapper.selectList(
+                        new LambdaQueryWrapper<ScheduleItem>()
+                                .eq(ScheduleItem::getWorkOrderId, id)
+                                .eq(ScheduleItem::getDeleted, 0));
+                for (ScheduleItem it : orderItems) {
+                    if (STATUS_FROZEN.equals(it.getStatus()) || STATUS_RELEASED.equals(it.getStatus())) {
+                        throw new IllegalStateException("工单已冻结或已下发，不能移回待排产池: " + id);
+                    }
+                    scheduleItemMapper.deleteById(it.getId());
+                }
                 UpdateWrapper<WorkOrder> uw = new UpdateWrapper<WorkOrder>()
                         .eq("id", id)
                         .eq("deleted", 0)
                         .set("workstation_id", null)
-                        .set("sort_order", 0);
+                        .set("sort_order", 0)
+                        .set("planned_start_time", null)
+                        .set("planned_end_time", null);
                 workOrderMapper.update(null, uw);
+                writeLog(id, null, "UNASSIGN", "工单移回待排产池");
             }
         }
         log.info("排产顺序保存完成, groups={}, unassigned={}",
@@ -451,12 +536,24 @@ public class PlanningBoardServiceImpl implements PlanningBoardService {
                 LocalDateTime newEnd = dto.getNewEnd() != null
                         ? (target != null ? dto.getNewEnd()
                         : newStart.plusMinutes(Duration.between(it.getPlannedStart(), it.getPlannedEnd()).toMinutes()))
-                        : newStart.plusMinutes(it.getDurationMin() == null ? 0 : it.getDurationMin());
+                        : newStart.plusMinutes(it.getDurationMin() == null
+                                ? Duration.between(it.getPlannedStart(), it.getPlannedEnd()).toMinutes()
+                                : it.getDurationMin());
+                if (newStart != null && newEnd != null && !newEnd.isAfter(newStart)) {
+                    throw new IllegalStateException("结束时间必须晚于开始时间");
+                }
                 it.setWorkstationId(dto.getTargetWorkstationId());
                 if (newStart != null) {
                     it.setPlannedStart(newStart);
                 }
                 it.setPlannedEnd(newEnd);
+                // 拉伸/调整后同步 durationMin，避免详情工时、APS 负载及后续拖拽仍使用旧工时
+                if (it.getPlannedStart() != null && it.getPlannedEnd() != null) {
+                    long mins = Duration.between(it.getPlannedStart(), it.getPlannedEnd()).toMinutes();
+                    if (mins > 0) {
+                        it.setDurationMin((int) mins);
+                    }
+                }
                 affected.add(it);
             }
             if (!forced) {

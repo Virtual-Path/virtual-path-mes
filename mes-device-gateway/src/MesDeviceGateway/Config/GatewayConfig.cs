@@ -2,6 +2,8 @@ namespace MesDeviceGateway.Config;
 
 /// <summary>
 /// 网关配置类
+/// <para>注意：<b>任何凭据都不提供默认值</b>，必须由环境变量 / user-secrets 注入，
+/// 否则网关会以明确的错误信息快速失败，而不是带着弱口令连接 Broker。</para>
 /// </summary>
 public class GatewayConfig
 {
@@ -14,11 +16,11 @@ public class GatewayConfig
     /// </summary>
     public int MqttPort { get; set; } = 1883;
     /// <summary>
-    /// MQTT用户名
+    /// MQTT用户名（无默认值，必须显式配置）
     /// </summary>
     public string MqttUsername { get; set; } = string.Empty;
     /// <summary>
-    /// MQTT密码
+    /// MQTT密码（无默认值，必须显式配置）
     /// </summary>
     public string MqttPassword { get; set; } = string.Empty;
     /// <summary>
@@ -26,39 +28,44 @@ public class GatewayConfig
     /// </summary>
     public string KafkaBootstrapServers { get; set; } = "localhost:9092";
     /// <summary>
-    /// 批处理大小
+    /// Kafka生产者 idempotent（启用后 acks=all 且 max.in.flight<=5，保证顺序与不重复）
     /// </summary>
-    public int BatchSize { get; set; } = 100;
+    public bool EnableIdempotent { get; set; } = true;
     /// <summary>
-    /// 刷新间隔(毫秒)
+    /// Kafka 入队最长等待（毫秒）。缓冲耗尽且 Kafka 不可用时，
+    /// 超过该时长即丢弃消息并计数，避免 MQTT 单线程被无限期挂起。
     /// </summary>
-    public int FlushIntervalMs { get; set; } = 1000;
+    public int KafkaEnqueueTimeoutMs { get; set; } = 5000;
     /// <summary>
-    /// 滑动窗口秒数
+    /// 去重缓存维护间隔（秒）：周期性清理过期的去重键
     /// </summary>
-    public int SlidingWindowSeconds { get; set; } = 10;
+    public int DedupMaintenanceSeconds { get; set; } = 30;
+    /// <summary>
+    /// 去重条目保留时长（秒）
+    /// </summary>
+    public int DedupRetentionSeconds { get; set; } = 300;
     /// <summary>
     /// 最大设备数量
     /// </summary>
     public int MaxDevices { get; set; } = 2000;
     /// <summary>
-    /// MQTT重连间隔(毫秒)
+    /// MQTT重连间隔(毫秒)，实际退避为 min(间隔 * 2^(连续失败次数-1), 60s)
     /// </summary>
     public int MqttReconnectIntervalMs { get; set; } = 5000;
     /// <summary>
-    /// Kafka生产者 idempotent
+    /// MQTT 看门狗检查间隔（秒）：发现客户端已断连但事件未回调时强制重连
     /// </summary>
-    public bool EnableIdempotent { get; set; } = true;
+    public int MqttWatchdogSeconds { get; set; } = 5;
     /// <summary>
     /// 消息处理通道缓冲区大小
     /// </summary>
     public int ChannelBufferSize { get; set; } = 10000;
     /// <summary>
-    /// 启用健康检查
+    /// 健康检查端点监听端口（0 表示使用 ASPNETCORE_URLS / Kestrel 默认端口）
     /// </summary>
-    public bool EnableHealthChecks { get; set; } = true;
+    public int HealthPort { get; set; } = 5000;
     /// <summary>
-    /// Redis服务器地址（用于设备在线心跳）
+    /// Redis服务器地址（用于设备在线心跳，留空则关闭心跳）
     /// </summary>
     public string RedisServer { get; set; } = "localhost";
     /// <summary>

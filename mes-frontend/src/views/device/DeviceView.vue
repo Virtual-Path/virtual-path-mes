@@ -191,7 +191,7 @@
           <div v-else-if="!historyEnabled" class="dt-dlg-hist-empty">
             <el-empty description="InfluxDB 未配置，无法加载历史遥测（设置 INFLUXDB_URL/INFLUXDB_TOKEN 环境变量）" :image-size="70" />
           </div>
-          <div v-else-if="!historyOption.series?.length" class="dt-dlg-hist-empty">
+          <div v-else-if="!hasHistorySeries" class="dt-dlg-hist-empty">
             <el-empty description="暂无历史数据（启动设备模拟后自动采集）" :image-size="70" />
           </div>
           <template v-else>
@@ -258,7 +258,7 @@
             class="ai-hi-row"
             @click="aiAnalysisResult = h.data; currentAnalysisType = h.type"
           >
-            <span class="ai-hi-tag" :class="h.type">{{ { spc:'SPC', energy:'能耗', capacity:'产能', llm:'AI建议' }[h.type] }}</span>
+            <span class="ai-hi-tag" :class="h.type">{{ AI_TYPE_LABELS[String(h.type)] }}</span>
             <span class="ai-hi-name">{{ h.deviceName }}</span>
             <span class="ai-hi-time">{{ fmtTime(h.ts) }}</span>
             <button class="ai-hi-del" title="删除记录" @click="removeHistory(h, $event)"><el-icon :size="13"><Close /></el-icon></button>
@@ -302,7 +302,7 @@
               <div class="ai-spc-kpis">
                 <div class="ai-cpk-badge" :class="(aiAnalysisResult.capability?.level || aiAnalysisResult.process_capability || '').toLowerCase()">{{ (aiAnalysisResult.capability?.cpk || aiAnalysisResult.cpk)?.toFixed(2) }}</div>
                 <div class="ai-spc-kpi">
-                  <label>过程能力等级</label><span class="ai-cpk-level" :class="(aiAnalysisResult.capability?.level || '').toLowerCase()">{{ { EXCELLENT:'优秀', GOOD:'良好', FAIR:'一般', POOR:'不足' }[aiAnalysisResult.capability?.level] || aiAnalysisResult.capability?.level }}</span>
+                  <label>过程能力等级</label><span class="ai-cpk-level" :class="(aiAnalysisResult.capability?.level || '').toLowerCase()">{{ CAP_LEVEL_LABELS[aiAnalysisResult.capability?.level] || aiAnalysisResult.capability?.level }}</span>
                   <small>CPK 90%置信区间 [{{ aiAnalysisResult.capability?.cpk_ci?.[0] }} ~ {{ aiAnalysisResult.capability?.cpk_ci?.[1] }}]</small>
                 </div>
               </div>
@@ -351,7 +351,7 @@
               <!-- Western Electric 规则检测 -->
               <div class="ai-sec-title">Western Electric 规则检测 <span class="ai-rule-count" :class="aiAnalysisResult.rules_violated?.length ? 'hit' : 'ok'">{{ aiAnalysisResult.rules_violated?.length || 0 }}/8 命中</span></div>
               <div class="ai-we-rules">
-                <div v-for="r in aiAnalysisResult.we_rules" :key="r.id" class="ai-we-rule" :class="{ hit: aiAnalysisResult.rules_violated?.some(x => x.id === r.id) }">
+                <div v-for="r in aiAnalysisResult.we_rules" :key="r.id" class="ai-we-rule" :class="{ hit: isRuleViolated(r.id) }">
                   <span class="ai-we-id">{{ r.id }}</span>
                   <span class="ai-we-name">{{ r.name }}</span>
                   <span class="ai-we-desc">{{ r.desc }}</span>
@@ -396,7 +396,7 @@
               <div v-if="aiAnalysisResult.optimization_breakdown" class="ai-breakdown">
                 <div v-for="b in aiAnalysisResult.optimization_breakdown" :key="b.strategy" class="ai-bd-row">
                   <span class="ai-bd-name">{{ b.strategy }}<em>{{ b.phase }}</em></span>
-                  <span class="ai-bd-bar"><i :style="{ width: Math.min(100, b.savings_kwh / Math.max(...aiAnalysisResult.optimization_breakdown.map(x => x.savings_kwh), 1) * 100) + '%' }"></i></span>
+                  <span class="ai-bd-bar"><i :style="{ width: breakdownPct(b) }"></i></span>
                   <span class="ai-bd-val">{{ b.savings_kwh > 0 ? b.savings_kwh + ' kWh' : '—' }}<small>{{ b.savings_cost > 0 ? '¥' + b.savings_cost : '' }}</small></span>
                 </div>
               </div>
@@ -415,8 +415,8 @@
               <!-- 削峰填谷 -->
               <div class="ai-sec-title">削峰填谷 · 分时电价策略</div>
               <div v-if="aiAnalysisResult.tou_schedule" class="ai-tou-row">
-                <div v-for="(t, k) in aiAnalysisResult.tou_schedule" :key="k" class="ai-tou-cell" :class="k">
-                  <div class="ai-tou-head"><span class="ai-tou-tag" :class="k">{{ { peak:'峰', flat:'平', valley:'谷' }[k] }}</span><b>¥{{ t.price }}/kWh</b></div>
+                <div v-for="(t, k) in aiAnalysisResult.tou_schedule" :key="k" class="ai-tou-cell" :class="String(k)">
+                  <div class="ai-tou-head"><span class="ai-tou-tag" :class="String(k)">{{ TOU_LABELS[String(k)] }}</span><b>¥{{ t.price }}/kWh</b></div>
                   <div class="ai-tou-hours">{{ t.hours }}</div>
                   <div class="ai-tou-action">{{ t.action }}</div>
                 </div>
@@ -496,18 +496,17 @@
 import { ref, computed, onMounted, watch, onUnmounted, reactive, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getDeviceStatus, getDeviceHistory } from '@/api/dashboard'
+import { getDeviceStatus, getDeviceHistory, toList } from '@/api/dashboard'
 import { getAlarmDevices, predictDeviceFault, predictCapacity, analyzeSPC, llmChat, optimizeEnergy, startDevice, stopDevice } from '@/api/services'
 import { listAnalyses, saveAnalysis, deleteAnalysis } from '@/api/agent'
 import { useThemeStore } from '@/stores/theme'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import { Monitor, Refresh, Search, TrendCharts, Warning, Grid, View, Cpu,
- VideoPlay, VideoPause, Loading, CircleCheck, Histogram, Lightning, ChatLineRound, Close, ArrowRight, DArrowLeft, Timer, MagicStick, DataAnalysis } from '@element-plus/icons-vue'
+ VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis } from '@element-plus/icons-vue'
 import DigitalTwinScene from '@/components/device/DigitalTwinScene.vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
-import { marked } from 'marked'
-marked.setOptions({ breaks: true, gfm: true })
+import { renderSafeMarkdown } from '@/utils/markdown'
 import { useUserStore } from '@/stores/user'
 
 const themeStore = useThemeStore()
@@ -556,6 +555,25 @@ const quickType = ref<string | null>(null) // null=多选, 'llm'/'spc'/'energy'/
 const selectedDevice = ref<any>(null)
 const aiHistory = ref<any[]>([])
 const hudPanels = reactive({ alarms: true, charts: true })
+
+/** 展示用文案映射：AI 分析类型 / 过程能力等级 / 分时电价档位 */
+const AI_TYPE_LABELS: Record<string, string> = { spc: 'SPC', energy: '能耗', capacity: '产能', llm: 'AI建议' }
+const CAP_LEVEL_LABELS: Record<string, string> = { EXCELLENT: '优秀', GOOD: '良好', FAIR: '一般', POOR: '不足' }
+const TOU_LABELS: Record<string, string> = { peak: '峰', flat: '平', valley: '谷' }
+
+/** 某条 Western Electric 规则是否被本次分析命中 */
+function isRuleViolated(ruleId: string | number): boolean {
+  const violated = aiAnalysisResult.value?.rules_violated as { id?: string | number }[] | undefined
+  return Array.isArray(violated) && violated.some(x => x?.id === ruleId)
+}
+
+/** 削峰填谷策略条形图宽度：占该组最大节省量的百分比 */
+function breakdownPct(item: { savings_kwh?: number }): string {
+  const list = (aiAnalysisResult.value?.optimization_breakdown as { savings_kwh?: number }[] | undefined) ?? []
+  const max = Math.max(...list.map(x => Number(x?.savings_kwh) || 0), 1)
+  const pct = ((Number(item?.savings_kwh) || 0) / max) * 100
+  return Math.min(100, pct) + '%'
+}
 
 const lastUpdated = ref(0)
 const updatedText = computed(() => lastUpdated.value ? '更新于 ' + new Date(lastUpdated.value).toTimeString().slice(0, 8) : '实时')
@@ -644,11 +662,6 @@ const applyLiveFx = (devices: any[]) => {
   return devices
 }
 
-const clearLiveFx = () => {
-  sparkBuffer.clear()
-  prevValues.clear()
-}
-
 const filteredDevices = computed(() => {
   let result = deviceList.value
   if (searchKeyword.value) {
@@ -676,11 +689,8 @@ const calculateRuntime = (lastHeartbeat: string) => {
 const fetchDeviceData = async () => {
   try {
     const [deviceRes, alarmRes] = await Promise.all([getDeviceStatus(), getAlarmDevices()])
-    let devices: any[] = []
-    if (Array.isArray(deviceRes)) devices = deviceRes
-    else if (deviceRes?.data?.value) devices = deviceRes.data.value
-    else if (deviceRes?.data && Array.isArray(deviceRes.data)) devices = deviceRes.data
-    else if (deviceRes?.value) devices = deviceRes.value
+    const devices = toList<any>(deviceRes)
+    const alarms = toList<any>(alarmRes)
 
     deviceList.value = devices.map((item: any, i: number) => ({
       id: item.id, name: item.deviceName || item.deviceCode || `设备${i + 1}`, code: item.deviceCode || '',
@@ -694,11 +704,6 @@ const fetchDeviceData = async () => {
     }))
     applyLiveFx(deviceList.value)
 
-    let alarms: any[] = []
-    if (Array.isArray(alarmRes)) alarms = alarmRes
-    else if (alarmRes?.data?.value) alarms = alarmRes.data.value
-    else if (alarmRes?.data && Array.isArray(alarmRes.data)) alarms = alarmRes.data
-    else if (alarmRes?.value) alarms = alarmRes.value
     alarmList.value = alarms
 
     stats.value = [
@@ -761,12 +766,23 @@ const tempTrendOption = ref({})
 const speedTrendOption = ref({})
 const powerTrendOption = ref({})
 const statusDistOption = ref({})
-const historyOption = tempTrendOption
 const historyStats = ref<any[]>([])
 
-const fmtAxisTime = (t: string) => t // 后端已格式化 HH:mm
+/** 图表是否真的画出了曲线（series 可能是单条对象或数组，这里统一成数组判断） */
+const hasHistorySeries = computed(() => {
+  const s = (tempTrendOption.value as { series?: unknown } | undefined)?.series
+  return Array.isArray(s) && s.length > 0
+})
 
-const loadDeviceHistory = async (force = false) => {
+const clearHistoryCharts = () => {
+  tempTrendOption.value = {}
+  speedTrendOption.value = {}
+  powerTrendOption.value = {}
+  statusDistOption.value = {}
+  historyStats.value = []
+}
+
+const loadDeviceHistory = async (_force = false) => {
   if (!detailData.value?.code) return
   historyLoading.value = true
   try {
@@ -775,11 +791,16 @@ const loadDeviceHistory = async (force = false) => {
     const d = raw?.data ?? raw ?? {}
     historyData.value = d
     historyEnabled.value = d.enabled !== false
-    if (!d.times?.length) { historyLoading.value = false; return }
+    if (!d.times?.length) {
+      clearHistoryCharts()
+      historyLoading.value = false
+      return
+    }
     buildHistoryCharts()
   } catch (e) {
     historyEnabled.value = false
     historyData.value = { times: [], temperature: [], speed: [], pressure: [], power: [] }
+    clearHistoryCharts()
     console.error('[History]', e)
   } finally {
     historyLoading.value = false
@@ -828,7 +849,6 @@ const buildHistoryCharts = () => {
   const speed = nums(d.speed)
   const avg = (a: number[]) => a.length ? (a.reduce((s, v) => s + v, 0) / a.length).toFixed(1) : '--'
   const max = (a: number[]) => a.length ? Math.max(...a).toFixed(1) : '--'
-  const cur = (a: number[]) => a.length ? a[a.length - 1].toFixed(1) : '--'
   const avgUti = speed.length ? Math.round(nums(d.speed).filter(s => s > 0).length / speed.length * 100) + '%' : '--'
 
   historyStats.value = [
@@ -856,6 +876,7 @@ const buildHistoryCharts = () => {
 
 watch(detailVisible, (v) => {
   if (v) {
+    clearHistoryCharts()
     loadDeviceHistory()
     historyRefreshTimer.value = window.setInterval(() => { if (detailVisible.value) loadDeviceHistory() }, 30000)
   } else {
@@ -1003,10 +1024,9 @@ function fmtTemp(t: any): string {
 }
 function aiAdviceHtml(result: any): string {
   const text = result?.content || result?.response || ''
-  return (marked.parse(text) as string)
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/\son\w+="[^"]*"/gi, '')
-    .replace(/\son\w+='[^']*'/gi, '')
+  // marked 自 v5 起不再过滤 XSS，正则黑名单可被 `javascript:`、无引号事件属性、
+  // `<iframe srcdoc>` 等绕过，必须统一走 DOMPurify 消毒。
+  return renderSafeMarkdown(text)
 }
 const openAiDialog = (type?: string) => {
   aiAnalysisVisible.value = true; aiAnalysisResult.value = null
@@ -1085,15 +1105,29 @@ const handleLLMChat = async () => {
   } catch { aiAnalysisLoading.value = false; ElMessage.info('AI建议暂不可用，请配置API Key') }
 }
 
+function selectDeviceFromQuery() {
+  const code = route.query.device
+  if (!code || typeof code !== 'string') return
+  viewMode.value = '3d'
+  const target = deviceList.value.find((d: any) => d.code === code || d.name === code)
+  if (target) handleDeviceSelect(target)
+}
+
+watch(() => route.query.device, () => {
+  if (route.query.device) selectDeviceFromQuery()
+})
+
 onMounted(() => {
   fetchDeviceData()
   loadAnalysisHistory()
   if (route.query.device) {
-    viewMode.value = '3d'
     const stopWatch = watch(deviceList, (list) => {
       if (!list.length) return
       const target = list.find((d: any) => d.code === route.query.device || d.name === route.query.device)
-      if (target) { handleDeviceSelect(target); nextTick(() => stopWatch()) }
+      if (target) {
+        selectDeviceFromQuery()
+        nextTick(() => stopWatch())
+      }
     })
   }
   refreshInterval = window.setInterval(fetchDeviceData, 5000)
@@ -1116,7 +1150,14 @@ onMounted(() => {
   })
 })
 
-onUnmounted(() => { clearInterval(refreshInterval); wsUnsubscribe.value?.() })
+onUnmounted(() => {
+  clearInterval(refreshInterval)
+  if (historyRefreshTimer.value) {
+    clearInterval(historyRefreshTimer.value)
+    historyRefreshTimer.value = null
+  }
+  wsUnsubscribe.value?.()
+})
 watch(() => themeStore.isDark, () => updateCharts())
 watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 </script>

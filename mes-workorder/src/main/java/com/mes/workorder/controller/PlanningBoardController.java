@@ -34,6 +34,7 @@ public class PlanningBoardController {
 
     @GetMapping("/board")
     @Operation(summary = "查询排产看板数据")
+    @RequirePermission("planning:view")
     public Result<PlanningBoardVO> board(
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime windowStart,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") LocalDateTime windowEnd) {

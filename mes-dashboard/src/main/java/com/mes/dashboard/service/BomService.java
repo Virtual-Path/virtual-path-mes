@@ -2,9 +2,9 @@ package com.mes.dashboard.service;
 
 import com.mes.common.entity.Bom;
 import com.mes.common.entity.BomItem;
-import com.mes.common.entity.Inventory;
-import com.mes.common.entity.InventoryTransaction;
 import com.mes.common.entity.Material;
+import com.mes.dashboard.entity.Inventory;
+import com.mes.dashboard.entity.InventoryTransaction;
 
 import java.util.List;
 

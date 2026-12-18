@@ -10,11 +10,51 @@ spring:
     import: optional:file:./.env[.properties],optional:file:../.env[.properties]
   lifecycle:
     timeout-per-shutdown-phase: 30s
+  data:
+    # Redis：登录限流（RequestRateLimiter）与 Token 黑名单校验
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 1s
+      connect-timeout: 1s
   cloud:
     compatibility-verifier:
       enabled: false
     gateway:
+      # Spring Cloud Gateway 路由按声明顺序匹配，第一条命中即生效。
+      # 因此把需要限流的 /api/auth/login、/api/auth/register 放在通用 /api/auth/** 之前。
       routes:
+        # ---- 登录：按客户端 IP 限流（默认 5 次/分钟，突发容量 5）----
+        # 限流失败策略：Redis 不可用时 RequestRateLimiter 会直接返回 500（fail-closed），
+        # 宁可登录不可用，也不允许限流被静默绕过。
+        - id: mes-auth-login
+          uri: ${MES_AUTH_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/login
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                deny-empty-key: true
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_LOGIN_REPLENISH_RATE:5}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_LOGIN_BURST_CAPACITY:5}
+                redis-rate-limiter.requestedTokens: 1
+        # ---- 注册：更严格（默认 3 次/分钟）----
+        - id: mes-auth-register
+          uri: ${MES_AUTH_URI:http://localhost:8081}
+          predicates:
+            - Path=/api/auth/register
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                deny-empty-key: true
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_REGISTER_REPLENISH_RATE:3}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_REGISTER_BURST_CAPACITY:3}
+                redis-rate-limiter.requestedTokens: 1
         - id: mes-auth
           uri: ${MES_AUTH_URI:http://localhost:8081}
           predicates:
@@ -57,6 +97,7 @@ spring:
             - Path=/api/ai/**
           filters:
             - StripPrefix=2
+        # WebSocket 实时推送：StripPrefix 后为 mes-dashboard 的 /ws/dashboard
         - id: mes-dashboard-ws
           uri: ${MES_DASHBOARD_WS_URI:ws://localhost:8085}
           predicates:
@@ -66,6 +107,7 @@ spring:
       globalcors:
         cors-configurations:
           '[/**]':
+            # 单一可信来源清单（CORS_ALLOWED_ORIGINS），各服务（含 mes-auth 的 WebMvcConfig）共用
             allowedOriginPatterns: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
             allowedMethods: "*"
             allowedHeaders: "*"
@@ -76,11 +118,25 @@ jwt:
   secret: ${JWT_SECRET:}
   expiration: ${JWT_EXPIRATION:86400000}
 
+mes:
+  security:
+    # 免鉴权路径（显式声明，新增路由无需改代码）。
+    # 仅网关自身 Actuator 健康检查 + mes-auth 的登录/注册（StripPrefix 1 后即 /auth/login、/auth/register）。
+    # 注意：/api/actuator/** 不在白名单，网关自身的 Actuator 路径是 /actuator/**。
+    whitelist: ${MES_SECURITY_WHITELIST:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}
+    # WebSocket 握手路径：仅该路径允许从 Sec-WebSocket-Protocol 头 / ?token= 读取 Token
+    websocket-path: ${MES_SECURITY_WS_PATH:/api/ws/**}
+  rate-limit:
+    # 是否采信 X-Forwarded-For 作为限流 Key。仅在网关前置可信反向代理时开启，
+    # 否则客户端可伪造该头绕过限流。默认关闭，使用 TCP 对端地址。
+    trust-forwarded-for: ${RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+
 management:
   endpoints:
     web:
+      # 仅暴露健康检查，避免 /actuator/metrics、/actuator/info 未授权可达
       exposure:
-        include: health,info,metrics
+        include: health
   endpoint:
     health:
       show-details: when-authorized

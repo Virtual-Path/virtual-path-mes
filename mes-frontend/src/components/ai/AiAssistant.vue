@@ -55,7 +55,7 @@
     </Transition>
 
     <div ref="bodyRef" class="panel-body">
-      <template v-for="(msg, i) in store.messages" :key="i">
+      <template v-for="(msg, i) in store.messages" :key="msg.uid">
         <div v-if="i === 0 && msg.role === 'assistant' && !store.currentId" class="msg assistant welcome-msg">
           <div class="msg-avatar">
             <el-icon :size="16"><MagicStick /></el-icon>
@@ -109,6 +109,20 @@
               </div>
             </div>
             <div class="msg-text" v-html="renderMarkdown(msg.content)" />
+            <div v-if="msg.pending?.length" class="msg-pending">
+              <div v-for="(p, pi) in msg.pending" :key="pi" class="pending-item">
+                <span class="pending-desc">
+                  待确认操作：<b>{{ p.tool }}</b>
+                  <code>{{ JSON.stringify(p.args) }}</code>
+                </span>
+                <el-button
+                  size="small"
+                  type="primary"
+                  :loading="store.loading"
+                  @click="store.confirmPending([p])"
+                >确认执行</el-button>
+              </div>
+            </div>
             <div v-if="msg.report" class="msg-report">
               <div v-if="msg.report.summary" class="report-summary">{{ msg.report.summary }}</div>
               <div v-if="msg.report.key_points?.length" class="report-section">
@@ -277,17 +291,16 @@
 
 <script setup lang="ts">
 import { ref, nextTick, watch, onMounted, onUnmounted, computed } from 'vue'
-import { marked } from 'marked'
 import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
 import type { Component } from 'vue'
+import { renderSafeMarkdown } from '@/utils/markdown'
 import {
   MagicStick, Delete, Close, ArrowRight, CircleCheck, CircleCheckFilled, CircleClose, User,
   DataAnalysis, Search, Notebook, Document as DocIcon, Monitor, Warning, Plus, WarningFilled, Refresh, List,
   ChatDotRound, CopyDocument,
 } from '@element-plus/icons-vue'
 import { useAiChatStore } from '@/stores/aiChat'
-
-marked.setOptions({ breaks: true, gfm: true })
 
 const props = withDefaults(defineProps<{
   visible?: boolean
@@ -308,6 +321,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ close: [] }>()
 
 const store = useAiChatStore()
+const router = useRouter()
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const bodyRef = ref<HTMLElement | null>(null)
@@ -402,8 +416,12 @@ onMounted(() => {
   store.loadList()
   store.checkHealth()
   document.addEventListener('keydown', onKeydown)
+  bodyRef.value?.addEventListener('click', onBodyClick)
 })
-onUnmounted(() => document.removeEventListener('keydown', onKeydown))
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeydown)
+  bodyRef.value?.removeEventListener('click', onBodyClick)
+})
 
 async function handleSend() {
   const text = input.value.trim()
@@ -425,17 +443,38 @@ async function handleClear() {
   scrollToBottom(false)
 }
 
+/** Markdown 渲染缓存上限，超过后按插入顺序淘汰最旧的一条，避免长会话内存无限增长 */
+const MD_CACHE_MAX = 200
+
 function renderMarkdown(text: string): string {
   if (!text) return ''
   const cached = mdCache.get(text)
   if (cached) return cached
-  let html = marked.parse(text) as string
-  // 将 DEV-XXX 转为可点击的设备卡片，跳转3D数字孪生页面
+  // marked 的输出必须经 DOMPurify 消毒后才能进 v-html
+  let html = renderSafeMarkdown(text)
+  // 消毒之后，再注入我们自己构造的设备链接（DEV-XXX 由下方正则严格限定字符集）
   html = html.replace(/DEV-[\w-]+/g, (m) =>
-    `<a class="device-link" href="/device?device=${m}" title="查看 ${m} 数字孪生模型">🔗 ${m}</a>`
+    `<a class="device-link" data-device-link="${m}" href="/device?device=${encodeURIComponent(m)}" rel="noopener noreferrer" title="查看 ${m} 数字孪生模型">🔗 ${m}</a>`
   )
+  // Map 保持插入顺序：超限时删除第一条（即最旧的缓存）
+  if (mdCache.size >= MD_CACHE_MAX) {
+    const oldest = mdCache.keys().next().value
+    if (oldest !== undefined) mdCache.delete(oldest)
+  }
   mdCache.set(text, html)
   return html
+}
+
+/** 设备链接走路由跳转（而非整页刷新），并对新窗口场景加 noopener */
+function onBodyClick(e: MouseEvent) {
+  const target = (e.target as HTMLElement | null)?.closest?.('a[data-device-link]') as
+    | HTMLAnchorElement
+    | null
+  if (!target) return
+  const code = target.dataset.deviceLink
+  if (!code) return
+  e.preventDefault()
+  router.push({ path: '/device', query: { device: code } })
 }
 
 function formatJson(obj: any, maxLen?: number): string {
@@ -674,6 +713,9 @@ defineExpose({ focusInput })
 .welcome-hint { font-size: 12px; color: var(--text-muted, #505060); margin: 16px 0 0; }
 
 /* Markdown */
+.msg-pending { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pending-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-card); }
+.pending-desc { font-size: 12px; color: var(--text-secondary); word-break: break-all; }
 .msg-text :deep(p) { margin: 4px 0; }
 .msg-text :deep(p:first-child) { margin-top: 0; }
 .msg-text :deep(p:last-child) { margin-bottom: 0; }

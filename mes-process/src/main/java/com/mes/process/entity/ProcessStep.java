@@ -14,8 +14,9 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "proc_step", autoResultMap = true)
 public class ProcessStep extends BaseEntity {
-    /** 工序ID */
-    private Long id;
+    // id / create_time / update_time / deleted 统一由 BaseEntity 提供。
+    // 不要再在本类重复声明 id：重复字段会遮蔽父类字段，Lombok 生成的 getter 读到的是
+    // 子类字段（永远为 null），而 MyBatis-Plus 映射/回填的却是父类字段。
 
     /** 模板ID */
     @TableField("template_id")

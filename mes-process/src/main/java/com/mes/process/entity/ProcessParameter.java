@@ -15,8 +15,8 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "proc_parameter", autoResultMap = true)
 public class ProcessParameter extends BaseEntity {
-    /** 参数ID */
-    private Long id;
+    // id / create_time / update_time / deleted 统一由 BaseEntity 提供，
+    // 重复声明会遮蔽父类字段，导致 getter 与 MyBatis-Plus 映射到不同的字段。
 
     /** 模板ID */
     @TableField("template_id")

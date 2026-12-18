@@ -5,10 +5,10 @@ import { notifyDataChanged, TOOL_DATA_DOMAIN, type DataDomain } from '@/utils/ev
 import {
   type ConversationListItem,
   type ConversationDetail,
-  type ConversationMessage,
   type AgentStep,
   type AgentPlanStep,
   type AgentReport,
+  type PendingConfirmation,
   listConversations,
   getConversation,
   createConversation,
@@ -40,15 +40,25 @@ export const useAiChatStore = defineStore('aiChat', () => {
   }
 
   interface MessageItem {
+    /** 本地稳定唯一标识：用于 v-for 的 :key，避免用数组下标导致的状态错位 */
+    uid: string
     id?: number
     role: 'user' | 'assistant'
     content: string
     steps?: (AgentStep & { expanded?: boolean })[]
     plan?: AgentPlanStep[]
     report?: AgentReport | null
+    pending?: PendingConfirmation[]
     intentLabel?: string
     timestamp: Date
     saved: boolean
+  }
+
+  /** 单调递增的消息序号，保证同一会话内的 uid 不重复 */
+  let uidSeq = 0
+  function nextUid(): string {
+    uidSeq += 1
+    return `m${uidSeq}`
   }
 
   const currentTitle = computed(() => {
@@ -59,10 +69,11 @@ export const useAiChatStore = defineStore('aiChat', () => {
   const isEmpty = computed(() => messages.value.length === 0)
   const messageCount = computed(() => messages.value.length)
 
+  const aiBase = import.meta.env.VITE_AI_SERVICE_URL || '/ai'
   async function checkHealth(): Promise<boolean> {
     try {
       const { default: request } = await import('@/api')
-      await request.get('/ai/api/v1/agent/tools', { timeout: 3000 })
+      await request.get(`${aiBase}/api/v1/agent/tools`, { timeout: 3000 })
       aiOnline.value = true
       stopPolling()
       return true
@@ -101,6 +112,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     try {
       const detail: ConversationDetail = await getConversation(id)
       messages.value = detail.messages.map(m => ({
+        uid: nextUid(),
         id: m.id,
         role: m.role,
         content: m.content,
@@ -141,7 +153,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     const convId = currentId.value!
 
     // 添加用户消息
-    const userMsg: MessageItem = { role: 'user', content: text, timestamp: now, saved: false }
+    const userMsg: MessageItem = { uid: nextUid(), role: 'user', content: text, timestamp: now, saved: false }
     messages.value.push(userMsg)
 
     // 保存用户消息到后端
@@ -164,11 +176,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
       aiOnline.value = true; stopPolling()
 
       const assistantMsg: MessageItem = {
+        uid: nextUid(),
         role: 'assistant',
         content: res.success ? (res.content || '已完成') : ('执行失败：' + (res.content || '未知错误')),
         steps: (res.steps || []).map(s => ({ ...s, expanded: false })),
         plan: res.plan || [],
         report: res.report || null,
+        pending: res.pending_confirmation || undefined,
         intentLabel: res.intent_label || undefined,
         timestamp: new Date(res.timestamp),
         saved: false,
@@ -192,11 +206,35 @@ export const useAiChatStore = defineStore('aiChat', () => {
 
       return true
     } catch (e: any) {
-      aiOnline.value = false
-      startPolling()
+      // 区分“服务真的不可达”与“服务已响应但请求失败（如 4xx/5xx）”：
+      // 只有无响应或网关 502/503/504 才提示未连接，其余错误透出真实原因，
+      // 避免一次业务校验失败被误报为“AI 服务未连接”并错误置离线。
+      const status: number | undefined = e?.response?.status
+      const respData = e?.response?.data
+      const unreachable = respData === undefined || status === 502 || status === 503 || status === 504
+      if (unreachable) {
+        aiOnline.value = false
+        startPolling()
+      } else {
+        void checkHealth()
+      }
+      let detail = ''
+      if (respData && typeof respData === 'object') {
+        const d = (respData as any).detail
+        if (typeof d === 'string') detail = d
+        else if (Array.isArray(d)) {
+          detail = d.map((x: any) => (typeof x === 'string' ? x : x?.msg || '')).filter(Boolean).join('；')
+        }
+        detail = detail || (respData as any).message || (respData as any).msg || ''
+      }
+      detail = detail || e?.message || ''
+      const content = unreachable
+        ? '**AI 服务未连接**\n\n请确认 mes-ai-service 已启动（默认端口 8087）后点击右上角重试。\n\n```bash\ncd mes-ai-service && python -m src.main\n```'
+        : `**AI 请求失败**${status ? `（HTTP ${status}）` : ''}\n\n${detail || 'AI 服务返回异常，请稍后重试。'}`
       const errorMsg: MessageItem = {
+        uid: nextUid(),
         role: 'assistant',
-        content: '**AI 服务未连接**\n\n请在终端执行以下命令启动：\n\n```bash\ncd mes-ai-service && python -m src.main\n```',
+        content,
         timestamp: new Date(),
         saved: false,
       }
@@ -231,6 +269,59 @@ export const useAiChatStore = defineStore('aiChat', () => {
     }
   }
 
+  /** 用户点击确认待执行操作：携带待确认令牌，由服务端校验后执行 */
+  async function confirmPending(actions: PendingConfirmation[]): Promise<boolean> {
+    if (!actions?.length || loading.value) return false
+    loading.value = true
+    try {
+      const history = messages.value
+        .slice(-10)
+        .filter(m => m.saved)
+        .map(m => ({ role: m.role, content: m.content }))
+      const res = await runAgent('确认执行已审批操作', history, undefined, actions)
+      const assistantMsg: MessageItem = {
+        uid: nextUid(),
+        role: 'assistant',
+        content: res.success ? (res.content || '操作已执行') : ('执行失败：' + (res.content || '未知错误')),
+        steps: (res.steps || []).map(s => ({ ...s, expanded: false })),
+        timestamp: new Date(res.timestamp || Date.now()),
+        saved: false,
+      }
+      messages.value.push(assistantMsg)
+      const changedDomains = new Set<DataDomain>()
+      ;(res.steps || []).forEach(s => {
+        const result = (s.result || {}) as Record<string, unknown>
+        if (!result.success) return
+        const domain = TOOL_DATA_DOMAIN[s.tool]
+        if (domain) changedDomains.add(domain)
+      })
+      changedDomains.forEach(d => notifyDataChanged(d, { source: 'ai' }))
+      if (currentId.value) {
+        try {
+          await addConversationMessage(currentId.value, 'assistant', assistantMsg.content, res.steps as AgentStep[])
+          assistantMsg.saved = true
+        } catch { /* 静默 */ }
+      }
+      return true
+    } catch {
+      ElMessage.error('确认操作执行失败，请稍后重试')
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** 登出/切换用户时彻底清理 AI 会话状态，避免跨用户泄露对话内容 */
+  function reset() {
+    stopPolling()
+    conversations.value = []
+    currentId.value = null
+    messages.value = []
+    loading.value = false
+    loadingList.value = false
+    aiOnline.value = true
+  }
+
   return {
     conversations,
     currentId,
@@ -246,7 +337,9 @@ export const useAiChatStore = defineStore('aiChat', () => {
     selectConversation,
     newChat,
     sendMessage,
+    confirmPending,
     removeConversation,
     clearMessages,
+    reset,
   }
 })

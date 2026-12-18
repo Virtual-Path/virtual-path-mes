@@ -15,11 +15,19 @@ import numpy as np
 
 warnings.filterwarnings("ignore")
 
+# 合格区间从模型定义模块读取（唯一权威来源），避免训练标签与运行期分析阈值不一致
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from src.models.prediction_model import QUALITY_BANDS  # noqa: E402
+
+
 def generate_quality_data(n_samples=3000):
     """生成合成质量检测数据
 
     特征顺序与 QualityPredictor.FEATURE_NAMES 保持一致（8 个）:
     temperature, pressure, speed, vibration, runtime_hours, humidity, current, power_consumption
+
+    合格区间取自 src.models.prediction_model.QUALITY_BANDS，与运行期
+    QualityPredictorService.analyze_factors() 使用同一份定义。
     """
     np.random.seed(42)
     temperature = np.random.uniform(20, 100, n_samples)
@@ -41,13 +49,25 @@ def generate_quality_data(n_samples=3000):
         dev = np.maximum(lo - value, 0.0) + np.maximum(value - hi, 0.0)
         return offset - factor * dev
 
-    quality_score = (
-        _band_penalty(temperature, 45, 65, 0.4, 0.6)
-        + _band_penalty(pressure, 8, 12, 0.3, 0.3)
-        + _band_penalty(speed, 40, 60, 0.25, 0.3)
-        + _band_penalty(vibration, 0.0, 0.8, 1.5, 0.2)
-        + np.random.normal(0, 0.5, n_samples)
-    )
+    # 各参数的惩罚系数：越高表示该参数越影响合格判定
+    penalties = {
+        "temperature": (0.4, 0.6),
+        "pressure": (0.3, 0.3),
+        "speed": (0.25, 0.3),
+        "vibration": (1.5, 0.2),
+    }
+    quality_score = np.random.normal(0, 0.5, n_samples)
+    for name, series in (
+        ("temperature", temperature),
+        ("pressure", pressure),
+        ("speed", speed),
+        ("vibration", vibration),
+    ):
+        band = QUALITY_BANDS[name]
+        factor, offset = penalties[name]
+        quality_score = quality_score + _band_penalty(
+            series, band["low"], band["high"], factor, offset
+        )
     # 转换为合格概率 (sigmoid)
     prob = 1 / (1 + np.exp(-quality_score * 1.2))
     y = (prob > 0.5).astype(int)
