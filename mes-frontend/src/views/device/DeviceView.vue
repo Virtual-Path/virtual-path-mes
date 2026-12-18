@@ -727,7 +727,7 @@ const updateCharts = () => {
     grid: { left: 5, right: 5, top: 5, bottom: 5, containLabel: true },
     xAxis: { type: 'category', data: deviceList.value.map(d => d.name).slice(0, 6), axisLabel: { color: tc, fontSize: 10 } },
     yAxis: { type: 'value', max: 100, axisLabel: { color: tc, fontSize: 10 } },
-    series: [{ type: 'bar', data: deviceList.value.map(d => parseInt(d.utilization) || 0).slice(0, 10), itemStyle: { borderRadius: [4, 4, 0, 0], color: '#6366f1' }, barWidth: 12 }]
+    series: [{ type: 'bar', data: deviceList.value.map(d => parseInt(d.utilization) || 0).slice(0, 10), itemStyle: { borderRadius: [4, 4, 0, 0], color: '#3b82f6' }, barWidth: 12 }]
   }
 
   const st: any = { running: 0, idle: 0, fault: 0, maintenance: 0 }
@@ -841,7 +841,7 @@ const buildHistoryCharts = () => {
     ...chartTheme.value, tooltip, grid,
     xAxis: { type: 'category', data: d.times, axisLabel: { color: tc, fontSize: 10 } },
     yAxis: { type: 'value', scale: true, axisLabel: { color: tc, fontSize: 10 } },
-    series: [line('功率', '#8b5cf6', d.power, true)],
+    series: [line('功率', '#0a84ff', d.power, true)],
   }
 
   const nums = (arr: number[]) => arr.map((v: any) => Number(v) || 0)
@@ -1199,8 +1199,7 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 .dt-hud-btns { position: absolute; top: 14px; right: 14px; z-index: 20; display: flex; flex-direction: column; gap: 8px; }
 .dt-hud-btns button {
   width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; position: relative;
-  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: var(--bg-card);
   border: 1px solid var(--border-color); border-radius: 11px;
   color: var(--text-secondary); cursor: pointer; font-size: 15px;
   box-shadow: 0 2px 8px rgba(0,0,0,.08);
@@ -1214,8 +1213,7 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 .dt-hud-alarms {
   top: 98px; right: 14px; width: 244px; max-height: 280px;
   display: flex; flex-direction: column; overflow: hidden;
-  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-card);
   border: 1px solid var(--border-color); border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.08);
 }
@@ -1234,8 +1232,7 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 
 .dt-hud-charts {
   bottom: 14px; left: 14px; width: 464px;
-  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-card);
   border: 1px solid var(--border-color); border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.08);
   overflow: hidden;
@@ -1472,7 +1469,7 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
   font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px;
   color: #fff; flex-shrink: 0;
 }
-.ai-hi-tag.spc { background: var(--accent, #6366f1); }
+.ai-hi-tag.spc { background: var(--accent, #3b82f6); }
 .ai-hi-tag.energy { background: var(--warning, #f59e0b); }
 .ai-hi-tag.capacity { background: var(--success, #10b981); }
 .ai-hi-tag.llm { background: var(--accent-secondary, #22d3ee); }
@@ -1528,7 +1525,7 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 .ai-rc-head {
   padding: 10px 16px; font-size: 13px; font-weight: 600; color: #fff;
 }
-.ai-rc-head.accent { background: var(--accent, #6366f1); }
+.ai-rc-head.accent { background: var(--accent, #3b82f6); }
 .ai-rc-head.success { background: var(--success, #10b981); }
 .ai-rc-head.warning { background: var(--warning, #f59e0b); }
 .ai-rc-body { padding: 16px; }
@@ -1630,15 +1627,15 @@ watch(deviceList, () => { if (deviceList.value.length > 0) updateCharts() })
 .ai-chart-warn { stroke: #fbbf24; stroke-width: 0.8; stroke-dasharray: 2 3; }
 .ai-chart-zone { stroke: var(--border-color); stroke-width: 0.6; }
 .ai-chart-cl { stroke: var(--success); stroke-width: 1.2; }
-.ai-chart-line { stroke: #6366f1; stroke-width: 1.4; }
-.ai-chart-dot { fill: #6366f1; }
+.ai-chart-line { stroke: #3b82f6; stroke-width: 1.4; }
+.ai-chart-dot { fill: #3b82f6; }
 .ai-chart-dot-out { fill: #ef4444; stroke: #b91c1c; stroke-width: 1.2; }
 .ai-chart-txt { font-size: 8px; fill: var(--text-muted); }
 .ai-chart-note { font-size: 10px; color: var(--text-muted); margin-top: 4px; text-align: center; }
 .ai-histogram { display: flex; align-items: flex-end; gap: 6px; justify-content: center; height: 86px; padding: 8px 4px 0; background: var(--bg-app); border: 1px solid var(--border-light); border-radius: 8px; }
 .ai-hist-bar { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 30px; }
 .ai-hist-bar span { font-size: 9px; color: var(--text-muted); }
-.ai-hist-col { width: 100%; background: linear-gradient(180deg, #6366f1, #818cf8); border-radius: 4px 4px 0 0; min-height: 2px; }
+.ai-hist-col { width: 100%; background: linear-gradient(180deg, #3b82f6, #60a5fa); border-radius: 4px 4px 0 0; min-height: 2px; }
 .ai-rule-count { font-size: 11px; font-weight: 600; margin-left: 6px; }
 .ai-rule-count.hit { color: var(--danger); }
 .ai-rule-count.ok { color: var(--success); }

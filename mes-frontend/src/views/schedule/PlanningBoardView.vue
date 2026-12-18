@@ -39,7 +39,7 @@
           <i class="legend-dot" :style="{ background: lg.color }"></i>{{ lg.label }}
         </span>
         <span class="legend-item"><i class="legend-dot" style="background:#e6a23c"></i>冻结</span>
-        <span class="legend-item"><i class="legend-dot" style="background:#722ed1"></i>已下发</span>
+        <span class="legend-item"><i class="legend-dot" style="background:#14b8a6"></i>已下发</span>
       </div>
       <span class="bar-divider"></span>
       <el-button v-permission="'planning:edit'" type="success" size="small" plain @click="doAutoPlan(true)">
@@ -951,8 +951,8 @@ const sortedUnassigned = computed(() =>
 /** 工单/泳道和谐色板（低饱和，去纯黄，多工单清晰可分） */
 const BAR_SWATCHES = [
   'hsl(220, 62%, 48%)',   // 蓝
-  'hsl(250, 58%, 52%)',   // 靛紫
-  'hsl(280, 52%, 50%)',   // 紫
+  'hsl(212, 55%, 52%)',   // 靛紫
+  'hsl(196, 48%, 48%)',   // 紫
   'hsl(190, 62%, 42%)',   // 青
   'hsl(155, 56%, 38%)',   // 绿
   'hsl(345, 62%, 48%)',   // 玫红
@@ -1778,8 +1778,8 @@ const stepNodeColor = (st: Task) => {
   if (st.planStatus === 'COMPLETED') return '#94a3b8'
   if (st.planStatus === 'RUNNING') return '#10b981'
   if (st.scheduleStatus === 'FROZEN') return '#f59e0b'
-  if (st.scheduleStatus === 'RELEASED') return '#8b5cf6'
-  return '#6366f1'
+  if (st.scheduleStatus === 'RELEASED') return '#14b8a6'
+  return '#3b82f6'
 }
 
 const fmtTime = (v?: string) => (v ? v.replace('T', ' ').slice(0, 19) : '-')
@@ -2164,7 +2164,7 @@ watch(autoRefresh, setupPolling)
           position: relative;
           overflow: hidden;
           &.hd-st-pending { background: linear-gradient(135deg, #6b7280, #9ca3af); }
-          &.hd-st-ready { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+          &.hd-st-ready { background: linear-gradient(135deg, #3b82f6, #0a84ff); }
           &.hd-st-running { background: linear-gradient(135deg, #10b981, #34d399); }
           &.hd-st-completed { background: linear-gradient(135deg, #64748b, #94a3b8); }
           &.hd-st-delayed { background: linear-gradient(135deg, #ef4444, #f87171); }
@@ -2595,7 +2595,7 @@ watch(autoRefresh, setupPolling)
       &:hover { background: var(--bg-hover); }
 
       &.drop-row {
-        background: linear-gradient(90deg, rgba(99, 102, 241, 0.10), rgba(139, 92, 246, 0.04));
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0.10), rgba(10, 132, 255, 0.04));
         .gantt-row-label {
           background: var(--accent-light);
           box-shadow: inset 3px 0 0 var(--accent);
@@ -2727,11 +2727,11 @@ watch(autoRefresh, setupPolling)
         transition: background var(--transition-fast), box-shadow var(--transition-fast);
 
         &.drop-target {
-          outline: 1.5px dashed rgba(99, 102, 241, 0.85);
+          outline: 1.5px dashed rgba(59, 130, 246, 0.85);
           outline-offset: -1px;
           border-radius: var(--radius-sm);
-          background: linear-gradient(180deg, rgba(99, 102, 241, 0.10), rgba(139, 92, 246, 0.06));
-          box-shadow: inset 0 0 14px rgba(99, 102, 241, 0.12);
+          background: linear-gradient(180deg, rgba(59, 130, 246, 0.10), rgba(10, 132, 255, 0.06));
+          box-shadow: inset 0 0 14px rgba(59, 130, 246, 0.12);
         }
         &.pool-drop-target {
           outline-color: rgba(239, 68, 68, 0.85);
@@ -2780,7 +2780,7 @@ watch(autoRefresh, setupPolling)
             background: var(--accent);
             opacity: 0.9;
             z-index: 4;
-            box-shadow: 0 0 8px rgba(99, 102, 241, 0.65);
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.65);
             transition: left 60ms linear;
             animation: dragLinePulse 1.1s ease-in-out infinite;
             &::before {
@@ -2793,7 +2793,7 @@ watch(autoRefresh, setupPolling)
               height: 8px;
               border-radius: 50%;
               background: var(--accent);
-              box-shadow: 0 0 6px rgba(99, 102, 241, 0.8);
+              box-shadow: 0 0 6px rgba(59, 130, 246, 0.8);
             }
             &::after {
               content: '';
@@ -2816,7 +2816,7 @@ watch(autoRefresh, setupPolling)
             background: var(--accent-light);
             border-radius: var(--radius-sm);
             border-left: 3px solid var(--accent);
-            box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.25);
+            box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
             .order-lane-head { font-weight: 600; }
           }
 
@@ -2854,7 +2854,7 @@ watch(autoRefresh, setupPolling)
               color: #fff;
               font-weight: 500;
               &.frozen { background: var(--warning); }
-              &.released { background: #8b5cf6; }
+              &.released { background: #14b8a6; }
               &.delayed { background: var(--danger); }
             }
             .lane-dur {
@@ -2966,21 +2966,19 @@ watch(autoRefresh, setupPolling)
             border-color 0.15s ease, background 0.15s ease, transform 0.15s ease,
             box-shadow 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
           border: 1px solid rgba(255, 255, 255, 0.18);
-          will-change: left, width;
 
           .bar-label { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; white-space: nowrap; }
 
           &:hover {
             z-index: 4;
             transform: translateY(-1px);
-            filter: brightness(1.06);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
           }
 
           &.bar-selected {
             outline: 2px solid var(--accent);
             outline-offset: 1px;
-            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(99, 102, 241, 0.3);
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(59, 130, 246, 0.3);
           }
           &.bar-conflict { border: 2px dashed var(--danger); }
 
@@ -3044,9 +3042,9 @@ watch(autoRefresh, setupPolling)
       top: 0;
       height: 26px;
       border-radius: 6px;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.88), rgba(139, 92, 246, 0.88));
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.88), rgba(10, 132, 255, 0.88));
       border: 1.5px solid var(--accent);
-      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
       z-index: 5000;
       pointer-events: none;
       box-sizing: border-box;
@@ -3056,7 +3054,6 @@ watch(autoRefresh, setupPolling)
       overflow: visible;
       transition: top 70ms linear, left 70ms linear, width 70ms linear,
         background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-      will-change: top, left, width;
       animation: ghostPulse 1.4s ease-in-out infinite;
 
       &::after {

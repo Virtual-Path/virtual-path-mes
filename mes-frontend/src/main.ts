@@ -13,6 +13,7 @@ import router from './router'
 import App from './App.vue'
 import './styles/global.scss'
 import './styles/table-modern.scss'
+import './styles/ui-refresh.scss'
 import './utils/echarts'
 import { vPermission } from './directives/permission'
 

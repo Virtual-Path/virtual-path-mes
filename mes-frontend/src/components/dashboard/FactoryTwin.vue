@@ -77,7 +77,7 @@ const alarm = computed(() => props.devices.filter(d => d.status === 'ALARM').len
   inset: 0 0 auto 0;
   height: 1px;
   z-index: 5;
-  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.7), rgba(34, 211, 238, 0.7), transparent);
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.7), rgba(34, 211, 238, 0.7), transparent);
 }
 
 .ft-head {

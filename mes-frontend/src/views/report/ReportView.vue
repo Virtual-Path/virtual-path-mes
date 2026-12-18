@@ -67,7 +67,12 @@
           </span>
         </div>
         <div class="chart-container">
-          <v-chart :option="outputChart" autoresize style="height: 300px" />
+          <v-chart v-if="hasProductionData" :option="outputChart" autoresize style="height: 300px" />
+          <div v-else class="chart-empty">
+            <span class="chart-empty-icon"><el-icon :size="28"><TrendCharts /></el-icon></span>
+            <p>当前筛选范围内暂无产量数据</p>
+            <span>可调整日期范围或统计维度后重新查询</span>
+          </div>
         </div>
       </div>
       <div class="chart-card chart-side">
@@ -78,7 +83,12 @@
           </span>
         </div>
         <div class="chart-container">
-          <v-chart :option="qualityGauge" autoresize style="height: 300px" />
+          <v-chart v-if="hasChartData && oeeSummary.avgOee > 0" :option="qualityGauge" autoresize style="height: 300px" />
+          <div v-else class="chart-empty">
+            <span class="chart-empty-icon"><el-icon :size="28"><Odometer /></el-icon></span>
+            <p>暂无质量统计结果</p>
+            <span>产生质检与报工记录后将展示良品率</span>
+          </div>
         </div>
       </div>
     </div>
@@ -240,6 +250,10 @@ const pagedData = computed(() => {
   return tableData.value.slice(start, start + pagination.size)
 })
 const totalRows = computed(() => tableData.value.length)
+const hasChartData = computed(() => tableData.value.length > 0)
+const hasProductionData = computed(() =>
+  tableData.value.some((r: any) => Number(r.output || 0) > 0 || Number(r.qualified || 0) > 0)
+)
 
 const oeeSummary = reactive({ avgOee: 0, avgAvailability: 0, avgPerformance: 0, avgQuality: 0 })
 const oeeItems = computed(() => [
@@ -355,7 +369,7 @@ const updateChart = () => {
         barWidth: '20%',
         data: tableData.value.map(d => d.output),
         itemStyle: { 
-          color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#6366f1' }, { offset: 1, color: '#8b5cf6' }] },
+          color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#3b82f6' }, { offset: 1, color: '#0a84ff' }] },
           borderRadius: [4, 4, 0, 0]
         }
       },
@@ -420,7 +434,7 @@ const updateChart = () => {
         type: 'gauge', min: 0, max: 100, startAngle: 200, endAngle: -20,
         radius: '85%', center: ['78%', '52%'],
         ...gaugeCommon,
-        progress: { show: true, width: 10, itemStyle: { color: '#6366f1' } },
+        progress: { show: true, width: 10, itemStyle: { color: '#3b82f6' } },
         data: [{ value: avgOee, name: '平均OEE' }]
       }
     ]
@@ -466,7 +480,7 @@ onMounted(() => { loadData() })
 
 <style scoped>
 .report-container {
-  background: var(--bg-app);
+  background: transparent;
   min-height: 100%;
 }
 
@@ -539,12 +553,39 @@ onMounted(() => { loadData() })
 
 .chart-card,
 .oee-card {
-  background: var(--bg-card);
+  background: var(--surface-highlight, transparent), var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 20px;
+  box-shadow: var(--shadow-sm);
   animation: fadeIn 0.5s ease 0.2s both;
 }
+
+.chart-container { position: relative; min-height: 300px; display: flex; align-items: center; justify-content: center; }
+.chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 28px 16px;
+  width: 100%;
+}
+.chart-empty-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  background: linear-gradient(135deg, var(--accent-light), rgba(34, 211, 238, 0.08));
+  border: 1px dashed rgba(59, 130, 246, 0.35);
+  margin-bottom: 6px;
+}
+.chart-empty p { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--text-secondary); }
+.chart-empty > span:last-child { font-size: 12px; color: var(--text-tertiary); }
 
 .oee-card { margin-bottom: 20px; }
 

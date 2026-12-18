@@ -367,7 +367,7 @@ onUnmounted(() => {
   border-radius: var(--radius-lg);
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 100%, rgba(99, 102, 241, 0.08), transparent 60%),
+    radial-gradient(ellipse at 50% 100%, rgba(59, 130, 246, 0.08), transparent 60%),
     var(--bg-card);
   border: 1px solid var(--border-light);
   cursor: grab;

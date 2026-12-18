@@ -751,7 +751,7 @@ onUnmounted(() => {
   padding: 16px 24px;
   background:
     radial-gradient(600px 100px at 12% 0%, rgba(239,68,68,0.14), transparent 70%),
-    radial-gradient(500px 90px at 85% 0%, rgba(99,102,241,0.1), transparent 70%),
+    radial-gradient(500px 90px at 85% 0%, rgba(59, 130, 246,0.1), transparent 70%),
     var(--bg-card, #12121a);
   border-bottom: 1px solid var(--border-color, #252530);
   margin-bottom: 16px;
@@ -797,13 +797,13 @@ onUnmounted(() => {
 .hero-sub { font-size: 12px; color: var(--text-muted, #505060); }
 .hero-right { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
 .ai-btn {
-  border-color: rgba(99,102,241,0.4);
+  border-color: rgba(59, 130, 246,0.4);
   color: var(--accent);
-  background: rgba(99,102,241,0.08);
+  background: rgba(59, 130, 246,0.08);
 }
 .ai-btn:hover {
   border-color: var(--accent);
-  background: rgba(99,102,241,0.15);
+  background: rgba(59, 130, 246,0.15);
   color: var(--accent);
 }
 .hero-stat {
@@ -856,7 +856,7 @@ onUnmounted(() => {
   box-shadow: var(--shadow-md);
 }
 .stat-card.active {
-  background: linear-gradient(180deg, var(--bg-card), rgba(99,102,241,0.06));
+  background: linear-gradient(180deg, var(--bg-card), rgba(59, 130, 246,0.06));
 }
 .stat-glow {
   position: absolute;
@@ -870,7 +870,7 @@ onUnmounted(() => {
 .stat-danger .stat-glow { background: #ef4444; }
 .stat-warning .stat-glow { background: #f59e0b; }
 .stat-success .stat-glow { background: #10b981; }
-.stat-primary .stat-glow { background: #6366f1; }
+.stat-primary .stat-glow { background: #3b82f6; }
 .stat-top { display: flex; align-items: center; justify-content: space-between; }
 .stat-icon {
   width: 36px; height: 36px;
@@ -970,7 +970,7 @@ onUnmounted(() => {
   background: var(--accent-light);
   border-color: var(--accent);
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(99,102,241,0.18);
+  box-shadow: 0 2px 8px rgba(59, 130, 246,0.18);
 }
 .fchip.lvl.critical.on { color: #ef4444; background: rgba(239,68,68,0.12); border-color: #ef4444; box-shadow: 0 2px 8px rgba(239,68,68,0.16); }
 .fchip.lvl.major.on { color: #f59e0b; background: rgba(245,158,11,0.12); border-color: #f59e0b; box-shadow: 0 2px 8px rgba(245,158,11,0.16); }
@@ -1167,8 +1167,8 @@ onUnmounted(() => {
 .detail-ai {
   padding: 14px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  background: linear-gradient(180deg, rgba(99,102,241,0.07), rgba(99,102,241,0.02));
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: linear-gradient(180deg, rgba(59, 130, 246,0.07), rgba(59, 130, 246,0.02));
 }
 .dai-head {
   display: flex;

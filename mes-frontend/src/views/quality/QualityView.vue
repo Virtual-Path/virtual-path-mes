@@ -49,41 +49,48 @@
       >
         <div class="card-header">
           <span class="sn-text">{{ row.sn }}</span>
-          <span :class="['status-dot', `status-dot--${resultConfig[row.checkResult]?.tag}`]"></span>
+          <span :class="['status-dot', `status-dot--${resultOf(row.checkResult).tag}`]"></span>
         </div>
-        
+
         <div class="card-body">
           <div class="quality-info">
             <el-icon class="info-icon"><Document /></el-icon>
             <div class="info-content">
               <span class="info-label">工单</span>
-              <span class="info-value">{{ row.workOrderNo }}</span>
+              <span class="info-value">{{ row.workOrderNo || '-' }}</span>
             </div>
           </div>
           <div class="quality-info">
             <el-icon class="info-icon"><Grid /></el-icon>
             <div class="info-content">
-              <span class="info-label">类型</span>
-              <span class="info-value">{{ row.checkType }}</span>
+              <span class="info-label">检验类型</span>
+              <span class="info-value">{{ row.checkType || '-' }}</span>
             </div>
           </div>
           <div class="quality-info">
             <el-icon class="info-icon"><Clock /></el-icon>
             <div class="info-content">
-              <span class="info-label">时间</span>
-              <span class="info-value">{{ row.checkTime?.substring(0, 16) || '-' }}</span>
+              <span class="info-label">检验时间</span>
+              <span class="info-value mono">{{ row.checkTime?.replace('T', ' ').substring(0, 16) || '-' }}</span>
+            </div>
+          </div>
+          <div v-if="row.defectDesc" class="quality-info defect-info">
+            <el-icon class="info-icon danger"><Warning /></el-icon>
+            <div class="info-content">
+              <span class="info-label">缺陷描述</span>
+              <span class="info-value defect-text" :title="row.defectDesc">{{ row.defectDesc }}</span>
             </div>
           </div>
         </div>
-        
+
         <div class="card-footer">
-          <span :class="['status-tag', `status-tag--${resultConfig[row.checkResult]?.tag}`]">
-            {{ resultConfig[row.checkResult]?.text || row.checkResult }}
+          <span :class="['status-tag', `status-tag--${resultOf(row.checkResult).tag}`]">
+            {{ resultOf(row.checkResult).text }}
           </span>
           <div class="card-actions" @click.stop>
             <el-button type="primary" size="small" link @click="handleDetail(row)">追溯</el-button>
-            <el-button v-if="row.checkResult === 'PENDING'" type="success" size="small" link @click="handlePass(row)">合格</el-button>
-            <el-button v-if="row.checkResult === 'PENDING'" type="danger" size="small" link @click="handleFail(row)">不合格</el-button>
+            <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="success" size="small" link @click="handlePass(row)">合格</el-button>
+            <el-button v-if="String(row.checkResult).toUpperCase() === 'PENDING'" type="danger" size="small" link @click="handleFail(row)">不合格</el-button>
             <el-button v-if="canDelete(row)" type="danger" size="small" link @click="handleDelete(row)">删除</el-button>
           </div>
         </div>
@@ -141,8 +148,8 @@
         <el-descriptions-item label="产品SN">{{ traceData.sn || '-' }}</el-descriptions-item>
         <el-descriptions-item label="工单编号">{{ traceData.workOrderCode || '-' }}</el-descriptions-item>
         <el-descriptions-item label="质检结果">
-          <span v-if="traceData.qualityResult" :class="['status-tag', `status-tag--${resultConfig[traceData.qualityResult]?.tag}`]">
-            {{ resultConfig[traceData.qualityResult]?.text || traceData.qualityResult }}
+          <span v-if="traceData.qualityResult" :class="['status-tag', `status-tag--${resultOf(traceData.qualityResult).tag}`]">
+            {{ resultOf(traceData.qualityResult).text }}
           </span>
           <span v-else>-</span>
         </el-descriptions-item>
@@ -239,12 +246,20 @@ const traceData = ref<any>({ sn: '', workOrderCode: '', qualityResult: '', quali
 
 const resultConfig: Record<string, { tag: string; text: string }> = {
   PASSED: { tag: 'success', text: '合格' },
+  PASS: { tag: 'success', text: '合格' },
+  OK: { tag: 'success', text: '合格' },
   FAILED: { tag: 'danger', text: '不合格' },
+  FAIL: { tag: 'danger', text: '不合格' },
   REWORK: { tag: 'warning', text: '返工' },
   PENDING: { tag: 'info', text: '待检' }
 }
 
-const canDelete = (row: any) => row.checkResult === 'PASSED' || row.checkResult === 'FAILED'
+function resultOf(value: any) {
+  const key = String(value || '').toUpperCase()
+  return resultConfig[key] || { tag: 'info', text: value || '未知' }
+}
+
+const canDelete = (row: any) => ['PASSED', 'PASS', 'FAILED', 'FAIL'].includes(String(row.checkResult || '').toUpperCase())
 
 const loadData = async () => {
   loading.value = true
@@ -327,26 +342,28 @@ onMounted(() => { loadData() })
 </script>
 
 <style scoped>
-.page-wrapper { background: var(--bg-app); min-height: 100% }
+.page-wrapper { background: transparent; min-height: 100%; padding: 0 !important; }
 
 .create-btn { height: 36px; padding: 0 16px; border-radius: var(--radius-md); }
 
-.search-input { width: 200px; }
-.status-select { width: 120px; }
+.search-input { width: 220px; }
+.status-select { width: 130px; }
 
 .quality-card {
-  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-highlight), var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   padding: 18px;
   cursor: pointer;
-  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.24s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), border-color 0.2s ease, box-shadow 0.24s ease;
 }
-
 .quality-card:hover {
-  border-color: var(--accent);
+  border-color: rgba(59, 130, 246, 0.55);
   transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-md), 0 18px 40px -24px rgba(59, 130, 246, 0.55);
 }
 
 .card-header {
@@ -359,19 +376,28 @@ onMounted(() => { loadData() })
 }
 
 .sn-text {
-  font-size: 14px;
-  font-weight: 600;
-  font-family: monospace;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: 'SF Mono', Consolas, monospace;
   color: var(--accent);
+  letter-spacing: 0.3px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--accent-light);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.status-dot { width: 8px; height: 8px; border-radius: 50%; }
-.status-dot--success { background: var(--success); box-shadow: 0 0 6px var(--success); }
-.status-dot--danger { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
-.status-dot--warning { background: var(--warning); }
-.status-dot--info { background: var(--info); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.status-dot--success { background: var(--success); box-shadow: 0 0 9px var(--success); }
+.status-dot--danger { background: var(--danger); box-shadow: 0 0 9px var(--danger); }
+.status-dot--warning { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+.status-dot--info { background: var(--info); box-shadow: 0 0 8px var(--info); }
 
-.card-body { margin-bottom: 14px; }
+.card-body { margin-bottom: 14px; flex: 1; }
 
 .quality-info {
   display: flex;
@@ -379,38 +405,58 @@ onMounted(() => { loadData() })
   gap: 10px;
   margin-bottom: 10px;
 }
+.quality-info:last-child { margin-bottom: 0; }
 
 .info-icon {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--bg-hover);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  color: var(--text-tertiary);
   font-size: 14px;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+.quality-card:hover .info-icon {
+  color: var(--accent);
+  border-color: rgba(59, 130, 246, 0.28);
+  background: var(--accent-light);
+}
+.info-icon.danger {
+  color: var(--danger);
+  background: var(--danger-light);
+  border-color: rgba(239, 68, 68, 0.22);
 }
 
-.info-content { display: flex; flex-direction: column; gap: 2px; }
-.info-label { font-size: 11px; color: var(--text-muted); }
+.info-content { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.info-label { font-size: 11px; color: var(--text-tertiary); }
 .info-value { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+.info-value.mono { font-family: 'SF Mono', Consolas, monospace; font-size: 12.5px; }
+.defect-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+  color: var(--danger);
+}
 
 .card-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--border-light);
 }
+.card-actions { display: flex; align-items: center; gap: 2px; }
+.card-actions :deep(.el-button) { margin: 0 !important; }
 
 .timeline-wrap { max-height: 250px; overflow-y: auto }
 .step-name { font-weight: 500; color: var(--text-primary); }
 .step-operator { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .step-param { font-size: 12px; color: var(--accent); font-family: monospace; margin-top: 2px; word-break: break-all; }
-
-html.light .page-title h1 { color: var(--text-primary); }
-html.light .filter-bar { background: var(--bg-card); box-shadow: var(--shadow-sm); }
-html.light .quality-card:hover { box-shadow: var(--shadow-md); }
-html.light .sn-text { color: var(--accent); }
 </style>

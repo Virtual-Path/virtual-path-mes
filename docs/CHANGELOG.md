@@ -20,6 +20,14 @@ Virtual Path MES - 虚拟路径MES系统
 - **基础设施编排**：`docker-compose.yml` 纳入 InfluxDB（本地开发与生产叠加编排统一）；修复 Zookeeper `ruok` 4lw 白名单与 EMQX `emqx ctl status` 健康检查导致 `docker compose up` 阻塞的问题；补齐 Zookeeper data/txn log 持久化卷，修复 `down/up` 后 Kafka cluster id 不一致
 - **文档与协作**：README 快速开始、`docs/DEVELOPMENT.md`、`docs/DEPLOYMENT.md`、`CONTRIBUTING.md`、`scripts/README.md`、`sql/README.md` 同步更新；Makefile 新增 `make dev` 等委托目标；CI 增加启动器语法检查与 compose 配置校验
 
+### 界面体验（全站 UI Refresh）
+
+- **设计系统**：新增 `src/styles/ui-refresh.scss` 统一暗/亮主题色板、Element Plus CSS 变量映射、滚动条、焦点环、NProgress、加载遮罩、弹窗/抽屉/下拉/消息与按钮/标签/表格/分页样式；暗主题采用中性石墨底色 + 品牌蓝单强调色，去除大面积紫色渐变与发光阴影，整体更简约克制
+- **主框架**：侧边栏分组与中性激活态、顶部面包屑顶栏、用户头像与角色标签、胶囊标签页、内容区环境光背景与页面切换过渡；修复侧边栏高度溢出并更新版本号显示
+- **字体清晰度**：移除顶栏/弹窗/设备 HUD 的 `backdrop-filter` 毛玻璃、卡片与甘特条的 `will-change` 以及悬停 `filter: brightness()`，恢复系统原字体栈与子像素渲染，解决 Windows 缩放环境下文字发虚问题
+- **页面体验**：统一各页面标题图标徽章与筛选条；重构 BOM/物料表格列宽、代码/状态/库存胶囊与语义色操作按钮；质量卡片支持 PASS/FAIL/PASSED/FAILED 映射与缺陷描述展示；AI 助理新增空会话欢迎态与快捷场景卡片；生产报表新增图表空数据占位；工作位/生产线/报表指标卡统一圆角与悬浮效果
+- **启动器增强**：前端自动顺延端口同步写入后端 CORS 白名单；端口探测同时检查 IPv4/IPv6 回环，修复与仅监听 `::1` 的其他服务冲突的问题
+
 ### 安全加固与冗余清理
 
 - **鉴权与接口安全**：网关与服务共享 Redis Token 黑名单；WebSocket 支持子协议/查询参数令牌（仅 WS 路径生效）；登录接口限流、密码策略与 BCrypt 校验加固；AI Agent 变更类工具引入人工确认令牌并校验服务端权限与数据来源

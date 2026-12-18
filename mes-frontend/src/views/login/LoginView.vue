@@ -207,7 +207,7 @@ const drawCaptcha = () => {
 
   // 干扰线
   for (let i = 0; i < 4; i++) {
-    ctx.strokeStyle = `rgba(${dark ? '139,92,246' : '99,102,241'}, ${0.25 + Math.random() * 0.3})`
+    ctx.strokeStyle = `rgba(${dark ? '10,132,255' : '59,130,246'}, ${0.25 + Math.random() * 0.3})`
     ctx.beginPath()
     ctx.moveTo(Math.random() * w, Math.random() * h)
     ctx.lineTo(Math.random() * w, Math.random() * h)
@@ -218,7 +218,7 @@ const drawCaptcha = () => {
   for (let i = 0; i < text.length; i++) {
     ctx.save()
     ctx.font = `bold ${22 + Math.random() * 4}px Consolas, monospace`
-    ctx.fillStyle = dark ? '#c7d2fe' : '#4338ca'
+    ctx.fillStyle = dark ? '#c7d2fe' : '#1d4ed8'
     ctx.translate(18 + i * 24, h / 2 + 2)
     ctx.rotate((Math.random() - 0.5) * 0.5)
     ctx.fillText(text[i], -6, 7)
@@ -546,13 +546,12 @@ onUnmounted(() => {
   font-weight: 600;
   letter-spacing: 6px;
   border-radius: 9px;
-  background: var(--gradient-primary);
+  background: var(--accent);
   border: none;
-  transition: all var(--transition-normal);
+  transition: filter var(--transition-normal);
 }
 .login-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 26px rgba(99, 102, 241, 0.4);
+  background: var(--accent-hover);
 }
 
 /* 演示账号 */

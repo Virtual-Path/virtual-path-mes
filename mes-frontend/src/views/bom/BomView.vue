@@ -15,13 +15,15 @@
 
     <div class="filter-bar">
       <el-input v-model="searchForm.keyword" placeholder="搜索BOM编号或名称" clearable class="search-input" prefix-icon="Search" @keyup.enter="loadData" @clear="loadData" />
-      <el-select v-model="searchForm.status" placeholder="状态" clearable style="width:120px" @change="loadData">
+      <el-select v-model="searchForm.status" placeholder="状态" clearable style="width:140px" @change="loadData">
         <el-option label="全部" value="" />
         <el-option label="草稿" value="DRAFT" />
         <el-option label="已验证" value="VALIDATED" />
-        <el-option label="已发布" value="RELEASED" />
+        <el-option label="已发布" value="PUBLISHED" />
+        <el-option label="已发布(旧)" value="RELEASED" />
       </el-select>
       <el-button type="primary" @click="loadData">查询</el-button>
+      <span class="result-count">共 <b>{{ pagination.total }}</b> 条 BOM</span>
     </div>
 
     <div class="table-wrapper">
@@ -29,37 +31,41 @@
         <div v-for="i in 6" :key="i" class="skeleton-row">
           <el-skeleton animated>
             <template #template>
-              <el-skeleton-item variant="rect" style="height: 44px; border-radius: 6px" />
+              <el-skeleton-item variant="rect" style="height: 44px; border-radius: 8px" />
             </template>
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="tableData" border stripe style="width:100%" empty-text="暂无BOM数据">
-        <el-table-column type="index" label="#" width="40" align="center" />
-        <el-table-column prop="bomCode" label="BOM编号" width="130">
+      <el-table v-else v-loading="loading" :data="tableData" stripe class="bom-table" style="width:100%" empty-text="暂无BOM数据">
+        <el-table-column type="index" label="#" width="56" align="center" />
+        <el-table-column prop="bomCode" label="BOM编号" min-width="150">
           <template #default="{ row }"><span class="cell-code">{{ row.bomCode }}</span></template>
         </el-table-column>
-        <el-table-column prop="bomName" label="BOM名称" min-width="160" />
-        <el-table-column prop="productId" label="产品" width="120" align="center">
-          <template #default="{ row }">{{ row.productId ? `产品#${row.productId}` : '-' }}</template>
+        <el-table-column prop="bomName" label="BOM名称" min-width="230" show-overflow-tooltip />
+        <el-table-column prop="productId" label="产品" width="110" align="center">
+          <template #default="{ row }">
+            <span class="product-chip">{{ row.productId ? `产品#${row.productId}` : '-' }}</span>
+          </template>
         </el-table-column>
         <el-table-column prop="productQuantity" label="产出数量" width="100" align="right">
-          <template #default="{ row }">{{ row.productQuantity ?? '-' }}</template>
+          <template #default="{ row }"><span class="num-text">{{ row.productQuantity ?? '-' }}</span></template>
         </el-table-column>
-        <el-table-column prop="version" label="版本" width="70" align="center">
-          <template #default="{ row }">{{ row.version || 'V1.0' }}</template>
+        <el-table-column prop="version" label="版本" width="88" align="center">
+          <template #default="{ row }"><span class="version-chip">{{ row.version || 'V1.0' }}</span></template>
         </el-table-column>
         <el-table-column prop="status" label="状态" width="110" align="center">
           <template #default="{ row }">
             <el-tag :type="statusTag(row.status)" size="small" effect="plain">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="280" fixed="right" align="center">
+        <el-table-column label="操作" width="230" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button text type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-            <el-button text type="primary" size="small" @click="handleItems(row)">物料</el-button>
-            <el-button v-if="row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">验证</el-button>
-            <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <div class="action-group">
+              <el-button text type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
+              <el-button text type="primary" size="small" @click="handleItems(row)">物料</el-button>
+              <el-button v-if="row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">验证</el-button>
+              <el-button text type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -249,11 +255,11 @@ async function loadMaterials() {
 }
 
 function statusTag(v: string) {
-  const m: Record<string, string> = { DRAFT: 'info', VALIDATED: 'success', RELEASED: 'primary' }
+  const m: Record<string, string> = { DRAFT: 'info', VALIDATED: 'success', PUBLISHED: 'primary', RELEASED: 'primary' }
   return m[v] || 'info'
 }
 function statusLabel(v: string) {
-  const m: Record<string, string> = { DRAFT: '草稿', VALIDATED: '已验证', RELEASED: '已发布' }
+  const m: Record<string, string> = { DRAFT: '草稿', VALIDATED: '已验证', PUBLISHED: '已发布', RELEASED: '已发布' }
   return m[v] || v || '未知'
 }
 
@@ -403,19 +409,82 @@ onMounted(() => loadData())
 </script>
 
 <style scoped>
-.page-view { display: flex; flex-direction: column; gap: 16px; }
+.page-view { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
 
-.search-input { width: 240px; }
+.search-input { width: 260px; }
+
+.result-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+.result-count b { color: var(--accent); font-weight: 700; margin: 0 2px; }
 
 .skeleton-wrap { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 
 .mat-name { margin-left: 6px; color: var(--text-primary); font-size: 12px; }
 
-.table-wrapper { border: 1px solid var(--border-color); border-radius: var(--radius-lg); overflow: hidden; }
-.table-wrapper :deep(.el-table th) { font-weight: 600; color: var(--text-secondary); font-size: 13px; }
-.cell-code { font-family: SF Mono, Consolas, monospace; color: var(--accent); font-weight: 500; }
+.table-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.table-wrapper :deep(.bom-table) { background: transparent; }
+.table-wrapper :deep(.el-table__header-wrapper th.el-table__cell) {
+  background: var(--bg-hover) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+.cell-code {
+  font-family: 'SF Mono', Consolas, monospace;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: .2px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--accent-light);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  display: inline-block;
+  white-space: nowrap;
+}
+.product-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.version-chip {
+  font-family: 'SF Mono', Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+  padding: 2px 8px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.num-text { font-family: 'SF Mono', Consolas, monospace; font-weight: 600; color: var(--text-primary); }
+.action-group { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+.action-group :deep(.el-button) { margin: 0 !important; padding: 4px 7px !important; }
 
-.pagination-bar { display: flex; justify-content: flex-end; padding: 12px 16px; border-top: 1px solid var(--border-light); }
+.pagination-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-card);
+}
 
 .item-toolbar { margin-bottom: 12px; }
 </style>

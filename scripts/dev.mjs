@@ -398,7 +398,7 @@ function forceKillTree(pid) {
   }
 }
 
-function isPortBusy(port, host = '127.0.0.1') {
+function isPortBusyOnHost(port, host) {
   return new Promise((resolve) => {
     const socket = net.connect({ port, host })
     socket.setTimeout(700)
@@ -407,6 +407,16 @@ function isPortBusy(port, host = '127.0.0.1') {
     socket.once('timeout', () => done(false))
     socket.once('error', () => done(false))
   })
+}
+
+/** 同时探测 IPv4/IPv6 回环：避免 localhost 被另一进程（如仅监听 ::1 的服务）占用而误判空闲 */
+async function isPortBusy(port, host = '127.0.0.1') {
+  if (host !== '127.0.0.1') return isPortBusyOnHost(port, host)
+  const [v4, v6] = await Promise.all([
+    isPortBusyOnHost(port, '127.0.0.1'),
+    isPortBusyOnHost(port, '::1'),
+  ])
+  return v4 || v6
 }
 
 async function findFreePort(start, end = start + 30) {
@@ -1100,6 +1110,15 @@ async function buildServiceSpecs({ env, flags, options, state, python }) {
         frontendPort = free
       }
     }
+    // 自动选择的端口（如 3000 被占用时的 3001）必须同步加入后端 CORS 白名单，
+    // 否则经 Vite 代理转发时携带的 Origin 会被 mes-auth/gateway 拒绝（浏览器登录失败）
+    const corsOrigins = new Set(
+      String(env.CORS_ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
+    )
+    corsOrigins.add(`http://localhost:${frontendPort}`)
+    corsOrigins.add(`http://127.0.0.1:${frontendPort}`)
+    env.CORS_ALLOWED_ORIGINS = [...corsOrigins].join(',')
+
     const viteBin = path.join(FRONTEND_DIR, 'node_modules', 'vite', 'bin', 'vite.js')
     specs.push({
       id: 'frontend',

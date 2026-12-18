@@ -4,48 +4,48 @@
    Dark/Light compatible
 ======================================== */
 
-/* CSS Variables - Dark Theme (default) */
+/* CSS Variables - Dark Theme (default, 中性石墨色 + 品牌蓝强调色) */
 :root, html.dark {
-  --bg-app: #0a0a0f;
-  --bg-card: #12121a;
-  --bg-sidebar: #0d0d12;
-  --bg-header: #12121a;
-  --bg-input: #1a1a24;
-  --bg-hover: #1a1a28;
+  --bg-app: #0b0c0e;
+  --bg-card: #131417;
+  --bg-sidebar: #0e0f11;
+  --bg-header: #131417;
+  --bg-input: #18191c;
+  --bg-hover: #1e2024;
   
-  --text-primary: #f0f0f5;
-  --text-secondary: #a0a0b0;
-  --text-tertiary: #606070;
-  --text-muted: #505060;
+  --text-primary: #f2f3f5;
+  --text-secondary: #a7abb5;
+  --text-tertiary: #737883;
+  --text-muted: #585d67;
   
-  --border-color: #252530;
-  --border-light: #1f1f28;
+  --border-color: #272a30;
+  --border-light: #1c1e22;
   
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --accent-light: rgba(99, 102, 241, 0.15);
-  --accent-dark: #4f46e5;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-light: rgba(59, 130, 246, 0.13);
+  --accent-dark: #2563eb;
   
-  --accent-secondary: #22d3ee;
-  --accent-tertiary: #f472b6;
+  --accent-secondary: #60a5fa;
+  --accent-tertiary: #94a3b8;
   
   --success: #10b981;
-  --success-light: rgba(16, 185, 129, 0.15);
+  --success-light: rgba(16, 185, 129, 0.13);
   --warning: #f59e0b;
-  --warning-light: rgba(245, 158, 11, 0.15);
+  --warning-light: rgba(245, 158, 11, 0.13);
   --danger: #ef4444;
-  --danger-light: rgba(239, 68, 68, 0.15);
+  --danger-light: rgba(239, 68, 68, 0.13);
   --info: #06b6d4;
-  --info-light: rgba(6, 182, 212, 0.15);
+  --info-light: rgba(6, 182, 212, 0.13);
   
-  --gradient-primary: linear-gradient(135deg, #6366f1, #8b5cf6);
+  --gradient-primary: linear-gradient(135deg, #3b82f6, #2563eb);
   --gradient-success: linear-gradient(135deg, #10b981, #34d399);
   --gradient-warning: linear-gradient(135deg, #f59e0b, #fbbf24);
   --gradient-danger: linear-gradient(135deg, #ef4444, #f87171);
   
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);
   
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -59,25 +59,25 @@
 
 /* CSS Variables - Light Theme */
 html.light {
-  --bg-app: #f8f9fc;
+  --bg-app: #f4f5f6;
   --bg-card: #ffffff;
   --bg-sidebar: #ffffff;
   --bg-header: #ffffff;
-  --bg-input: #f5f6fa;
-  --bg-hover: #f0f2f5;
+  --bg-input: #f6f6f7;
+  --bg-hover: #eff0f2;
   
-  --text-primary: #1a1a2e;
-  --text-secondary: #5a5a7a;
-  --text-tertiary: #8a8aa0;
-  --text-muted: #9a9ab0;
+  --text-primary: #18191c;
+  --text-secondary: #52555e;
+  --text-tertiary: #7d818c;
+  --text-muted: #9a9ea8;
   
-  --border-color: #e8e8f0;
-  --border-light: #f0f0f5;
+  --border-color: #e4e5e9;
+  --border-light: #eef0f2;
   
-  --accent: #6366f1;
-  --accent-hover: #4f46e5;
-  --accent-light: rgba(99, 102, 241, 0.1);
-  --accent-dark: #4338ca;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-light: rgba(59, 130, 246, 0.1);
+  --accent-dark: #1d4ed8;
   
   --success: #10b981;
   --success-light: rgba(16, 185, 129, 0.1);
@@ -98,8 +98,8 @@ html.light {
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 html, body {
@@ -474,15 +474,15 @@ html, body {
 }
 
 .el-button--primary { 
-  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important; 
+  background: linear-gradient(135deg, #3b82f6, #2563eb) !important; 
   border: none !important;
   color: #fff !important;
 }
 
 .el-button--primary:hover { 
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
-  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
 }
 
 .el-button--primary:active {
@@ -491,7 +491,7 @@ html, body {
 }
 
 .el-button--primary.is-disabled {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6) !important;
+  background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
   opacity: 0.6;
 }
 
@@ -685,17 +685,17 @@ background: transparent !important;
 /* 页面级 AI 助手按钮 */
 .ai-btn {
   display: inline-flex; align-items: center; gap: 6px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15));
-  border: 1px solid rgba(99, 102, 241, 0.45);
-  color: var(--accent, #6366f1);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(10, 132, 255, 0.15));
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: var(--accent, #3b82f6);
   border-radius: 8px;
   font-weight: 500;
   transition: all 0.18s ease;
 }
 .ai-btn:hover {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(139, 92, 246, 0.28));
-  border-color: var(--accent, #6366f1);
-  color: var(--accent, #6366f1);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(10, 132, 255, 0.28));
+  border-color: var(--accent, #3b82f6);
+  color: var(--accent, #3b82f6);
 }
 
 /* Filter Bar */

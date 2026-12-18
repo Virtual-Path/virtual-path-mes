@@ -237,7 +237,7 @@ function labelHtml(text: string, border: string, dark: boolean): CSS2DObject {
   div.innerHTML = text
   div.style.cssText = `color:${dark ? '#eef0f6' : '#1c2333'};font-size:10px;font-weight:500;
 font-family:-apple-system,'PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;
-background:${dark ? 'rgba(15,17,23,.78)' : 'rgba(255,255,255,.88)'};backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+background:${dark ? 'rgba(19,20,24,.94)' : 'rgba(255,255,255,.96)'};
 padding:2px 8px;border-radius:5px;border:1px solid ${border};white-space:nowrap;pointer-events:none;
 box-shadow:0 1px 6px rgba(0,0,0,.18)`
   div.style.borderLeft = `2px solid ${border}`
@@ -1074,7 +1074,7 @@ onBeforeUnmount(() => {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* HUD 状态徽章（分组玻璃胶囊 + 细分隔线，主题感知） */
-.twins-hud { position: absolute; top: 14px; left: 14px; z-index: 5; display: flex; gap: 0; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--bg-card) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.twins-hud { position: absolute; top: 14px; left: 14px; z-index: 5; display: flex; gap: 0; padding: 3px; border-radius: 999px; background: var(--bg-card); border: 1px solid var(--border-color); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
 .hud-badge {
   position: relative; display: flex; align-items: center; gap: 6px; padding: 5px 13px; border-radius: 999px;
   font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .2px;
@@ -1093,8 +1093,7 @@ onBeforeUnmount(() => {
 .twins-views { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-direction: row; gap: 7px; }
 .view-btn {
   width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  background: var(--bg-card);
   border: 1px solid var(--border-color); border-radius: 11px;
   color: var(--text-secondary); cursor: pointer; font-size: 15px;
   box-shadow: 0 2px 8px rgba(0,0,0,.08);
@@ -1106,8 +1105,7 @@ onBeforeUnmount(() => {
 /* 设备信息面板（玻璃卡片，主题感知） */
 .twins-device-panel {
   position: absolute; bottom: 62px; right: 14px; z-index: 5; width: 282px;
-  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: var(--bg-card);
   border: 1px solid var(--border-color); border-radius: 16px;
   padding: 14px 16px 12px;
   color: var(--text-primary); font-size: 12.5px;
