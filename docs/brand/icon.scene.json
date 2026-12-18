@@ -8,52 +8,52 @@
   "elements": [
     {
       "id": "element-1",
-      "name": "App tile",
+      "name": "Icon plate",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
       "fill": "#0A0B0D",
       "strokeWidth": 2,
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "width": 512,
-      "height": 512,
-      "rx": 112
-    },
-    {
-      "id": "element-2",
-      "name": "Icon cube top",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#0A84FF",
-      "strokeWidth": 2,
       "type": "polygon",
       "points": [
         [
-          124.4,
-          180
+          148,
+          56
         ],
         [
-          256,
-          104
+          364,
+          56
         ],
         [
-          387.6,
-          180
+          456,
+          148
         ],
         [
-          256,
-          256
+          456,
+          364
+        ],
+        [
+          364,
+          456
+        ],
+        [
+          148,
+          456
+        ],
+        [
+          56,
+          364
+        ],
+        [
+          56,
+          148
         ]
       ]
     },
     {
-      "id": "element-3",
-      "name": "Icon cube left",
+      "id": "element-2",
+      "name": "Icon M left",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
@@ -63,49 +63,81 @@
       "type": "polygon",
       "points": [
         [
-          124.4,
-          180
+          113.2,
+          382
+        ],
+        [
+          113.2,
+          153.5
+        ],
+        [
+          136.7,
+          130
+        ],
+        [
+          193.8,
+          130
         ],
         [
           256,
-          256
+          240.9
         ],
         [
           256,
-          408
+          382
         ],
         [
-          124.4,
-          332
+          167,
+          217.4
+        ],
+        [
+          167,
+          382
         ]
       ]
     },
     {
-      "id": "element-4",
-      "name": "Icon cube right",
+      "id": "element-3",
+      "name": "Icon M right",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
-      "fill": "#4E535C",
+      "fill": "#0A84FF",
       "strokeWidth": 2,
       "type": "polygon",
       "points": [
         [
+          255.2,
+          239.5
+        ],
+        [
+          318.2,
+          130
+        ],
+        [
+          375.3,
+          130
+        ],
+        [
+          398.8,
+          153.5
+        ],
+        [
+          398.8,
+          382
+        ],
+        [
+          345,
+          382
+        ],
+        [
+          345,
+          217.4
+        ],
+        [
           256,
-          256
-        ],
-        [
-          387.6,
-          180
-        ],
-        [
-          387.6,
-          332
-        ],
-        [
-          256,
-          408
+          382
         ]
       ]
     }

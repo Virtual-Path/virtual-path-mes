@@ -344,14 +344,16 @@ curl http://localhost:9090/api/workorder/page?current=1&size=10 \
 
 ## 品牌
 
-Logo 与品牌资产位于 [`docs/brand/`](docs/brand/README.md)。标识由扁平等距立方体与几何化 `MES`
-字标组成，采用 Virtual Path 家族统一的 Ink / Paper / Path Blue 配色；所有 SVG 均由 Sigilgen
-场景生成，保持纯扁平矢量与确定性输出。
+Logo 与品牌资产位于 [`docs/brand/`](docs/brand/README.md)。标识为 45° 切角八边形工业铭牌，
+中央是由中轴一分为二的几何 `M`（左半 Paper / Ink，右半 Path Blue）；字标 `MES` 以同一套
+45° 切角与等宽笔画逐笔构建，无任何曲线或系统字体。配色沿用 Virtual Path 家族统一的
+Ink `#0A0B0D` / Paper `#F2F0E9` / Path Blue `#0A84FF`，全部 SVG 由 Sigilgen 场景确定性生成，
+保持纯扁平矢量与干净留白。
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.png" />
-    <img src="docs/brand/wordmark.png" alt="Virtual Path MES wordmark" width="360" />
+    <source media="(prefers-color-scheme: dark)" srcset="mes-frontend/public/brand-wordmark-dark.svg" />
+    <img src="mes-frontend/public/brand-wordmark.svg" alt="Virtual Path MES wordmark" width="420" />
   </picture>
 </p>
 

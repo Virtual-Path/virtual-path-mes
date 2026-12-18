@@ -8,11 +8,14 @@
 
       <div class="brand-content">
         <div class="brand-lockup">
-          <div class="brand-tile">
-            <img v-if="logoOk" src="/logo.png" alt="" @error="logoOk = false" />
-            <el-icon v-else :size="34"><Cpu /></el-icon>
-          </div>
-          <div class="brand-wordmark">
+          <img
+            v-if="logoOk"
+            class="brand-lockup-img"
+            src="/brand-wordmark-dark.svg"
+            alt="Virtual Path MES"
+            @error="logoOk = false"
+          />
+          <div v-else class="brand-fallback">
             <span class="brand-kicker"><i></i>VIRTUAL PATH</span>
             <h1>MES</h1>
           </div>
@@ -171,7 +174,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, FormInstance } from 'element-plus'
-import { Cpu, Monitor, MagicStick, Connection, DataAnalysis, User, Lock, Key, Bell } from '@element-plus/icons-vue'
+import { Monitor, MagicStick, Connection, DataAnalysis, User, Lock, Key, Bell } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 
@@ -383,35 +386,22 @@ onUnmounted(() => {
   z-index: 1;
 }
 .brand-lockup {
+  width: 100%;
+  max-width: 430px;
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-bottom: 26px;
+  justify-content: center;
+  margin-bottom: 22px;
 }
-.brand-tile {
-  width: 72px; height: 72px;
-  border-radius: 16px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #0A0B0D;
-}
-.brand-tile img {
-  width: 100%; height: 100%;
+.brand-lockup-img {
   display: block;
-  object-fit: cover;
-  border-radius: 16px;
+  width: 100%;
+  height: auto;
 }
-.brand-tile .el-icon {
-  width: 72px; height: 72px;
-  border-radius: 16px;
-  background: rgba(242, 240, 233, 0.08);
-  color: #F2F0E9;
-  display: flex; align-items: center; justify-content: center;
-}
-.brand-wordmark {
+.brand-fallback {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
 }
 .brand-kicker {
@@ -425,7 +415,7 @@ onUnmounted(() => {
   color: rgba(242, 240, 233, 0.55);
 }
 .brand-kicker i { width: 8px; height: 8px; background: #0A84FF; flex-shrink: 0; }
-.brand-wordmark h1 {
+.brand-fallback h1 {
   margin: 0;
   font-size: 56px;
   font-weight: 900;
@@ -643,9 +633,8 @@ onUnmounted(() => {
   .login-left { flex: none; width: 100%; min-height: 240px; padding: 32px 24px; }
   .feature-list { display: none; }
   .brand-content { flex-direction: row; align-items: center; gap: 18px; justify-content: center; }
-  .brand-lockup { margin-bottom: 0; gap: 14px; }
-  .brand-tile, .brand-tile .el-icon { width: 48px; height: 48px; border-radius: 11px; }
-  .brand-wordmark h1 { font-size: 38px; letter-spacing: 3px; }
+  .brand-lockup { margin-bottom: 0; max-width: 320px; }
+  .brand-fallback h1 { font-size: 38px; letter-spacing: 3px; }
   .brand-kicker { font-size: 9px; letter-spacing: 2.2px; }
   .brand-slogan { display: none; }
   .brand-footer { display: none; }

@@ -8,36 +8,7 @@
   "elements": [
     {
       "id": "element-1",
-      "name": "Mark cube top",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#0A84FF",
-      "strokeWidth": 2,
-      "type": "polygon",
-      "points": [
-        [
-          252.2,
-          362
-        ],
-        [
-          512,
-          212
-        ],
-        [
-          771.8,
-          362
-        ],
-        [
-          512,
-          512
-        ]
-      ]
-    },
-    {
-      "id": "element-2",
-      "name": "Mark cube left",
+      "name": "Mark left",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
@@ -47,49 +18,81 @@
       "type": "polygon",
       "points": [
         [
-          252.2,
-          362
+          160.6,
+          822
+        ],
+        [
+          160.6,
+          259.9
+        ],
+        [
+          218.5,
+          202
+        ],
+        [
+          359.1,
+          202
         ],
         [
           512,
-          512
+          474.8
         ],
         [
           512,
-          812
+          822
         ],
         [
-          252.2,
-          662
+          292.9,
+          416.9
+        ],
+        [
+          292.9,
+          822
         ]
       ]
     },
     {
-      "id": "element-3",
-      "name": "Mark cube right",
+      "id": "element-2",
+      "name": "Mark right",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
       "opacity": 1,
-      "fill": "#CFC9BC",
+      "fill": "#0A84FF",
       "strokeWidth": 2,
       "type": "polygon",
       "points": [
         [
+          511.2,
+          473.4
+        ],
+        [
+          664.9,
+          202
+        ],
+        [
+          805.5,
+          202
+        ],
+        [
+          863.4,
+          259.9
+        ],
+        [
+          863.4,
+          822
+        ],
+        [
+          731.1,
+          822
+        ],
+        [
+          731.1,
+          416.9
+        ],
+        [
           512,
-          512
-        ],
-        [
-          771.8,
-          362
-        ],
-        [
-          771.8,
-          662
-        ],
-        [
-          512,
-          812
+          822
         ]
       ]
     }
