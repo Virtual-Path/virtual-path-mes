@@ -18,87 +18,34 @@
       "type": "polygon",
       "points": [
         [
-          200.34,
-          408
+          152.5,
+          448.8
         ],
         [
-          312.66,
+          193.3,
           408
         ],
         [
           360.5,
-          455.84
+          408
         ],
         [
           360.5,
-          568.16
+          575.2
         ],
         [
-          312.66,
-          616
-        ],
-        [
-          200.34,
+          319.7,
           616
         ],
         [
           152.5,
-          568.16
-        ],
-        [
-          152.5,
-          455.84
+          616
         ]
       ]
     },
     {
       "id": "element-2",
-      "name": "Tile M left",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#0A0B0D",
-      "strokeWidth": 2,
-      "type": "polygon",
-      "points": [
-        [
-          182.3,
-          577.5
-        ],
-        [
-          182.3,
-          458.7
-        ],
-        [
-          194.5,
-          446.5
-        ],
-        [
-          224.2,
-          446.5
-        ],
-        [
-          256.5,
-          504.1
-        ],
-        [
-          256.5,
-          577.5
-        ],
-        [
-          210.2,
-          491.9
-        ],
-        [
-          210.2,
-          577.5
-        ]
-      ]
-    },
-    {
-      "id": "element-3",
-      "name": "Tile M right",
+      "name": "Tile chevron 1",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
@@ -108,41 +55,107 @@
       "type": "polygon",
       "points": [
         [
-          255.7,
-          502.7
-        ],
-        [
-          288.8,
-          446.5
-        ],
-        [
-          318.5,
-          446.5
-        ],
-        [
-          330.8,
-          458.7
-        ],
-        [
-          330.8,
-          577.5
-        ],
-        [
-          302.8,
-          577.5
-        ],
-        [
-          302.8,
-          491.9
+          170.9,
+          504.4
         ],
         [
           256.5,
-          577.5
+          435.8
+        ],
+        [
+          342.1,
+          504.4
+        ],
+        [
+          342.1,
+          527.8
+        ],
+        [
+          256.5,
+          459.3
+        ],
+        [
+          170.9,
+          527.8
+        ]
+      ]
+    },
+    {
+      "id": "element-3",
+      "name": "Tile chevron 2",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A0B0D",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          195.3,
+          536.8
+        ],
+        [
+          256.5,
+          487.8
+        ],
+        [
+          317.7,
+          536.8
+        ],
+        [
+          317.7,
+          559.2
+        ],
+        [
+          256.5,
+          510.3
+        ],
+        [
+          195.3,
+          559.2
         ]
       ]
     },
     {
       "id": "element-4",
+      "name": "Tile chevron 3",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A0B0D",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          217.8,
+          567.8
+        ],
+        [
+          256.5,
+          536.8
+        ],
+        [
+          295.2,
+          567.8
+        ],
+        [
+          295.2,
+          588.2
+        ],
+        [
+          256.5,
+          557.2
+        ],
+        [
+          217.8,
+          588.2
+        ]
+      ]
+    },
+    {
+      "id": "element-5",
       "name": "Descriptor node",
       "hidden": false,
       "rotate": 0,
@@ -158,7 +171,7 @@
       "rx": 0
     },
     {
-      "id": "element-5",
+      "id": "element-6",
       "name": "Family descriptor",
       "hidden": false,
       "rotate": 0,
@@ -176,8 +189,8 @@
       "tracking": 0.3
     },
     {
-      "id": "element-6",
-      "name": "Lockup M left",
+      "id": "element-7",
+      "name": "Lockup M",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
@@ -207,35 +220,6 @@
           524.2
         ],
         [
-          499.5,
-          608.2
-        ],
-        [
-          446.5,
-          510.2
-        ],
-        [
-          446.5,
-          608.2
-        ]
-      ]
-    },
-    {
-      "id": "element-7",
-      "name": "Lockup M right",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#0A84FF",
-      "strokeWidth": 2,
-      "type": "polygon",
-      "points": [
-        [
-          498.7,
-          522.7
-        ],
-        [
           536.5,
           458.2
         ],
@@ -262,11 +246,56 @@
         [
           499.5,
           608.2
+        ],
+        [
+          446.5,
+          510.2
+        ],
+        [
+          446.5,
+          608.2
         ]
       ]
     },
     {
       "id": "element-8",
+      "name": "Lockup M path V",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A84FF",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          462.5,
+          458.2
+        ],
+        [
+          499.5,
+          524.2
+        ],
+        [
+          536.5,
+          458.2
+        ],
+        [
+          552.5,
+          510.2
+        ],
+        [
+          499.5,
+          608.2
+        ],
+        [
+          446.5,
+          510.2
+        ]
+      ]
+    },
+    {
+      "id": "element-9",
       "name": "Lockup E",
       "hidden": false,
       "rotate": 0,
@@ -335,7 +364,7 @@
       ]
     },
     {
-      "id": "element-9",
+      "id": "element-10",
       "name": "Lockup S",
       "hidden": false,
       "rotate": 0,

@@ -344,11 +344,11 @@ curl http://localhost:9090/api/workorder/page?current=1&size=10 \
 
 ## 品牌
 
-Logo 与品牌资产位于 [`docs/brand/`](docs/brand/README.md)。标识为 45° 切角八边形工业铭牌，
-中央是由中轴一分为二的几何 `M`（左半 Paper / Ink，右半 Path Blue）；字标 `MES` 以同一套
-45° 切角与等宽笔画逐笔构建，无任何曲线或系统字体。配色沿用 Virtual Path 家族统一的
-Ink `#0A0B0D` / Paper `#F2F0E9` / Path Blue `#0A84FF`，全部 SVG 由 Sigilgen 场景确定性生成，
-保持纯扁平矢量与干净留白。
+Logo 与品牌资产位于 [`docs/brand/`](docs/brand/README.md)。徽记为 45° 对角切角铭牌，内嵌三层
+嵌套 V 形箭头（外层 Path Blue，内两层反白），取「分层推进 · 路径执行」之意；字标 `MES` 由水平、
+垂直与斜线逐笔构建，无任何曲线或系统字体，`M` 的蓝色 V 形核心与徽记呼应。配色沿用 Virtual Path
+家族统一的 Ink `#0A0B0D` / Paper `#F2F0E9` / Path Blue `#0A84FF`，全部 SVG 由 Sigilgen 场景
+确定性生成，保持纯扁平矢量与干净留白。
 
 <p align="center">
   <picture>

@@ -82,87 +82,34 @@
       "type": "polygon",
       "points": [
         [
-          414.8,
-          158
+          334,
+          229.8
         ],
         [
-          609.2,
-          158
+          403.8,
+          160
         ],
         [
-          692,
-          240.8
+          690,
+          160
         ],
         [
-          692,
-          435.2
+          690,
+          446.2
         ],
         [
-          609.2,
-          518
+          620.2,
+          516
         ],
         [
-          414.8,
-          518
-        ],
-        [
-          332,
-          435.2
-        ],
-        [
-          332,
-          240.8
+          334,
+          516
         ]
       ]
     },
     {
       "id": "element-6",
-      "name": "Poster M left",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#F2F0E9",
-      "strokeWidth": 2,
-      "type": "polygon",
-      "points": [
-        [
-          383.5,
-          451.4
-        ],
-        [
-          383.5,
-          245.8
-        ],
-        [
-          404.7,
-          224.6
-        ],
-        [
-          456.1,
-          224.6
-        ],
-        [
-          512,
-          324.4
-        ],
-        [
-          512,
-          451.4
-        ],
-        [
-          431.9,
-          303.2
-        ],
-        [
-          431.9,
-          451.4
-        ]
-      ]
-    },
-    {
-      "id": "element-7",
-      "name": "Poster M right",
+      "name": "Poster chevron 1",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
@@ -172,42 +119,108 @@
       "type": "polygon",
       "points": [
         [
-          511.2,
-          323
-        ],
-        [
-          567.9,
-          224.6
-        ],
-        [
-          619.3,
-          224.6
-        ],
-        [
-          640.5,
-          245.8
-        ],
-        [
-          640.5,
-          451.4
-        ],
-        [
-          592.1,
-          451.4
-        ],
-        [
-          592.1,
-          303.2
+          365.4,
+          324.9
         ],
         [
           512,
-          451.4
+          207.6
+        ],
+        [
+          658.6,
+          324.9
+        ],
+        [
+          658.6,
+          365
+        ],
+        [
+          512,
+          247.8
+        ],
+        [
+          365.4,
+          365
+        ]
+      ]
+    },
+    {
+      "id": "element-7",
+      "name": "Poster chevron 2",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F2F0E9",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          407.3,
+          380.4
+        ],
+        [
+          512,
+          296.6
+        ],
+        [
+          616.7,
+          380.4
+        ],
+        [
+          616.7,
+          418.8
+        ],
+        [
+          512,
+          335
+        ],
+        [
+          407.3,
+          418.8
         ]
       ]
     },
     {
       "id": "element-8",
-      "name": "Poster M left",
+      "name": "Poster chevron 3",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#F2F0E9",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          445.7,
+          433.5
+        ],
+        [
+          512,
+          380.4
+        ],
+        [
+          578.3,
+          433.5
+        ],
+        [
+          578.3,
+          468.4
+        ],
+        [
+          512,
+          415.3
+        ],
+        [
+          445.7,
+          468.4
+        ]
+      ]
+    },
+    {
+      "id": "element-9",
+      "name": "Poster M",
       "hidden": false,
       "rotate": 0,
       "scale": 1,
@@ -237,35 +250,6 @@
           709.8
         ],
         [
-          286.2,
-          842
-        ],
-        [
-          202.8,
-          687.8
-        ],
-        [
-          202.8,
-          842
-        ]
-      ]
-    },
-    {
-      "id": "element-9",
-      "name": "Poster M right",
-      "hidden": false,
-      "rotate": 0,
-      "scale": 1,
-      "opacity": 1,
-      "fill": "#0A84FF",
-      "strokeWidth": 2,
-      "type": "polygon",
-      "points": [
-        [
-          285.4,
-          708.4
-        ],
-        [
           344.4,
           606
         ],
@@ -292,11 +276,56 @@
         [
           286.2,
           842
+        ],
+        [
+          202.8,
+          687.8
+        ],
+        [
+          202.8,
+          842
         ]
       ]
     },
     {
       "id": "element-10",
+      "name": "Poster M path V",
+      "hidden": false,
+      "rotate": 0,
+      "scale": 1,
+      "opacity": 1,
+      "fill": "#0A84FF",
+      "strokeWidth": 2,
+      "type": "polygon",
+      "points": [
+        [
+          228,
+          606
+        ],
+        [
+          286.2,
+          709.8
+        ],
+        [
+          344.4,
+          606
+        ],
+        [
+          369.6,
+          687.8
+        ],
+        [
+          286.2,
+          842
+        ],
+        [
+          202.8,
+          687.8
+        ]
+      ]
+    },
+    {
+      "id": "element-11",
       "name": "Poster E",
       "hidden": false,
       "rotate": 0,
@@ -365,7 +394,7 @@
       ]
     },
     {
-      "id": "element-11",
+      "id": "element-12",
       "name": "Poster S",
       "hidden": false,
       "rotate": 0,
@@ -442,7 +471,7 @@
       ]
     },
     {
-      "id": "element-12",
+      "id": "element-13",
       "name": "Descriptor node",
       "hidden": false,
       "rotate": 0,
@@ -458,7 +487,7 @@
       "rx": 0
     },
     {
-      "id": "element-13",
+      "id": "element-14",
       "name": "Family descriptor",
       "hidden": false,
       "rotate": 0,
@@ -476,7 +505,7 @@
       "tracking": 0.32
     },
     {
-      "id": "element-14",
+      "id": "element-15",
       "name": "Footer node",
       "hidden": false,
       "rotate": 0,
@@ -492,7 +521,7 @@
       "rx": 0
     },
     {
-      "id": "element-15",
+      "id": "element-16",
       "name": "Capabilities",
       "hidden": false,
       "rotate": 0,
