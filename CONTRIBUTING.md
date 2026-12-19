@@ -56,6 +56,8 @@ cd mes-device-gateway && dotnet build
 
 ## Issue 与 PR
 
+- 新手可从 [`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 标签开始，路线图与里程碑见 [docs/ROADMAP.md](docs/ROADMAP.md)
+- 认领任务前请先在 Issue 下留言，说明计划与预计完成时间
 - Bug 请附：复现步骤、期望行为、实际行为、浏览器/环境信息
 - 功能建议请描述：背景、目标、实现思路
 - PR 请关联对应 Issue 编号

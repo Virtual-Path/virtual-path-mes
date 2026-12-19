@@ -10,6 +10,17 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
+## 未发布（2026-12-19）
+
+### 社区与品牌展示
+
+- **GitHub 路线图与新手任务**：新增 `docs/ROADMAP.md`、`roadmap` 标签、`v1.2.0` / `v1.3.0` 里程碑与置顶公开路线图 Issue（#78），拆解 4 个路线图主题并创建 7 个带验收标准的 `good first issue`
+- **README 首屏升级**：改为「动态演示 + 一句话 + Download」结构，新增 10 秒实机操作动图 `docs/screenshots/demo.gif`、Download 徽章按钮、路线图与新手任务入口
+- **品牌与社交预览**：生成 1280×640 社交预览图 `docs/brand/social-preview.png`，补充 GitHub About 信息与仓库主页
+- **文档中心**：`docs/README.md` 与品牌规范同步收录路线图、动图与社交预览资产
+
+---
+
 ## v1.1.0 (2026-12-18)
 
 > **版本主题：国际化与体验升级** — 全站中英文切换、系统设置中心全面落地、全站中性 UI Refresh、工作台与 AI 洞察重做、跨平台一键开发启动器。

@@ -1,18 +1,31 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo.png" />
-  <img src="docs/brand/logo.png" alt="Virtual Path MES" width="280" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/mark-light.png" />
+  <img src="docs/brand/mark.png" alt="Virtual Path MES" width="64" />
 </picture>
 
 # Virtual Path MES · 虚拟路径 MES
 
-**面向离散制造业的开源制造执行系统（MES）**
+**面向离散制造业的开源 MES —— 3D 数字孪生、AI Agent 与中英文双语运营，一个平台全部具备。**
 
-*从车间信号到生产决策 —— 微服务架构、3D 数字孪生、AI Agent 与中英文双语体验，一个平台全部具备。*
+[![Download v1.1.0](https://img.shields.io/badge/Download-v1.1.0-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
+[![快速开始](https://img.shields.io/badge/%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B-5_%E5%88%86%E9%92%9F-161B22?style=for-the-badge&logo=readme&logoColor=white)](#快速开始)
+[![路线图](https://img.shields.io/badge/%E8%B7%AF%E7%BA%BF%E5%9B%BE-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.md)
+[![Good First Issues](https://img.shields.io/badge/Good_First_Issues-%E5%8F%82%E4%B8%8E%E8%B4%A1%E7%8C%AE-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
 
 [English](README.md) · **简体中文**
+
+<img src="docs/screenshots/demo.gif" alt="Virtual Path MES 动态演示：工作台、3D 数字孪生、APS 排产看板、AI 生产助理与 EN / 中文即时切换" width="880" />
+
+<sub>产品动态演示 —— 工作台、3D 数字孪生、APS 排产看板、AI 生产助理与 EN / 中文即时切换</sub>
+
+</div>
+
+---
+
+<div align="center">
 
 [![CI](https://github.com/Virtual-Path/virtual-path-mes/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Virtual-Path/virtual-path-mes/actions)
 [![Release](https://img.shields.io/github/v/release/Virtual-Path/virtual-path-mes?style=flat-square&color=0A84FF)](https://github.com/Virtual-Path/virtual-path-mes/releases)
@@ -32,7 +45,7 @@
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
-[快速开始](#快速开始) · [核心能力](#核心能力) · [系统架构](#系统架构) · [界面预览](#界面预览) · [文档](#文档)
+[快速开始](#快速开始) · [核心能力](#核心能力) · [系统架构](#系统架构) · [界面预览](#界面预览) · [路线图](docs/ROADMAP.md) · [文档](#文档)
 
 </div>
 
@@ -237,7 +250,7 @@ flowchart TB
 
 ```text
 virtual-path-mes/
-├── docs/                           # 开发 / 部署 / 数据库文档、更新日志、品牌资产与截图
+├── docs/                           # 开发 / 部署 / 数据库文档、路线图、更新日志、品牌资产与截图
 ├── mes-common/                     # 公共实体、安全、JWT、异常处理、MyBatis 配置
 ├── mes-gateway/                    # API 网关 (9090)
 ├── mes-auth/                       # 认证与权限服务 (8081)
@@ -273,7 +286,7 @@ virtual-path-mes/
 | Docker | 24+（含 Compose v2） | MySQL / Redis / InfluxDB / Kafka / EMQX |
 | JDK | 17+ | Java 微服务 |
 | Maven | 3.9+ | 后端构建 |
-| Node.js | 20+ | 前端与开发启动器 |
+| Node.js | 22 LTS（兼容 20+） | 前端与开发启动器 |
 | Python | 3.12+ | AI 服务（可选） |
 | .NET SDK | 8.0+ | 设备网关与模拟器（可选） |
 
@@ -439,8 +452,23 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
     <img src="mes-frontend/public/brand-wordmark.svg" alt="Virtual Path MES wordmark" width="360" />
   </picture>
   <br />
-  <sub>完整品牌资产、SVG 源文件与 Sigilgen 场景文件见 <a href="docs/brand/README.md"><code>docs/brand/</code></a></sub>
+  <sub>完整品牌资产、SVG 源文件、社交预览图与 Sigilgen 场景文件见 <a href="docs/brand/README.md"><code>docs/brand/</code></a></sub>
 </p>
+
+---
+
+## 路线图与新手任务
+
+| 资源 | 说明 |
+| --- | --- |
+| [路线图](docs/ROADMAP.md) | v1.2.0 与 v1.3.0 里程碑、主题与进展 |
+| [公开路线图 Issue](https://github.com/Virtual-Path/virtual-path-mes/issues/78) | 置顶的总览索引，关联全部路线图议题 |
+| [v1.2.0 里程碑](https://github.com/Virtual-Path/virtual-path-mes/milestone/1) | 车间体验、分析能力与开发者生态 |
+| [v1.3.0 里程碑](https://github.com/Virtual-Path/virtual-path-mes/milestone/2) | 企业集成、可观测性与 AI 运维 |
+| [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) | 适合新贡献者的小型任务，含清晰验收标准 |
+| [Help Wanted](https://github.com/Virtual-Path/virtual-path-mes/labels/help%20wanted) | 维护者欢迎社区参与的任务 |
+
+新手可以从测试、文档、无障碍、CSV 导出与 AI 服务 OpenAPI 示例等任务开始；每个 Issue 均包含背景、验收标准与参考文件。
 
 ---
 
@@ -449,11 +477,12 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | 文档 | 说明 |
 | --- | --- |
 | [文档中心](docs/README.md) | 全部项目文档与模块 README 入口 |
+| [路线图](docs/ROADMAP.md) | 公开路线图、里程碑与新手任务 |
 | [开发指南](docs/DEVELOPMENT.md) | 本地环境、架构约定、接口调试与端口说明 |
 | [部署文档](docs/DEPLOYMENT.md) | Docker Compose 部署、环境变量与生产检查清单 |
 | [数据库设计](docs/DATABASE.md) | 表结构、ER 关系、初始化与迁移脚本 |
 | [更新日志](docs/CHANGELOG.md) | 完整版本历史（当前版本 **v1.1.0**） |
-| [品牌规范](docs/brand/README.md) | Logo 设计理念、色彩、字体与资产生成方式 |
+| [品牌规范](docs/brand/README.md) | Logo 设计理念、色彩、字体、社交预览图与资产生成方式 |
 | [贡献指南](CONTRIBUTING.md) | 贡献流程、代码规范与 PR 检查清单 |
 | [安全策略](SECURITY.md) | 支持版本与漏洞报告方式 |
 | [行为准则](CODE_OF_CONDUCT.md) | 社区协作规范 |
@@ -467,15 +496,16 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 欢迎任何形式的贡献 —— 缺陷修复、功能开发、文档完善、翻译改进与设备适配器。
 
 1. **Fork** 仓库并从 `master` 拉取分支（大型功能建议基于 `develop`）
-2. **编码**，遵循 [贡献指南](CONTRIBUTING.md) 与现有项目规范
-3. **本地验证**：
+2. **选择任务** —— 从 [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 或 [路线图](docs/ROADMAP.md) 开始
+3. **编码**，遵循 [贡献指南](CONTRIBUTING.md) 与现有项目规范
+4. **本地验证**：
    ```bash
    # 前端
    cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
    # 后端
    mvn compile
    ```
-4. **提交** Pull Request，并按模板说明变更内容
+5. **提交** Pull Request，并按模板说明变更内容
 
 [提交缺陷](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [功能建议](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [报告安全问题](SECURITY.md)
 

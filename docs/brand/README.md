@@ -42,6 +42,7 @@ registration crosses, Plex Mono corner labels and a blue-node capability footer.
 | `wordmark.svg` / `wordmark.png` | Horizontal lockup on light surfaces: ink plate, `VIRTUAL PATH`, blue node and `MES` |
 | `wordmark-dark.svg` / `wordmark-dark.png` | Horizontal lockup on dark surfaces: paper plate, paper type, blue node and `MES` |
 | `favicon.ico` | Multi-size browser icon rebuilt from `icon.png` at 16, 24, 32, 48, 64, 128 and 256 px |
+| `social-preview.png` | 1280 × 640 GitHub Social Preview card: wordmark, positioning line, stack chips and live 3D twin screenshot |
 | `*.scene.json` | Editable Sigilgen scene document for each asset (open in the studio or pass to `render_scene`) |
 
 The frontend serves `mes-frontend/public/favicon.svg`, `favicon.ico` and `logo.png` (the cut-corner

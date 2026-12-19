@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Virtual Path MES — Open-source MES for discrete manufacturing</title>
+  <meta name="description" content="Virtual Path MES is an open-source Manufacturing Execution System with Spring Cloud microservices, 3D digital twin, AI Agent and bilingual English / Simplified Chinese UI." />
+  <meta name="theme-color" content="#0A0B0D" />
+  <meta property="og:title" content="Virtual Path MES" />
+  <meta property="og:description" content="Open-source MES for discrete manufacturing — 3D digital twin, AI Agent and bilingual operations." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/Virtual-Path/virtual-path-mes/master/docs/brand/social-preview.png" />
+  <link rel="icon" type="image/svg+xml" href="brand/icon.svg" />
+  <style>
+    :root {
+      --ink: #0A0B0D;
+      --ink-2: #111317;
+      --ink-3: #171A20;
+      --paper: #F2F0E9;
+      --muted: #9AA0AA;
+      --dim: #6F7681;
+      --blue: #0A84FF;
+      --blue-soft: rgba(10, 132, 255, 0.12);
+      --line: rgba(242, 240, 233, 0.11);
+      --line-soft: rgba(242, 240, 233, 0.06);
+      --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+      --sans: "Inter", "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .mono { font-family: var(--mono); letter-spacing: 0.04em; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(10, 11, 13, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .nav { display: flex; align-items: center; gap: 24px; height: 68px; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+    .brand img { width: 34px; height: 34px; }
+    .brand b { font-size: 15px; letter-spacing: 0.6px; }
+    .brand span { color: var(--dim); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 13.5px; color: var(--muted); }
+    .nav-links a:hover { color: var(--paper); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 18px; border-radius: 9px;
+      border: 1px solid var(--line); font-size: 13.5px; font-weight: 600; white-space: nowrap;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #2393ff; }
+    .btn-ghost { background: rgba(242, 240, 233, 0.04); color: var(--paper); }
+    .btn-ghost:hover { border-color: rgba(242, 240, 233, 0.28); }
+    .hero { position: relative; padding: 72px 0 36px; overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background-image:
+        repeating-linear-gradient(45deg, transparent 0 47px, rgba(242, 240, 233, 0.025) 47px 48px),
+        repeating-linear-gradient(-45deg, transparent 0 47px, rgba(242, 240, 233, 0.025) 47px 48px);
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+    .hero-inner { position: relative; text-align: center; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim);
+    }
+    .kicker i { width: 7px; height: 7px; background: var(--blue); border-radius: 1px; }
+    h1 { margin: 18px 0 0; font-size: clamp(42px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; }
+    .lead { margin: 18px auto 0; max-width: 700px; font-size: clamp(17px, 2.2vw, 21px); color: #C9CED6; font-weight: 500; }
+    .lead span { color: var(--blue); }
+    .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+    .hero-actions .btn { height: 46px; padding: 0 22px; font-size: 14.5px; }
+    .lang-row { margin-top: 16px; font-size: 13px; color: var(--dim); }
+    .lang-row a { color: var(--muted); border-bottom: 1px solid var(--line); }
+    .lang-row a:hover { color: var(--paper); }
+    .demo-frame {
+      margin: 42px auto 0; max-width: 920px; padding: 10px; border-radius: 16px;
+      background: linear-gradient(180deg, rgba(242, 240, 233, 0.08), rgba(242, 240, 233, 0.02));
+      border: 1px solid var(--line);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
+    }
+    .demo-frame img { border-radius: 10px; width: 100%; }
+    .demo-caption { margin-top: 14px; font-size: 12px; color: var(--dim); letter-spacing: 0.02em; }
+    .badge-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+    .badge-row a { display: inline-flex; }
+    .badge-row img { height: 20px; }
+    section { padding: 78px 0; border-top: 1px solid var(--line-soft); }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
+    .section-head .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; color: var(--blue); text-transform: uppercase; }
+    h2 { margin: 8px 0 0; font-size: clamp(26px, 3.2vw, 36px); line-height: 1.15; letter-spacing: -0.025em; }
+    .section-sub { margin: 10px 0 0; color: var(--muted); max-width: 620px; font-size: 15px; }
+    .stats { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--ink-2); }
+    .stat { padding: 20px 14px; text-align: center; border-right: 1px solid var(--line-soft); }
+    .stat:last-child { border-right: 0; }
+    .stat b { display: block; font-family: var(--mono); font-size: 22px; letter-spacing: -0.02em; color: var(--paper); }
+    .stat span { display: block; margin-top: 4px; font-size: 11.5px; color: var(--dim); }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card {
+      padding: 22px; border-radius: 14px; border: 1px solid var(--line-soft);
+      background: linear-gradient(180deg, rgba(242, 240, 233, 0.035), rgba(242, 240, 233, 0.015));
+    }
+    .card .icon {
+      width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+      background: var(--blue-soft); color: var(--blue); margin-bottom: 16px;
+    }
+    .card .icon svg { width: 18px; height: 18px; }
+    .card h3 { margin: 0; font-size: 16px; letter-spacing: -0.01em; }
+    .card p { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.62; }
+    .shot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .shot {
+      border-radius: 13px; overflow: hidden; border: 1px solid var(--line);
+      background: var(--ink-2);
+    }
+    .shot img { width: 100%; transition: transform .35s ease; }
+    .shot:hover img { transform: scale(1.015); }
+    .shot-meta { padding: 13px 16px 15px; border-top: 1px solid var(--line-soft); }
+    .shot-meta b { display: block; font-size: 14px; }
+    .shot-meta span { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); }
+    .arch {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; align-items: stretch;
+    }
+    .panel { border: 1px solid var(--line); border-radius: 14px; background: var(--ink-2); padding: 24px; }
+    .panel h3 { margin: 0 0 14px; font-size: 15px; }
+    .stack { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 12px; color: #CFD4DB; background: rgba(242, 240, 233, 0.03); }
+    .chip.hot { border-color: rgba(10, 132, 255, 0.5); color: #7FBFFF; background: var(--blue-soft); }
+    pre {
+      margin: 16px 0 0; padding: 16px 18px; border-radius: 10px; border: 1px solid var(--line);
+      background: #08090B; color: #C8CDD5; font-family: var(--mono); font-size: 12px; line-height: 1.7; overflow-x: auto;
+    }
+    pre .c { color: var(--dim); }
+    pre .b { color: #6EB2FF; }
+    .roadmap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .milestone { border: 1px solid var(--line); border-radius: 14px; padding: 24px; background: var(--ink-2); }
+    .milestone .ver { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; color: #7FBFFF; }
+    .milestone .ver i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .milestone h3 { margin: 10px 0 6px; font-size: 19px; }
+    .milestone p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .milestone ul { margin: 16px 0 0; padding-left: 18px; color: #C6CBD3; font-size: 13.5px; }
+    .milestone li + li { margin-top: 5px; }
+    .roadmap-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    footer { border-top: 1px solid var(--line-soft); padding: 34px 0 46px; color: var(--dim); font-size: 12.5px; }
+    .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a:hover { color: var(--paper); }
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .stat:nth-child(3) { border-right: 0; }
+      .stat:nth-child(-n+3) { border-bottom: 1px solid var(--line-soft); }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch, .roadmap-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 32px, 1120px); }
+      .hero { padding-top: 48px; }
+      .feature-grid, .shot-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat { border-right: 0; border-bottom: 1px solid var(--line-soft); }
+      .section-head { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <img src="brand/mark.png" alt="Virtual Path MES mark" />
+        <div>
+          <b>Virtual Path MES</b><br />
+          <span>Manufacturing Execution System</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#demo">Demo</a>
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+      <a class="btn btn-primary" href="https://github.com/Virtual-Path/virtual-path-mes/releases/latest">Download v1.1.0</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="kicker"><i></i> Open source · Discrete manufacturing · EN / 中文</div>
+        <h1>Virtual Path MES</h1>
+        <p class="lead">From shop-floor signal to <span>production decision</span> — 3D digital twin, AI Agent and bilingual operations in one platform.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/Virtual-Path/virtual-path-mes/releases/latest">Download v1.1.0</a>
+          <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes#quick-start">Quick Start</a>
+          <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes">View on GitHub</a>
+        </div>
+        <div class="lang-row">Read the documentation in <a href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/README.md">English</a> or <a href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/README.zh-CN.md">简体中文</a></div>
+
+        <div class="demo-frame" id="demo">
+          <img src="screenshots/demo.gif" alt="Virtual Path MES product demo: dashboard, 3D digital twin, APS planning board, AI production assistant and instant EN / 中文 switching" />
+        </div>
+        <div class="demo-caption">Product tour — Dashboard · 3D Digital Twin · APS Planning Board · AI Production Assistant · EN / 中文 switching</div>
+
+        <div class="badge-row">
+          <a href="https://github.com/Virtual-Path/virtual-path-mes/actions"><img src="https://img.shields.io/github/actions/workflow/status/Virtual-Path/virtual-path-mes/ci.yml?branch=master&style=flat-square" alt="CI" /></a>
+          <a href="https://github.com/Virtual-Path/virtual-path-mes/releases"><img src="https://img.shields.io/github/v/release/Virtual-Path/virtual-path-mes?style=flat-square&color=0A84FF" alt="Release" /></a>
+          <a href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Virtual-Path/virtual-path-mes?style=flat-square" alt="License" /></a>
+          <a href="https://github.com/Virtual-Path/virtual-path-mes/stargazers"><img src="https://img.shields.io/github/stars/Virtual-Path/virtual-path-mes?style=flat-square&color=0A84FF" alt="Stars" /></a>
+          <a href="https://github.com/Virtual-Path/virtual-path-mes/issues"><img src="https://img.shields.io/github/issues/Virtual-Path/virtual-path-mes?style=flat-square" alt="Issues" /></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Core capabilities</div>
+            <h2>Built for real shop-floor operations</h2>
+            <p class="section-sub">A complete event-driven MES platform — from device ingestion and APS scheduling to quality traceability, AI diagnostics and bilingual operations.</p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>2,000+</b><span>Concurrent devices</span></div>
+          <div class="stat"><b>10,000+/s</b><span>MQTT / Kafka throughput</span></div>
+          <div class="stat"><b>6</b><span>Java microservices</span></div>
+          <div class="stat"><b>95%</b><span>Quality prediction accuracy</span></div>
+          <div class="stat"><b>2</b><span>Built-in languages</span></div>
+          <div class="stat"><b>AI Agent</b><span>Tool-calling assistant</span></div>
+        </div>
+        <div class="feature-grid" style="margin-top: 18px">
+          <article class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></div>
+            <h3>3D Digital Twin</h3>
+            <p>Three.js factory and equipment twin with live status, temperature, speed, utilization, alarm overlays and interactive views.</p>
+          </article>
+          <article class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg></div>
+            <h3>AI Production Assistant</h3>
+            <p>GLM-4 function-calling Agent with RAG manual search, confirmation tokens for write tools and language-aware responses.</p>
+          </article>
+          <article class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg></div>
+            <h3>Production &amp; APS</h3>
+            <p>Work-order lifecycle, report approval workflow and a drag-and-drop planning board with conflict detection, freeze and release.</p>
+          </article>
+          <article class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 13 4 4L19 7"/><path d="M12 3a9 9 0 1 0 9 9"/></svg></div>
+            <h3>Quality &amp; Traceability</h3>
+            <p>Inspection records, defect tagging, SN forward traceability and SPC with Western Electric rules and process capability indices.</p>
+          </article>
+          <article class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+            <h3>Industrial IoT</h3>
+            <p>.NET 8 MQTT / EMQX gateway feeding Kafka and InfluxDB with WebSocket push, alarm automation and device time-series history.</p>
+          </article>
+          <article class="card">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div>
+            <h3>Bilingual &amp; Secure</h3>
+            <p>Instant English / 简体中文 switching with Element Plus and AI language sync, JWT + RBAC permissions and Redis token blacklist.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Interface preview</div>
+            <h2>Core modules at a glance</h2>
+            <p class="section-sub">Fresh captures from v1.1.0 with English UI, dark theme and real demo data.</p>
+          </div>
+        </div>
+        <div class="shot-grid">
+          <figure class="shot" style="margin:0"><img src="screenshots/dashboard.jpg" alt="Production dashboard" /><figcaption class="shot-meta"><b>Production Dashboard</b><span>System health, KPI cards, AI insights and 3D overview</span></figcaption></figure>
+          <figure class="shot" style="margin:0"><img src="screenshots/device-monitor.jpg" alt="3D device digital twin" /><figcaption class="shot-meta"><b>3D Device Digital Twin</b><span>Live equipment status and performance trends</span></figcaption></figure>
+          <figure class="shot" style="margin:0"><img src="screenshots/planning-board.jpg" alt="APS planning board" /><figcaption class="shot-meta"><b>APS Planning Board</b><span>Gantt scheduling, conflict detection and change log</span></figcaption></figure>
+          <figure class="shot" style="margin:0"><img src="screenshots/quality.jpg" alt="Quality management" /><figcaption class="shot-meta"><b>Quality Management</b><span>Inspection cards, defect tagging and traceability</span></figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Architecture &amp; launch</div>
+            <h2>One command from clone to running stack</h2>
+            <p class="section-sub">Microservices on Spring Cloud, Vue 3 frontend, FastAPI AI service and .NET device gateway — orchestrated for local development and production overlays.</p>
+          </div>
+        </div>
+        <div class="arch">
+          <div class="panel">
+            <h3>Stack</h3>
+            <div class="stack">
+              <span class="chip hot">Spring Cloud 2023</span>
+              <span class="chip hot">Vue 3.5</span>
+              <span class="chip">TypeScript 5.6</span>
+              <span class="chip">Element Plus 2.9</span>
+              <span class="chip">Three.js 0.185</span>
+              <span class="chip">ECharts 6</span>
+              <span class="chip hot">FastAPI 0.115</span>
+              <span class="chip">LightGBM / XGBoost</span>
+              <span class="chip">.NET 8</span>
+              <span class="chip">MySQL 8</span>
+              <span class="chip">Redis 7</span>
+              <span class="chip">InfluxDB 2.7</span>
+              <span class="chip">Kafka 7.5</span>
+              <span class="chip">EMQX 5.8</span>
+              <span class="chip">Docker Compose</span>
+            </div>
+            <h3 style="margin-top: 24px">Modules</h3>
+            <div class="stack">
+              <span class="chip">mes-gateway :9090</span>
+              <span class="chip">mes-auth :8081</span>
+              <span class="chip">mes-workorder :8082</span>
+              <span class="chip">mes-process :8083</span>
+              <span class="chip">mes-quality :8084</span>
+              <span class="chip">mes-dashboard :8085</span>
+              <span class="chip">mes-ai-service :8087</span>
+              <span class="chip">mes-device-gateway :5000</span>
+              <span class="chip">mes-frontend :3000</span>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Quick start</h3>
+            <pre><span class="c"># Check tools and generate .env with local secrets</span>
+<span class="b">npm</span> run dev:doctor
+<span class="b">npm</span> run dev:init
+
+<span class="c"># Docker infra → database → Java services → AI → frontend</span>
+<span class="b">npm</span> run dev
+
+<span class="c"># Open the app</span>
+http://localhost:3000  <span class="c"># admin / admin123</span></pre>
+            <div class="roadmap-links">
+              <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes#quick-start">Full Quick Start</a>
+              <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/docs/DEPLOYMENT.md">Deployment Guide</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Public roadmap</div>
+            <h2>Build the next releases with us</h2>
+            <p class="section-sub">Milestones, roadmap issues and good first issues are public on GitHub. New contributors are welcome.</p>
+          </div>
+        </div>
+        <div class="roadmap-grid">
+          <article class="milestone">
+            <span class="ver"><i></i> Milestone · v1.2.0 · Q1 2027</span>
+            <h3>Shop-floor Experience, Analytics &amp; Ecosystem</h3>
+            <p>Touch-friendly operator workflows, deeper OEE analytics, exports and stable extension points.</p>
+            <ul>
+              <li>Operator tablet / PWA mode and barcode reporting</li>
+              <li>OEE drill-down by shift, workstation and order</li>
+              <li>Saved filters and CSV / Excel / PDF report export</li>
+              <li>Device adapter interface, unified OpenAPI docs, Helm chart</li>
+            </ul>
+          </article>
+          <article class="milestone">
+            <span class="ver"><i></i> Milestone · v1.3.0 · Q2 2027</span>
+            <h3>Enterprise Integration, Observability &amp; AI Operations</h3>
+            <p>Enterprise protocols, identity, telemetry and extensible AI operations for plant rollouts.</p>
+            <ul>
+              <li>OPC UA / Modbus adapters, SSO / OIDC</li>
+              <li>OpenTelemetry traces and metrics, audit logs, webhooks</li>
+              <li>Pluggable LLM providers and evaluation harness</li>
+              <li>Predictive maintenance with approval flow</li>
+            </ul>
+          </article>
+        </div>
+        <div class="roadmap-links">
+          <a class="btn btn-primary" href="https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue">Good First Issues</a>
+          <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes/issues/78">Roadmap Overview Issue</a>
+          <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/docs/ROADMAP.md">Roadmap Document</a>
+          <a class="btn btn-ghost" href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/CONTRIBUTING.md">Contributing Guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-row">
+      <div>Virtual Path MES · MIT License · Built with Spring Cloud, Vue 3, Three.js, FastAPI and .NET 8</div>
+      <div class="footer-links">
+        <a href="https://github.com/Virtual-Path/virtual-path-mes">GitHub</a>
+        <a href="https://github.com/Virtual-Path/virtual-path-mes/releases">Releases</a>
+        <a href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/docs/ROADMAP.md">Roadmap</a>
+        <a href="https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue">Good First Issues</a>
+        <a href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/docs/DEVELOPMENT.md">Docs</a>
+        <a href="https://github.com/Virtual-Path/virtual-path-mes/blob/master/SECURITY.md">Security</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

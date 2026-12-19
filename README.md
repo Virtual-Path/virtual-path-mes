@@ -1,18 +1,31 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo.png" />
-  <img src="docs/brand/logo.png" alt="Virtual Path MES" width="280" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/mark-light.png" />
+  <img src="docs/brand/mark.png" alt="Virtual Path MES" width="64" />
 </picture>
 
 # Virtual Path MES
 
-**Open-source Manufacturing Execution System for discrete manufacturing**
+**Open-source MES for discrete manufacturing — 3D digital twin, AI Agent and bilingual operations in one platform.**
 
-*From shop-floor signal to production decision — microservices, 3D digital twin, AI Agent and a bilingual experience in one platform.*
+[![Download v1.1.0](https://img.shields.io/badge/Download-v1.1.0-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-5_minutes-161B22?style=for-the-badge&logo=readme&logoColor=white)](#quick-start)
+[![Roadmap](https://img.shields.io/badge/Roadmap-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.md)
+[![Good First Issues](https://img.shields.io/badge/Good_First_Issues-Contribute-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
 
 **English** · [简体中文](README.zh-CN.md)
+
+<img src="docs/screenshots/demo.gif" alt="Virtual Path MES dynamic demo: dashboard, 3D digital twin, planning board, AI production assistant and EN / 中文 language switching" width="880" />
+
+<sub>Product tour — Dashboard, 3D Digital Twin, APS Planning Board, AI Production Assistant, and instant EN / 中文 switching</sub>
+
+</div>
+
+---
+
+<div align="center">
 
 [![CI](https://github.com/Virtual-Path/virtual-path-mes/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Virtual-Path/virtual-path-mes/actions)
 [![Release](https://img.shields.io/github/v/release/Virtual-Path/virtual-path-mes?style=flat-square&color=0A84FF)](https://github.com/Virtual-Path/virtual-path-mes/releases)
@@ -32,7 +45,7 @@
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
-[Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [Architecture](#architecture) · [Screenshots](#interface-preview) · [Documentation](#documentation)
+[Quick Start](#quick-start) · [Core Capabilities](#core-capabilities) · [Architecture](#architecture) · [Screenshots](#interface-preview) · [Roadmap](docs/ROADMAP.md) · [Documentation](#documentation)
 
 </div>
 
@@ -237,7 +250,7 @@ flowchart TB
 
 ```text
 virtual-path-mes/
-├── docs/                           # Guides, architecture, database, changelog, brand kit, screenshots
+├── docs/                           # Guides, roadmap, architecture, database, changelog, brand kit, screenshots
 ├── mes-common/                     # Shared entities, security, JWT, exceptions, MyBatis config
 ├── mes-gateway/                    # API Gateway (9090)
 ├── mes-auth/                       # Auth & RBAC service (8081)
@@ -273,7 +286,7 @@ virtual-path-mes/
 | Docker | 24+ with Compose v2 | MySQL / Redis / InfluxDB / Kafka / EMQX |
 | JDK | 17+ | Java microservices |
 | Maven | 3.9+ | Backend build |
-| Node.js | 20+ | Frontend & dev launcher |
+| Node.js | 22 LTS (20+ supported) | Frontend & dev launcher |
 | Python | 3.12+ | AI service *(optional)* |
 | .NET SDK | 8.0+ | Device gateway & simulator *(optional)* |
 
@@ -439,8 +452,23 @@ The Virtual Path identity is a 45°-cut corner plate carrying three nested chevr
     <img src="mes-frontend/public/brand-wordmark.svg" alt="Virtual Path MES wordmark" width="360" />
   </picture>
   <br />
-  <sub>Full brand kit, SVG sources and Sigilgen scene files: <a href="docs/brand/README.md"><code>docs/brand/</code></a></sub>
+  <sub>Full brand kit, SVG sources, social preview and Sigilgen scene files: <a href="docs/brand/README.md"><code>docs/brand/</code></a></sub>
 </p>
+
+---
+
+## Roadmap & Good First Issues
+
+| Resource | Purpose |
+| --- | --- |
+| [Roadmap](docs/ROADMAP.md) | Milestones v1.2.0 and v1.3.0, themes and status |
+| [Public roadmap issue](https://github.com/Virtual-Path/virtual-path-mes/issues/78) | Pinned index with links to every roadmap initiative |
+| [v1.2.0 milestone](https://github.com/Virtual-Path/virtual-path-mes/milestone/1) | Shop-floor experience, analytics and developer ecosystem |
+| [v1.3.0 milestone](https://github.com/Virtual-Path/virtual-path-mes/milestone/2) | Enterprise integration, observability and AI operations |
+| [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) | Small, well-scoped tasks with clear acceptance criteria |
+| [Help Wanted](https://github.com/Virtual-Path/virtual-path-mes/labels/help%20wanted) | Broader tasks where maintainers welcome contributions |
+
+New contributors can start with tests, documentation, accessibility, CSV export, or AI service OpenAPI examples. Each issue lists context, acceptance criteria and reference files.
 
 ---
 
@@ -449,11 +477,12 @@ The Virtual Path identity is a 45°-cut corner plate carrying three nested chevr
 | Document | Description |
 | --- | --- |
 | [Documentation Hub](docs/README.md) | Entry point for all project docs and module READMEs |
+| [Roadmap](docs/ROADMAP.md) | Public roadmap, milestones and good first issues |
 | [Development Guide](docs/DEVELOPMENT.md) | Local setup, architecture conventions, API debugging, ports |
 | [Deployment Guide](docs/DEPLOYMENT.md) | Docker Compose deployment, environment variables, production checklist |
 | [Database Design](docs/DATABASE.md) | Schema, ER relationships, initialization and migrations |
 | [Changelog](docs/CHANGELOG.md) | Full version history (current release **v1.1.0**) |
-| [Brand Kit](docs/brand/README.md) | Logo concept, colors, typography and asset regeneration |
+| [Brand Kit](docs/brand/README.md) | Logo concept, colors, typography, social preview and asset regeneration |
 | [Contributing Guide](CONTRIBUTING.md) | Contribution workflow, coding standards and PR checklist |
 | [Security Policy](SECURITY.md) | Supported versions and vulnerability reporting |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | Community expectations |
@@ -467,15 +496,16 @@ Module-level READMEs live alongside each service: [`mes-gateway`](mes-gateway/RE
 Contributions of all sizes are welcome — bug fixes, features, docs, translations and device adapters.
 
 1. **Fork** the repository and create a branch from `master` (or `develop` for larger features)
-2. **Code** following the [Contributing Guide](CONTRIBUTING.md) and existing project conventions
-3. **Verify** locally:
+2. **Pick a task** from [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) or the [Roadmap](docs/ROADMAP.md)
+3. **Code** following the [Contributing Guide](CONTRIBUTING.md) and existing project conventions
+4. **Verify** locally:
    ```bash
    # Frontend
    cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
    # Backend
    mvn compile
    ```
-4. **Submit** a Pull Request using the PR template and wait for review
+5. **Submit** a Pull Request using the PR template and wait for review
 
 [Report a bug](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [Request a feature](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [Report a security issue](SECURITY.md)
 

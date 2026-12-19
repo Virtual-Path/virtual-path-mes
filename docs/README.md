@@ -1,13 +1,14 @@
 # Virtual Path MES · 文档中心
 
-> 当前版本：**v1.1.0** · 最后更新：2026-12-18
+> 当前版本：**v1.1.0** · 最后更新：2026-12-19
 
 ## 项目入口
 
 | 文档 | 说明 |
 | --- | --- |
-| [README.md](../README.md) | English README — overview, capabilities, architecture, quick start, screenshots |
-| [README.zh-CN.md](../README.zh-CN.md) | 简体中文 README — 项目简介、核心能力、架构、快速开始与界面预览 |
+| [README.md](../README.md) | English README — overview, dynamic demo, capabilities, architecture, quick start, screenshots |
+| [README.zh-CN.md](../README.zh-CN.md) | 简体中文 README — 项目简介、动态演示、核心能力、架构、快速开始与界面预览 |
+| [ROADMAP.md](./ROADMAP.md) | 公开路线图：v1.2.0 / v1.3.0 里程碑与 Good First Issues |
 | [CHANGELOG.md](./CHANGELOG.md) | 版本更新日志（含 v1.1.0：国际化、系统设置、UI Refresh） |
 | [DEVELOPMENT.md](./DEVELOPMENT.md) | 开发指南：环境搭建、技术栈、API 调试、端口说明 |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | 部署文档：Docker Compose、环境变量、生产配置 |
