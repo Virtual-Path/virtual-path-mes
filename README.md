@@ -1,12 +1,10 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/mark-light.png" />
-  <img src="docs/brand/mark.png" alt="Virtual Path MES" width="64" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo.png" />
+  <img src="docs/brand/logo.png" alt="Virtual Path MES" width="260" />
 </picture>
-
-# Virtual Path MES
 
 **Open-source MES for discrete manufacturing — 3D digital twin, AI Agent and bilingual operations in one platform.**
 

@@ -47,9 +47,10 @@
     }
     .nav { display: flex; align-items: center; gap: 24px; height: 68px; }
     .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
-    .brand img { width: 34px; height: 34px; }
+    .brand img { width: 34px; height: 34px; border-radius: 8px; }
     .brand b { font-size: 15px; letter-spacing: 0.6px; }
     .brand span { color: var(--dim); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .nav-links { display: flex; align-items: center; gap: 22px; font-size: 13.5px; color: var(--muted); }
     .nav-links a:hover { color: var(--paper); }
     .btn {
@@ -63,7 +64,7 @@
     .btn-primary:hover { background: #2393ff; }
     .btn-ghost { background: rgba(242, 240, 233, 0.04); color: var(--paper); }
     .btn-ghost:hover { border-color: rgba(242, 240, 233, 0.28); }
-    .hero { position: relative; padding: 72px 0 36px; overflow: hidden; }
+    .hero { position: relative; padding: 44px 0 36px; overflow: hidden; }
     .hero::before {
       content: ""; position: absolute; inset: 0; pointer-events: none;
       background-image:
@@ -77,6 +78,11 @@
       font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim);
     }
     .kicker i { width: 7px; height: 7px; background: var(--blue); border-radius: 1px; }
+    .hero-logo {
+      display: block; width: 248px; height: 248px; margin: 18px auto 0;
+      border-radius: 16px; border: 1px solid var(--line);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+    }
     h1 { margin: 18px 0 0; font-size: clamp(42px, 6vw, 72px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; }
     .lead { margin: 18px auto 0; max-width: 700px; font-size: clamp(17px, 2.2vw, 21px); color: #C9CED6; font-weight: 500; }
     .lead span { color: var(--blue); }
@@ -86,7 +92,7 @@
     .lang-row a { color: var(--muted); border-bottom: 1px solid var(--line); }
     .lang-row a:hover { color: var(--paper); }
     .demo-frame {
-      margin: 42px auto 0; max-width: 920px; padding: 10px; border-radius: 16px;
+      margin: 32px auto 0; max-width: 920px; padding: 10px; border-radius: 16px;
       background: linear-gradient(180deg, rgba(242, 240, 233, 0.08), rgba(242, 240, 233, 0.02));
       border: 1px solid var(--line);
       box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
@@ -177,7 +183,7 @@
   <header>
     <div class="wrap nav">
       <a class="brand" href="#top">
-        <img src="brand/mark.png" alt="Virtual Path MES mark" />
+        <img src="brand/icon.png" alt="Virtual Path MES emblem" />
         <div>
           <b>Virtual Path MES</b><br />
           <span>Manufacturing Execution System</span>
@@ -197,8 +203,9 @@
   <main id="top">
     <section class="hero">
       <div class="wrap hero-inner">
-        <div class="kicker"><i></i> Open source · Discrete manufacturing · EN / 中文</div>
-        <h1>Virtual Path MES</h1>
+        <div class="kicker"><i></i> Open source · v1.1.0 · EN / 中文</div>
+        <h1 class="sr-only">Virtual Path MES</h1>
+        <img class="hero-logo" src="brand/logo-dark.png" alt="Virtual Path MES" width="248" height="248" />
         <p class="lead">From shop-floor signal to <span>production decision</span> — 3D digital twin, AI Agent and bilingual operations in one platform.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/Virtual-Path/virtual-path-mes/releases/latest">Download v1.1.0</a>

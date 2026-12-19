@@ -1,12 +1,10 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/brand/mark-light.png" />
-  <img src="docs/brand/mark.png" alt="Virtual Path MES" width="64" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/brand/logo.png" />
+  <img src="docs/brand/logo.png" alt="Virtual Path MES" width="260" />
 </picture>
-
-# Virtual Path MES · 虚拟路径 MES
 
 **面向离散制造业的开源 MES —— 3D 数字孪生、AI Agent 与中英文双语运营，一个平台全部具备。**
 
