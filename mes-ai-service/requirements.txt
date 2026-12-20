@@ -11,7 +11,7 @@ onnxruntime==1.19.2
 # 必须锁 >=2；未固定时 pip 可能装到 v1，所有请求模型都会在启动时报错
 pydantic>=2.7,<3
 # scikit-learn：预测模型按 1.5 的 API 编写
-scikit-learn>=1.5,<2
+scikit-learn>=1.10.0,<2
 numpy>=1.26,<3.0
 pandas==2.2.3
 pyyaml==6.0.2
