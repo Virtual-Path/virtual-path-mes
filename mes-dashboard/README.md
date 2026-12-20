@@ -15,7 +15,7 @@ Device monitoring, alarm management, BOM/material/inventory, WebSocket real-time
 ### Alarm Management (`/alarm`)
 
 - Alarm CRUD, acknowledge (ACK)/resolve (RESOLVE), query by status
-- **Real data pipeline** (v1.0.51): when a device enters ALARM status, an alarm is created automatically (tiered by temperature:
+- **Real data pipeline**: when a device enters ALARM status, an alarm is created automatically (tiered by temperature:
   >85 critical / >70 warning / otherwise info), and automatically resolved when it returns to normal (SYSTEM); on service startup a
   fallback scan backfills existing alarmed devices, without relying on manually seeded data
 
@@ -62,11 +62,11 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 
 ## Related Tables
 
-`dash_device_status` · `dash_production_stats` · `dash_oee_data` · `alarm_event` · `inventory` · `inventory_transaction`
+`dash_device_status` · `dash_production_stats` · `dash_oee_data` · `dash_alarm_event` · `bom` · `bom_item` · `material` · `inventory` · `inventory_transaction`
 
 ## Related Documentation
 
 - [Database Design](../docs/DATABASE.md)
 - [AI Assistant (device health/report interpretation tools)](../mes-ai-service/README.md)
 
-*Last updated: 2026-08-15*
+*Last updated: 2026-12-20*

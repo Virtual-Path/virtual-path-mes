@@ -8,31 +8,29 @@ Welcome to contribute code to Virtual Path MES! Please read the following guide 
 
 | Branch | Purpose |
 |--------|---------|
-| `master` | Stable release branch, only accepts PR merges |
-| `develop` | Development integration branch, the daily development target |
-| `feat/*` | Feature development branches, branched from `develop` |
+| `master` | Default and stable branch, accepts PR merges |
+| `feat/*` | Feature development branches, branched from `master` |
 
 ## Development Workflow
 
-1. Fork this repository and create a feature branch from `develop`: `git checkout -b feat/xxx develop`
+1. Fork this repository and create a feature branch from `master`: `git checkout -b feat/xxx master`
 2. Follow the existing code style and layering conventions (Controller → Service → ServiceImpl → Mapper)
 3. Start the local development environment (cross-platform one-click startup, see [scripts/README.md](scripts/README.md) for details):
    - `npm run dev:doctor` (optional, checks the local toolchain and ports)
    - `npm run dev` (automatically generates `.env`, starts infrastructure / database / all backends / AI / device gateway / frontend)
    - `npm run dev:status` / `npm run dev:logs -- <service> -f` / `npm run dev:stop` / `npm run dev:down`
 4. Commit only after local verification passes (see "Pre-commit Checks" below)
-5. After committing, push to your fork and open a Pull Request against `develop`
+5. After committing, push to your fork and open a Pull Request against `master`
 6. Wait for review and CI to pass, then merge
 
 ## Pre-commit Checks
 
 ```bash
-# Backend (full-module compile + unit tests)
-mvn compile -T 4
-mvn test -pl mes-common          # Shared module unit tests (JWT/Result)
+# Backend (compile all modules + unit tests)
+mvn test -T 4
 
 # Frontend (ESLint + type check + unit tests + production build)
-cd mes-frontend && npm run lint && npm run type-check && npm test && npm run build
+cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
 
 # Python AI service (syntax check + tests)
 cd mes-ai-service && python -m compileall -q src && pytest tests -q
@@ -66,9 +64,11 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 
 ## Documentation Updates
 
-When behavior or the database schema changes, you must update the following accordingly:
+When behavior or the database schema changes, keep both language versions in sync:
 
-- `docs/CHANGELOG.md` (add a new version entry)
-- `README.md` (if usage is affected)
-- `docs/DATABASE.md` (if table structures are involved)
-- `sql/` (add migration scripts, following the `V{n}__description.sql` naming convention)
+- `docs/CHANGELOG.md` / `docs/CHANGELOG.zh-CN.md` (add a new version entry)
+- `README.md` / `README.zh-CN.md` (if usage is affected)
+- `docs/DATABASE.md` / `docs/DATABASE.zh-CN.md` (if table structures are involved)
+- Module READMEs under `mes-*/README.md` and `mes-*/README.zh-CN.md`
+- `sql/` (add migration scripts following the `V{n}__description.sql` naming convention and keep `init.sql` aligned)
+- Keep the language switcher at the top of every document and make sure all relative links resolve in both versions

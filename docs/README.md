@@ -16,13 +16,10 @@
 | [DATABASE.md](./DATABASE.md) | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | Database design: schema, ER relationships, initialization and migrations |
 | [brand/README.md](./brand/README.md) | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | Brand identity: logo concept, colors, typography and SVG / PNG assets |
 
-## Project & Competition Materials
+## Community & Governance
 
 | Document | Chinese | Description |
 | --- | --- | --- |
-| [INTERVIEW.md](./INTERVIEW.md) | [INTERVIEW.zh-CN.md](./INTERVIEW.zh-CN.md) | Architecture evolution, AI Agent design and project retrospective |
-| [COMPETITION.md](./COMPETITION.md) | [COMPETITION.zh-CN.md](./COMPETITION.zh-CN.md) | GOAI competition entry (project overview, Agent design, compliance notes) |
-| [PPT_OUTLINE.md](./PPT_OUTLINE.md) | [PPT_OUTLINE.zh-CN.md](./PPT_OUTLINE.zh-CN.md) | Slide-by-slide presentation outline |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | Contribution workflow, coding standards and PR checklist |
 | [SECURITY.md](../SECURITY.md) | [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) | Security policy and vulnerability reporting |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | [CODE_OF_CONDUCT.zh-CN.md](../CODE_OF_CONDUCT.zh-CN.md) | Community code of conduct |

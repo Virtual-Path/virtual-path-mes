@@ -8,9 +8,9 @@ Full work order lifecycle management + APS advanced scheduling (production plann
 
 ### Work Order Management (`/workorder`)
 
-- Work order CRUD: create (parameter validation), details, paginated query (status/keyword)
+- Work order CRUD: create (parameter validation; auto-numbered or manually entered unique order number), details, paginated query (status/keyword)
 - Status transitions: issue (ISSUED) → start production (IN_PRODUCTION) → complete (COMPLETED) → close (CLOSED)
-- Work reporting: `SubmitReportDTO` parameter validation, atomic accumulation of `completed_quantity` (parameterized `{0}` SQL to prevent concurrency races)
+- Work reporting: `SubmitReportDTO` parameter validation; configurable approval flow keeps reports `PENDING` until approved/rejected (rejections store a reason), and `completed_quantity` is accumulated atomically only for approved reports (parameterized `{0}` SQL prevents concurrency races); reaching the planned quantity auto-completes the work order
 - Soft delete + work order number generation `WOyyyyMMddHHmmssNNNN`
 
 ### Production Planning Board (`/workorder/planning`)
@@ -35,18 +35,28 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 |------|------|------|------|
 | GET | `/workorder/page` | Paginated query (size ≤ 100) | workorder:view |
 | GET | `/workorder/{id}` | Work order details | workorder:view |
+| GET | `/workorder/{id}/reports` | Work reports of a work order | workorder:view |
 | POST | `/workorder` | Create work order | workorder:create |
 | PUT | `/workorder/{id}` | Update work order | workorder:edit |
 | POST | `/workorder/{id}/issue` | Issue | workorder:edit |
 | POST | `/workorder/{id}/start` | Start production | workorder:edit |
-| POST | `/workorder/{id}/report` | Submit work report | workorder:edit |
+| POST | `/workorder/{id}/complete` | Complete | workorder:edit |
+| POST | `/workorder/{id}/close` | Close | workorder:edit |
+| POST | `/workorder/report` | Submit work report | workorder:edit |
+| GET | `/workorder/report/pending` | Pending report approval queue | workorder:view |
+| POST | `/workorder/report/{id}/approve` | Approve work report | workorder:edit |
+| POST | `/workorder/report/{id}/reject` | Reject work report (optional `remark`) | workorder:edit |
 | DELETE | `/workorder/{id}` | Delete | workorder:delete |
-| GET | `/workorder/planning/board` | Planning board data | Bearer |
+| GET | `/workorder/planning/board` | Planning board data | planning:view |
+| POST | `/workorder/planning/save-order` | Save manual drag order | planning:edit |
 | POST | `/workorder/planning/auto-plan` | Automatic scheduling | planning:edit |
 | POST | `/workorder/planning/move` | Drag adjustment | planning:edit |
+| POST | `/workorder/planning/unassign` | Unassign schedule | planning:edit |
 | POST | `/workorder/planning/undo` | Undo | planning:edit |
 | POST | `/workorder/planning/freeze` | Freeze | planning:edit |
+| POST | `/workorder/planning/unfreeze` | Unfreeze | planning:edit |
 | POST | `/workorder/planning/release` | Release schedule | planning:edit |
+| DELETE | `/workorder/planning/logs` | Clear change logs | planning:edit |
 
 ## Related Tables
 
@@ -57,4 +67,4 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 - [Database Design](../docs/DATABASE.md)
 - [Frontend Pages](../mes-frontend/README.md)
 
-*Last updated: 2026-08-15*
+*Last updated: 2026-12-20*

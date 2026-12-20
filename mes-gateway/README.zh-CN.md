@@ -10,6 +10,7 @@ Spring Cloud Gateway 统一入口，全链路 JWT 鉴权与跨域管理。
 - **全局 JWT 鉴权**（`JwtAuthGlobalFilter`）：除登录/注册/健康检查外，所有请求必须携带 `Authorization: Bearer <JWT>`，未携带/失效返回 401
 - **用户身份透传**：校验通过后向后端注入 `X-User-Id` / `X-User-Name` / `X-User-Role` 请求头
 - **CORS 白名单**：`CORS_ALLOWED_ORIGINS`（默认 `http://localhost:3000,http://localhost:5173`）+ credentials
+- **登录/注册限流**：基于 Redis 的 `RequestRateLimiter`，`/api/auth/login` 默认 5 次/分钟（突发 5）、`/api/auth/register` 默认 3 次/分钟（突发 3）；`X-Forwarded-For` 默认忽略，仅当 `RATE_LIMIT_TRUST_FORWARDED_FOR=true` 时采信
 - **WebSocket 路由**：`/api/ws/**` → 看板服务（`ws://` scheme）
 
 ## 技术栈
@@ -17,8 +18,8 @@ Spring Cloud Gateway 统一入口，全链路 JWT 鉴权与跨域管理。
 | 组件 | 版本 |
 |------|------|
 | Spring Cloud Gateway | 4.1.5 |
-| jjwt (HS256/384/512) | 0.12.x |
-| Spring Boot Actuator | 3.3.13 |
+| jjwt (HS256/384/512) | 0.13.0 |
+| Spring Boot | 3.3.13 |
 
 ## 端口
 
@@ -43,7 +44,7 @@ Spring Cloud Gateway 统一入口，全链路 JWT 鉴权与跨域管理。
 mvn spring-boot:run -pl mes-gateway
 
 # Docker
-docker compose -f docker-compose.dev.yml up mes-gateway
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mes-gateway
 ```
 
 ## 核心配置
@@ -53,7 +54,7 @@ jwt:
   secret: ${JWT_SECRET:}          # 必填（>= 32 字符），与所有服务一致
 mes:
   security:
-    whitelist: /api/auth/login,/api/auth/register,/actuator/**   # 可覆盖
+    whitelist: /api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health   # 可覆盖
 ```
 
 ## 目录结构
@@ -70,4 +71,4 @@ src/main/java/com/mes/gateway/
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 - [安全说明](../SECURITY.zh-CN.md)
 
-*最后更新: 2026-08-15*
+*最后更新: 2026-12-20*

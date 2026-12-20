@@ -23,6 +23,7 @@
    - **知识增强**: TF-IDF 中文检索（双字词加权+标题重排），内置 `knowledge/device_cnc_manual.json` 手册文档 + `knowledge/` 目录自定义文档扩展
   - **多轮交互**: 会话焦点记忆（Redis 30 分钟），"那台设备"等指代自动继承上轮设备编码
   - **结果交付**: 结构化报告（summary/关键结论/数据表格/处置建议/后续追问），LLM 生成失败自动规则兜底
+- **变更操作人工确认**：`create_work_order` 等写操作不会直接执行；`/api/v1/agent/run` 返回 `pending_confirmation` 与绑定工具名/参数的 HMAC 确认令牌，客户端需经用户明确同意后回传 `confirmed_actions` 才会执行；`confirmed_tools` 已弃用
 - **对话历史**: MySQL 持久化存储，多轮对话记录管理
 - **分析历史**: MySQL 持久化（`ai_analysis_history`）+ Redis 最近 50 条缓存，按用户/设备隔离，支持删除
 - **生产分析**: AI智能分析生产数据
@@ -114,6 +115,7 @@ py -3.12 -m venv .venv
 |------|------|------|
 | POST | `/api/v1/agent/run` | Agent 执行（多工具编排） |
 | GET | `/api/v1/agent/tools` | 可用工具列表 |
+| GET | `/api/v1/agent/kb/categories` | 知识库分类与文档数量 |
 | POST | `/api/v1/agent/kb/search` | 知识库搜索 |
 | POST | `/api/v1/agent/conversations` | 新建对话 |
 | GET | `/api/v1/agent/conversations` | 列表（user_id 取自 JWT，非查询参数） |
@@ -122,7 +124,9 @@ py -3.12 -m venv .venv
 | DELETE | `/api/v1/agent/conversations/{id}` | 删除对话（逻辑删除，仅限本人） |
 | POST | `/api/v1/agent/analysis` | 保存分析历史（返回记录 id，user_id 取自 JWT） |
 | GET | `/api/v1/agent/analysis` | 分析历史列表（按 user_id / type / device_code 过滤） |
-| DELETE | `/api/v1/agent/analysis/{id}` | 删除分析历史（物理删除，校验 user_id）
+| DELETE | `/api/v1/agent/analysis/{id}` | 删除分析历史（物理删除，校验 user_id） |
+
+> **变更类工具需人工确认**：`create_work_order` 等工具调用时，`POST /api/v1/agent/run` 返回包含 HMAC 确认令牌的 `pending_confirmation`；用户确认后需回传携带令牌与参数的 `confirmed_actions` 才会执行。`confirmed_tools` 仅用于兼容旧客户端且已弃用，无法绕过令牌校验。
 
 ### 智能分析 API
 
@@ -295,14 +299,14 @@ mes-ai-service/
 | 组件 | 版本 |
 |------|------|
 | Python | 3.12 |
-| FastAPI | 0.115 |
-| LightGBM | 4.5 |
-| XGBoost | 2.1 |
-| ONNX Runtime | 1.19 |
-| scikit-learn | 1.5 |
-| 智谱AI SDK | - |
-| PyMySQL | 1.1 |
-| redis-py | 5.2 |
+| FastAPI | 0.115.6 |
+| LightGBM | 4.5.0 |
+| XGBoost | 2.1.1 |
+| ONNX Runtime | 1.19.2 |
+| scikit-learn | >=1.5 |
+| 智谱AI SDK | >=2.1.5 |
+| PyMySQL | >=1.1 |
+| redis-py | 5.2.1 |
 | MySQL | 8.0 |
 | Redis | 7 |
 
@@ -314,4 +318,4 @@ pytest tests/test_prediction.py -v
 
 ---
 
-*最后更新: 2026-08-14*
+*最后更新: 2026-12-20*

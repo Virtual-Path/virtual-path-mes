@@ -63,7 +63,6 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 | Issue | 领域 | 摘要 |
 | --- | --- | --- |
 | [#67](https://github.com/Virtual-Path/virtual-path-mes/issues/67) | 前端 / 测试 | 为 i18n 辅助函数添加单元测试 |
-| [#68](https://github.com/Virtual-Path/virtual-path-mes/issues/68) | 前端 / 测试 | 为看板响应规范化器（`toList`）添加单元测试 |
 | [#69](https://github.com/Virtual-Path/virtual-path-mes/issues/69) | 前端 / 功能 | 为工单列表添加 CSV 导出 |
 | [#70](https://github.com/Virtual-Path/virtual-path-mes/issues/70) | 前端 / 功能 | 为看板 AI 洞察添加复制按钮 |
 | [#71](https://github.com/Virtual-Path/virtual-path-mes/issues/71) | 前端 / 无障碍 | 为纯图标操作按钮添加无障碍标签 |

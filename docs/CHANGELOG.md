@@ -26,6 +26,13 @@ Virtual Path MES - The Virtual Path MES System
 - **Bilingual documentation structure**: every documentation file now ships an English default (`*.md`) and a Simplified Chinese mirror (`*.zh-CN.md`) with a language switcher at the top; covers `docs/`, root community guides (`CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`), all module READMEs, `sql/README` and `scripts/README`
 - **Documentation consistency check**: fixed stale schema documentation (added V14–V18 migration history, `sys_user.settings` and `wo_work_report` audit fields), closed an unclosed code fence and corrected anchors; added the missing `wo_work_report` audit columns to `sql/init.sql` so fresh installs match V18 migrations, and localized issue / PR templates
 
+### Documentation Cleanup and Accuracy Refresh
+
+- **Removed obsolete portfolio documents**: deleted `docs/COMPETITION.md`, `docs/INTERVIEW.md` and `docs/PPT_OUTLINE.md` together with their Simplified Chinese mirrors (6 files), and cleaned their entries from the documentation hub
+- **Version and project metadata refresh**: updated supported versions to `v1.1.x`, contribution branch guidance to `master` (plus `mvn test` / `npm run lint:check` / bilingual documentation checks), Spring Boot 3.3.13 references, GitHub Pages stack chips, clone URL (`Virtual-Path/virtual-path-mes`), migration range (`V2 ~ V18`), Node.js `>= 18.18` requirements and removed the completed Good First Issue #68 from the roadmap
+- **Module and API documentation fixes**: corrected routes and permissions for work orders (report approval and planning board), process templates/parameters/steps, quality forward/reverse traceability, authentication lockout window and personal settings, gateway rate limiting/whitelist, dashboard alarm table names, AI Agent confirmation-token flow and `kb/categories`, common-module test count, frontend versions/routes and AI service dependency versions
+- **Database documentation rebuilt against the real schema**: documented all 30 tables with actual fields, types, defaults and indexes (added material, BOM, inventory, production line, workstation, device status, production stats and OEE tables; fixed `qms_traceability`, `wo_work_order`, `proc_template`, `proc_parameter` and `mes_workstation`), refreshed the ER diagram and index summary, and aligned demo seed counts with a fresh `sql/init.sql` import
+
 ---
 
 ## Unreleased (2026-12-19)

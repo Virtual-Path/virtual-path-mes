@@ -9,14 +9,15 @@ MES management console built with Vue 3 + TypeScript + Vite.
 | Component | Version |
 |------|------|
 | Vue | 3.5 |
-| TypeScript | 5.x |
-| Vite | 6.x |
-| Element Plus | 2.11 |
-| Pinia | 3.x |
-| Vue Router | 4.x |
-| ECharts + vue-echarts | 6.1 / 8.1 |
-| Three.js (3D digital twin) | 0.185 |
-| Vitest (unit tests) | 3.x |
+| TypeScript | 5.9 |
+| Vite | 6.4 |
+| Element Plus | 2.14 |
+| Pinia | 2.3 |
+| Vue Router | 4.6 |
+| ECharts + vue-echarts | 6.1 / 8.4 |
+| Three.js (3D digital twin) | 0.187 |
+| vue-i18n | 11.5 |
+| Vitest (unit tests) | 5.1 |
 
 ## Pages
 
@@ -28,12 +29,12 @@ MES management console built with Vue 3 + TypeScript + Vite.
 | `/alarm` | Alarm center (level distribution / time-slot charts / batch operations / export / AI analysis in details) | Alarm distribution / root cause localization / handling priority |
 | `/ai-assistant` | AI Production Assistant (Agent chat) | Built-in capability cards |
 | `/workorder` | Work order management | Delivery risk / progress bottleneck / anomaly troubleshooting / capacity load |
-| `/planning` | Production planning board (Gantt chart + drag-and-drop scheduling) | Capacity load / conflict check / delivery optimization |
+| `/planning-board` | Production planning board (Gantt chart + drag-and-drop scheduling) | Capacity load / conflict check / delivery optimization |
 | `/process` | Process management | Parameter reasonableness / configuration suggestions / operation optimization |
 | `/quality` | Quality management | Defect trends / defect localization / improvement suggestions |
 | `/report` | Production reports | Report interpretation / anomaly alerts / trend analysis |
 | `/bom` `/material` | BOM / material management | — |
-| `/line` `/workstation` | Basic data | — |
+| `/production-line` `/workstation` | Basic data | — |
 | `/settings` etc. | System management / personal center | — |
 
 ## Architecture Highlights
@@ -47,12 +48,12 @@ MES management console built with Vue 3 + TypeScript + Vite.
 ## Quick Start
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run lint       # ESLint
-npm run type-check # vue-tsc
-npm test           # Vitest unit tests
-npm run build      # Production build
+npm ci
+npm run dev         # http://localhost:3000
+npm run lint:check  # ESLint (no auto-fix)
+npm run type-check  # vue-tsc
+npm test            # Vitest unit tests
+npm run build       # Production build
 ```
 
 ## Directory Structure
@@ -62,7 +63,8 @@ src/
 ├── api/          # axios instance + API modules (services/dashboard/agent/auth/system)
 ├── stores/       # Pinia (user/permission/theme/aiChat)
 ├── router/       # Routes + guards
-├── components/   # ai/AiAssistant (page-level AI assistant), device/DigitalTwinScene (3D)
+├── i18n/         # vue-i18n setup and EN dictionaries
+├── components/   # AiAssistant, Factory3D/FactoryTwin, DigitalTwinScene
 ├── utils/        # auth/websocket/markdown (with unit tests)
 └── views/        # Pages
 ```
@@ -72,4 +74,4 @@ src/
 - [Development Guide](../docs/DEVELOPMENT.md)
 - [AI Service](../mes-ai-service/README.md)
 
-*Last updated: 2026-08-15*
+*Last updated: 2026-12-20*

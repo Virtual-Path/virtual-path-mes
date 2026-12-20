@@ -26,6 +26,13 @@ Virtual Path MES - 虚拟路径MES系统
 - **双语文档结构**：所有文档统一提供英文默认版（`*.md`）与简体中文镜像（`*.zh-CN.md`），顶部提供语言切换；覆盖 `docs/`、根目录社区规范（`CONTRIBUTING`、`SECURITY`、`CODE_OF_CONDUCT`）、全部模块 README、`sql/README` 与 `scripts/README`
 - **文档一致性检查**：修复过期的数据库结构文档（补齐 V14–V18 迁移历史、`sys_user.settings` 与 `wo_work_report` 审核字段），修复未闭合代码块与错误锚点；为 `sql/init.sql` 补齐 `wo_work_report` 审核列以与 V18 迁移一致，并完成 Issue / PR 模板中英双语化
 
+### 文档清理与内容更新
+
+- **清理过时作品集文档**：删除 `docs/COMPETITION.md`、`docs/INTERVIEW.md`、`docs/PPT_OUTLINE.md` 及对应简体中文镜像共 6 个文件，并同步清理文档中心入口
+- **版本与项目信息同步**：支持版本更新为 `v1.1.x`，贡献分支指南统一为 `master`（并同步 `mvn test` / `npm run lint:check` 与双语文档维护要求），更新 Spring Boot 3.3.13 引用、GitHub Pages 技术栈标签、克隆地址（`Virtual-Path/virtual-path-mes`）、迁移范围（`V2 ~ V18`）、Node.js `>= 18.18` 要求，并从路线图移除已完成的 Good First Issue #68
+- **模块与接口文档修正**：修正工单（报工审核与排产看板）、工艺模板/参数/工序、质量正反向追溯、认证锁定窗口与个人设置、网关限流/白名单、看板告警表名、AI Agent 确认令牌流程与 `kb/categories`、公共模块测试数量、前端版本/路由与 AI 服务依赖版本
+- **数据库文档按真实结构重建**：补齐全部 30 张表的实际字段、类型、默认值与索引（新增物料、BOM、库存、生产线、工位、设备状态、生产统计与 OEE 表；修复 `qms_traceability`、`wo_work_order`、`proc_template`、`proc_parameter` 与 `mes_workstation`），更新 ER 图与索引汇总，并按全新导入 `sql/init.sql` 后的记录数同步示例种子数据说明
+
 ---
 
 ## 未发布（2026-12-19）

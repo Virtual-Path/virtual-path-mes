@@ -43,4 +43,4 @@ export JWT_SECRET=your-secret-at-least-32-chars
 bash scripts/ci-smoke.sh
 ```
 
-*Last updated: 2026-12-18*
+*Last updated: 2026-12-20*

@@ -11,22 +11,27 @@
 ### 1.1 项目结构
 
 ```
-virtual-path-mes-System/
-├── mes-common/              # 公共模块 (Result, BaseEntity, 异常处理)
-├── mes-gateway/            # API网关 (9090)
+virtual-path-mes/
+├── docs/                    # 指南、路线图、数据库、品牌资产与界面截图
+├── mes-common/              # 公共模块 (Result, BaseEntity, 安全, 异常处理)
+├── mes-gateway/             # API 网关 (9090)
 ├── mes-auth/                # 认证服务 (8081)
-├── mes-workorder/           # 工单服务 (8082)
+├── mes-workorder/           # 工单与排产服务 (8082)
 ├── mes-process/             # 工艺服务 (8083)
 ├── mes-quality/             # 质量服务 (8084)
 ├── mes-dashboard/           # 看板服务 (8085)
-├── mes-device-gateway/      # .NET设备网关 (5000)
-├── mes-ai-service/          # Python AI服务 (8087)
-├── mes-device-simulator-wpf/ # WPF设备模拟器
-├── mes-frontend/            # Vue 3前端 (3000)
-├── sql/                      # 数据库脚本
-├── Makefile                    # 统一启动命令
-├── docker-compose.yml        # 基础设施配置
-├── docs/                    # 项目文档
+├── mes-device-gateway/      # .NET 设备网关 (5000)
+├── mes-ai-service/          # Python AI 服务 (8087)
+├── mes-device-simulator-wpf/ # WPF 设备模拟器
+├── mes-frontend/            # Vue 3 前端 (3000)
+├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V18）
+├── scripts/                 # 跨平台开发启动器与 CI 冒烟脚本
+├── .github/                 # CI、CodeQL、Issue / PR 模板
+├── docker-compose.yml       # 基础设施配置
+├── docker-compose.dev.yml   # Java 服务容器化叠加配置
+├── docker-compose.prod.yml  # AI 服务 + 前端生产叠加配置
+├── package.json             # `npm run dev:*` 入口
+├── Makefile                 # 传统 Unix 快捷命令
 └── README.md                # 项目简介
 ```
 
@@ -34,8 +39,8 @@ virtual-path-mes-System/
 
 | 层级 | 技术选型 | 版本 |
 |------|----------|------|
-| 前端 | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 |
-| 后端 | Java 17 + Spring Cloud + MyBatis-Plus | Spring Cloud 2023.0.6 |
+| 前端 | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 / Vite 6 |
+| 后端 | Java 17 + Spring Boot + Spring Cloud + MyBatis-Plus | Spring Boot 3.3.13 / Cloud 2023.0.6 |
 | 设备接入 | .NET 8 + MQTT + Kafka | .NET 8 |
 | AI服务 | Python 3.12 + FastAPI + PyMySQL + LightGBM + XGBoost | FastAPI 0.115 |
 | 基础设施 | MySQL 8.0.33 + Redis 7 + Kafka 7.5.0 + EMQX 5.8 | - |
@@ -81,7 +86,7 @@ cp .env.example .env
 |------|------|------|
 | JDK | 17+ | Java运行环境 |
 | Maven | 3.9+ | 项目构建 |
-| Node.js | 22 LTS（20+ 可运行） | 前端开发 |
+| Node.js | 22 LTS（≥18.18 可运行） | 前端开发 |
 | Python | 3.12+ | AI服务运行环境 |
 | .NET | 8.0+ | 设备网关运行环境 |
 | Docker | 24+ | 基础设施容器（MySQL / Redis / Kafka / EMQX） |
@@ -102,7 +107,7 @@ pip install -r requirements.txt
 
 ### 2.3 启动所有服务（一键，跨平台）
 
-仓库根目录提供零依赖开发启动器 `scripts/dev.mjs`，Windows / macOS / Linux 通用（Node.js ≥ 18 即可，无需 `make`）：
+仓库根目录提供零依赖开发启动器 `scripts/dev.mjs`，Windows / macOS / Linux 通用（Node.js ≥ 18.18，推荐 22 LTS，无需 `make`）：
 
 ```bash
 # 环境检查（Docker / JDK17+ / Maven / Node / 可选 Python + .NET，及端口占用）
@@ -246,7 +251,7 @@ npm run dev
 | BaseEntity | 基类实体 (id, createTime, updateTime, deleted) |
 | BizException | 业务异常 |
 | ErrorCode | 错误码枚举 |
-| JwtUtils | JWT 工具类（HS256；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动） |
+| JwtUtils | JWT 工具类（按密钥长度选择 HS256/384/512；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动） |
 | TokenAuthFilter | 全局 Token 认证过滤器（白名单 `/auth/login,/auth/register`） |
 | SecurityInterceptor | 权限校验拦截器（读取 `@RequireRole` / `@RequirePermission`，ADMIN 全量放行） |
 | PermissionService | 权限码解析（role_id → sys_role_permission → sys_permission，5 分钟本地缓存） |
@@ -283,11 +288,17 @@ npm run dev
 | 页面 | 路由 | 功能 |
 |------|------|------|
 | 登录 | /login | 用户登录 |
-| 首页 | /dashboard | 产量趋势、OEE图表 |
-| 工单 | /workorder | 工单CRUD、报工 |
-| 工艺 | /process | 模板管理、参数校验 |
-| 质量 | /quality | 质检记录、正反向追溯 |
-| 设备 | /device | 设备状态监控 |
+| 工作台 | /dashboard | 生产总览、3D 工厂孪生与 AI 洞察 |
+| 工单 | /workorder | 工单 CRUD、报工与报工审核 |
+| 排产看板 | /planning-board | APS 自动排程、拖拽调度与冲突检测 |
+| 工艺 | /process | 工艺模板、工序与参数校验 |
+| 质量 | /quality | 质检记录与正向/反向追溯 |
+| 设备 | /device | 设备状态监控与 3D 数字孪生 |
+| AI 生产助理 | /ai-assistant | AI Agent 对话与可展开的工具调用步骤 |
+| 报警中心 | /alarm | 报警查询、确认与解决 |
+| 生产报表 | /report | 生产报表与趋势分析 |
+| BOM / 物料 | /bom, /material | BOM 与物料主数据 |
+| 系统设置 | /settings | 系统设置（外观、生产、通知、数据、关于） |
 
 ---
 
@@ -308,6 +319,8 @@ npm run dev
 | dash_production_stats | 生产统计 |
 | dash_oee_data | OEE数据 |
 
+> 全部 30 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
+
 ---
 
 ## 7. API接口
@@ -320,7 +333,7 @@ npm run dev
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | /auth/login | 用户登录（失败5次锁定15分钟） |
+| POST | /auth/login | 用户登录（15 分钟窗口内连续失败 5 次锁定账户 15 分钟） |
 | POST | /auth/logout | 用户登出（Token加入黑名单立即失效） |
 | POST | /auth/register | 用户注册 |
 | GET | /auth/info | 获取用户信息 |
@@ -354,8 +367,8 @@ npm run dev
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| POST | /api/v1/agent/run | Agent 执行（四阶段编排：任务理解→计划执行→知识增强→结果交付） |
-| GET | /api/v1/agent/tools | 可用工具列表（15 个 MES 工具） |
+| POST | /api/v1/agent/run | Agent 执行（四阶段编排：任务理解→计划执行→知识增强→结果交付；变更类工具需通过 `confirmed_actions` 携带 HMAC 确认令牌） |
+| GET | /api/v1/agent/tools | 可用工具列表（19 个 MES 工具；变更类工具返回 `requires_confirmation`） |
 | POST | /api/v1/agent/kb/search | 知识库检索（TF-IDF） |
 | POST | /api/v1/agent/conversations | 新建对话 / 列表 / 详情 / 消息 / 删除 |
 | POST | /api/v1/agent/analysis | 分析历史 CRUD |
@@ -423,5 +436,5 @@ npm run dev
 
 ---
 
-*最后更新：2026-08-14*
+*最后更新：2026-12-20*
 

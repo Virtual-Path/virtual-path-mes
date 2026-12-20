@@ -11,9 +11,10 @@ The Virtual Path MES system (MES) is based on a microservice architecture and su
 ### 1.1 Project Structure
 
 ```
-virtual-path-mes-System/
-├── mes-common/              # Shared module (Result, BaseEntity, exception handling)
-├── mes-gateway/            # API gateway (9090)
+virtual-path-mes/
+├── docs/                    # Guides, roadmap, database, brand kit, screenshots
+├── mes-common/              # Shared module (Result, BaseEntity, security, exception handling)
+├── mes-gateway/             # API gateway (9090)
 ├── mes-auth/                # Authentication service (8081)
 ├── mes-workorder/           # Work order service (8082)
 ├── mes-process/             # Process service (8083)
@@ -23,10 +24,14 @@ virtual-path-mes-System/
 ├── mes-ai-service/          # Python AI service (8087)
 ├── mes-device-simulator-wpf/ # WPF device simulator
 ├── mes-frontend/            # Vue 3 frontend (3000)
-├── sql/                      # Database scripts
-├── Makefile                    # Unified startup commands
-├── docker-compose.yml        # Infrastructure configuration
-├── docs/                    # Project documentation
+├── sql/                     # init.sql + idempotent V*.sql migrations (through V18)
+├── scripts/                 # Cross-platform dev launcher and CI smoke test
+├── .github/                 # CI, CodeQL, issue / PR templates
+├── docker-compose.yml       # Infrastructure configuration
+├── docker-compose.dev.yml   # Containerized Java services overlay
+├── docker-compose.prod.yml  # AI service + frontend production overlay
+├── package.json             # `npm run dev:*` entry points
+├── Makefile                 # Traditional Unix command shortcuts
 └── README.md                # Project overview
 ```
 
@@ -34,8 +39,8 @@ virtual-path-mes-System/
 
 | Layer | Technology | Version |
 |------|----------|------|
-| Frontend | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 |
-| Backend | Java 17 + Spring Cloud + MyBatis-Plus | Spring Cloud 2023.0.6 |
+| Frontend | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 / Vite 6 |
+| Backend | Java 17 + Spring Boot + Spring Cloud + MyBatis-Plus | Spring Boot 3.3.13 / Cloud 2023.0.6 |
 | Device access | .NET 8 + MQTT + Kafka | .NET 8 |
 | AI service | Python 3.12 + FastAPI + PyMySQL + LightGBM + XGBoost | FastAPI 0.115 |
 | Infrastructure | MySQL 8.0.33 + Redis 7 + Kafka 7.5.0 + EMQX 5.8 | - |
@@ -81,7 +86,7 @@ cp .env.example .env
 |------|------|------|
 | JDK | 17+ | Java runtime environment |
 | Maven | 3.9+ | Project build |
-| Node.js | 22 LTS (20+ works) | Frontend development |
+| Node.js | 22 LTS (≥18.18 supported) | Frontend development |
 | Python | 3.12+ | AI service runtime |
 | .NET | 8.0+ | Device gateway runtime |
 | Docker | 24+ | Infrastructure containers (MySQL / Redis / Kafka / EMQX) |
@@ -102,7 +107,7 @@ pip install -r requirements.txt
 
 ### 2.3 Starting All Services (One Command, Cross-Platform)
 
-The repository root provides a zero-dependency development launcher, `scripts/dev.mjs`, which works on Windows / macOS / Linux (only Node.js ≥ 18 is required; `make` is not needed):
+The repository root provides a zero-dependency development launcher, `scripts/dev.mjs`, which works on Windows / macOS / Linux (Node.js ≥ 18.18 is required, 22 LTS recommended; `make` is not needed):
 
 ```bash
 # Environment check (Docker / JDK 17+ / Maven / Node / optional Python + .NET, plus port usage)
@@ -246,7 +251,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | BaseEntity | Base entity (id, createTime, updateTime, deleted) |
 | BizException | Business exception |
 | ErrorCode | Error code enum |
-| JwtUtils | JWT utility class (HS256; validates at startup that `JWT_SECRET` is ≥ 32 characters; refuses to start if missing) |
+| JwtUtils | JWT utility class (HS256/384/512 selected by key length; validates at startup that `JWT_SECRET` is ≥ 32 characters; refuses to start if missing) |
 | TokenAuthFilter | Global token authentication filter (whitelist `/auth/login,/auth/register`) |
 | SecurityInterceptor | Authorization interceptor (reads `@RequireRole` / `@RequirePermission`; ADMIN is fully allowed) |
 | PermissionService | Permission code resolution (role_id → sys_role_permission → sys_permission, 5-minute local cache) |
@@ -283,11 +288,17 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | Page | Route | Function |
 |------|------|------|
 | Login | /login | User login |
-| Home | /dashboard | Production trends, OEE charts |
-| Work Orders | /workorder | Work order CRUD, work reporting |
-| Process | /process | Template management, parameter validation |
-| Quality | /quality | Quality inspection records, forward and backward traceability |
-| Devices | /device | Device status monitoring |
+| Dashboard | /dashboard | Production overview, 3D factory twin and AI insights |
+| Work Orders | /workorder | Work order CRUD, work reporting and report approval |
+| Planning Board | /planning-board | APS auto-planning, drag-and-drop scheduling and conflict detection |
+| Process | /process | Process templates, steps and parameter validation |
+| Quality | /quality | Quality inspection records and forward/reverse traceability |
+| Devices | /device | Device status monitoring and 3D digital twin |
+| AI Assistant | /ai-assistant | AI Agent chat and traceable tool-call steps |
+| Alarms | /alarm | Alarm center with ACK/resolve workflow |
+| Reports | /report | Production reports and trend analysis |
+| BOM / Materials | /bom, /material | BOM and material master data |
+| Settings | /settings | System settings (appearance, production, notifications, data, about) |
 
 ---
 
@@ -308,6 +319,8 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | dash_production_stats | Production statistics |
 | dash_oee_data | OEE data |
 
+> The complete schema of all 30 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
+
 ---
 
 ## 7. API Endpoints
@@ -320,7 +333,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 
 | Method | Path | Description |
 |------|------|------|
-| POST | /auth/login | User login (locked for 15 minutes after 5 failures) |
+| POST | /auth/login | User login (5 failures within a 15-minute window locks the account for 15 minutes) |
 | POST | /auth/logout | User logout (token is added to the blacklist and invalidated immediately) |
 | POST | /auth/register | User registration |
 | GET | /auth/info | Get user information |
@@ -354,8 +367,8 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 
 | Method | Path | Description |
 |------|------|------|
-| POST | /api/v1/agent/run | Agent execution (four-stage orchestration: task understanding → plan execution → knowledge augmentation → result delivery) |
-| GET | /api/v1/agent/tools | Available tools list (15 MES tools) |
+| POST | /api/v1/agent/run | Agent execution (four-stage orchestration: task understanding → plan execution → knowledge augmentation → result delivery; supports `confirmed_actions` with HMAC confirmation tokens for mutating tools) |
+| GET | /api/v1/agent/tools | Available tools list (19 MES tools; mutating tools include `requires_confirmation`) |
 | POST | /api/v1/agent/kb/search | Knowledge base search (TF-IDF) |
 | POST | /api/v1/agent/conversations | Create conversation / list / details / messages / delete |
 | POST | /api/v1/agent/analysis | Analysis history CRUD |
@@ -423,4 +436,4 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 
 ---
 
-*Last updated: 2026-08-14*
+*Last updated: 2026-12-20*

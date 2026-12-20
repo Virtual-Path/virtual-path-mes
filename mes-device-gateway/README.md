@@ -8,7 +8,7 @@ Device data channel: MQTT message ingestion → Kafka forwarding.
 
 - Subscribe to device telemetry/alarm topics from the EMQX MQTT broker
 - Parse device payloads and forward them to Kafka (`mes-device-data` and other topics) for mes-dashboard consumption
-- Configured via `appsettings.json` (overridable with `Gateway__*` environment variables)
+- Configured via `appsettings.json` (overridable with `Gateway__*` environment variables; legacy `MES_Gateway__*` prefix is also supported)
 
 ## Tech Stack
 
@@ -25,7 +25,7 @@ cd mes-device-gateway/src/MesDeviceGateway
 dotnet run          # or make dotnet-gateway
 ```
 
-Prerequisites: EMQX (1883) and Kafka (9092) are running (`make docker`).
+Prerequisites: EMQX (1883) and Kafka (9092) are running (`npm run dev` starts the local stack, or `make docker` starts infrastructure only).
 
 ## Configuration (appsettings.json / Gateway__* environment variables)
 
@@ -59,4 +59,4 @@ src/MesDeviceGateway/
 - [Device Simulator](../mes-device-simulator-wpf/README.md)
 - [Development Guide](../docs/DEVELOPMENT.md)
 
-*Last updated: 2026-08-15*
+*Last updated: 2026-12-20*

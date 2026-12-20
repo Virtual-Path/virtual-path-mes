@@ -59,7 +59,7 @@ Device simulator ──HTTP──▶ mes-dashboard(/api/dashboard/device/simulat
 ### 3.1 Get the Code
 
 ```bash
-git clone https://github.com/xianshi3/virtual-path-mes.git
+git clone https://github.com/Virtual-Path/virtual-path-mes.git
 cd virtual-path-mes
 ```
 
@@ -114,7 +114,7 @@ The first run pulls base images and builds them (see [§5](#5-image-and-build-ac
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V17, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
+**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V18, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
 
 ```bash
 # Example: run only V14 (the same applies to the other V*.sql files, in ascending version order)
@@ -309,5 +309,5 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 ## 11. Database Migration Notes
 
 - `sql/init.sql`: full latest schema (30 tables); **fresh deployments import only this file**
-- `sql/V2__*.sql` ~ `sql/V17__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
+- `sql/V2__*.sql` ~ `sql/V18__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
 - For fresh deployments, you can run `npm run dev:db -- migrate` directly to verify migration idempotency; `npm run dev:db -- init --yes` rebuilds business tables (use with caution)

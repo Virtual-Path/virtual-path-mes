@@ -63,7 +63,6 @@ These tasks are intentionally small, well-scoped and ready for new contributors.
 | Issue | Area | Summary |
 | --- | --- | --- |
 | [#67](https://github.com/Virtual-Path/virtual-path-mes/issues/67) | Frontend / Tests | Add unit tests for i18n helpers |
-| [#68](https://github.com/Virtual-Path/virtual-path-mes/issues/68) | Frontend / Tests | Add unit tests for dashboard response normalizer (`toList`) |
 | [#69](https://github.com/Virtual-Path/virtual-path-mes/issues/69) | Frontend / Feature | Add CSV export to Work Orders list |
 | [#70](https://github.com/Virtual-Path/virtual-path-mes/issues/70) | Frontend / Feature | Add copy button to dashboard AI insights |
 | [#71](https://github.com/Virtual-Path/virtual-path-mes/issues/71) | Frontend / Accessibility | Add accessibility labels to icon-only action buttons |

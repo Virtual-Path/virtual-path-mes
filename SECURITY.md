@@ -6,7 +6,7 @@
 
 | Version | Support Status |
 |---------|----------------|
-| v1.0.x | Actively maintained |
+| v1.1.x | Actively maintained |
 | Older versions | No security patches provided |
 
 ## Reporting Vulnerabilities
@@ -41,5 +41,5 @@ If you discover a security issue (such as injection, authentication bypass, secr
 ## Remediation Process
 
 1. Maintainers respond within 48 hours after confirming the vulnerability
-2. The fix is committed to `develop`, merged into `master` after verification, and a patch version is released
+2. The fix is prepared on a private branch or fork, merged into `master` after verification, and a patch version is released
 3. After the fix release, update the CHANGELOG and record it in the Release notes

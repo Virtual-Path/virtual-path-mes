@@ -139,6 +139,7 @@
 | workstation_id | bigint | Workstation ID | |
 | process_template_id | bigint | Process template ID | |
 | priority | varchar(20) | Priority | DEFAULT 'MEDIUM' |
+| sort_order | int | Scheduling order within the same device (0 = unscheduled) | NOT NULL, DEFAULT 0 |
 | planned_start_time | datetime | Planned start time | |
 | planned_end_time | datetime | Planned end time | |
 | actual_start_time | datetime | Actual start time | |
@@ -204,6 +205,8 @@
 | update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
 | deleted | int | Logical delete | DEFAULT 0 |
 | version | int | Optimistic lock | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
 
 **Status enum**: DRAFT / PUBLISHED
 
@@ -226,6 +229,8 @@
 | update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
 | deleted | int | Logical delete | DEFAULT 0 |
 | version | int | Optimistic lock | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
 
 **Indexes**:
 - `idx_template_id` (template_id)
@@ -233,7 +238,7 @@
 
 ---
 
-### 9.1 Process Step Table proc_step
+### 10. Process Step Table proc_step
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
@@ -255,7 +260,52 @@
 
 ---
 
-### 9.2 Scheduling Shift Table mes_shift
+### 11. Production Line Table mes_production_line
+
+Production line master data; workstations and device status records reference production lines.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| line_code | varchar(50) | Production line code | NOT NULL |
+| line_name | varchar(100) | Production line name | NOT NULL |
+| status | varchar(20) | Status: NORMAL/MAINTENANCE/SHUTDOWN | DEFAULT 'NORMAL' |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
+
+**Indexes**: `uk_line_code` (line_code)
+
+---
+
+### 12. Workstation Table mes_workstation
+
+Workstation master data including hourly capacity and bottleneck flag used by APS scheduling (fields added in V11).
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| workstation_code | varchar(50) | Workstation code | NOT NULL |
+| workstation_name | varchar(100) | Workstation name | NOT NULL |
+| production_line_id | bigint | Production line ID |  |
+| status | varchar(20) | Status: IDLE/RUNNING/MAINTENANCE | DEFAULT 'IDLE' |
+| capacity_per_hour | int | Hourly capacity (pieces) | NOT NULL, DEFAULT 100 |
+| is_bottleneck | tinyint | Whether bottleneck device (1 = yes) | NOT NULL, DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
+
+**Indexes**: `uk_workstation_code` (workstation_code)
+
+---
+
+### 13. Scheduling Shift Table mes_shift
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
@@ -272,7 +322,7 @@
 
 ---
 
-### 9.3 Scheduling Work Calendar Table mes_work_calendar
+### 14. Scheduling Work Calendar Table mes_work_calendar
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
@@ -286,7 +336,7 @@
 
 ---
 
-### 9.4 Scheduling Detail Table wo_schedule (Step-Level)
+### 15. Scheduling Detail Table wo_schedule (Step-Level)
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
@@ -315,7 +365,7 @@
 
 ---
 
-### 9.5 Scheduling Change Log Table wo_schedule_log
+### 16. Scheduling Change Log Table wo_schedule_log
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
@@ -335,20 +385,122 @@
 
 ---
 
-### 9.6 Device Capacity Fields (mes_workstation Extension)
+### 17. Material Master Table material
 
-V11 adds the following to the `mes_workstation` table:
+Material master data used by BOM, inventory and production.
 
-| Field | Type | Description |
-|-----|------|------|
-| capacity_per_hour | int | Hourly capacity (pieces), DEFAULT 100 |
-| is_bottleneck | tinyint | Whether bottleneck device, DEFAULT 0 |
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| material_code | varchar(50) | Material code | NOT NULL |
+| material_name | varchar(200) | Material name | NOT NULL |
+| material_type | varchar(50) | Material type: RAW / semi-finished / finished / auxiliary | NOT NULL |
+| unit | varchar(20) | Unit (default: 个) | NOT NULL, DEFAULT '个' |
+| spec | varchar(200) | Specification / model |  |
+| default_price | decimal(12,2) | Default unit price | DEFAULT 0.00 |
+| min_stock | decimal(12,2) | Minimum stock | DEFAULT 0.00 |
+| max_stock | decimal(12,2) | Maximum stock | DEFAULT 0.00 |
+| status | varchar(20) | Status: ACTIVE/INACTIVE | NOT NULL, DEFAULT 'ACTIVE' |
+| description | text | Material description |  |
+| deleted | tinyint | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
 
-**Description**: Basis for load balancing and bottleneck identification in automatic scheduling; bottleneck devices are marked in red in the device tag column of the board
+**Indexes**: `uk_material_code` (material_code, deleted)
 
 ---
 
-### 10. Quality Inspection Record Table qms_quality_record
+### 18. BOM Table bom
+
+BOM header; line items are stored in `bom_item`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| bom_code | varchar(50) | BOM code | NOT NULL |
+| bom_name | varchar(200) | BOM name | NOT NULL |
+| product_id | bigint | Finished product material ID | NOT NULL |
+| product_quantity | decimal(12,2) | Finished product quantity | NOT NULL, DEFAULT 1.00 |
+| version | varchar(20) | Version | NOT NULL, DEFAULT 'V1.0' |
+| status | varchar(20) | Status: DRAFT/PUBLISHED/OBSOLETE | NOT NULL, DEFAULT 'DRAFT' |
+| description | text | BOM description |  |
+| deleted | tinyint | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| create_by | bigint | Created by ID |  |
+| update_by | bigint | Updated by ID |  |
+
+**Indexes**: `uk_bom_code` (bom_code, deleted)
+
+---
+
+### 19. BOM Item Table bom_item
+
+BOM line items referencing material master data.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| bom_id | bigint | BOM ID | NOT NULL |
+| material_id | bigint | Material ID | NOT NULL |
+| quantity | decimal(12,4) | Quantity used | NOT NULL |
+| unit | varchar(20) | Unit |  |
+| scrap_rate | decimal(5,2) | Scrap rate (%) | DEFAULT 0.00 |
+| sequence | int | Process sequence | DEFAULT 0 |
+| remark | varchar(500) | Remark |  |
+| deleted | tinyint | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_bom_id` (bom_id), `idx_material_id` (material_id)
+
+---
+
+### 20. Inventory Table inventory
+
+Current stock per material / warehouse / batch; `available_quantity` is a database generated column.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| material_id | bigint | Material ID | NOT NULL |
+| warehouse | varchar(50) | Warehouse (default: main warehouse) | DEFAULT '主仓库' |
+| batch_no | varchar(100) | Batch number |  |
+| quantity | decimal(12,2) | Current quantity | NOT NULL, DEFAULT 0.00 |
+| locked_quantity | decimal(12,2) | Locked quantity | NOT NULL, DEFAULT 0.00 |
+| available_quantity | decimal(12,2) | Available quantity (generated column = quantity - locked_quantity; read-only) | GENERATED ALWAYS AS (quantity - locked_quantity) STORED |
+| last_transaction_time | datetime | Last transaction time |  |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_material_warehouse` (material_id, warehouse, batch_no)
+
+---
+
+### 21. Inventory Transaction Table inventory_transaction
+
+Inventory transaction ledger for inbound, outbound and adjustment traceability.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| transaction_no | varchar(50) | Transaction number | NOT NULL |
+| material_id | bigint | Material ID | NOT NULL |
+| transaction_type | varchar(30) | Type: RECEIVE/ISSUE/TRANSFER/ADJUST/RETURN | NOT NULL |
+| quantity | decimal(12,2) | Quantity (positive = inbound, negative = outbound) | NOT NULL |
+| balance_after | decimal(12,2) | Balance after transaction | NOT NULL |
+| batch_no | varchar(100) | Batch number |  |
+| reference_type | varchar(50) | Reference type: WORK_ORDER/BOM/QC |  |
+| reference_id | bigint | Reference ID |  |
+| remark | varchar(500) | Remark |  |
+| create_by | bigint | Created by ID |  |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_batch_no` (batch_no), `idx_material_id` (material_id), `idx_transaction_no` (transaction_no)
+
+---
+
+### 22. Quality Inspection Record Table qms_quality_record
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
@@ -359,8 +511,8 @@ V11 adds the following to the `mes_workstation` table:
 | device_id | bigint | Device ID | |
 | workstation_id | bigint | Workstation ID | |
 | operator_id | bigint | Operator ID | |
-| check_type | varchar(20) | Inspection type | |
-| check_result | varchar(20) | Inspection result | |
+| check_type | varchar(20) | Inspection type: IPQC/FQC/OQC (Chinese aliases 巡检/首检/终检 accepted) | |
+| check_result | varchar(20) | Inspection result: PENDING/PASSED/FAILED/REWORK (legacy PASS/FAIL accepted) | |
 | defect_type | varchar(50) | Defect type | |
 | defect_desc | varchar(500) | Defect description | |
 | check_time | datetime | Inspection time | |
@@ -372,225 +524,70 @@ V11 adds the following to the `mes_workstation` table:
 | deleted_by | bigint | Deleted by ID | |
 | version | int | Optimistic lock | DEFAULT 0 |
 
-**Inspection types**: IPQC / FQC / OQC
-**Inspection results**: PASSED / FAILED / REWORK
+**Inspection types**: IPQC / FQC / OQC (Chinese aliases 巡检 / 首检 / 终检 accepted)
+**Inspection results**: PENDING / PASSED / FAILED / REWORK (legacy PASS / FAIL accepted)
 
 **Indexes**:
 - `idx_work_order_id` (work_order_id)
 - `idx_sn` (sn)
-- `idx_check_type` (check_type)
-- `idx_check_result` (check_result)
 - `idx_check_time` (check_time)
 
 ---
 
-### 11. Traceability Record Table qms_traceability
+### 23. Traceability Record Table qms_traceability
+
+Traceability snapshot per product SN and process step; supports forward trace by SN and reverse trace by work order.
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
 | id | bigint | Primary key ID | PK, AUTO_INCREMENT |
-| sn | varchar(100) | Product serial number SN | NOT NULL |
-| work_order_id | bigint | Work order ID | |
-| work_order_no | varchar(50) | Work order number | |
-| product_name | varchar(100) | Product name | |
-| product_model | varchar(100) | Product model | |
-| process_name | varchar(100) | Process step name | |
-| process_no | varchar(50) | Process step number | |
-| device_id | bigint | Device ID | |
-| device_name | varchar(100) | Device name | |
-| operator_id | bigint | Operator ID | |
-| operator_name | varchar(50) | Operator name | |
-| start_time | datetime | Start time | |
-| end_time | datetime | End time | |
-| duration | int | Duration (seconds) | |
-| result | varchar(20) | Result | |
-| parameters | text | Process parameters (JSON) | |
+| sn | varchar(100) | Product serial number (SN) | NOT NULL |
+| work_order_id | bigint | Work order ID | NOT NULL |
+| process_step | varchar(50) | Process step |  |
+| material_batch_no | varchar(50) | Material batch number |  |
+| equipment_id | bigint | Equipment ID |  |
+| operator_id | bigint | Operator ID |  |
+| param_snapshot | text | Process parameter snapshot (JSON) |  |
+| quality_result | varchar(20) | Quality result |  |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | Logical delete | DEFAULT 0 |
-| deleted_time | datetime | Deletion time | |
-| deleted_by | bigint | Deleted by ID | |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
 
-**Indexes**:
-- `idx_sn` (sn)
-- `idx_work_order_id` (work_order_id)
+**Indexes**: `idx_sn` (sn), `idx_work_order_id` (work_order_id)
 
 ---
 
-### 12. AI Conversation Record Table ai_chat_conversations
+### 24. Device Status Table dash_device_status
 
-| Field | Type | Description | Constraints |
-|-----|------|------|------|
-| id | varchar(36) | Conversation ID (UUID) | PK |
-| user_id | varchar(50) | User ID | NOT NULL, INDEX |
-| title | varchar(200) | Conversation title | DEFAULT '新对话' (New Chat) |
-| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | Logical delete | DEFAULT 0 |
-
-**Indexes**: `idx_user_id` (user_id), `idx_update_time` (update_time)
-
-### 13. AI Message Record Table ai_chat_messages
+Device master and real-time status; updated by dashboard simulation and Kafka device-data consumption.
 
 | Field | Type | Description | Constraints |
 |-----|------|------|------|
 | id | bigint | Primary key ID | PK, AUTO_INCREMENT |
-| conversation_id | varchar(36) | Owning conversation ID | NOT NULL, INDEX |
-| role | varchar(20) | Role: user / assistant | NOT NULL |
-| content | text | Message content (Markdown) | NOT NULL |
-| steps | json | Agent execution steps | |
+| device_code | varchar(50) | Device code | NOT NULL |
+| device_name | varchar(100) | Device name |  |
+| device_type | varchar(50) | Device type |  |
+| status | varchar(20) | Status: ONLINE/OFFLINE/MAINTENANCE/ALARM |  |
+| temperature | double | Temperature |  |
+| speed | double | Speed |  |
+| last_heartbeat | datetime | Last heartbeat time |  |
+| workstation_id | bigint | Workstation ID |  |
+| production_line_id | bigint | Production line ID |  |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
 
-**Indexes**: `idx_conversation_id` (conversation_id)
-
----
-
-### 14. AI Analysis History Table ai_analysis_history
-
-| Field | Type | Description | Constraints |
-|-----|------|------|------|
-| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
-| user_id | varchar(50) | User ID | NOT NULL, DEFAULT 'default', INDEX |
-| device_code | varchar(50) | Device code | |
-| device_name | varchar(100) | Device name | |
-| analysis_type | varchar(20) | Analysis type: spc / energy / capacity / llm | NOT NULL, INDEX |
-| result_data | json | Analysis result data (full JSON) | |
-| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
-
-**Indexes**: `idx_user_id` (user_id), `idx_type` (analysis_type)
-
-**Description**:
-- Exclusive to mes-ai-service (belongs to the AI service domain along with the ai_chat_* tables)
-- Isolated by `user_id`, filtered by `device_code` (each device only sees its own history)
-- `DELETE /api/v1/agent/analysis/{id}` performs a physical delete (validates user_id)
+**Indexes**: `idx_status` (status), `uk_device_code` (device_code, deleted)
 
 ---
 
-## Table Relationship Diagram
-
-```mermaid
-erDiagram
-    sys_user ||--o{ wo_work_order : "create_by"
-    sys_user ||--o{ wo_work_report : "operator_id"
-    sys_user ||--o{ ai_chat_conversations : "user_id"
-    proc_template ||--o{ wo_work_order : "process_template_id"
-    proc_template ||--o{ proc_parameter : "template_id"
-    proc_template ||--o{ proc_step : "template_id"
-    proc_template ||--o{ wo_schedule : "step_id via proc_step"
-    wo_work_order ||--o{ wo_work_report : "work_order_id"
-    wo_work_order ||--o{ wo_schedule : "work_order_id"
-    wo_work_order ||--o{ wo_schedule_log : "work_order_id"
-    wo_work_order ||--o{ qms_quality_record : "work_order_id"
-    qms_quality_record ||--o{ qms_traceability : "sn"
-    ai_chat_conversations ||--o{ ai_chat_messages : "conversation_id"
-
-    sys_user {
-        bigint id PK
-        varchar username
-        varchar real_name
-        varchar role
-    }
-    wo_work_order {
-        bigint id PK
-        varchar order_no UK
-        varchar product_name
-        int plan_quantity
-        varchar status
-        bigint create_by FK
-        bigint process_template_id FK
-    }
-    wo_work_report {
-        bigint id PK
-        bigint work_order_id FK
-        bigint operator_id FK
-        int completed_quantity
-    }
-    proc_template {
-        bigint id PK
-        varchar template_name
-    }
-    proc_parameter {
-        bigint id PK
-        bigint template_id FK
-        varchar param_name
-    }
-    proc_step {
-        bigint id PK
-        bigint template_id FK
-        varchar step_name
-    }
-    qms_quality_record {
-        bigint id PK
-        bigint work_order_id FK
-        varchar sn
-        varchar check_type
-        varchar check_result
-    }
-    qms_traceability {
-        bigint id PK
-        varchar sn
-        bigint work_order_id
-    }
-    ai_chat_conversations {
-        bigint id PK
-        bigint user_id FK
-    }
-    ai_chat_messages {
-        bigint id PK
-        bigint conversation_id FK
-        varchar role
-        text content
-    }
-```
-
----
-
-## Index Summary
-
-| Table | Index Name | Columns |
-|-----|-------|------|
-| sys_user | uk_username | username, deleted |
-| sys_user | uk_employee_no | employee_no |
-| sys_user | idx_role_id | role_id |
-| sys_role | uk_role_code | role_code |
-| sys_permission | uk_permission_code | permission_code |
-| sys_menu | uk_menu_code | menu_code |
-| sys_role_permission | idx_role_id | role_id |
-| sys_role_permission | idx_permission_id | permission_id |
-| wo_work_order | uk_order_no | order_no |
-| wo_work_order | idx_status | status |
-| wo_work_order | idx_create_time | create_time |
-| wo_work_report | idx_work_order_id | work_order_id |
-| wo_work_report | idx_report_time | report_time |
-| proc_template | uk_template_code | template_code |
-| proc_parameter | idx_template_id | template_id |
-| proc_step | idx_template_id | template_id |
-| mes_shift | uk_shift_code | shift_code |
-| mes_work_calendar | uk_work_date | work_date |
-| wo_schedule | idx_work_order | work_order_id |
-| wo_schedule | idx_workstation | workstation_id |
-| wo_schedule | idx_plan_time | planned_start, planned_end |
-| wo_schedule_log | idx_work_order | work_order_id |
-| wo_schedule_log | idx_create_time | create_time |
-| qms_quality_record | idx_work_order_id | work_order_id |
-| qms_quality_record | idx_sn | sn |
-| qms_quality_record | idx_check_type | check_type |
-| qms_quality_record | idx_check_result | check_result |
-| qms_quality_record | idx_check_time | check_time |
-| qms_traceability | idx_sn | sn |
-| qms_traceability | idx_work_order_id | work_order_id |
-| ai_chat_conversations | idx_user_id | user_id |
-| ai_chat_conversations | idx_update_time | update_time |
-| ai_chat_messages | idx_conversation_id | conversation_id |
-| ai_analysis_history | idx_user_id | user_id |
-| ai_analysis_history | idx_type | analysis_type |
-| dash_alarm_event | idx_device_code | device_code |
-| dash_alarm_event | idx_status | status |
-| dash_alarm_event | idx_occurrence_time | occurrence_time |
-
----
-
-### 12. Alarm Event Table dash_alarm_event
+### 25. Alarm Event Table dash_alarm_event
 
 Device alarm event records, written by consuming .NET gateway status change messages via Kafka `mes-alarm-event` (`KafkaAlarmEventConsumer`); they can also be manually created through the `/alarm` REST API.
 
@@ -620,29 +617,358 @@ Device alarm event records, written by consuming .NET gateway status change mess
 
 ---
 
+### 26. Production Statistics Table dash_production_stats
+
+Production statistics by date, workstation and work order.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| stat_date | varchar(10) | Statistics date (yyyy-MM-dd) | NOT NULL |
+| workstation_id | bigint | Workstation ID |  |
+| work_order_id | bigint | Work order ID |  |
+| plan_quantity | int | Planned quantity | DEFAULT 0 |
+| completed_quantity | int | Completed quantity | DEFAULT 0 |
+| qualified_quantity | int | Qualified quantity | DEFAULT 0 |
+| defective_quantity | int | Defective quantity | DEFAULT 0 |
+| oee_rate | double | OEE rate |  |
+| availability_rate | double | Availability rate |  |
+| performance_rate | double | Performance rate |  |
+| quality_rate | double | Quality rate |  |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
+
+**Indexes**: `idx_stat_date` (stat_date)
+
+---
+
+### 27. OEE Data Table dash_oee_data
+
+Hourly OEE and availability / performance / quality metrics per device.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| device_id | bigint | Device ID |  |
+| date_hour | varchar(13) | Hour bucket (yyyy-MM-dd-HH) | NOT NULL |
+| available_time | bigint | Available time (ms) | DEFAULT 0 |
+| run_time | bigint | Run time (ms) | DEFAULT 0 |
+| downtime | bigint | Downtime (ms) | DEFAULT 0 |
+| total_products | int | Total products | DEFAULT 0 |
+| good_products | int | Good products | DEFAULT 0 |
+| defective_products | int | Defective products | DEFAULT 0 |
+| ideal_cycle_time | double | Ideal cycle time |  |
+| oee | double | OEE |  |
+| availability | double | Availability |  |
+| performance | double | Performance |  |
+| quality | double | Quality |  |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time |  |
+| deleted_by | bigint | Deleted by ID |  |
+
+**Indexes**: `idx_device_date_hour` (device_id, date_hour)
+
+---
+
+### 28. AI Conversation Record Table ai_chat_conversations
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | varchar(36) | Conversation ID (UUID) | PK |
+| user_id | varchar(50) | User ID | NOT NULL, INDEX |
+| title | varchar(200) | Conversation title | DEFAULT '新对话' (New Chat) |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+
+**Indexes**: `idx_user_id` (user_id), `idx_update_time` (update_time)
+
+---
+
+### 29. AI Message Record Table ai_chat_messages
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| conversation_id | varchar(36) | Owning conversation ID | NOT NULL, INDEX |
+| role | varchar(20) | Role: user / assistant | NOT NULL |
+| content | text | Message content (Markdown) | NOT NULL |
+| steps | json | Agent execution steps | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_conversation_id` (conversation_id)
+
+---
+
+### 30. AI Analysis History Table ai_analysis_history
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| user_id | varchar(50) | User ID | NOT NULL, DEFAULT 'default', INDEX |
+| device_code | varchar(50) | Device code | |
+| device_name | varchar(100) | Device name | |
+| analysis_type | varchar(20) | Analysis type: spc / energy / capacity / llm | NOT NULL, INDEX |
+| result_data | json | Analysis result data (full JSON) | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_user_id` (user_id), `idx_type` (analysis_type)
+
+**Description**:
+- Exclusive to mes-ai-service (belongs to the AI service domain along with the ai_chat_* tables)
+- Isolated by `user_id`, filtered by `device_code` (each device only sees its own history)
+- `DELETE /api/v1/agent/analysis/{id}` performs a physical delete (validates user_id)
+
+
+---
+
+## Table Relationship Diagram
+
+```mermaid
+erDiagram
+    sys_user ||--o{ wo_work_order : "create_by"
+    sys_user ||--o{ wo_work_report : "operator_id"
+    sys_user ||--o{ ai_chat_conversations : "user_id"
+    proc_template ||--o{ wo_work_order : "process_template_id"
+    proc_template ||--o{ proc_parameter : "template_id"
+    proc_template ||--o{ proc_step : "template_id"
+    proc_step ||--o{ wo_schedule : "step_id"
+    wo_work_order ||--o{ wo_work_report : "work_order_id"
+    wo_work_order ||--o{ wo_schedule : "work_order_id"
+    wo_work_order ||--o{ wo_schedule_log : "work_order_id"
+    wo_work_order ||--o{ qms_quality_record : "work_order_id"
+    qms_quality_record ||--o{ qms_traceability : "sn"
+    ai_chat_conversations ||--o{ ai_chat_messages : "conversation_id"
+    material ||--o{ bom : "product_id"
+    bom ||--o{ bom_item : "bom_id"
+    material ||--o{ bom_item : "material_id"
+    material ||--o{ inventory : "material_id"
+    material ||--o{ inventory_transaction : "material_id"
+    mes_production_line ||--o{ mes_workstation : "production_line_id"
+    mes_production_line ||--o{ dash_device_status : "production_line_id"
+    mes_workstation ||--o{ dash_device_status : "workstation_id"
+
+    sys_user {
+        bigint id PK
+        varchar username
+        varchar real_name
+        varchar role
+    }
+    wo_work_order {
+        bigint id PK
+        varchar order_no UK
+        varchar product_name
+        int plan_quantity
+        varchar status
+        bigint create_by FK
+        bigint process_template_id FK
+    }
+    wo_work_report {
+        bigint id PK
+        bigint work_order_id FK
+        bigint operator_id FK
+        int report_quantity
+        varchar audit_status
+    }
+    proc_template {
+        bigint id PK
+        varchar template_name
+    }
+    proc_parameter {
+        bigint id PK
+        bigint template_id FK
+        varchar param_name
+    }
+    proc_step {
+        bigint id PK
+        bigint template_id FK
+        varchar step_name
+    }
+    wo_schedule {
+        bigint id PK
+        bigint work_order_id FK
+        bigint step_id FK
+        bigint workstation_id FK
+        varchar status
+    }
+    qms_quality_record {
+        bigint id PK
+        bigint work_order_id FK
+        varchar sn
+        varchar check_type
+        varchar check_result
+    }
+    qms_traceability {
+        bigint id PK
+        varchar sn
+        bigint work_order_id
+        varchar process_step
+        varchar quality_result
+    }
+    material {
+        bigint id PK
+        varchar material_code
+        varchar material_name
+        varchar material_type
+    }
+    bom {
+        bigint id PK
+        varchar bom_code
+        bigint product_id FK
+        varchar status
+    }
+    bom_item {
+        bigint id PK
+        bigint bom_id FK
+        bigint material_id FK
+        decimal quantity
+    }
+    inventory {
+        bigint id PK
+        bigint material_id FK
+        varchar warehouse
+        decimal quantity
+        decimal available_quantity
+    }
+    mes_production_line {
+        bigint id PK
+        varchar line_code
+        varchar line_name
+    }
+    mes_workstation {
+        bigint id PK
+        varchar workstation_code
+        bigint production_line_id FK
+        int capacity_per_hour
+    }
+    dash_device_status {
+        bigint id PK
+        varchar device_code
+        varchar device_type
+        bigint workstation_id FK
+        bigint production_line_id FK
+        varchar status
+    }
+    ai_chat_conversations {
+        varchar id PK
+        varchar user_id
+    }
+    ai_chat_messages {
+        bigint id PK
+        varchar conversation_id FK
+        varchar role
+        text content
+    }
+```
+
+---
+
+## Index Summary
+
+| Table | Index Name | Columns |
+|-----|-------|------|
+| ai_analysis_history | idx_type | analysis_type |
+| ai_analysis_history | idx_user_id | user_id |
+| ai_chat_conversations | idx_update_time | update_time |
+| ai_chat_conversations | idx_user_id | user_id |
+| ai_chat_messages | idx_conversation_id | conversation_id |
+| bom | uk_bom_code | bom_code, deleted |
+| bom_item | idx_bom_id | bom_id |
+| bom_item | idx_material_id | material_id |
+| dash_alarm_event | idx_device_code | device_code |
+| dash_alarm_event | idx_occurrence_time | occurrence_time |
+| dash_alarm_event | idx_status | status |
+| dash_device_status | idx_status | status |
+| dash_device_status | uk_device_code | device_code, deleted |
+| dash_oee_data | idx_device_date_hour | device_id, date_hour |
+| dash_production_stats | idx_stat_date | stat_date |
+| inventory | uk_material_warehouse | material_id, warehouse, batch_no |
+| inventory_transaction | idx_batch_no | batch_no |
+| inventory_transaction | idx_material_id | material_id |
+| inventory_transaction | idx_transaction_no | transaction_no |
+| material | uk_material_code | material_code, deleted |
+| mes_production_line | uk_line_code | line_code |
+| mes_shift | uk_shift_code | shift_code |
+| mes_work_calendar | uk_work_date | work_date |
+| mes_workstation | uk_workstation_code | workstation_code |
+| proc_parameter | idx_template_id | template_id |
+| proc_parameter | uk_template_parameter | template_id, param_name, deleted |
+| proc_step | idx_template_id | template_id |
+| proc_template | idx_status | status |
+| proc_template | uk_template_code | template_code, deleted |
+| qms_quality_record | idx_check_time | check_time |
+| qms_quality_record | idx_sn | sn |
+| qms_quality_record | idx_work_order_id | work_order_id |
+| qms_traceability | idx_sn | sn |
+| qms_traceability | idx_work_order_id | work_order_id |
+| sys_menu | uk_menu_code | menu_code |
+| sys_permission | uk_permission_code | permission_code |
+| sys_role | uk_role_code | role_code |
+| sys_role_permission | idx_permission_id | permission_id |
+| sys_role_permission | idx_role_id | role_id |
+| sys_role_permission | uk_role_permission | role_id, permission_id |
+| sys_user | idx_role_id | role_id |
+| sys_user | uk_employee_no | employee_no |
+| sys_user | uk_username | username, deleted |
+| wo_schedule | idx_plan_time | planned_start, planned_end |
+| wo_schedule | idx_work_order | work_order_id |
+| wo_schedule | idx_workstation | workstation_id |
+| wo_schedule_log | idx_create_time | create_time |
+| wo_schedule_log | idx_work_order | work_order_id |
+| wo_work_order | idx_create_time | create_time |
+| wo_work_order | idx_status | status |
+| wo_work_order | uk_order_no | order_no, deleted |
+| wo_work_report | idx_report_time | report_time |
+| wo_work_report | idx_work_order_id | work_order_id |
+| wo_work_report | uk_work_report | work_order_id, report_time, deleted |
+
+---
+
 ## Current Database State
 
 ### Table Record Count Statistics
 
+Fresh `sql/init.sql` import (30 tables):
+
 | Table | Record Count |
 |-----|-------|
-| sys_user | 5 |
-| wo_work_order | ≥10 |
-| wo_work_report | ≥5 |
-| proc_template | ≥3 |
-| proc_parameter | ≥15 |
-| proc_step | 17 |
-| wo_schedule | ≥20 |
-| wo_schedule_log | ≥0 |
+| ai_analysis_history | 0 |
+| ai_chat_conversations | 0 |
+| ai_chat_messages | 0 |
+| bom | 1 |
+| bom_item | 5 |
+| dash_alarm_event | 0 |
+| dash_device_status | 12 |
+| dash_oee_data | 15 |
+| dash_production_stats | 14 |
+| inventory | 11 |
+| inventory_transaction | 8 |
+| material | 11 |
+| mes_production_line | 2 |
 | mes_shift | 2 |
 | mes_work_calendar | 60 |
-| qms_quality_record | 11 |
-| qms_traceability | ≥4 |
-| mes_workstation | ≥5 |
-| dash_device_status | ≥20 |
-| ai_chat_conversations | ≥0 |
-| ai_chat_messages | ≥0 |
-| ai_analysis_history | ≥0 |
+| mes_workstation | 4 |
+| proc_parameter | 10 |
+| proc_step | 17 |
+| proc_template | 6 |
+| qms_quality_record | 10 |
+| qms_traceability | 4 |
+| sys_menu | 0 |
+| sys_permission | 28 |
+| sys_role | 5 |
+| sys_role_permission | 63 |
+| sys_user | 5 |
+| wo_schedule | 0 |
+| wo_schedule_log | 0 |
+| wo_work_order | 8 |
+| wo_work_report | 12 |
 
 ### Connection Information
 
@@ -669,31 +995,9 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ---
 
-## Current Test Data
+## Demo Seed Data
 
-### Work Orders (wo_work_order)
-| Work Order No. | Product Name | Product Model | Status |
-|---------|---------|---------|------|
-| WO-20260405001 | Smartphone housing | iPhone 16 Pro | IN_PRODUCTION |
-| WO-20260405002 | Smartwatch case | Apple Watch S10 | ISSUED |
-| WO-20260405003 | Tablet housing | iPad Pro 13 | COMPLETED |
-| WO-20260405004 | Bluetooth earphone case | AirPods Pro 3 | IN_PRODUCTION |
-
-### Process Templates (proc_template)
-| Template Name | Template Code | Product Model | Status |
-|---------|---------|---------|------|
-| CNC machining process | CNC-001 | iPhone 16 Pro | PUBLISHED |
-| Assembly process | ASM-001 | General | PUBLISHED |
-| Inspection process | INS-001 | General | PUBLISHED |
-| Test template process | TPL001 | Model-A | PUBLISHED |
-| Spray coating template process | TPL002 | Model-A | PUBLISHED |
-
-### Quality Inspection Records (qms_quality_record)
-| SN | Inspection Type | Inspection Result | Defect Type |
-|-----|---------|---------|---------|
-| SN00100001 | IPQC | PASSED | - |
-| SN00100002 | IPQC | PASSED | - |
-| SN00100003 | IPQC | FAILED | Appearance defect |
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 
@@ -710,7 +1014,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V3 | 2026-04-10 | Improve quality management table structure and sample data |
 | V3.1 | 2026-04-10 | Fix Chinese garbled characters, add test data |
 | V4 | 2026-04-13 | Permission enhancements (sys_role, sys_permission, sys_menu, sys_role_permission) (idempotent) |
-| V5 | 2026-05-02 | Alarm event table (alarm_event) |
+| V5 | 2026-05-02 | Alarm event table (`dash_alarm_event`) |
 | V5.5 | 2026-07-27 | Fix composite unique constraint indexes (uk_username etc. upgraded to (column, deleted); correct the column names proc_parameter.param_name / wo_work_report.report_time, idempotent) |
 | V6 | 2026-07-28 | BOM/material/inventory tables, test data (inventory seed fixes batch_no='INIT-BATCH' to guarantee unique-key deduplication; transaction records use NOT EXISTS to prevent duplicates) |
 | V7 | 2026-07-28 | AI conversation history (ai_chat_conversations + ai_chat_messages, CREATE IF NOT EXISTS, no longer DROP) |

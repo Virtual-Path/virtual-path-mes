@@ -16,13 +16,10 @@
 | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | [DATABASE.md](./DATABASE.md) | 数据库设计：表结构、ER 关系、初始化与迁移脚本 |
 | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | [brand/README.md](./brand/README.md) | 品牌视觉规范：Logo 设计理念、色彩、字体与 SVG / PNG 资产 |
 
-## 项目与赛事材料
+## 社区与治理
 
 | 文档 | 英文版 | 说明 |
 | --- | --- | --- |
-| [INTERVIEW.zh-CN.md](./INTERVIEW.zh-CN.md) | [INTERVIEW.md](./INTERVIEW.md) | 架构演进、AI Agent 方案、项目复盘 |
-| [COMPETITION.zh-CN.md](./COMPETITION.zh-CN.md) | [COMPETITION.md](./COMPETITION.md) | GOAI 大赛参赛方案（作品简介 + Agent 设计 + 合规披露） |
-| [PPT_OUTLINE.zh-CN.md](./PPT_OUTLINE.zh-CN.md) | [PPT_OUTLINE.md](./PPT_OUTLINE.md) | 方案 PPT 逐页详稿（可直接交给 AI 生成 PPT） |
 | [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | [CONTRIBUTING.md](../CONTRIBUTING.md) | 参与贡献指南 |
 | [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) | [SECURITY.md](../SECURITY.md) | 安全策略与漏洞报告 |
 | [CODE_OF_CONDUCT.zh-CN.md](../CODE_OF_CONDUCT.zh-CN.md) | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | 社区行为准则 |

@@ -40,8 +40,6 @@ A shared component library depended on by all Java microservices.
 
 - Snowflake ID configuration (`MybatisPlusConfig`, `id-type: assign_id`)
 
-> Note: `MesConstants` / `TimeUtils` mentioned in historical docs do not exist; the related descriptions have been removed.
-
 ## Security Configuration
 
 | Configuration Item | Default | Description |
@@ -57,7 +55,7 @@ A shared component library depended on by all Java microservices.
 mvn test -pl mes-common
 ```
 
-`JwtUtilsTest` (issue/parse/tamper resistance/cross-key rejection) + `ResultTest`, 10 test cases in total.
+46 unit tests across `JwtUtilsTest`, `JwtUtilsExpiryTest`, `ResultTest`, `TokenAuthFilterTest`, `WebSocketTokenSupportTest`, `RedisTokenBlacklistCheckerTest` and `PermissionServiceCacheTest` (token issue/parse/expiry/tamper resistance/cross-key rejection, auth filter, WebSocket token extraction, blacklist degradation and permission cache behavior).
 
 ## Usage
 
@@ -75,4 +73,4 @@ Automatically scanned when any microservice starts (`@MapperScan("com.mes.common
 - [Security Design](../SECURITY.md)
 - [Development Guide](../docs/DEVELOPMENT.md)
 
-*Last updated: 2026-08-15*
+*Last updated: 2026-12-20*

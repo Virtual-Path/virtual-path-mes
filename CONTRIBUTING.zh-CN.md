@@ -8,31 +8,29 @@
 
 | 分支 | 用途 |
 |------|------|
-| `master` | 稳定发布分支，仅接受 PR 合并 |
-| `develop` | 开发集成分支，日常开发目标 |
-| `feat/*` | 功能开发分支，从 `develop` 拉取 |
+| `master` | 默认稳定分支，接受 PR 合并 |
+| `feat/*` | 功能开发分支，从 `master` 拉取 |
 
 ## 开发流程
 
-1. Fork 本仓库，从 `develop` 创建特性分支：`git checkout -b feat/xxx develop`
+1. Fork 本仓库，从 `master` 创建特性分支：`git checkout -b feat/xxx master`
 2. 遵循现有代码风格与分层规范（Controller → Service → ServiceImpl → Mapper）
 3. 本地启动开发环境（跨平台一键启动，详见 [scripts/README.zh-CN.md](scripts/README.zh-CN.md)）：
    - `npm run dev:doctor`（可选，检查本机工具链与端口）
    - `npm run dev`（自动生成 `.env`、启动基础设施/数据库/全部后端/AI/设备网关/前端）
    - `npm run dev:status` / `npm run dev:logs -- <服务> -f` / `npm run dev:stop` / `npm run dev:down`
 4. 本地验证通过后再提交（见下方"提交前检查"）
-5. 提交后推送到你的 Fork，并向 `develop` 发起 Pull Request
+5. 提交后推送到你的 Fork，并向 `master` 发起 Pull Request
 6. 等待 Review 与 CI 通过后合并
 
 ## 提交前检查
 
 ```bash
 # 后端（全模块编译 + 单元测试）
-mvn compile -T 4
-mvn test -pl mes-common          # 公共模块单测（JWT/Result）
+mvn test -T 4
 
 # 前端（ESLint + 类型检查 + 单元测试 + 生产构建）
-cd mes-frontend && npm run lint && npm run type-check && npm test && npm run build
+cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
 
 # Python AI 服务（语法检查 + 测试）
 cd mes-ai-service && python -m compileall -q src && pytest tests -q
@@ -66,9 +64,11 @@ cd mes-device-gateway && dotnet build
 
 ## 文档更新
 
-涉及行为变更或数据库 Schema 变更时，必须同步更新：
+涉及行为变更或数据库 Schema 变更时，请同步维护中英文两个版本：
 
-- `docs/CHANGELOG.md`（新增版本条目）
-- `README.md`（如影响使用方式）
-- `docs/DATABASE.md`（如涉及表结构）
-- `sql/`（新增迁移脚本，遵循 `V{n}__description.sql` 命名）
+- `docs/CHANGELOG.md` / `docs/CHANGELOG.zh-CN.md`（新增版本条目）
+- `README.md` / `README.zh-CN.md`（如影响使用方式）
+- `docs/DATABASE.md` / `docs/DATABASE.zh-CN.md`（如涉及表结构）
+- 各模块 `mes-*/README.md` 与 `mes-*/README.zh-CN.md`
+- `sql/`（新增迁移脚本，遵循 `V{n}__description.sql` 命名，并保持 `init.sql` 同步）
+- 保留每篇文档顶部的语言切换链接，并确认中英文版本的相对链接均可正常解析

@@ -15,7 +15,7 @@
 ### 告警管理（`/alarm`）
 
 - 告警 CRUD、确认（ACK）/解决（RESOLVE）、按状态查询
-- **真实数据链路**（v1.0.51）：设备状态进入 ALARM 自动创建告警（按温度分级
+- **真实数据链路**：设备状态进入 ALARM 自动创建告警（按温度分级
   >85 严重 / >70 警告 / 其余提示），恢复正常自动解决（SYSTEM）；服务启动时
   兜底扫描补齐存量告警设备，不依赖手工种子数据
 
@@ -62,11 +62,11 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 
 ## 相关数据表
 
-`dash_device_status` · `dash_production_stats` · `dash_oee_data` · `alarm_event` · `inventory` · `inventory_transaction`
+`dash_device_status` · `dash_production_stats` · `dash_oee_data` · `dash_alarm_event` · `bom` · `bom_item` · `material` · `inventory` · `inventory_transaction`
 
 ## 相关文档
 
 - [数据库设计](../docs/DATABASE.zh-CN.md)
 - [AI 助手（设备健康/报表解读工具）](../mes-ai-service/README.zh-CN.md)
 
-*最后更新: 2026-08-15*
+*最后更新: 2026-12-20*

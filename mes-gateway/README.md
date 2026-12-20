@@ -10,6 +10,7 @@ Unified entry point built on Spring Cloud Gateway, with end-to-end JWT authentic
 - **Global JWT Authentication** (`JwtAuthGlobalFilter`): except for login/registration/health check, all requests must carry `Authorization: Bearer <JWT>`; missing/invalid tokens return 401
 - **User Identity Propagation**: after successful verification, injects `X-User-Id` / `X-User-Name` / `X-User-Role` request headers into the backend
 - **CORS Whitelist**: `CORS_ALLOWED_ORIGINS` (default `http://localhost:3000,http://localhost:5173`) + credentials
+- **Auth Rate Limiting**: Redis-backed `RequestRateLimiter` on `/api/auth/login` (5 req/min, burst 5) and `/api/auth/register` (3 req/min, burst 3); `X-Forwarded-For` is ignored unless `RATE_LIMIT_TRUST_FORWARDED_FOR=true`
 - **WebSocket Routing**: `/api/ws/**` → dashboard service (`ws://` scheme)
 
 ## Tech Stack
@@ -17,8 +18,8 @@ Unified entry point built on Spring Cloud Gateway, with end-to-end JWT authentic
 | Component | Version |
 |------|------|
 | Spring Cloud Gateway | 4.1.5 |
-| jjwt (HS256/384/512) | 0.12.x |
-| Spring Boot Actuator | 3.3.13 |
+| jjwt (HS256/384/512) | 0.13.0 |
+| Spring Boot | 3.3.13 |
 
 ## Port
 
@@ -43,7 +44,7 @@ Unified entry point built on Spring Cloud Gateway, with end-to-end JWT authentic
 mvn spring-boot:run -pl mes-gateway
 
 # Docker
-docker compose -f docker-compose.dev.yml up mes-gateway
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mes-gateway
 ```
 
 ## Core Configuration
@@ -53,7 +54,7 @@ jwt:
   secret: ${JWT_SECRET:}          # Required (>= 32 characters), consistent across all services
 mes:
   security:
-    whitelist: /api/auth/login,/api/auth/register,/actuator/**   # Overridable
+    whitelist: /api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health   # Overridable
 ```
 
 ## Directory Structure
@@ -70,4 +71,4 @@ src/main/java/com/mes/gateway/
 - [Development Guide](../docs/DEVELOPMENT.md)
 - [Security Policy](../SECURITY.md)
 
-*Last updated: 2026-08-15*
+*Last updated: 2026-12-20*

@@ -9,14 +9,15 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 | 组件 | 版本 |
 |------|------|
 | Vue | 3.5 |
-| TypeScript | 5.x |
-| Vite | 6.x |
-| Element Plus | 2.11 |
-| Pinia | 3.x |
-| Vue Router | 4.x |
-| ECharts + vue-echarts | 6.1 / 8.1 |
-| Three.js（数字孪生 3D） | 0.185 |
-| Vitest（单元测试） | 3.x |
+| TypeScript | 5.9 |
+| Vite | 6.4 |
+| Element Plus | 2.14 |
+| Pinia | 2.3 |
+| Vue Router | 4.6 |
+| ECharts + vue-echarts | 6.1 / 8.4 |
+| Three.js（数字孪生 3D） | 0.187 |
+| vue-i18n | 11.5 |
+| Vitest（单元测试） | 5.1 |
 
 ## 页面清单
 
@@ -28,12 +29,12 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 | `/alarm` | 报警中心（级别分布/时段图/批量操作/导出/详情 AI 分析） | 告警分布/根因定位/处置优先级 |
 | `/ai-assistant` | AI 生产助理（Agent 对话） | 内置能力卡片 |
 | `/workorder` | 工单管理 | 交期风险/进度瓶颈/异常排查/产能负荷 |
-| `/planning` | 生产调度看板（甘特图 + 拖拽排产） | 产能负荷/冲突检查/交期优化 |
+| `/planning-board` | 生产调度看板（甘特图 + 拖拽排产） | 产能负荷/冲突检查/交期优化 |
 | `/process` | 工艺管理 | 参数合理性/配置建议/工序优化 |
 | `/quality` | 质量管理 | 不良趋势/缺陷定位/改善建议 |
 | `/report` | 生产报表 | 报表解读/异常预警/趋势分析 |
 | `/bom` `/material` | BOM/物料管理 | — |
-| `/line` `/workstation` | 基础数据 | — |
+| `/production-line` `/workstation` | 基础数据 | — |
 | `/settings` 等 | 系统管理/个人中心 | — |
 
 ## 架构要点
@@ -47,12 +48,12 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 ## 快速开始
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
-npm run lint       # ESLint
-npm run type-check # vue-tsc
-npm test           # Vitest 单测
-npm run build      # 生产构建
+npm ci
+npm run dev         # http://localhost:3000
+npm run lint:check  # ESLint（不自动修复）
+npm run type-check  # vue-tsc
+npm test            # Vitest 单测
+npm run build       # 生产构建
 ```
 
 ## 目录结构
@@ -62,7 +63,8 @@ src/
 ├── api/          # axios 实例 + 各模块 API（services/dashboard/agent/auth/system）
 ├── stores/       # Pinia（user/permission/theme/aiChat）
 ├── router/       # 路由 + 守卫
-├── components/   # ai/AiAssistant（页面级 AI 助手）、device/DigitalTwinScene（3D）
+├── i18n/         # vue-i18n 初始化与英文字典
+├── components/   # AiAssistant、Factory3D/FactoryTwin、DigitalTwinScene
 ├── utils/        # auth/websocket/markdown（含单测）
 └── views/        # 页面
 ```
@@ -72,4 +74,4 @@ src/
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 - [AI 服务](../mes-ai-service/README.zh-CN.md)
 
-*最后更新: 2026-08-15*
+*最后更新: 2026-12-20*

@@ -485,7 +485,7 @@ New contributors can start with tests, documentation, accessibility, CSV export,
 | [Security Policy](SECURITY.md) | Supported versions and vulnerability reporting |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | Community expectations |
 
-Module-level READMEs live alongside each service: [`mes-gateway`](mes-gateway/README.md), [`mes-auth`](mes-auth/README.md), [`mes-workorder`](mes-workorder/README.md), [`mes-process`](mes-process/README.md), [`mes-quality`](mes-quality/README.md), [`mes-dashboard`](mes-dashboard/README.md), [`mes-ai-service`](mes-ai-service/README.md), [`mes-frontend`](mes-frontend/README.md), [`mes-device-gateway`](mes-device-gateway/README.md), [`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.md), [`sql`](sql/README.md), [`scripts`](scripts/README.md).
+Module-level READMEs live alongside each service: [`mes-common`](mes-common/README.md), [`mes-gateway`](mes-gateway/README.md), [`mes-auth`](mes-auth/README.md), [`mes-workorder`](mes-workorder/README.md), [`mes-process`](mes-process/README.md), [`mes-quality`](mes-quality/README.md), [`mes-dashboard`](mes-dashboard/README.md), [`mes-ai-service`](mes-ai-service/README.md), [`mes-frontend`](mes-frontend/README.md), [`mes-device-gateway`](mes-device-gateway/README.md), [`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.md), [`sql`](sql/README.md), [`scripts`](scripts/README.md).
 
 ---
 
@@ -493,7 +493,7 @@ Module-level READMEs live alongside each service: [`mes-gateway`](mes-gateway/RE
 
 Contributions of all sizes are welcome — bug fixes, features, docs, translations and device adapters.
 
-1. **Fork** the repository and create a branch from `master` (or `develop` for larger features)
+1. **Fork** the repository and create a branch from `master`
 2. **Pick a task** from [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) or the [Roadmap](docs/ROADMAP.md)
 3. **Code** following the [Contributing Guide](CONTRIBUTING.md) and existing project conventions
 4. **Verify** locally:
@@ -501,7 +501,7 @@ Contributions of all sizes are welcome — bug fixes, features, docs, translatio
    # Frontend
    cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
    # Backend
-   mvn compile
+   mvn test
    ```
 5. **Submit** a Pull Request using the PR template and wait for review
 

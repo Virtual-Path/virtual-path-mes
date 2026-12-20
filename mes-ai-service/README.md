@@ -23,6 +23,7 @@ AI service module for the Virtual Path MES system, providing quality prediction,
   - **Knowledge Augmentation**: TF-IDF Chinese retrieval (bigram term weighting + title re-ranking), built-in `knowledge/device_cnc_manual.json` manual document + custom document extensions via the `knowledge/` directory
   - **Multi-turn Interaction**: Conversation focus memory (Redis, 30 minutes); references such as "that device" automatically inherit the device code from the previous turn
   - **Result Delivery**: Structured report (summary / key conclusions / data tables / recommended actions / follow-up questions); automatically falls back to rules if LLM generation fails
+- **Human Confirmation for Mutations**: `create_work_order` is never executed directly; `/api/v1/agent/run` returns `pending_confirmation` with HMAC tokens bound to the tool name and arguments, and execution only happens after the client explicitly resubmits `confirmed_actions`; `confirmed_tools` is deprecated
 - **Conversation History**: Persisted in MySQL, multi-turn conversation record management
 - **Analysis History**: MySQL persistence (`ai_analysis_history`) + Redis cache of the latest 50 entries, isolated per user/device, supports deletion
 - **Production Analysis**: AI-powered analysis of production data
@@ -114,6 +115,7 @@ py -3.12 -m venv .venv
 |------|------|------|
 | POST | `/api/v1/agent/run` | Agent execution (multi-tool orchestration) |
 | GET | `/api/v1/agent/tools` | List of available tools |
+| GET | `/api/v1/agent/kb/categories` | Knowledge base categories and document count |
 | POST | `/api/v1/agent/kb/search` | Knowledge base search |
 | POST | `/api/v1/agent/conversations` | Create conversation |
 | GET | `/api/v1/agent/conversations` | List (user_id taken from JWT, not a query parameter) |
@@ -123,6 +125,8 @@ py -3.12 -m venv .venv
 | POST | `/api/v1/agent/analysis` | Save analysis history (returns record id; user_id taken from JWT) |
 | GET | `/api/v1/agent/analysis` | Analysis history list (filtered by user_id / type / device_code) |
 | DELETE | `/api/v1/agent/analysis/{id}` | Delete analysis history (hard delete, verifies user_id) |
+
+> **Mutating tools require explicit confirmation**: For tools such as `create_work_order`, `POST /api/v1/agent/run` returns `pending_confirmation` entries with HMAC confirmation tokens. Resubmit `confirmed_actions` (with the token and arguments) after the user approves; `confirmed_tools` is accepted for compatibility but deprecated and cannot bypass token validation.
 
 ### Intelligent Analysis API
 
@@ -295,14 +299,14 @@ mes-ai-service/
 | Component | Version |
 |------|------|
 | Python | 3.12 |
-| FastAPI | 0.115 |
-| LightGBM | 4.5 |
-| XGBoost | 2.1 |
-| ONNX Runtime | 1.19 |
-| scikit-learn | 1.5 |
-| Zhipu AI SDK | - |
-| PyMySQL | 1.1 |
-| redis-py | 5.2 |
+| FastAPI | 0.115.6 |
+| LightGBM | 4.5.0 |
+| XGBoost | 2.1.1 |
+| ONNX Runtime | 1.19.2 |
+| scikit-learn | >=1.5 |
+| Zhipu AI SDK | >=2.1.5 |
+| PyMySQL | >=1.1 |
+| redis-py | 5.2.1 |
 | MySQL | 8.0 |
 | Redis | 7 |
 
@@ -314,4 +318,4 @@ pytest tests/test_prediction.py -v
 
 ---
 
-*Last updated: 2026-08-14*
+*Last updated: 2026-12-20*

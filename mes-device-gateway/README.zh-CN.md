@@ -8,7 +8,7 @@ MQTT 消息接入 → Kafka 转发的设备数据通道。
 
 - 订阅 EMQX MQTT Broker 的设备遥测/告警主题
 - 解析设备报文，转发到 Kafka（`mes-device-data` 等主题）供 mes-dashboard 消费
-- 配置通过 `appsettings.json`（环境变量 `Gateway__*` 可覆盖）
+- 配置通过 `appsettings.json`（环境变量 `Gateway__*` 可覆盖；同时兼容历史 `MES_Gateway__*` 前缀）
 
 ## 技术栈
 
@@ -25,7 +25,7 @@ cd mes-device-gateway/src/MesDeviceGateway
 dotnet run          # 或 make dotnet-gateway
 ```
 
-前置：EMQX（1883）与 Kafka（9092）已启动（`make docker`）。
+前置：EMQX（1883）与 Kafka（9092）已启动（`npm run dev` 可一键启动本地全套环境，或 `make docker` 仅启动基础设施）。
 
 ## 配置（appsettings.json / 环境变量 Gateway__*）
 
@@ -59,4 +59,4 @@ src/MesDeviceGateway/
 - [设备模拟器](../mes-device-simulator-wpf/README.zh-CN.md)
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 
-*最后更新: 2026-08-15*
+*最后更新: 2026-12-20*

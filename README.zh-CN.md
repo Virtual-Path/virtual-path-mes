@@ -485,7 +485,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [安全策略](SECURITY.zh-CN.md) | 支持版本与漏洞报告方式 |
 | [行为准则](CODE_OF_CONDUCT.zh-CN.md) | 社区协作规范 |
 
-各模块 README：[`mes-gateway`](mes-gateway/README.zh-CN.md)、[`mes-auth`](mes-auth/README.zh-CN.md)、[`mes-workorder`](mes-workorder/README.zh-CN.md)、[`mes-process`](mes-process/README.zh-CN.md)、[`mes-quality`](mes-quality/README.zh-CN.md)、[`mes-dashboard`](mes-dashboard/README.zh-CN.md)、[`mes-ai-service`](mes-ai-service/README.zh-CN.md)、[`mes-frontend`](mes-frontend/README.zh-CN.md)、[`mes-device-gateway`](mes-device-gateway/README.zh-CN.md)、[`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.zh-CN.md)、[`sql`](sql/README.zh-CN.md)、[`scripts`](scripts/README.zh-CN.md)。
+各模块 README：[`mes-common`](mes-common/README.zh-CN.md)、[`mes-gateway`](mes-gateway/README.zh-CN.md)、[`mes-auth`](mes-auth/README.zh-CN.md)、[`mes-workorder`](mes-workorder/README.zh-CN.md)、[`mes-process`](mes-process/README.zh-CN.md)、[`mes-quality`](mes-quality/README.zh-CN.md)、[`mes-dashboard`](mes-dashboard/README.zh-CN.md)、[`mes-ai-service`](mes-ai-service/README.zh-CN.md)、[`mes-frontend`](mes-frontend/README.zh-CN.md)、[`mes-device-gateway`](mes-device-gateway/README.zh-CN.md)、[`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.zh-CN.md)、[`sql`](sql/README.zh-CN.md)、[`scripts`](scripts/README.zh-CN.md)。
 
 ---
 
@@ -493,7 +493,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 
 欢迎任何形式的贡献 —— 缺陷修复、功能开发、文档完善、翻译改进与设备适配器。
 
-1. **Fork** 仓库并从 `master` 拉取分支（大型功能建议基于 `develop`）
+1. **Fork** 仓库并从 `master` 拉取分支
 2. **选择任务** —— 从 [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 或 [路线图](docs/ROADMAP.zh-CN.md) 开始
 3. **编码**，遵循 [贡献指南](CONTRIBUTING.zh-CN.md) 与现有项目规范
 4. **本地验证**：
@@ -501,7 +501,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
    # 前端
    cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
    # 后端
-   mvn compile
+   mvn test
    ```
 5. **提交** Pull Request，并按模板说明变更内容
 

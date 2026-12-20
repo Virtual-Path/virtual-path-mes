@@ -40,8 +40,6 @@
 
 - 雪花 ID 配置（`MybatisPlusConfig`，`id-type: assign_id`）
 
-> 注：历史文档中的 `MesConstants` / `TimeUtils` 均不存在，已删除相关说明。
-
 ## 安全配置项
 
 | 配置项 | 默认值 | 说明 |
@@ -57,7 +55,7 @@
 mvn test -pl mes-common
 ```
 
-`JwtUtilsTest`（签发/解析/防篡改/跨密钥拒绝）+ `ResultTest` 共 10 用例。
+共 46 个单元测试，覆盖 `JwtUtilsTest`、`JwtUtilsExpiryTest`、`ResultTest`、`TokenAuthFilterTest`、`WebSocketTokenSupportTest`、`RedisTokenBlacklistCheckerTest` 与 `PermissionServiceCacheTest`（Token 签发/解析/过期/防篡改/跨密钥拒绝、认证过滤器、WebSocket Token 提取、黑名单降级与权限缓存行为）。
 
 ## 使用
 
@@ -75,4 +73,4 @@ mvn test -pl mes-common
 - [安全设计](../SECURITY.zh-CN.md)
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 
-*最后更新: 2026-08-15*
+*最后更新: 2026-12-20*
