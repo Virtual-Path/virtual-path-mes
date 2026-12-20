@@ -1,160 +1,163 @@
-# Virtual Path MES 开发文档
+**English** | [简体中文](DEVELOPMENT.zh-CN.md)
+
+# Virtual Path MES Development Guide
 
 ---
 
-## 1. 项目概述
+## 1. Project Overview
 
-虚拟路径MES系统 (MES)，基于微服务架构，支持2000+设备并发连接。
+The Virtual Path MES system (MES) is based on a microservice architecture and supports 2,000+ concurrent device connections.
 
-### 1.1 项目结构
+### 1.1 Project Structure
 
 ```
 virtual-path-mes-System/
-├── mes-common/              # 公共模块 (Result, BaseEntity, 异常处理)
-├── mes-gateway/            # API网关 (9090)
-├── mes-auth/                # 认证服务 (8081)
-├── mes-workorder/           # 工单服务 (8082)
-├── mes-process/             # 工艺服务 (8083)
-├── mes-quality/             # 质量服务 (8084)
-├── mes-dashboard/           # 看板服务 (8085)
-├── mes-device-gateway/      # .NET设备网关 (5000)
-├── mes-ai-service/          # Python AI服务 (8087)
-├── mes-device-simulator-wpf/ # WPF设备模拟器
-├── mes-frontend/            # Vue 3前端 (3000)
-├── sql/                      # 数据库脚本
-├── Makefile                    # 统一启动命令
-├── docker-compose.yml        # 基础设施配置
-├── docs/                    # 项目文档
-└── README.md                # 项目简介
-
-### 1.2 技术栈
-
-| 层级 | 技术选型 | 版本 |
-|------|----------|------|
-| 前端 | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 |
-| 后端 | Java 17 + Spring Cloud + MyBatis-Plus | Spring Cloud 2023.0.6 |
-| 设备接入 | .NET 8 + MQTT + Kafka | .NET 8 |
-| AI服务 | Python 3.12 + FastAPI + PyMySQL + LightGBM + XGBoost | FastAPI 0.115 |
-| 基础设施 | MySQL 8.0.33 + Redis 7 + Kafka 7.5.0 + EMQX 5.8 | - |
-
-### 1.3 环境配置
-
-敏感信息通过环境变量配置（不提交到 git）。**所有 Java 服务与 AI 服务启动强制要求 `JWT_SECRET`**（长度 ≥ 32 字符，且所有服务必须一致），未设置则启动失败。
-
-**本地开发（推荐）**：Java 服务已内置 `spring.config.import` 自动读取**项目根目录 `.env`**，AI 服务启动时同样加载根目录 `.env`（`mes-ai-service/.env.local` 仅用于单独调试 AI 时覆盖智谱 Key）：
-
-```bash
-# 推荐：一键生成 .env（自动填充随机本地密钥）并校验
-npm run dev:init
-# 也可手动复制模板并逐项填写
-cp .env.example .env
-# 生成随机密钥示例: openssl rand -base64 48 | tr '+/' '-_' | tr -d '='
+├── mes-common/              # Shared module (Result, BaseEntity, exception handling)
+├── mes-gateway/            # API gateway (9090)
+├── mes-auth/                # Authentication service (8081)
+├── mes-workorder/           # Work order service (8082)
+├── mes-process/             # Process service (8083)
+├── mes-quality/             # Quality service (8084)
+├── mes-dashboard/           # Dashboard service (8085)
+├── mes-device-gateway/      # .NET device gateway (5000)
+├── mes-ai-service/          # Python AI service (8087)
+├── mes-device-simulator-wpf/ # WPF device simulator
+├── mes-frontend/            # Vue 3 frontend (3000)
+├── sql/                      # Database scripts
+├── Makefile                    # Unified startup commands
+├── docker-compose.yml        # Infrastructure configuration
+├── docs/                    # Project documentation
+└── README.md                # Project overview
 ```
 
-**生产/容器**：Docker Compose 或系统环境变量注入（优先级高于 `.env`）。
+### 1.2 Technology Stack
 
-| 环境变量 | 说明 | 默认值 |
+| Layer | Technology | Version |
+|------|----------|------|
+| Frontend | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 |
+| Backend | Java 17 + Spring Cloud + MyBatis-Plus | Spring Cloud 2023.0.6 |
+| Device access | .NET 8 + MQTT + Kafka | .NET 8 |
+| AI service | Python 3.12 + FastAPI + PyMySQL + LightGBM + XGBoost | FastAPI 0.115 |
+| Infrastructure | MySQL 8.0.33 + Redis 7 + Kafka 7.5.0 + EMQX 5.8 | - |
+
+### 1.3 Environment Configuration
+
+Sensitive information is configured through environment variables (not committed to git). **All Java services and the AI service require `JWT_SECRET` at startup** (length ≥ 32 characters, and all services must use the same value); startup fails if it is not set.
+
+**Local development (recommended):** Java services have built-in `spring.config.import` support to automatically read the **project root `.env`**, and the AI service also loads the root `.env` at startup (`mes-ai-service/.env.local` is only used to override the Zhipu key when debugging the AI service standalone):
+
+```bash
+# Recommended: generate .env (with random local secrets filled in) and validate it in one step
+npm run dev:init
+# Or copy the template manually and fill in each value
+cp .env.example .env
+# Example of generating a random secret: openssl rand -base64 48 | tr '+/' '-_' | tr -d '='
+```
+
+**Production / containers:** injected through Docker Compose or system environment variables (higher priority than `.env`).
+
+| Environment Variable | Description | Default |
 |----------|------|--------|
-| `JWT_SECRET` | JWT 签名密钥（≥32 字符），**必填**，所有服务一致 | 无（缺失则启动失败） |
-| `MYSQL_PASSWORD` | 本地直跑时业务连接 MySQL 的密码（与 root 口令一致） | 由 `.env` / 环境变量提供 |
-| `MYSQL_ROOT_PASSWORD` | docker-compose 初始化 MySQL root 密码 | 必填于 `.env` |
-| `REDIS_PASSWORD` | Redis 访问口令（容器开启 `--requirepass`） | 必填于 `.env` |
-| `INFLUXDB_ADMIN_PASSWORD` | InfluxDB 管理员密码 | 必填于 `.env` |
-| `INFLUXDB_TOKEN` | InfluxDB 访问 token（看板服务时序存储） | 必填于 `.env` |
-| `EMQX_DEFAULT_PASSWORD` | EMQX 控制台密码 | 必填于 `.env` |
-| `ZHIPU_API_KEY` | 智谱 AI API Key（不填则大模型对话/洞察降级） | 空（可选） |
-| `CORS_ALLOWED_ORIGINS` | 网关跨域白名单（逗号分隔） | `http://localhost:3000,http://localhost:5173` |
+| `JWT_SECRET` | JWT signing secret (≥32 characters), **required**, identical across all services | None (startup fails if missing) |
+| `MYSQL_PASSWORD` | Password used by business services to connect to MySQL when running directly locally (same as the root password) | Provided by `.env` / environment variables |
+| `MYSQL_ROOT_PASSWORD` | MySQL root password initialized by docker-compose | Required in `.env` |
+| `REDIS_PASSWORD` | Redis access password (container enables `--requirepass`) | Required in `.env` |
+| `INFLUXDB_ADMIN_PASSWORD` | InfluxDB administrator password | Required in `.env` |
+| `INFLUXDB_TOKEN` | InfluxDB access token (time-series storage for the dashboard service) | Required in `.env` |
+| `EMQX_DEFAULT_PASSWORD` | EMQX console password | Required in `.env` |
+| `ZHIPU_API_KEY` | Zhipu AI API key (LLM chat/insights degrade if left empty) | Empty (optional) |
+| `CORS_ALLOWED_ORIGINS` | Gateway CORS whitelist (comma-separated) | `http://localhost:3000,http://localhost:5173` |
 
-> **安全提醒**：所有密钥均无内置公开默认值；本地开发由 `npm run dev:init` / `npm run dev` 生成随机值并写入被忽略的 `.env`，生产环境必须通过独立的密钥管理或环境变量注入。
-> **旧容器升级**：若本地 MySQL 容器仍使用旧密码，执行 `ALTER USER 'root'@'%' IDENTIFIED BY '<.env 中 MYSQL_ROOT_PASSWORD 的值>';` 或重建容器，保持与 `.env` 一致。
+> **Security reminder:** No secrets have built-in public defaults. For local development, `npm run dev:init` / `npm run dev` generates random values and writes them to the ignored `.env`; in production, secrets must be injected through dedicated secret management or environment variables.
+> **Upgrading existing containers:** If the local MySQL container still uses an old password, run `ALTER USER 'root'@'%' IDENTIFIED BY '<value of MYSQL_ROOT_PASSWORD in .env>';` or recreate the container so it matches `.env`.
 
 ---
 
-## 2. 快速开始
+## 2. Quick Start
 
-### 2.1 前置条件
+### 2.1 Prerequisites
 
-| 工具 | 版本 | 说明 |
+| Tool | Version | Description |
 |------|------|------|
-| JDK | 17+ | Java运行环境 |
-| Maven | 3.9+ | 项目构建 |
-| Node.js | 22 LTS（20+ 可运行） | 前端开发 |
-| Python | 3.12+ | AI服务运行环境 |
-| .NET | 8.0+ | 设备网关运行环境 |
-| Docker | 24+ | 基础设施容器（MySQL / Redis / Kafka / EMQX） |
+| JDK | 17+ | Java runtime environment |
+| Maven | 3.9+ | Project build |
+| Node.js | 22 LTS (20+ works) | Frontend development |
+| Python | 3.12+ | AI service runtime |
+| .NET | 8.0+ | Device gateway runtime |
+| Docker | 24+ | Infrastructure containers (MySQL / Redis / Kafka / EMQX) |
 
-### 2.2 依赖安装
+### 2.2 Installing Dependencies
 
 ```bash
-# Java (项目根目录)
+# Java (project root)
 mvn clean install -DskipTests
 
-# Python AI 服务
+# Python AI service
 cd mes-ai-service
 pip install -r requirements.txt
 ```
 
-> **注意**: Python 3.12 需要 `numpy>=2.0`，`requirements.txt` 已放宽版本约束。首次安装需确保 `pymysql` 和 `sniffio` 正确安装。
-> **AI 服务鉴权**：AI 服务（FastAPI）除 `/api/v1/health` 外全部接口要求有效 JWT（`Authorization: Bearer <token>`），密钥与 Java 后端一致（`JWT_SECRET` 环境变量），Agent 工具调用后端 API 时会自动透传用户 token。
+> **Note**: Python 3.12 requires `numpy>=2.0`; `requirements.txt` has relaxed version constraints. During the first install, make sure `pymysql` and `sniffio` are installed correctly.
+> **AI service authentication**: All endpoints of the AI service (FastAPI) except `/api/v1/health` require a valid JWT (`Authorization: Bearer <token>`), using the same secret as the Java backend (`JWT_SECRET` environment variable). When the Agent calls backend APIs as tools, it automatically forwards the user's token.
 
-### 2.3 启动所有服务（一键，跨平台）
+### 2.3 Starting All Services (One Command, Cross-Platform)
 
-仓库根目录提供零依赖开发启动器 `scripts/dev.mjs`，Windows / macOS / Linux 通用（Node.js ≥ 18 即可，无需 `make`）：
+The repository root provides a zero-dependency development launcher, `scripts/dev.mjs`, which works on Windows / macOS / Linux (only Node.js ≥ 18 is required; `make` is not needed):
 
 ```bash
-# 环境检查（Docker / JDK17+ / Maven / Node / 可选 Python + .NET，及端口占用）
+# Environment check (Docker / JDK 17+ / Maven / Node / optional Python + .NET, plus port usage)
 npm run dev:doctor
 
-# 生成/补齐 .env（自动填充随机本地密钥；已有值不会被覆盖）
+# Generate/complete .env (automatically fills random local secrets; existing values are not overwritten)
 npm run dev:init
 
-# 一键启动：Docker 基础设施 + 数据库自动初始化 + Java 后端 + AI + .NET 设备网关 + 前端
+# One-command startup: Docker infrastructure + automatic database initialization + Java backend + AI + .NET device gateway + frontend
 npm run dev
 ```
 
-启动流程：
+Startup flow:
 
-1. 读取（或首次从 `.env.example` 生成）`.env` 并校验必填密钥；
-2. 启动 Docker 基础设施（MySQL、Redis、InfluxDB、Zookeeper、Kafka、EMQX）并等待全部健康；
-3. 若 `mes_db` 为空则自动执行 `sql/init.sql` 与 `sql/V*.sql`（按版本号自然排序，幂等）；已有库不会被重置；
-4. 按需构建：检测 Java 源码/构建产物变化执行 `mvn -q -DskipTests package`，检测 `.NET` 源码变化执行 `dotnet build`，`mes-frontend/node_modules` 缺失时执行 `npm ci`；AI 依赖缺失时在 `mes-ai-service/.venv` 安装 `requirements.txt`；
-5. 后台启动 6 个 Java 服务、AI 服务、.NET 设备网关与 Vite 前端，并轮询各自健康检查直到就绪；
-6. 输出访问地址、默认账号与日志位置。
-
-```bash
-npm run dev:status                 # 查看应用进程 / 健康检查 / 容器状态
-npm run dev:logs -- gateway -f     # 查看日志；-f 实时跟踪；不加服务名显示全部摘要
-npm run dev:restart                # 重启应用（保留基础设施）
-npm run dev:restart -- --build     # 强制重新编译后端并重启
-npm run dev:stop                   # 停止应用进程（保留 Docker 基础设施）
-npm run dev:down                   # 停止应用并关闭基础设施容器
-npm run dev:down -- --volumes      # 追加清空 Docker 数据卷（慎用）
-npm run dev:build                  # 仅编译 Java 后端 + .NET 设备网关
-npm run dev:db -- migrate          # 执行 SQL 增量迁移（init 为全新初始化，会清空业务表）
-npm run dev:help                   # 查看全部选项（--no-infra/--no-ai/--no-gateway/--no-frontend 等）
-```
-
-> **约定**：应用日志位于 `logs/dev/<service>.log`，进程状态位于 `var/dev/state.json`（均被 `.gitignore` 忽略）。前端默认端口 `3000`，被占用时自动顺延到下一个空闲端口并在输出中提示；也可用 `--frontend-port <N>` 或环境变量 `FRONTEND_PORT` 指定。`.env` 中的随机密钥仅供本地开发使用，生产环境必须独立注入。
-
-### 2.4 单独启动与停止（备选：Makefile / IDE）
-
-Unix 环境仍保留 Makefile 目标；推荐优先使用上面的 `npm run dev:*`：
+1. Read `.env` (or generate it from `.env.example` on first run) and validate required secrets;
+2. Start Docker infrastructure (MySQL, Redis, InfluxDB, Zookeeper, Kafka, EMQX) and wait until all services are healthy;
+3. If `mes_db` is empty, automatically execute `sql/init.sql` and `sql/V*.sql` (sorted naturally by version number, idempotent); an existing database is never reset;
+4. Build on demand: detect changes in Java sources/build artifacts and run `mvn -q -DskipTests package`, detect `.NET` source changes and run `dotnet build`, and run `npm ci` when `mes-frontend/node_modules` is missing; when AI dependencies are missing, install `requirements.txt` into `mes-ai-service/.venv`;
+5. Start the 6 Java services, the AI service, the .NET device gateway, and the Vite frontend in the background, then poll each health check until ready;
+6. Output access URLs, default accounts, and log locations.
 
 ```bash
-make dev          # 等价于 npm run dev
-make docker       # 仅启动基础设施
-make backend      # 仅编译并启动 Java 后端
-make ai           # 仅启动 AI 服务
-make frontend     # 仅启动前端
-make gateway      # 单独启动 Java 网关（需已构建）
-make status       # 查看端口占用
-make stop         # 停止 java 进程（按 PID 文件）
-make clean        # 清理缓存
+npm run dev:status                 # Show app processes / health checks / container status
+npm run dev:logs -- gateway -f     # View logs; -f follows in real time; omit the service name to show a full summary
+npm run dev:restart                # Restart apps (keep infrastructure running)
+npm run dev:restart -- --build     # Force backend recompile and restart
+npm run dev:stop                   # Stop app processes (keep Docker infrastructure)
+npm run dev:down                   # Stop apps and shut down infrastructure containers
+npm run dev:down -- --volumes      # Also wipe Docker data volumes (use with caution)
+npm run dev:build                  # Compile only the Java backend + .NET device gateway
+npm run dev:db -- migrate          # Run incremental SQL migrations (init reinitializes from scratch and wipes business tables)
+npm run dev:help                   # Show all options (--no-infra/--no-ai/--no-gateway/--no-frontend, etc.)
 ```
 
-也可以直接构建后用 IDE 启动各 Spring Boot 服务（根目录 `.env` 会被自动读取）。停止服务时使用 `npm run dev:stop`（跨平台按 PID 树终止）即可。
+> **Conventions**: Application logs are written to `logs/dev/<service>.log`, and process state is stored in `var/dev/state.json` (both are ignored by `.gitignore`). The frontend defaults to port `3000`; if it is in use, it automatically moves to the next free port and reports it in the output. You can also specify a port with `--frontend-port <N>` or the `FRONTEND_PORT` environment variable. Random secrets in `.env` are for local development only; production must inject its own secrets separately.
 
-### 2.5 启动前端
+### 2.4 Starting and Stopping Individually (Alternative: Makefile / IDE)
+
+Makefile targets are still available in Unix environments; prefer the `npm run dev:*` commands above:
+
+```bash
+make dev          # Equivalent to npm run dev
+make docker       # Start infrastructure only
+make backend      # Compile and start only the Java backend
+make ai           # Start only the AI service
+make frontend     # Start only the frontend
+make gateway      # Start only the Java gateway (must already be built)
+make status       # Show port usage
+make stop         # Stop Java processes (by PID files)
+make clean        # Clean caches
+```
+
+You can also build directly and start each Spring Boot service from an IDE (the root `.env` is read automatically). To stop services, use `npm run dev:stop` (cross-platform termination by PID tree).
+
+### 2.5 Starting the Frontend
 
 ```bash
 cd mes-frontend
@@ -162,263 +165,262 @@ npm install
 npm run dev
 ```
 
-访问 http://localhost:3000（若端口被占用，Vite 会沿用 3000 后的下一个可用端口；一键启动器会自动选择端口并在终端提示）。
+Open http://localhost:3000 (if the port is in use, Vite uses the next available port after 3000; the one-command launcher selects a port automatically and reports it in the terminal).
 
-**前端 API 路径约定**：开发环境 `VITE_API_BASE_URL` 为空，浏览器请求由 Vite 代理转发（`/api` → 网关 9090、`/auth` → 8081、`/ai` → AI 服务 8087 等）；生产构建 `VITE_API_BASE_URL=/api`，请求统一走网关（Nginx 需将 `/api` 反向代理到 mes-gateway:9090，并代理 WebSocket `/api/ws/**`）。
+**Frontend API path conventions**: In development, `VITE_API_BASE_URL` is empty and browser requests are forwarded through the Vite proxy (`/api` → gateway 9090, `/auth` → 8081, `/ai` → AI service 8087, etc.). In production builds, `VITE_API_BASE_URL=/api` and all requests go through the gateway (Nginx must reverse-proxy `/api` to mes-gateway:9090 and also proxy WebSocket `/api/ws/**`).
 
 ---
 
-## 3. 服务端口
+## 3. Service Ports
 
-| 服务 | 端口 | 说明 |
+| Service | Port | Description |
 |------|------|------|
-| 前端 | 3000 | Vue 3应用 |
-| API网关 | 9090 | Spring Cloud Gateway（JWT 全局鉴权 + CORS 白名单） |
-| 认证服务 | 8081 | 用户登录/注册 |
-| 工单服务 | 8082 | 工单管理 |
-| 工艺服务 | 8083 | 工艺模板 |
-| 质量服务 | 8084 | 质检追溯 |
-| 看板服务 | 8085 | OEE/WebSocket |
-| AI服务 | 8087 | 质量/产量预测、Agent 助理 |
-| .NET设备网关 | 5000 | MQTT/Kafka数据接入 |
-| 设备模拟器 | - | WPF 桌面客户端（HTTP 客户端 + MQTT 客户端，无监听端口） |
-| MySQL | 3306 | 数据库（root / .env 中 MYSQL_ROOT_PASSWORD） |
-| Redis | 6379 | 缓存/黑名单/限流/在线心跳/分布式序号 |
-| InfluxDB | 8086 | 时序数据库（docker-compose.yml 基础设施，仅绑定 127.0.0.1） |
-| MQTT | 1883 | 设备通信 |
-| Kafka | 9092 | 消息队列 |
+| Frontend | 3000 | Vue 3 application |
+| API Gateway | 9090 | Spring Cloud Gateway (global JWT authentication + CORS whitelist) |
+| Auth Service | 8081 | User login/registration |
+| Work Order Service | 8082 | Work order management |
+| Process Service | 8083 | Process templates |
+| Quality Service | 8084 | Quality inspection and traceability |
+| Dashboard Service | 8085 | OEE/WebSocket |
+| AI Service | 8087 | Quality/production prediction, Agent assistant |
+| .NET Device Gateway | 5000 | MQTT/Kafka data ingestion |
+| Device Simulator | - | WPF desktop client (HTTP client + MQTT client, no listening port) |
+| MySQL | 3306 | Database (root / MYSQL_ROOT_PASSWORD from .env) |
+| Redis | 6379 | Cache / blacklist / rate limiting / online heartbeat / distributed sequence numbers |
+| InfluxDB | 8086 | Time-series database (docker-compose.yml infrastructure, bound to 127.0.0.1 only) |
+| MQTT | 1883 | Device communication |
+| Kafka | 9092 | Message queue |
 
-> **认证链路**：网关 `JwtAuthGlobalFilter` 对所有请求校验 `Authorization: Bearer <JWT>`（白名单：`/api/auth/login`、`/api/auth/register`、`/actuator/**`），校验通过后透传 `X-User-Id` / `X-User-Name` / `X-User-Role` 头；各微服务再经 `TokenAuthFilter` 二次解析并写入 `UserContext`，业务接口按 `@RequireRole` / `@RequirePermission` 做细粒度鉴权（ADMIN 全量放行）。
+> **Authentication chain**: The gateway's `JwtAuthGlobalFilter` validates `Authorization: Bearer <JWT>` on every request (whitelist: `/api/auth/login`, `/api/auth/register`, `/actuator/**`). After validation it forwards the `X-User-Id` / `X-User-Name` / `X-User-Role` headers. Each microservice parses them again through `TokenAuthFilter` and populates `UserContext`, and business endpoints enforce fine-grained authorization via `@RequireRole` / `@RequirePermission` (ADMIN is fully allowed).
 >
-> **WebSocket**：前端通过网关连接 `ws://localhost:9090/api/ws/dashboard`（开发环境同源），推荐通过 `Sec-WebSocket-Protocol: bearer, <JWT>` 子协议传递令牌（兼容 `?token=<JWT>`），仅 WS 路径生效；网关 `/api/ws/**` 路由转发到看板服务，握手时校验 token/黑名单，未授权连接直接拒绝。生产环境如用 Nginx，需为 `/api/ws/**` 配置 `proxy_set_header Upgrade/Connection`。
+> **WebSocket**: The frontend connects to `ws://localhost:9090/api/ws/dashboard` through the gateway (same-origin in development). Passing the token via the `Sec-WebSocket-Protocol: bearer, <JWT>` subprotocol is recommended (`?token=<JWT>` is also supported), and applies only to WS paths. The gateway routes `/api/ws/**` to the dashboard service, validates the token/blacklist during the handshake, and rejects unauthorized connections directly. If Nginx is used in production, configure `proxy_set_header Upgrade/Connection` for `/api/ws/**`.
 >
-> **开发直连**：前端可通过 Vite 代理直连各服务（8081-8085），或通过网关（9090）统一路由。网关 `/api/**` 路由使用 StripPrefix=1（去掉 `/api` 前缀后转发），`/api/ai/**` 使用 StripPrefix=2（去掉 `/api/ai` 前缀后转发）。
+> **Direct connections in development**: The frontend can connect directly to each service (8081-8085) through the Vite proxy, or route everything through the gateway (9090). The gateway `/api/**` route uses StripPrefix=1 (strips the `/api` prefix before forwarding), and `/api/ai/**` uses StripPrefix=2 (strips the `/api/ai` prefix before forwarding).
 
 ---
 
-## 4. 默认账号
+## 4. Default Accounts
 
-| 服务 | 用户名 | 密码 |
+| Service | Username | Password |
 |------|--------|------|
-| 前端登录 | admin | admin123（初始演示口令，首次部署请修改） |
-| MySQL (root) | root | .env 中 MYSQL_ROOT_PASSWORD |
-| EMQX Dashboard | admin | `.env` 中 `EMQX_DEFAULT_PASSWORD` |
+| Frontend login | admin | admin123 (initial demo password; change it after your first deployment) |
+| MySQL (root) | root | MYSQL_ROOT_PASSWORD from .env |
+| EMQX Dashboard | admin | `EMQX_DEFAULT_PASSWORD` from `.env` |
 
 ---
 
-## 5. 模块说明
+## 5. Module Descriptions
 
-### 5.1 Java后端模块
+### 5.1 Java Backend Modules
 
-| 模块 | 端口 | 职责 |
+| Module | Port | Responsibilities |
 |------|------|------|
-| mes-auth | 8081 | 用户认证、JWT令牌 |
-| mes-workorder | 8082 | 工单生命周期、报工 |
-| mes-process | 8083 | 工艺模板、参数校验 |
-| mes-quality | 8084 | 质检记录、追溯 |
-| mes-dashboard | 8085 | 实时看板、OEE |
-| mes-gateway | 9090 | API路由、统一认证 |
+| mes-auth | 8081 | User authentication, JWT tokens |
+| mes-workorder | 8082 | Work order lifecycle, work reporting |
+| mes-process | 8083 | Process templates, parameter validation |
+| mes-quality | 8084 | Quality inspection records, traceability |
+| mes-dashboard | 8085 | Real-time dashboard, OEE |
+| mes-gateway | 9090 | API routing, unified authentication |
 
-### 5.2 .NET 设备网关 (mes-device-gateway)
+### 5.2 .NET Device Gateway (mes-device-gateway)
 
-| 组件 | 说明 |
+| Component | Description |
 |------|------|
-| MqttConsumerService | MQTT消费服务，支持自动重连 |
-| KafkaProducerService | Kafka生产者，使用Channel异步处理 |
-| DataCleanseService | 数据清洗服务 |
-| GatewayConfig | 网关配置类 |
+| MqttConsumerService | MQTT consumer service with automatic reconnection |
+| KafkaProducerService | Kafka producer using Channel for asynchronous processing |
+| DataCleanseService | Data cleansing service |
+| GatewayConfig | Gateway configuration class |
 
-**技术特点：**
-- Channel<T> 高吞吐量消息队列
-- MQTT 自动重连机制
-- Kafka 幂等生产者
-- 健康检查支持
+**Technical features:**
+- Channel<T> high-throughput message queue
+- MQTT automatic reconnection mechanism
+- Kafka idempotent producer
+- Health check support
 
-### 5.3 公共模块 (mes-common)
+### 5.3 Shared Module (mes-common)
 
-| 类 | 说明 |
+| Class | Description |
 |-----|------|
-| Result<T> | 统一返回 (code, message, data) |
-| PageResult<T> | 分页结果 |
-| BaseEntity | 基类实体 (id, createTime, updateTime, deleted) |
-| BizException | 业务异常 |
-| ErrorCode | 错误码枚举 |
-| JwtUtils | JWT 工具类（HS256；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动） |
-| TokenAuthFilter | 全局 Token 认证过滤器（白名单 `/auth/login,/auth/register`） |
-| SecurityInterceptor | 权限校验拦截器（读取 `@RequireRole` / `@RequirePermission`，ADMIN 全量放行） |
-| PermissionService | 权限码解析（role_id → sys_role_permission → sys_permission，5 分钟本地缓存） |
-| TokenBlacklistChecker / RedisTokenBlacklistChecker | Token 黑名单接口与 Redis 实现（`auth:blacklist:<sha256>`，Redis 不可用时降级放行） |
-| WebSocketTokenSupport | WebSocket 握手 Token 提取（`Sec-WebSocket-Protocol` / `?token=`，仅 WS 路径生效） |
-| UserContext | 请求线程用户上下文（userId / username / role） |
-| GlobalExceptionHandler | 全局异常处理（业务异常 400、未认证 401、系统错误 500） |
+| Result<T> | Unified response (code, message, data) |
+| PageResult<T> | Paginated result |
+| BaseEntity | Base entity (id, createTime, updateTime, deleted) |
+| BizException | Business exception |
+| ErrorCode | Error code enum |
+| JwtUtils | JWT utility class (HS256; validates at startup that `JWT_SECRET` is ≥ 32 characters; refuses to start if missing) |
+| TokenAuthFilter | Global token authentication filter (whitelist `/auth/login,/auth/register`) |
+| SecurityInterceptor | Authorization interceptor (reads `@RequireRole` / `@RequirePermission`; ADMIN is fully allowed) |
+| PermissionService | Permission code resolution (role_id → sys_role_permission → sys_permission, 5-minute local cache) |
+| TokenBlacklistChecker / RedisTokenBlacklistChecker | Token blacklist interface and Redis implementation (`auth:blacklist:<sha256>`; degrades to allow when Redis is unavailable) |
+| WebSocketTokenSupport | WebSocket handshake token extraction (`Sec-WebSocket-Protocol` / `?token=`, effective only on WS paths) |
+| UserContext | Request-thread user context (userId / username / role) |
+| GlobalExceptionHandler | Global exception handling (business exception 400, unauthenticated 401, system error 500) |
 
-### 5.4 Redis 使用规范
+### 5.4 Redis Conventions
 
-**通用原则：Redis 不可用时必须优雅降级，禁止阻断主流程。**
+**General principle: When Redis is unavailable, degrade gracefully; never block the main flow.**
 
-| 场景 | Key 设计 | TTL | 实现位置 | 降级策略 |
+| Scenario | Key Design | TTL | Implementation | Degradation Strategy |
 |------|----------|-----|----------|----------|
-| Token 黑名单 | `auth:blacklist:{sha256(token)}` | 剩余有效期 | mes-auth AuthService/JwtAuthFilter | 跳过校验，放行 |
-| 登录失败锁定 | `auth:fail:{username}` | 900s（5次锁定） | mes-auth AuthService | 跳过计数，不锁定 |
-| 工单号序号 | `wo:seq`（INCR） | 永久 | mes-workorder | 降级为毫秒时间戳 |
-| 设备在线心跳 | `device:online:{deviceId}` | 90s | .NET 网关 DeviceHeartbeatService | 跳过写入 |
-| 分析历史缓存 | `analysis:recent:{user}:{device}`（zset） | 300s | mes-ai-service redis_store | 回查 MySQL |
-| LLM 结果缓存 | `llm:cache:{hash}` | 3600s | mes-ai-service redis_store | 直连大模型 |
-| LLM 限流 | `ratelimit:llm` | 60s 窗口 | mes-ai-service redis_store | 不限流 |
-| 看板数据缓存 | `dashboard:*` | 30s | mes-dashboard | 直查数据库 |
-| 工艺模板状态 | `template:status:{id}` | 24h | mes-process | 直查数据库 |
-| 设备控制指令 | `device:control:{deviceId}` | 5min | mes-dashboard | 指令直发设备 |
+| Token blacklist | `auth:blacklist:{sha256(token)}` | Remaining TTL | mes-auth AuthService/JwtAuthFilter | Skip validation and allow |
+| Login failure lockout | `auth:fail:{username}` | 900s (locked after 5 failures) | mes-auth AuthService | Skip counting, no lockout |
+| Work order number sequence | `wo:seq` (INCR) | Permanent | mes-workorder | Fall back to millisecond timestamp |
+| Device online heartbeat | `device:online:{deviceId}` | 90s | .NET gateway DeviceHeartbeatService | Skip write |
+| Analysis history cache | `analysis:recent:{user}:{device}` (zset) | 300s | mes-ai-service redis_store | Query MySQL instead |
+| LLM result cache | `llm:cache:{hash}` | 3600s | mes-ai-service redis_store | Call the LLM directly |
+| LLM rate limiting | `ratelimit:llm` | 60s window | mes-ai-service redis_store | No rate limiting |
+| Dashboard data cache | `dashboard:*` | 30s | mes-dashboard | Query the database directly |
+| Process template status | `template:status:{id}` | 24h | mes-process | Query the database directly |
+| Device control commands | `device:control:{deviceId}` | 5min | mes-dashboard | Send commands directly to the device |
 
-**约定：**
-- 所有 key 使用 `模块:业务:标识` 三段式命名，`:` 分隔
-- 客户端连接统一设置超时（Java/Python 1s，.NET 1s），禁止无限等待
-- 缓存数据写入与删除双写同步（如分析历史保存/删除需同步更新缓存）
-- Python 侧统一走 `redis_store.py` 封装，禁止散落裸 Redis 调用
+**Conventions:**
+- All keys use the three-part `module:business:identifier` naming scheme, separated by `:`
+- Client connections always set a timeout (Java/Python 1s, .NET 1s); indefinite waits are forbidden
+- Cache writes and deletes are dual-written in sync (for example, saving/deleting analysis history must update the cache as well)
+- The Python side must go through the `redis_store.py` wrapper; scattered raw Redis calls are forbidden
 
-### 5.5 前端页面 (mes-frontend)
+### 5.5 Frontend Pages (mes-frontend)
 
-| 页面 | 路由 | 功能 |
+| Page | Route | Function |
 |------|------|------|
-| 登录 | /login | 用户登录 |
-| 首页 | /dashboard | 产量趋势、OEE图表 |
-| 工单 | /workorder | 工单CRUD、报工 |
-| 工艺 | /process | 模板管理、参数校验 |
-| 质量 | /quality | 质检记录、正反向追溯 |
-| 设备 | /device | 设备状态监控 |
+| Login | /login | User login |
+| Home | /dashboard | Production trends, OEE charts |
+| Work Orders | /workorder | Work order CRUD, work reporting |
+| Process | /process | Template management, parameter validation |
+| Quality | /quality | Quality inspection records, forward and backward traceability |
+| Devices | /device | Device status monitoring |
 
 ---
 
-## 6. 数据库表
+## 6. Database Tables
 
-### 6.1 核心表
+### 6.1 Core Tables
 
-| 表名 | 说明 |
+| Table Name | Description |
 |------|------|
-| sys_user | 用户表 |
-| wo_work_order | 工单表 |
-| wo_work_report | 报工记录 |
-| proc_template | 工艺模板 |
-| proc_parameter | 工艺参数 |
-| qms_quality_record | 质检记录 |
-| qms_traceability | 追溯数据 |
-| dash_device_status | 设备状态 |
-| dash_production_stats | 生产统计 |
-| dash_oee_data | OEE数据 |
+| sys_user | User table |
+| wo_work_order | Work orders table |
+| wo_work_report | Work report records |
+| proc_template | Process templates |
+| proc_parameter | Process parameters |
+| qms_quality_record | Quality inspection records |
+| qms_traceability | Traceability data |
+| dash_device_status | Device status |
+| dash_production_stats | Production statistics |
+| dash_oee_data | OEE data |
 
 ---
 
-## 7. API接口
+## 7. API Endpoints
 
-> 除登录/注册外，所有接口需携带 `Authorization: Bearer <token>`（网关统一校验，未带/失效返回 401）。
-> 写操作按权限码/角色控制（如 `process:create`、`device:control`、`quality:delete`、ADMIN/MANAGER 角色等），权限码以 `sys_permission` 表为准。
-> 文档页面：各服务 `http://localhost:{port}/doc.html`（Knife4j，仅开发/测试环境启用）。
+> Except for login/registration, all endpoints require `Authorization: Bearer <token>` (validated centrally by the gateway; missing/invalid tokens return 401).
+> Write operations are controlled by permission codes/roles (such as `process:create`, `device:control`, `quality:delete`, ADMIN/MANAGER roles, etc.); the `sys_permission` table is the source of truth for permission codes.
+> API docs: `http://localhost:{port}/doc.html` for each service (Knife4j, enabled only in development/test environments).
 
-### 7.1 认证服务
+### 7.1 Auth Service
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | /auth/login | 用户登录（失败5次锁定15分钟） |
-| POST | /auth/logout | 用户登出（Token加入黑名单立即失效） |
-| POST | /auth/register | 用户注册 |
-| GET | /auth/info | 获取用户信息 |
+| POST | /auth/login | User login (locked for 15 minutes after 5 failures) |
+| POST | /auth/logout | User logout (token is added to the blacklist and invalidated immediately) |
+| POST | /auth/register | User registration |
+| GET | /auth/info | Get user information |
 
-### 7.2 工单服务
+### 7.2 Work Order Service
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | /workorder | 创建工单 |
-| GET | /workorder/{id} | 工单详情 |
-| PUT | /workorder/{id} | 更新工单 |
-| POST | /workorder/{id}/issue | 下发工单 |
-| POST | /workorder/{id}/start | 开始生产 |
-| POST | /workorder/report | 提交报工 |
-| GET | /workorder/page | 分页查询 |
+| POST | /workorder | Create work order |
+| GET | /workorder/{id} | Work order details |
+| PUT | /workorder/{id} | Update work order |
+| POST | /workorder/{id}/issue | Release work order |
+| POST | /workorder/{id}/start | Start production |
+| POST | /workorder/report | Submit work report |
+| GET | /workorder/page | Paginated query |
 
-### 7.3 看板服务
+### 7.3 Dashboard Service
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| GET | /overview | 生产总览 |
-| GET | /devices | 设备状态 |
-| GET | /production/today | 今日统计 |
-| GET | /oee/calculate | OEE计算 |
-| GET | /device/{code}/history | 设备历史时序数据（InfluxDB） |
-| POST | /device/batch | 批量创建设备 |
-| POST | /device/simulate | 模拟数据上报（模拟器单台） |
-| DELETE | /devices/all | 清空全部设备 |
+| GET | /overview | Production overview |
+| GET | /devices | Device status |
+| GET | /production/today | Today's statistics |
+| GET | /oee/calculate | OEE calculation |
+| GET | /device/{code}/history | Historical device time-series data (InfluxDB) |
+| POST | /device/batch | Batch-create devices |
+| POST | /device/simulate | Simulated data report (single device from simulator) |
+| DELETE | /devices/all | Clear all devices |
 
-### 7.4 AI 生产助理（mes-ai-service /agent）
+### 7.4 AI Production Assistant (mes-ai-service /agent)
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | /api/v1/agent/run | Agent 执行（四阶段编排：任务理解→计划执行→知识增强→结果交付） |
-| GET | /api/v1/agent/tools | 可用工具列表（15 个 MES 工具） |
-| POST | /api/v1/agent/kb/search | 知识库检索（TF-IDF） |
-| POST | /api/v1/agent/conversations | 新建对话 / 列表 / 详情 / 消息 / 删除 |
-| POST | /api/v1/agent/analysis | 分析历史 CRUD |
+| POST | /api/v1/agent/run | Agent execution (four-stage orchestration: task understanding → plan execution → knowledge augmentation → result delivery) |
+| GET | /api/v1/agent/tools | Available tools list (15 MES tools) |
+| POST | /api/v1/agent/kb/search | Knowledge base search (TF-IDF) |
+| POST | /api/v1/agent/conversations | Create conversation / list / details / messages / delete |
+| POST | /api/v1/agent/analysis | Analysis history CRUD |
 
-> **Agent 响应结构**: `{success, content, steps(执行步骤), plan(执行计划), report(结构化交付: summary/key_points/tables/recommendations/follow_ups), intent, intent_label}`。
-> **多轮交互**: 传入 `session_id` 后，Agent 通过 Redis 记忆上轮设备焦点，指代（如"那台设备"）自动继承。
+> **Agent response structure**: `{success, content, steps(execution steps), plan(execution plan), report(structured delivery: summary/key_points/tables/recommendations/follow_ups), intent, intent_label}`.
+> **Multi-turn interaction**: After `session_id` is passed, the Agent remembers the previous turn's device focus through Redis, so references (such as "that device") are inherited automatically.
 
 ---
 
-## 8. 消息队列
+## 8. Message Queue
 
-### 8.1 Kafka主题
+### 8.1 Kafka Topics
 
-| 主题 | 说明 |
+| Topic | Description |
 |------|------|
-| mes-device-data | 设备数据 |
-| mes-workorder-event | 工单事件 |
-| mes-quality-event | 质量事件 |
-| mes-alarm-event | 告警事件 |
+| mes-device-data | Device data |
+| mes-workorder-event | Work order events |
+| mes-quality-event | Quality events |
+| mes-alarm-event | Alarm events |
 
-### 8.2 MQTT主题
+### 8.2 MQTT Topics
 
-| 主题 | 说明 |
+| Topic | Description |
 |------|------|
-| mes/device/+/data | 设备数据（遥测） |
-| mes/device/+/status | 设备状态变更（网关转发至 Kafka `mes-alarm-event`） |
-| mes/device/+/control | 控制指令 |
+| mes/device/+/data | Device data (telemetry) |
+| mes/device/+/status | Device status changes (forwarded by the gateway to Kafka `mes-alarm-event`) |
+| mes/device/+/control | Control commands |
 
-> **模拟器双通道**: WPF 模拟器同时走 HTTP（`POST /api/dashboard/device/simulate`，批量走 `/api/dashboard/device/batch`）与 MQTT（`mes/device/{deviceCode}/data`）。MQTT payload 采用网关协议结构 `{timestamp, dataType, status, data:{temperature, speed, ...}}`。
-
----
-
-## 9. 注意事项
-
-1. **首次启动**：`npm run dev` 会在全新的 `mes_db` 上自动执行 `sql/init.sql` 与全部 `sql/V*.sql`；手动方式则先执行 `sql/init.sql`，旧库升级按版本号自然顺序执行 `sql/V*.sql`（脚本已幂等，可重复执行）
-2. **Docker命令**：Windows使用 `docker compose`（空格）
-3. **前端账号**：admin / admin123
-4. **AI模型**：示例模型，需真实数据训练后替换
-5. **Docker仅运行基础设施**：MySQL、Redis、InfluxDB、Kafka、Zookeeper、EMQX 由 `docker-compose.yml` 统一编排，Java 服务等应用在宿主机直跑（`-f docker-compose.yml -f docker-compose.dev.yml` 提供后端容器化方案）
-6. **AI服务端口**：AI 服务使用 8087 端口，已解决与 InfluxDB 的 8086 端口冲突
-7. **Docker镜像拉取**：`docker-daemon.json` 已配置可用镜像加速源（daocloud/1panel/rat）；若直连 Docker Hub 超时可自建代理，注意 USTC/163/百度/docker-cn 等源均已停服
-8. **设备模拟器**：启动时自动探测 API 网关与 EMQX 地址（失败回退 localhost）；连接 API 后自动加载已有设备，勾选"参与模拟"的复选框可批量选控；数据推送频率、场景、参数自动持久化到 `%APPDATA%/MESDeviceSimulator/config.json`
-9. **JWT 密钥**：所有 Java 服务与 AI 服务必须配置一致的 `JWT_SECRET`（≥ 32 字符），缺失则启动失败；严禁使用默认/公开密钥部署生产
-10. **密码修改**：管理员在「用户管理」创建/更新用户时，密码自动 BCrypt 加密落库；登录不再支持明文兜底
-11. **停服命令**：`npm run dev:stop` 依据 `var/dev/state.json` 中的 PID 终止应用进程树（Windows 使用 `taskkill /T /F`，类 Unix 使用进程组信号），保留基础设施；`npm run dev:down` 同时关闭 Docker 容器。仅当安装 `make` 时才可使用 `make stop`（仅处理 Java PID 文件）
+> **Simulator dual channel**: The WPF simulator uses both HTTP (`POST /api/dashboard/device/simulate`; batch uses `/api/dashboard/device/batch`) and MQTT (`mes/device/{deviceCode}/data`). MQTT payloads use the gateway protocol structure `{timestamp, dataType, status, data:{temperature, speed, ...}}`.
 
 ---
 
-## 10. 常见问题
+## 9. Notes
 
-### Q1: docker 命令找不到
-**A**: 安装 Docker Desktop 并重启电脑
-
-### Q2: 前端无法登录
-**A**: 检查数据库是否初始化，确认账号 admin/admin123 存在；再确认各服务 `JWT_SECRET` 环境变量一致（不一致会导致 token 解析失败）
-
-### Q3: 微服务无法启动
-**A**: 检查端口占用，确保基础设施服务正常运行；确认已设置 `JWT_SECRET`（缺失或长度 < 32 时服务启动即失败，日志会提示）
-
-### Q4: 生产环境接口 404
-**A**: 前端生产构建 `VITE_API_BASE_URL=/api`，请求必须经网关转发（Nginx 将 `/api/**` 代理到 mes-gateway:9090）；若直接部署到子路径，需同步调整 Nginx 与 `CORS_ALLOWED_ORIGINS`
-
-### Q5: WebSocket 连不上
-**A**: 前端 WebSocket 走网关 `/api/ws/dashboard?token=<JWT>`；检查网关是否已启动、token 是否有效（过期会 401 拒绝握手）；Nginx 场景需配置 WebSocket Upgrade 头
+1. **First startup**: `npm run dev` automatically runs `sql/init.sql` and all `sql/V*.sql` on a fresh `mes_db`; for the manual approach, run `sql/init.sql` first, and upgrade older databases by running `sql/V*.sql` in natural version order (the scripts are idempotent and can be run repeatedly)
+2. **Docker command**: On Windows, use `docker compose` (with a space)
+3. **Frontend account**: admin / admin123
+4. **AI models**: Sample models; replace them after training on real data
+5. **Docker runs infrastructure only**: MySQL, Redis, InfluxDB, Kafka, Zookeeper, and EMQX are orchestrated together by `docker-compose.yml`, while Java services and other applications run directly on the host (`-f docker-compose.yml -f docker-compose.dev.yml` provides a containerized backend option)
+6. **AI service port**: The AI service uses port 8087, resolving the port conflict with InfluxDB on 8086
+7. **Docker image pulls**: `docker-daemon.json` is preconfigured with working registry mirrors (daocloud/1panel/rat); if direct Docker Hub access times out, you can set up your own proxy. Note that mirrors such as USTC/163/Baidu/docker-cn have all been shut down
+8. **Device simulator**: On startup, it automatically probes the API gateway and EMQX addresses (falling back to localhost on failure); after connecting to the API it automatically loads existing devices, and checking the "Participate in simulation" checkbox enables batch selection and control; data push frequency, scenarios, and parameters are automatically persisted to `%APPDATA%/MESDeviceSimulator/config.json`
+9. **JWT secret**: All Java services and the AI service must be configured with the same `JWT_SECRET` (≥ 32 characters); startup fails if it is missing. Never deploy to production with a default or public key
+10. **Password changes**: When an administrator creates/updates a user in "User Management", the password is automatically BCrypt-hashed before being stored; login no longer supports plaintext fallback
+11. **Stop commands**: `npm run dev:stop` terminates the application process tree based on the PIDs in `var/dev/state.json` (using `taskkill /T /F` on Windows and process-group signals on Unix-like systems), while keeping infrastructure running; `npm run dev:down` also shuts down the Docker containers. `make stop` can only be used when `make` is installed (and only handles Java PID files)
 
 ---
 
-*最后更新：2026-08-14*
+## 10. FAQ
 
+### Q1: docker command not found
+**A**: Install Docker Desktop and restart your computer.
+
+### Q2: Frontend cannot log in
+**A**: Check whether the database has been initialized and confirm that the account admin/admin123 exists; then confirm that the `JWT_SECRET` environment variable is the same across all services (a mismatch causes token parsing to fail).
+
+### Q3: Microservices fail to start
+**A**: Check port usage and make sure the infrastructure services are running properly; confirm that `JWT_SECRET` is set (if missing or shorter than 32 characters, services fail at startup and log a message).
+
+### Q4: 404 from production APIs
+**A**: The frontend production build uses `VITE_API_BASE_URL=/api`, so requests must be forwarded through the gateway (Nginx proxies `/api/**` to mes-gateway:9090). If deploying under a subpath, update both Nginx and `CORS_ALLOWED_ORIGINS` accordingly.
+
+### Q5: WebSocket cannot connect
+**A**: The frontend WebSocket connects through the gateway at `/api/ws/dashboard?token=<JWT>`; check that the gateway is running and the token is valid (expired tokens cause the handshake to be rejected with 401). In Nginx deployments, configure the WebSocket Upgrade headers.
+
+---
+
+*Last updated: 2026-08-14*

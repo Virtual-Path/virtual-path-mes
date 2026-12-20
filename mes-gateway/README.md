@@ -1,71 +1,73 @@
-# mes-gateway — API 网关
+**English** | [简体中文](README.zh-CN.md)
 
-Spring Cloud Gateway 统一入口，全链路 JWT 鉴权与跨域管理。
+# mes-gateway — API Gateway
 
-## 功能
+Unified entry point built on Spring Cloud Gateway, with end-to-end JWT authentication and CORS management.
 
-- **统一路由**：`/api/**` 前缀路由到 6 个后端服务（StripPrefix=1，AI 服务 StripPrefix=2）
-- **全局 JWT 鉴权**（`JwtAuthGlobalFilter`）：除登录/注册/健康检查外，所有请求必须携带 `Authorization: Bearer <JWT>`，未携带/失效返回 401
-- **用户身份透传**：校验通过后向后端注入 `X-User-Id` / `X-User-Name` / `X-User-Role` 请求头
-- **CORS 白名单**：`CORS_ALLOWED_ORIGINS`（默认 `http://localhost:3000,http://localhost:5173`）+ credentials
-- **WebSocket 路由**：`/api/ws/**` → 看板服务（`ws://` scheme）
+## Features
 
-## 技术栈
+- **Unified Routing**: `/api/**` prefix routes to 6 backend services (StripPrefix=1; StripPrefix=2 for the AI service)
+- **Global JWT Authentication** (`JwtAuthGlobalFilter`): except for login/registration/health check, all requests must carry `Authorization: Bearer <JWT>`; missing/invalid tokens return 401
+- **User Identity Propagation**: after successful verification, injects `X-User-Id` / `X-User-Name` / `X-User-Role` request headers into the backend
+- **CORS Whitelist**: `CORS_ALLOWED_ORIGINS` (default `http://localhost:3000,http://localhost:5173`) + credentials
+- **WebSocket Routing**: `/api/ws/**` → dashboard service (`ws://` scheme)
 
-| 组件 | 版本 |
+## Tech Stack
+
+| Component | Version |
 |------|------|
 | Spring Cloud Gateway | 4.1.5 |
 | jjwt (HS256/384/512) | 0.12.x |
 | Spring Boot Actuator | 3.3.13 |
 
-## 端口
+## Port
 
-`9090`（Docker 映射 `9090:9090`）
+`9090` (Docker mapping `9090:9090`)
 
-## 路由表
+## Route Table
 
-| 路由 | 后端服务 | StripPrefix |
+| Route | Backend Service | StripPrefix |
 |------|---------|-------------|
 | `/api/auth/**` | mes-auth:8081 | 1 |
 | `/api/workorder/**` | mes-workorder:8082 | 1 |
 | `/api/process/**` | mes-process:8083 | 1 |
 | `/api/quality/**` | mes-quality:8084 | 1 |
-| `/api/dashboard/**`、`/api/alarm/**` | mes-dashboard:8085 | 1 |
+| `/api/dashboard/**`, `/api/alarm/**` | mes-dashboard:8085 | 1 |
 | `/api/ai/**` | mes-ai-service:8087 | 2 |
 | `/api/ws/**` | mes-dashboard:8085 (WebSocket) | 1 |
 
-## 快速启动
+## Quick Start
 
 ```bash
-# 本地（自动读取项目根目录 .env 的 JWT_SECRET）
+# Local (automatically reads JWT_SECRET from the .env in the project root)
 mvn spring-boot:run -pl mes-gateway
 
 # Docker
 docker compose -f docker-compose.dev.yml up mes-gateway
 ```
 
-## 核心配置
+## Core Configuration
 
 ```yaml
 jwt:
-  secret: ${JWT_SECRET:}          # 必填（>= 32 字符），与所有服务一致
+  secret: ${JWT_SECRET:}          # Required (>= 32 characters), consistent across all services
 mes:
   security:
-    whitelist: /api/auth/login,/api/auth/register,/actuator/**   # 可覆盖
+    whitelist: /api/auth/login,/api/auth/register,/actuator/**   # Overridable
 ```
 
-## 目录结构
+## Directory Structure
 
 ```
 src/main/java/com/mes/gateway/
 ├── GatewayApplication.java
 └── filter/
-    └── JwtAuthGlobalFilter.java   # 全局 JWT 鉴权过滤器
+    └── JwtAuthGlobalFilter.java   # Global JWT authentication filter
 ```
 
-## 相关文档
+## Related Documentation
 
-- [开发指南](../docs/DEVELOPMENT.md)
-- [安全说明](../SECURITY.md)
+- [Development Guide](../docs/DEVELOPMENT.md)
+- [Security Policy](../SECURITY.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

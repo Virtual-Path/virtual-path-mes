@@ -1,45 +1,47 @@
-# SQL 脚本
+**English** | [简体中文](README.zh-CN.md)
 
-## 文件清单
+# SQL Scripts
 
-| 文件 | 作用 |
+## File List
+
+| File | Purpose |
 |------|------|
-| `init.sql` | **权威 schema + 基础数据**。全新部署只需导入这一个文件 |
-| `V2__add_delete_fields.sql` | 补 `deleted_time` / `deleted_by` 字段 |
-| `V3__init_quality.sql` | 质量模块示例数据（建表职责已收敛到 `init.sql`） |
-| `V4__permission_enhance.sql` | 权限增强：`sys_user.role_id`、`sort` 字段 |
-| `V5__alarm_event.sql` | 告警事件表 `dash_alarm_event` |
-| `V5_5__fix_unique_constraint.sql` | 唯一键改为 `(col, deleted)` 复合键 |
-| `V6__bom_inventory.sql` | 物料 / BOM / 库存表 |
-| `V6_1__seed_data.sql` | 物料与 BOM 示例数据（按业务唯一键解析外键，不写死自增 ID） |
-| `V7__ai_chat_history.sql` | AI 会话表 |
-| `V8__ai_analysis_history.sql` | AI 分析历史表 |
-| `V9__schema_fix.sql` | 用户档案字段与 `uk_username` 重建 |
-| `V10__planning_board.sql` | 排产看板：`sort_order` 字段与初始排序 |
-| `V10_1__planning_board_demo.sql` | 排产看板示例数据（`schema_migration_marker` 保证只执行一次） |
-| `V11__aps_scheduling.sql` | APS 排程相关表 |
-| `V12__planning_permissions.sql` | 排产相关菜单与权限 |
-| `V13__sync_permission_codes.sql` | 权限码与前端对齐（幂等） |
-| `V14__add_device_type.sql` | 设备类型字段 |
-| `V15__fix_qms_schema_drift.sql` | 修复旧版 V3 造成的质量表结构漂移 + 补齐唯一键 |
-| `V16__user_settings.sql` | `sys_user.settings` 独立列（个人设置不再复用 `avatar`） |
-| `V17__fix_alarm_event_level.sql` | 修复旧版 V5 建表后 `init.sql` 漏掉的 `dash_alarm_event.level` 列（幂等） |
+| `init.sql` | **Authoritative schema + base data**. For a fresh deployment, only this file needs to be imported |
+| `V2__add_delete_fields.sql` | Add the `deleted_time` / `deleted_by` columns |
+| `V3__init_quality.sql` | Sample data for the quality module (table-creation responsibility has been consolidated into `init.sql`) |
+| `V4__permission_enhance.sql` | Permission enhancements: `sys_user.role_id`, `sort` columns |
+| `V5__alarm_event.sql` | Alarm event table `dash_alarm_event` |
+| `V5_5__fix_unique_constraint.sql` | Change unique keys to `(col, deleted)` composite keys |
+| `V6__bom_inventory.sql` | Material / BOM / inventory tables |
+| `V6_1__seed_data.sql` | Sample data for materials and BOMs (resolves foreign keys by business unique keys, does not hardcode auto-increment IDs) |
+| `V7__ai_chat_history.sql` | AI conversation tables |
+| `V8__ai_analysis_history.sql` | AI analysis history table |
+| `V9__schema_fix.sql` | User profile fields and `uk_username` rebuild |
+| `V10__planning_board.sql` | Scheduling board: `sort_order` column and initial ordering |
+| `V10_1__planning_board_demo.sql` | Scheduling board sample data (`schema_migration_marker` ensures it runs only once) |
+| `V11__aps_scheduling.sql` | APS scheduling-related tables |
+| `V12__planning_permissions.sql` | Scheduling-related menus and permissions |
+| `V13__sync_permission_codes.sql` | Permission codes aligned with the frontend (idempotent) |
+| `V14__add_device_type.sql` | Device type column |
+| `V15__fix_qms_schema_drift.sql` | Fix quality table schema drift caused by older V3 + complete unique keys |
+| `V16__user_settings.sql` | Dedicated `sys_user.settings` column (personal settings no longer reuse `avatar`) |
+| `V17__fix_alarm_event_level.sql` | Fix the `dash_alarm_event.level` column missing from `init.sql` after older V5 table creation (idempotent) |
+| `V18__work_report_audit.sql` | Add `audit_status` / `audit_remark` / `audit_by` / `audit_time` report audit columns to `wo_work_report`; legacy rows default to `APPROVED` (idempotent) |
 
-## 使用方式
+## Usage
 
-### 全新安装
+### Fresh Installation
 
 ```bash
-# 全新部署只导这一个文件——它已包含全部 30 张表的最终结构
+# For a fresh deployment import only this file — it already contains the final structure of all 30 tables
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
-> 注意：命令中**必须带数据库名 `mes_db`**。虽然每个脚本内部都有 `USE mes_db;`，
-> 但显式指定更稳妥，也便于在 CI 中复用。
+> Note: the command **must include the database name `mes_db`**. Although every script contains `USE mes_db;` internally, specifying it explicitly is safer and makes it easier to reuse in CI.
 
-### 旧库升级
+### Upgrading an Existing Database
 
-已有部署请按版本号**升序**执行迁移，不要重跑 `init.sql`（会清空数据）：
+For existing deployments, execute migrations in **ascending** version order; do not re-run `init.sql` (it will wipe data):
 
 ```bash
 for f in $(ls sql/V*.sql | sort -V); do
@@ -48,17 +50,15 @@ for f in $(ls sql/V*.sql | sort -V); do
 done
 ```
 
-> `sort -V` 是**版本号排序**。直接 `ls sql/V*.sql` 得到的是字典序，
-> 结果会是 `V10, V10_1, V11, ..., V14, V2, V3, ...`——V10 会先于 V2 执行。
-> 历史上还存在两个 `V6__*.sql`（重复版本号），现已重命名为 `V6__bom_inventory.sql`
-> 与 `V6_1__seed_data.sql`。
+> `sort -V` is **version-number sorting**. Plain `ls sql/V*.sql` yields lexicographic order, which would produce `V10, V10_1, V11, ..., V14, V2, V3, ...` — V10 would run before V2.
+> Historically there were also two `V6__*.sql` files (duplicate version numbers); they have now been renamed to `V6__bom_inventory.sql` and `V6_1__seed_data.sql`.
 
-## 幂等性
+## Idempotency
 
-所有迁移脚本均可**安全重复执行**。已验证的方式：
+All migration scripts can be **safely executed repeatedly**. Verified approach:
 
 ```bash
-# 连续执行两遍，第二遍必须 0 ERROR 且行数不变
+# Run twice consecutively; the second run must produce 0 ERROR and leave row counts unchanged
 for i in 1 2; do
   for f in $(ls sql/V*.sql | sort -V); do
     mysql -uroot -p --default-character-set=utf8mb4 mes_db < "$f"
@@ -66,37 +66,36 @@ for i in 1 2; do
 done
 ```
 
-| 脚本 | 幂等实现方式 |
+| Script | Idempotency Implementation |
 |------|--------------|
-| `V2` / `V4` / `V9` | 存储过程先检测列/索引是否存在，存在则跳过 |
-| `V3` | 仅示例数据，`NOT EXISTS` 守卫；**不再 DROP TABLE** |
-| `V5_5` / `V15` | `ensure_unique` 过程比对列序列，相同则跳过 |
-| `V6_1` | `INSERT ... WHERE NOT EXISTS` 防重复（`bom_item` 无唯一键）+ 外键按 `material_code` / `bom_code` 子查询解析 |
-| `V10` | 仅处理 `sort_order` 为 0/NULL 的行，**不覆盖已有排产顺序** |
-| `V10_1` | `schema_migration_marker` 标记只执行一次，不再覆盖用户手动调整的排产时间 |
-| `V12` / `V13` / `V16` | `NOT EXISTS`/存在性检测，重复执行安全 |
+| `V2` / `V4` / `V9` | Stored procedures first check whether the column/index exists, and skip if it does |
+| `V3` | Sample data only, guarded by `NOT EXISTS`; **no longer DROP TABLE** |
+| `V5_5` / `V15` | The `ensure_unique` procedure compares the column sequence and skips if identical |
+| `V6_1` | `INSERT ... WHERE NOT EXISTS` prevents duplicates (`bom_item` has no unique key) + foreign keys resolved by subqueries on `material_code` / `bom_code` |
+| `V10` | Only processes rows whose `sort_order` is 0/NULL, **does not overwrite existing scheduling order** |
+| `V10_1` | The `schema_migration_marker` marker ensures it runs only once, no longer overwriting scheduling times manually adjusted by users |
+| `V12` / `V13` / `V16` | `NOT EXISTS`/existence checks; safe to re-run |
+| `V14` / `V17` | Checks `information_schema` for the column and skips if already present |
+| `V18` | Stored procedure checks each column and skips existing audit columns; legacy reports are marked `APPROVED` |
 
-> ⚠️ **关于 `V10_1`**：早期版本每次执行都会重排全部工单的计划时间，重跑会覆盖用户已排好的生产顺序；现已加标记表保护。`init.sql` 含 `DROP TABLE IF EXISTS`，仅用于**全新部署**，旧库请按序执行 `V*.sql`。
+> **About `V10_1`**: Early versions rescheduled the planned times of all work orders on every execution, so re-running would overwrite the production order already scheduled by users; a marker table guard has now been added. `init.sql` contains `DROP TABLE IF EXISTS` and is only for **fresh deployments**; for existing databases, execute `V*.sql` in order.
 
-> ⚠️ **关于 `V10`**：早期版本会无条件按 `planned_start_time` 重算所有工单的
-> `sort_order`，而该字段是 APS 排产看板的实时调度顺序，重跑会**静默清空用户
-> 已排好的生产顺序**。现已改为只初始化「从未排过产」的行。
+> **About `V10`**: Early versions unconditionally recalculated `sort_order` for all work orders based on `planned_start_time`, but this field is the real-time dispatch order on the APS scheduling board, so re-running would **silently clear the production order already scheduled by users**. It has now been changed to only initialize rows that have "never been scheduled".
 
-## schema 一致性保证
+## Schema Consistency Guarantee
 
-`init.sql` 不是手写维护的，而是由「`init.sql` + `V2 ~ V17`」在 MySQL 8.0.33
-上实跑后用 `mysqldump` 重新导出的，因此两条路径最终结构完全一致（含 `sys_user.settings` 与 `dash_alarm_event.level`）。
-本地开发也可直接执行 `npm run dev:db -- migrate`（按版本号自然排序、幂等）或 `npm run dev`（全新库自动执行 `init.sql` + 全部迁移）。
+`init.sql` is not maintained by hand; instead, it is re-exported with `mysqldump` after actually running "`init.sql` + `V2 ~ V18`" on MySQL 8.0.33, so the final structures of the two paths are completely identical (including `sys_user.settings`, `dash_alarm_event.level` and `wo_work_report.audit_*`).
+For local development you can also directly run `npm run dev:db -- migrate` (natural version-number sorting, idempotent) or `npm run dev` (a fresh database automatically executes `init.sql` + all migrations).
 
-修改表结构时的正确流程：
+Correct workflow when modifying table structures:
 
-1. 新增一个 `V<n>__*.sql` 迁移；
-2. 重建空库：`CREATE DATABASE t;` → 导入 `init.sql` → 按序执行全部迁移；
-3. 用 `mysqldump --no-data` 重新导出并覆盖 `init.sql`；
-4. 验证两条路径的 `information_schema.COLUMNS` / `STATISTICS` 完全一致。
+1. Add a new `V<n>__*.sql` migration;
+2. Rebuild an empty database: `CREATE DATABASE t;` → import `init.sql` → execute all migrations in order;
+3. Re-export with `mysqldump --no-data` and overwrite `init.sql`;
+4. Verify that `information_schema.COLUMNS` / `STATISTICS` are completely identical on both paths.
 
-历史上曾出现过三类漂移，均已修复，勿回退：
+Three types of drift have occurred historically, all of which have been fixed; do not regress them:
 
-- `uk_order_no` / `uk_template_code` / `uk_device_code` 在两条路径下分别是单列与复合键；
-- `uk_template_parameter` / `uk_work_report` 只在升级路径存在；
-- `sys_role_permission` 完全没有唯一约束。
+- `uk_order_no` / `uk_template_code` / `uk_device_code` are single-column keys on one path and composite keys on the other;
+- `uk_template_parameter` / `uk_work_report` only exist on the upgrade path;
+- `sys_role_permission` has no unique constraint at all.

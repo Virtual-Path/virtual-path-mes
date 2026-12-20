@@ -1,3 +1,5 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # Visual identity
 
 Brand kit for Virtual Path MES. The emblem is a 180°-symmetric cut-corner plate — a square with

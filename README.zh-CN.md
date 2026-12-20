@@ -10,7 +10,7 @@
 
 [![Download v1.1.0](https://img.shields.io/badge/Download-v1.1.0-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
 [![快速开始](https://img.shields.io/badge/%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B-5_%E5%88%86%E9%92%9F-161B22?style=for-the-badge&logo=readme&logoColor=white)](#快速开始)
-[![路线图](https://img.shields.io/badge/%E8%B7%AF%E7%BA%BF%E5%9B%BE-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.md)
+[![路线图](https://img.shields.io/badge/%E8%B7%AF%E7%BA%BF%E5%9B%BE-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.zh-CN.md)
 [![Good First Issues](https://img.shields.io/badge/Good_First_Issues-%E5%8F%82%E4%B8%8E%E8%B4%A1%E7%8C%AE-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
 
 [English](README.md) · **简体中文**
@@ -43,7 +43,7 @@
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
-[快速开始](#快速开始) · [核心能力](#核心能力) · [系统架构](#系统架构) · [界面预览](#界面预览) · [路线图](docs/ROADMAP.md) · [文档](#文档)
+[快速开始](#快速开始) · [核心能力](#核心能力) · [系统架构](#系统架构) · [界面预览](#界面预览) · [路线图](docs/ROADMAP.zh-CN.md) · [文档](#文档)
 
 </div>
 
@@ -450,7 +450,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
     <img src="mes-frontend/public/brand-wordmark.svg" alt="Virtual Path MES wordmark" width="360" />
   </picture>
   <br />
-  <sub>完整品牌资产、SVG 源文件、社交预览图与 Sigilgen 场景文件见 <a href="docs/brand/README.md"><code>docs/brand/</code></a></sub>
+  <sub>完整品牌资产、SVG 源文件、社交预览图与 Sigilgen 场景文件见 <a href="docs/brand/README.zh-CN.md"><code>docs/brand/</code></a></sub>
 </p>
 
 ---
@@ -459,7 +459,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 
 | 资源 | 说明 |
 | --- | --- |
-| [路线图](docs/ROADMAP.md) | v1.2.0 与 v1.3.0 里程碑、主题与进展 |
+| [路线图](docs/ROADMAP.zh-CN.md) | v1.2.0 与 v1.3.0 里程碑、主题与进展 |
 | [公开路线图 Issue](https://github.com/Virtual-Path/virtual-path-mes/issues/78) | 置顶的总览索引，关联全部路线图议题 |
 | [v1.2.0 里程碑](https://github.com/Virtual-Path/virtual-path-mes/milestone/1) | 车间体验、分析能力与开发者生态 |
 | [v1.3.0 里程碑](https://github.com/Virtual-Path/virtual-path-mes/milestone/2) | 企业集成、可观测性与 AI 运维 |
@@ -474,18 +474,18 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 
 | 文档 | 说明 |
 | --- | --- |
-| [文档中心](docs/README.md) | 全部项目文档与模块 README 入口 |
-| [路线图](docs/ROADMAP.md) | 公开路线图、里程碑与新手任务 |
-| [开发指南](docs/DEVELOPMENT.md) | 本地环境、架构约定、接口调试与端口说明 |
-| [部署文档](docs/DEPLOYMENT.md) | Docker Compose 部署、环境变量与生产检查清单 |
-| [数据库设计](docs/DATABASE.md) | 表结构、ER 关系、初始化与迁移脚本 |
-| [更新日志](docs/CHANGELOG.md) | 完整版本历史（当前版本 **v1.1.0**） |
-| [品牌规范](docs/brand/README.md) | Logo 设计理念、色彩、字体、社交预览图与资产生成方式 |
-| [贡献指南](CONTRIBUTING.md) | 贡献流程、代码规范与 PR 检查清单 |
-| [安全策略](SECURITY.md) | 支持版本与漏洞报告方式 |
-| [行为准则](CODE_OF_CONDUCT.md) | 社区协作规范 |
+| [文档中心](docs/README.zh-CN.md) | 全部项目文档与模块 README 入口 |
+| [路线图](docs/ROADMAP.zh-CN.md) | 公开路线图、里程碑与新手任务 |
+| [开发指南](docs/DEVELOPMENT.zh-CN.md) | 本地环境、架构约定、接口调试与端口说明 |
+| [部署文档](docs/DEPLOYMENT.zh-CN.md) | Docker Compose 部署、环境变量与生产检查清单 |
+| [数据库设计](docs/DATABASE.zh-CN.md) | 表结构、ER 关系、初始化与迁移脚本 |
+| [更新日志](docs/CHANGELOG.zh-CN.md) | 完整版本历史（当前版本 **v1.1.0**） |
+| [品牌规范](docs/brand/README.zh-CN.md) | Logo 设计理念、色彩、字体、社交预览图与资产生成方式 |
+| [贡献指南](CONTRIBUTING.zh-CN.md) | 贡献流程、代码规范与 PR 检查清单 |
+| [安全策略](SECURITY.zh-CN.md) | 支持版本与漏洞报告方式 |
+| [行为准则](CODE_OF_CONDUCT.zh-CN.md) | 社区协作规范 |
 
-各模块 README：[`mes-gateway`](mes-gateway/README.md)、[`mes-auth`](mes-auth/README.md)、[`mes-workorder`](mes-workorder/README.md)、[`mes-process`](mes-process/README.md)、[`mes-quality`](mes-quality/README.md)、[`mes-dashboard`](mes-dashboard/README.md)、[`mes-ai-service`](mes-ai-service/README.md)、[`mes-frontend`](mes-frontend/README.md)、[`mes-device-gateway`](mes-device-gateway/README.md)、[`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.md)、[`sql`](sql/README.md)、[`scripts`](scripts/README.md)。
+各模块 README：[`mes-gateway`](mes-gateway/README.zh-CN.md)、[`mes-auth`](mes-auth/README.zh-CN.md)、[`mes-workorder`](mes-workorder/README.zh-CN.md)、[`mes-process`](mes-process/README.zh-CN.md)、[`mes-quality`](mes-quality/README.zh-CN.md)、[`mes-dashboard`](mes-dashboard/README.zh-CN.md)、[`mes-ai-service`](mes-ai-service/README.zh-CN.md)、[`mes-frontend`](mes-frontend/README.zh-CN.md)、[`mes-device-gateway`](mes-device-gateway/README.zh-CN.md)、[`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.zh-CN.md)、[`sql`](sql/README.zh-CN.md)、[`scripts`](scripts/README.zh-CN.md)。
 
 ---
 
@@ -494,8 +494,8 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 欢迎任何形式的贡献 —— 缺陷修复、功能开发、文档完善、翻译改进与设备适配器。
 
 1. **Fork** 仓库并从 `master` 拉取分支（大型功能建议基于 `develop`）
-2. **选择任务** —— 从 [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 或 [路线图](docs/ROADMAP.md) 开始
-3. **编码**，遵循 [贡献指南](CONTRIBUTING.md) 与现有项目规范
+2. **选择任务** —— 从 [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 或 [路线图](docs/ROADMAP.zh-CN.md) 开始
+3. **编码**，遵循 [贡献指南](CONTRIBUTING.zh-CN.md) 与现有项目规范
 4. **本地验证**：
    ```bash
    # 前端
@@ -505,7 +505,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
    ```
 5. **提交** Pull Request，并按模板说明变更内容
 
-[提交缺陷](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [功能建议](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [报告安全问题](SECURITY.md)
+[提交缺陷](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [功能建议](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [报告安全问题](SECURITY.zh-CN.md)
 
 ---
 

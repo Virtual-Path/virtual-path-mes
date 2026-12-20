@@ -1,15 +1,17 @@
-# Virtual Path MES 服务器部署指南
+**English** | [简体中文](DEPLOYMENT.zh-CN.md)
 
-> 目标：在 Linux 服务器上部署完整 MES 系统（微服务 + 前端 + AI），并启用**动态设备展示**（3D 数字孪生）。
-> 本文档基于当前代码实际行为编写，命令可直接照抄。
+# Virtual Path MES Server Deployment Guide
+
+> Goal: Deploy the complete MES system (microservices + frontend + AI) on a Linux server and enable the **dynamic device display** (3D digital twin).
+> This document is written against the current actual behavior of the code; commands can be copied and run as-is.
 
 ---
 
-## 1. 架构总览
+## 1. Architecture Overview
 
 ```
-浏览器 ──https──▶ Cloudflare Tunnel ──http──▶ mes-frontend (nginx:3000, 容器)
-                                                  ├── 静态资源 (构建产物内置镜像)
+Browser ──https──▶ Cloudflare Tunnel ──http──▶ mes-frontend (nginx:3000, container)
+                                                  ├── Static assets (build output baked into image)
                                                   ├── /api/** ──▶ mes-gateway :9090
                                                   │   ├── /api/auth/**      → mes-auth :8081
                                                   │   ├── /api/workorder/** → mes-workorder :8082
@@ -18,195 +20,195 @@
                                                   │   ├── /api/dashboard/** → mes-dashboard :8085
                                                   │   ├── /api/ws/** (WS)   → mes-dashboard :8085
                                                   │   └── /api/ai/**        → mes-ai-service :8087 (StripPrefix=2)
-                                                  └── /health (探活)
+                                                  └── /health (liveness probe)
 
-中间件: MySQL:3306  Redis:6379  Kafka:9092  Zookeeper:2181  EMQX:1883/18083  InfluxDB:8086
+Middleware: MySQL:3306  Redis:6379  Kafka:9092  Zookeeper:2181  EMQX:1883/18083  InfluxDB:8086
 ```
 
-**编排文件职责（三文件叠加）**：
+**Orchestration file responsibilities (three files layered together):**
 
-| 文件 | 内容 | 何时用 |
+| File | Contents | When to Use |
 |------|------|--------|
-| `docker-compose.yml` | 基础设施：mysql / redis / influxdb / zookeeper / kafka / emqx + mes-network（本地开发也可单独使用） | 必用 |
-| `docker-compose.dev.yml` | 6 个 Java 微服务（build + 环境变量锚点） | 后端容器化部署时必用 |
-| `docker-compose.prod.yml` | mes-ai-service + mes-frontend（build args） | 生产部署叠加 |
+| `docker-compose.yml` | Infrastructure: mysql / redis / influxdb / zookeeper / kafka / emqx + mes-network (can also be used alone for local development) | Required |
+| `docker-compose.dev.yml` | 6 Java microservices (build + environment variable anchors) | Required when deploying the backend in containers |
+| `docker-compose.prod.yml` | mes-ai-service + mes-frontend (build args) | Layered on for production deployment |
 
-**动态设备展示数据链路**：
+**Dynamic device display data flow:**
 
 ```
-设备模拟器 ──HTTP──▶ mes-dashboard(/api/dashboard/device/simulate) ──Redis 实时缓存──▶ WebSocket(/api/ws/dashboard) ──▶ 前端 3D 孪生
+Device simulator ──HTTP──▶ mes-dashboard(/api/dashboard/device/simulate) ──Redis real-time cache──▶ WebSocket(/api/ws/dashboard) ──▶ frontend 3D twin
 ```
 
 ---
 
-## 2. 服务器要求
+## 2. Server Requirements
 
-| 项目 | 要求 |
+| Item | Requirement |
 |------|------|
-| 操作系统 | Linux（Alibaba Cloud Linux / Ubuntu 22.04+ / Debian 12 均可） |
-| Docker | 20.10+，含 compose v2 插件 |
-| CPU | ≥ 4 核 |
-| 内存 | ≥ 8 GB（MySQL 512M + Kafka 512M + 6 个 Java 各 512M + AI 1G + 前端构建峰值） |
-| 磁盘 | ≥ 20 GB 可用（构建前端 node_modules 与镜像层需要，建议 30 GB） |
-| 出网 | AI 大模型功能需访问智谱 API；npm/pip/apt 已配国内镜像源 |
+| Operating system | Linux (Alibaba Cloud Linux / Ubuntu 22.04+ / Debian 12 all work) |
+| Docker | 20.10+, with the compose v2 plugin |
+| CPU | ≥ 4 cores |
+| Memory | ≥ 8 GB (MySQL 512M + Kafka 512M + 6 Java services at 512M each + AI 1G + frontend build peak) |
+| Disk | ≥ 20 GB available (needed for building frontend node_modules and image layers; 30 GB recommended) |
+| Outbound network | AI LLM features need access to the Zhipu API; npm/pip/apt are already configured with Mainland China mirrors |
 
 ---
 
-## 3. 快速部署（全新服务器）
+## 3. Quick Deployment (Fresh Server)
 
-### 3.1 获取代码
+### 3.1 Get the Code
 
 ```bash
 git clone https://github.com/xianshi3/virtual-path-mes.git
 cd virtual-path-mes
 ```
 
-> 国内服务器拉不动 GitHub 时，可在本机打包上传（排除 node_modules/.venv/.git，但 **jar 必须单独上传**，见 3.3）。
+> If a server in Mainland China cannot reach GitHub, you can package and upload the project from your local machine (exclude node_modules/.venv/.git, but **JARs must be uploaded separately**; see 3.3).
 
-### 3.2 配置环境变量
+### 3.2 Configure Environment Variables
 
 ```bash
 cp .env.example .env
-vim .env   # 必填 .env.example 中所有「部署必填」项（JWT_SECRET、MYSQL_ROOT_PASSWORD、REDIS_PASSWORD、INFLUXDB_TOKEN、INFLUXDB_ADMIN_PASSWORD、EMQX_DEFAULT_PASSWORD）；ZHIPU_API_KEY 按需填写
+vim .env   # Fill in all "Required for deployment" entries in .env.example (JWT_SECRET, MYSQL_ROOT_PASSWORD, REDIS_PASSWORD, INFLUXDB_TOKEN, INFLUXDB_ADMIN_PASSWORD, EMQX_DEFAULT_PASSWORD); set ZHIPU_API_KEY as needed
 ```
 
-环境变量清单见 [§4](#4-环境变量清单)。
+See [§4](#4-environment-variable-reference) for the full environment variable list.
 
-### 3.3 构建 Java 服务 jar【关键】
+### 3.3 Build Java Service JARs [Critical]
 
-6 个 Java 服务的 Dockerfile 是 `COPY target/mes-*.jar`（**镜像内不跑 Maven**，服务器无需装 Maven/下载依赖）：
+The Dockerfiles for the 6 Java services use `COPY target/mes-*.jar` (**Maven does not run inside the image**, so the server does not need Maven or dependency downloads):
 
-**方案 A（推荐）：本机构建 + 上传 jar**
+**Option A (recommended): Build locally + upload JARs**
 
 ```powershell
-# 本机（需已装 JDK 17 + Maven）
+# Local machine (requires JDK 17 + Maven installed)
 mvn package -DskipTests
 
-# 上传 6 个 jar 到服务器对应目录
-scp mes-*/target/mes-*-1.0.0-SNAPSHOT.jar admin@<服务器IP>:/home/admin/virtual-path-mes/
+# Upload the 6 JARs to the corresponding directories on the server
+scp mes-*/target/mes-*-1.0.0-SNAPSHOT.jar admin@<SERVER_IP>:/home/admin/virtual-path-mes/
 ```
 
-**方案 B：服务器直接构建**（服务器需装 JDK 17 + Maven）
+**Option B: Build directly on the server** (the server needs JDK 17 + Maven installed)
 
 ```bash
 cd /home/admin/virtual-path-mes
 mvn package -DskipTests
 ```
 
-> ⚠️ 常见错误：用 rsync 同步代码时 `--exclude target` 会导致服务器没有 jar、镜像构建失败（`COPY failed: target/... not found`）。
+> **Common mistake:** When syncing code with rsync, `--exclude target` leaves the server without JARs and causes image builds to fail (`COPY failed: target/... not found`).
 
-### 3.4 启动全部服务
+### 3.4 Start All Services
 
 ```bash
 cd /home/admin/virtual-path-mes
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.prod.yml up -d --build
 ```
 
-首次会拉取基础镜像并构建（镜像源配置见 [§5](#5-镜像与构建加速)）。
+The first run pulls base images and builds them (see [§5](#5-image-and-build-acceleration-mainland-china-servers) for mirror configuration).
 
-### 3.5 初始化数据库
+### 3.5 Initialize the Database
 
-**全新部署**：只需导入 `sql/init.sql`（已含全部 30 张表的最新结构，含 device_type 等所有修复）：
+**Fresh deployment**: Import only `sql/init.sql` (it already contains the latest structure for all 30 tables, including all fixes such as device_type):
 
 ```bash
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V17，幂等可重复执行；全新安装只导 init.sql）：
+**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V17, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
 
 ```bash
-# 示例：仅执行 V14（其余 V*.sql 同理，按版本号升序）
+# Example: run only V14 (the same applies to the other V*.sql files, in ascending version order)
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/V14__add_device_type.sql
 ```
 
-### 3.6 验证
+### 3.6 Verify
 
 ```bash
-docker compose ps                                # 所有容器应 healthy
-curl http://localhost:3000/health                # 前端 nginx → OK
-curl http://localhost:9090/actuator/health       # 网关 → {"status":"UP"}
-curl http://localhost:8087/api/v1/health         # AI 服务 → {"status":"healthy",...}
+docker compose ps                                # All containers should be healthy
+curl http://localhost:3000/health                # Frontend nginx → OK
+curl http://localhost:9090/actuator/health       # Gateway → {"status":"UP"}
+curl http://localhost:8087/api/v1/health         # AI service → {"status":"healthy",...}
 ```
 
-浏览器访问 `http://<服务器IP>:3000` 或隧道域名，登录后验证：看板 3D 孪生、AI 对话、设备数据。
+Open `http://<SERVER_IP>:3000` or your tunnel domain in a browser, log in, and verify: dashboard 3D twin, AI chat, and device data.
 
 ---
 
-## 4. 环境变量清单
+## 4. Environment Variable Reference
 
-`docker compose` 自动读取根目录 `.env`。所有键见 `.env.example`：
+`docker compose` automatically reads `.env` from the repository root. All keys are listed in `.env.example`:
 
-| 变量 | 必填 | 默认值 | 用途 |
+| Variable | Required | Default | Purpose |
 |------|:---:|--------|------|
-| `JWT_SECRET` | ✅ | - | 网关 / Java 服务 / AI 共享的 HS256 密钥，≥32 字符 |
-| `MYSQL_ROOT_PASSWORD` | ✅ | - | MySQL root 密码（Java 服务与 AI 连接同一 MySQL） |
-| `REDIS_PASSWORD` | ✅ | - | Redis 口令（compose 开启 `--requirepass`，Java 网关/服务与 AI 共用） |
-| `INFLUXDB_ADMIN_PASSWORD` | ✅ | - | InfluxDB 管理员密码（容器初始化用） |
-| `INFLUXDB_TOKEN` | ✅ | - | InfluxDB API token（看板服务读写时序数据；缺失 compose 拒绝启动） |
-| `EMQX_DEFAULT_PASSWORD` | ✅ | - | EMQX 控制台 / 设备接入口令 |
-| `ZHIPU_API_KEY` | ⚠️ | - | 智谱 AI Key；不填则大模型对话/洞察降级（预测与分析不受影响） |
-| `CORS_ALLOWED_ORIGINS` | - | 见 `mes-gateway` 配置 | 网关跨域白名单（逗号分隔，支持通配符；生产环境请覆盖为自有域名） |
-| `AI_HOST` / `AI_PORT` | - | `0.0.0.0` / `8087` | AI 服务监听覆盖 |
+| `JWT_SECRET` | Yes | - | HS256 secret shared by the gateway / Java services / AI, ≥32 characters |
+| `MYSQL_ROOT_PASSWORD` | Yes | - | MySQL root password (Java services and AI connect to the same MySQL) |
+| `REDIS_PASSWORD` | Yes | - | Redis password (compose enables `--requirepass`, shared by the Java gateway/services and AI) |
+| `INFLUXDB_ADMIN_PASSWORD` | Yes | - | InfluxDB administrator password (used for container initialization) |
+| `INFLUXDB_TOKEN` | Yes | - | InfluxDB API token (the dashboard service reads/writes time-series data; compose refuses to start if missing) |
+| `EMQX_DEFAULT_PASSWORD` | Yes | - | EMQX console / device access password |
+| `ZHIPU_API_KEY` | Recommended | - | Zhipu AI key; if left empty, LLM chat/insights degrade (predictions and analytics are unaffected) |
+| `CORS_ALLOWED_ORIGINS` | - | See `mes-gateway` configuration | Gateway CORS whitelist (comma-separated, wildcards supported; override it with your own domain in production) |
+| `AI_HOST` / `AI_PORT` | - | `0.0.0.0` / `8087` | AI service listen overrides |
 
-> 容器内互连变量（`MYSQL_HOST`/`REDIS_HOST`/`KAFKA_BOOTSTRAP_SERVERS`/`MES_*_URI` 等）已由 compose 的 `x-common-env` 锚点统一注入，**无需也不要在 `.env` 中重复设置**。本地开发可使用 `npm run dev` 自动生成 `.env` 随机密钥并编排基础设施（详见 [开发指南](DEVELOPMENT.md)）。
+> Container-to-container variables (`MYSQL_HOST`/`REDIS_HOST`/`KAFKA_BOOTSTRAP_SERVERS`/`MES_*_URI`, etc.) are injected centrally through the compose `x-common-env` anchor; **there is no need to set them in `.env`, and you should not**. For local development, you can use `npm run dev` to automatically generate random secrets in `.env` and orchestrate the infrastructure (see the [Development Guide](DEVELOPMENT.md)).
 
 ---
 
-## 5. 镜像与构建加速（国内服务器）
+## 5. Image and Build Acceleration (Mainland China Servers)
 
-| 依赖 | 默认源 | 配置位置 |
+| Dependency | Default Source | Configuration Location |
 |------|--------|----------|
-| npm | npmmirror（`registry.npmmirror.com`） | `mes-frontend/Dockerfile` ARG `NPM_REGISTRY` |
-| pip | 官方 PyPI（`pypi.org`） | `mes-ai-service/Dockerfile` ARG `PIP_INDEX`（国内可覆盖为清华源） |
-| apt | 阿里云 Debian 源 | 6 个 Java Dockerfile 内置 sed 替换 |
-| Docker 基础镜像 | Docker Hub | 服务器 `/etc/docker/daemon.json` 配镜像加速器 |
+| npm | npmmirror (`registry.npmmirror.com`) | `mes-frontend/Dockerfile` ARG `NPM_REGISTRY` |
+| pip | Official PyPI (`pypi.org`) | `mes-ai-service/Dockerfile` ARG `PIP_INDEX` (can be overridden to the Tsinghua mirror in Mainland China) |
+| apt | Alibaba Cloud Debian mirrors | Built-in sed replacement in the 6 Java Dockerfiles |
+| Docker base images | Docker Hub | Configure registry mirrors in `/etc/docker/daemon.json` on the server |
 
 ```json
-// /etc/docker/daemon.json（改完 systemctl restart docker）
+// /etc/docker/daemon.json (run systemctl restart docker after editing)
 {
   "registry-mirrors": ["https://docker.m.daocloud.io", "https://dockerproxy.net"]
 }
 ```
 
-### 5.1 前端构建参数
+### 5.1 Frontend Build Arguments
 
-构建期变量通过 compose `build.args` 注入（`.env.production` 不进入镜像上下文）：
+Build-time variables are injected through compose `build.args` (`.env.production` is not included in the image build context):
 
-| 参数 | 值 | 说明 |
+| Argument | Value | Description |
 |------|-----|------|
-| `VITE_API_BASE_URL` | `/api` | axios 全局 baseURL，唯一 `/api` 前缀来源 |
-| `VITE_AI_SERVICE_URL` | `/ai` | 相对路径，拼接后 `/api/ai/**` |
+| `VITE_API_BASE_URL` | `/api` | Global axios baseURL, the single source of the `/api` prefix |
+| `VITE_AI_SERVICE_URL` | `/ai` | Relative path; combined to form `/api/ai/**` |
 
-> ⚠️ **路径规范**：禁止把 `VITE_AI_SERVICE_URL` 写成 `/api/ai`——会与 baseURL 双重拼接成 `/api/api/ai/**`，导致 AI 接口 404/挂起（历史事故）。
+> **Path convention (important)**: Never set `VITE_AI_SERVICE_URL` to `/api/ai` — it will be concatenated twice with the baseURL into `/api/api/ai/**`, causing AI endpoints to return 404 or hang (a past incident).
 
-### 5.2 AI 服务镜像
+### 5.2 AI Service Image
 
-- 依赖已按代码真实 import 精简（**无 torch/CUDA**），镜像约几百 MB
-- `requirements.txt` 仅运行时依赖；训练导出 ONNX 另需 `pip install onnxmltools onnx`（可选）
-- 镜像自带 HEALTHCHECK（`/api/v1/health`）；容器启动自动建表（`CREATE TABLE IF NOT EXISTS`）
-- MySQL/Redis 不可用时自动降级（对话历史缓存不可用，LLM/预测/分析不受影响）
+- Dependencies have been trimmed to match the actual imports in the code (**no torch/CUDA**); the image is a few hundred MB
+- `requirements.txt` contains runtime dependencies only; training and ONNX export additionally require `pip install onnxmltools onnx` (optional)
+- The image includes a built-in HEALTHCHECK (`/api/v1/health`); tables are created automatically on container startup (`CREATE TABLE IF NOT EXISTS`)
+- Automatically degrades when MySQL/Redis are unavailable (conversation history caching is unavailable; LLM/prediction/analytics are unaffected)
 
 ---
 
-## 6. Nginx 与 Cloudflare Tunnel
+## 6. Nginx and Cloudflare Tunnel
 
-### 6.1 容器 nginx（唯一入口，无需额外装）
+### 6.1 Container nginx (the Only Entry Point; No Extra Installation Needed)
 
-`mes-frontend` 内置 `nginx:alpine`（配置 `mes-frontend/nginx.conf`），已含：
-- Vue history 路由 fallback、静态资源 30 天缓存 + gzip
-- `/api/` 反代网关（WebSocket 标准升级写法，路径 `/api/ws/dashboard`）
-- Cloudflare Flexible SSL 的 `X-Forwarded-Proto` 透传（后端正确识别 https）
-- `client_max_body_size 20m`、`server_tokens off`、`/health` 探活
+`mes-frontend` bundles `nginx:alpine` (configured in `mes-frontend/nginx.conf`), which already includes:
+- Vue history route fallback, 30-day static asset caching + gzip
+- `/api/` reverse proxy to the gateway (standard WebSocket upgrade configuration, path `/api/ws/dashboard`)
+- `X-Forwarded-Proto` pass-through for Cloudflare Flexible SSL (so the backend correctly detects https)
+- `client_max_body_size 20m`, `server_tokens off`, `/health` liveness probe
 
-### 6.2 宿主机已装的 nginx
+### 6.2 nginx Already Installed on the Host
 
-**方案 A（推荐）**：停用 —— Tunnel 直连 3000，宿主机 nginx 不需要：
+**Option A (recommended)**: Disable it — the Tunnel connects directly to 3000, so host nginx is not needed:
 
 ```bash
 sudo systemctl stop nginx && sudo systemctl disable nginx
 ```
 
-**方案 B**：只做 80 → 3000 转发：
+**Option B**: Forward 80 → 3000 only:
 
 ```nginx
 # /etc/nginx/conf.d/mes.conf
@@ -228,85 +230,84 @@ server {
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-### 6.3 Cloudflare 设置
+### 6.3 Cloudflare Settings
 
-- `cloudflared` 隧道指向 **`localhost:3000`**（容器 nginx，不是 80）
-- **SSL/TLS 模式必须为 Flexible**（CF 代理 HTTPS → 源站 HTTP）
-- CORS 默认值由 `CORS_ALLOWED_ORIGINS` 控制（`mes-gateway` 的 docker profile 含仓库维护者默认域名）；生产换域名请显式设置 `CORS_ALLOWED_ORIGINS`
-
----
-
-## 7. 动态设备展示（数字孪生数据源）
-
-3D 孪生靠 `mes-dashboard` 的 WebSocket 每 5 秒广播设备状态；设备数据可由：
-- **WPF 模拟器**（Windows 本地开发用，`mes-device-simulator-wpf`）
-- **HTTP 直调**（headless，服务器推荐）：定时 POST `/api/dashboard/device/simulate`
-- **MQTT 全链路**（生产级）：设备 → EMQX → Kafka → dashboard（.NET 网关需自行容器化）
-
-> headless 模拟器脚本 `scripts/device-simulator.py` 尚未实现；需要"设备自动动起来"时再开发。
+- The `cloudflared` tunnel points to **`localhost:3000`** (the container nginx, not port 80)
+- **SSL/TLS mode must be Flexible** (CF proxies HTTPS → origin HTTP)
+- The default CORS value is controlled by `CORS_ALLOWED_ORIGINS` (the `mes-gateway` docker profile includes the repository maintainer's default domain); when changing domains in production, set `CORS_ALLOWED_ORIGINS` explicitly
 
 ---
 
-## 8. 日常运维
+## 7. Dynamic Device Display (Digital Twin Data Source)
+
+The 3D twin relies on the `mes-dashboard` WebSocket broadcasting device status every 5 seconds; device data can come from:
+- **WPF simulator** (for local Windows development, `mes-device-simulator-wpf`)
+- **Direct HTTP calls** (headless, recommended for servers): periodically POST to `/api/dashboard/device/simulate`
+- **Full MQTT pipeline** (production-grade): device → EMQX → Kafka → dashboard (the .NET gateway must be containerized separately)
+
+> The headless simulator script `scripts/device-simulator.py` is not implemented yet; develop it when you need devices to "come alive" automatically.
+
+---
+
+## 8. Daily Operations
 
 ```bash
-# 查看状态/日志
+# Check status/logs
 docker compose ps
 docker compose logs -f mes-dashboard
 docker compose logs -f mes-ai-service
 
-# 更新部署（代码变更后）
+# Update deployment (after code changes)
 git pull
-# 有 Java 源码变更 → 重新上传 6 个 jar（见 3.3）
+# If Java source code changed → re-upload the 6 JARs (see 3.3)
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.prod.yml up -d --build
 
-# 只重建单个服务（如前端改版）
+# Rebuild only a single service (e.g. frontend changes)
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.prod.yml up -d --build mes-frontend
 
-# 清理（磁盘紧张时）
-docker system prune -a -f     # 清无用镜像/构建缓存
-docker compose down           # 停止（保留数据卷）
-docker compose down -v        # 停止并清数据卷（⚠️ 慎用，丢数据）
+# Cleanup (when disk space is low)
+docker system prune -a -f     # Remove unused images/build cache
+docker compose down           # Stop (keep data volumes)
+docker compose down -v        # Stop and delete data volumes (use with caution, data will be lost)
 
-# 数据备份（在容器内使用其环境变量中的 root 口令）
+# Data backup (uses the root password from the container's environment variables)
 docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' > backup-$(date +%F).sql
 ```
 
 ---
 
-## 9. 端口一览与安全
+## 9. Port Overview and Security
 
-| 端口 | 服务 | 建议 |
+| Port | Service | Recommendation |
 |------|------|------|
-| 3000 | 前端 (nginx) | 对外（经 Tunnel） |
-| 9090 | 网关 | 可选直连，建议仅内网 |
-| 8081-8085, 8087 | 后端/AI 微服务 | 仅容器内网 |
-| 3306/6379/9092/2181/1883/18083/8086 | 中间件 | 仅容器内网，**务必安全组不放行公网** |
+| 3000 | Frontend (nginx) | Public (via Tunnel) |
+| 9090 | Gateway | Optional direct access; intranet only recommended |
+| 8081-8085, 8087 | Backend/AI microservices | Container network only |
+| 3306/6379/9092/2181/1883/18083/8086 | Middleware | Container network only; **never allow public access in the security group** |
 
-> compose 中端口映射到 0.0.0.0 是为了宿主机排查方便；生产请用安全组限制 3306 等端口。
+> Ports are mapped to 0.0.0.0 in compose for convenient troubleshooting on the host; in production, restrict ports such as 3306 with security groups.
 
 ---
 
-## 10. 常见问题排查
+## 10. Troubleshooting
 
-| 症状 | 原因 | 处理 |
+| Symptom | Cause | Resolution |
 |------|------|------|
-| Java 镜像构建报 `COPY failed: target/... not found` | 服务器没上传 jar | 见 [§3.3](#33-构建-java-服务-jar关键) |
-| 前端 build 卡死 | npm/pip/Docker 拉官方源 | 见 [§5](#5-镜像与构建加速国内服务器) |
-| 设备批量创建报 `Unknown column 'device_type'` | 旧库缺列 | `sql/V14__add_device_type.sql`（幂等） |
-| dashboard 日志 `Connection to localhost:9092` | Kafka advertised listener 或环境变量名错误 | 已修复于 compose：`KAFKA_BOOTSTRAP_SERVERS=kafka:9092` + advertised `kafka:9092` |
-| AI 接口 404 / 挂起 | 前端双重 `/api/api/ai/` 前缀 | 已修复：`VITE_AI_SERVICE_URL=/ai`；旧镜像需重建 |
-| WS 实时数据不刷新 | Upgrade 头未透传 | 已内置标准 map 写法；确认用仓库版 nginx.conf |
-| 上传/导入 413 | body 超限 | 已内置 `client_max_body_size 20m` |
-| 登录后重定向异常/提示 http | Flexible SSL 下协议被覆盖 | 已内置 `X-Forwarded-Proto` 透传 |
-| 全站 521/522 | Tunnel 指错端口 | `cloudflared` 指向 3000；`curl http://localhost:3000/health` |
-| AI 服务重启失败 | 数据库不可达阻断启动 | 已修复：init_db 降级告警不阻断 |
+| Java image build reports `COPY failed: target/... not found` | JARs were not uploaded to the server | See [§3.3](#33-build-java-service-jars-critical) |
+| Frontend build hangs | npm/pip/Docker pulling from official sources | See [§5](#5-image-and-build-acceleration-mainland-china-servers) |
+| Batch device creation reports `Unknown column 'device_type'` | Old database is missing the column | `sql/V14__add_device_type.sql` (idempotent) |
+| dashboard logs `Connection to localhost:9092` | Wrong Kafka advertised listener or environment variable name | Fixed in compose: `KAFKA_BOOTSTRAP_SERVERS=kafka:9092` + advertised `kafka:9092` |
+| AI endpoints 404 / hang | Frontend double `/api/api/ai/` prefix | Fixed: `VITE_AI_SERVICE_URL=/ai`; old images must be rebuilt |
+| WS real-time data does not refresh | Upgrade header not forwarded | Standard map configuration is built in; confirm you are using the repository version of nginx.conf |
+| Upload/import returns 413 | Request body too large | `client_max_body_size 20m` is built in |
+| Redirect issues / http warning after login | Protocol overwritten under Flexible SSL | `X-Forwarded-Proto` pass-through is built in |
+| Site-wide 521/522 | Tunnel points to the wrong port | Point `cloudflared` to 3000; `curl http://localhost:3000/health` |
+| AI service fails to restart | Unreachable database blocks startup | Fixed: init_db logs a warning and degrades instead of blocking |
 
 ---
 
-## 11. 数据库迁移说明
+## 11. Database Migration Notes
 
-- `sql/init.sql`：全量最新 schema（30 张表），**全新部署只导这一个**
-- `sql/V2__*.sql` ~ `sql/V17__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
-- 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
-
+- `sql/init.sql`: full latest schema (30 tables); **fresh deployments import only this file**
+- `sql/V2__*.sql` ~ `sql/V17__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
+- For fresh deployments, you can run `npm run dev:db -- migrate` directly to verify migration idempotency; `npm run dev:db -- init --yes` rebuilds business tables (use with caution)

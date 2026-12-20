@@ -1,47 +1,49 @@
-# MES设备模拟器 (WPF)
+**English** | [简体中文](README.zh-CN.md)
 
-## 简介
+# MES Device Simulator (WPF)
 
-WPF 桌面设备模拟器，用于模拟 MES 系统设备数据并推送到后端，支持批量模拟与生产场景预设，是本地联调设备数据链路的得力工具。
+## Overview
 
-## 功能
+A WPF desktop device simulator for simulating MES system device data and pushing it to the backend, supporting batch simulation and production scenario presets — a handy tool for locally testing the device data pipeline end to end.
 
-- **设备管理**：创建、更新、删除设备；一键清空全部设备；连接 API 后自动加载后端已有设备
-- **批量模拟**：复选框选控参与模拟的设备，一键批量创建 N 台并同时动态运行（未勾选任何设备时退化为单台模式）
-- **场景预设**：5 种生产场景（正常运行 / 满载生产 / 高温告警 / 突发故障 / 维护停机），联动参数与设备状态
-- **实时曲线**：内置 120 点滚动曲线面板，温度/转速实时绘制
-- **参数模拟**：温度、速度、压力、功率四参数控制 + 自动波动开关
-- **推送频率**：数据上报间隔可调（0.5s ~ 5s）
-- **双通道推送**：HTTP（`POST /api/dashboard/device/simulate`）+ MQTT（`mes/device/{deviceCode}/data`），MQTT 失败自动降级仅 HTTP
-- **主题切换**：亮色（默认）/ 暗色 SCADA 风格双主题
-- **配置持久化**：API/MQTT 地址、参数、频率、场景自动保存到 `%APPDATA%/MESDeviceSimulator/config.json`，重启自动恢复
+## Features
 
-## 运行
+- **Device Management**: Create, update, and delete devices; one-click clear all devices; automatically loads existing backend devices after connecting to the API
+- **Batch Simulation**: Use checkboxes to select devices to include in the simulation; batch-create N devices with one click and run them dynamically at the same time (falls back to single-device mode when no device is checked)
+- **Scenario Presets**: 5 production scenarios (Normal Operation / Full-Load Production / High-Temperature Alarm / Sudden Fault / Maintenance Shutdown) that adjust parameters and device status together
+- **Real-time Curves**: Built-in 120-point rolling curve panel plotting temperature/speed in real time
+- **Parameter Simulation**: Temperature, speed, pressure, and power controls + auto-fluctuation toggle
+- **Push Interval**: Adjustable data reporting interval (0.5s ~ 5s)
+- **Dual-Channel Push**: HTTP (`POST /api/dashboard/device/simulate`) + MQTT (`mes/device/{deviceCode}/data`); if MQTT fails, automatically falls back to HTTP only
+- **Theme Switching**: Light (default) / dark SCADA-style dual themes
+- **Configuration Persistence**: API/MQTT addresses, parameters, interval, and scenario are automatically saved to `%APPDATA%/MESDeviceSimulator/config.json` and restored on restart
+
+## Running
 
 ```bash
 cd mes-device-simulator-wpf
 dotnet run
 ```
 
-## 使用
+## Usage
 
-1. 启动模拟器（自动探测 API 网关与 EMQX 地址，失败回退默认 localhost）
-2. 点击"连接"——自动连接后端 API 与 MQTT Broker，状态栏显示"已连接 API + MQTT"即双链路就绪
-3. 在设备列表中勾选要参与模拟的设备（或新建/批量创建）
-4. 选择生产场景（可选），调整推送频率
-5. 点击"开始模拟"启动数据推送，实时列表与曲线面板同步刷新
+1. Launch the simulator (it automatically detects the API gateway and EMQX addresses, falling back to localhost on failure)
+2. Click "Connect" — the simulator connects to the backend API and MQTT broker; when the status bar shows "Connected API + MQTT", both channels are ready
+3. Check the devices to include in the simulation in the device list (or create / batch-create new devices)
+4. Select a production scenario (optional) and adjust the push interval
+5. Click "Start Simulation" to start pushing data; the live list and curve panel refresh in sync
 
-## 数据链路
+## Data Pipeline
 
 ```
-模拟器 ──MQTT──▶ EMQX ──▶ .NET设备网关 ──Kafka──▶ 看板服务 ──WebSocket──▶ 前端
-   └──────HTTP───────────────────────▶ 看板服务（直连兜底）
+Simulator ──MQTT──▶ EMQX ──▶ .NET Device Gateway ──Kafka──▶ Dashboard Service ──WebSocket──▶ Frontend
+   └──────HTTP───────────────────────▶ Dashboard Service (direct fallback)
 ```
 
-## 技术
+## Technology
 
 - .NET 8 + WPF
-- MQTTnet 4.3.6（MQTT 发布，QoS 1，自动重连 5 次 × 5s）
-- HttpClient 调用后端 REST API
-- DispatcherTimer 定时推送数据
-- Newtonsoft.Json 配置序列化持久化
+- MQTTnet 4.3.6 (MQTT publishing, QoS 1, auto-reconnect 5 times × 5s)
+- HttpClient for calling backend REST APIs
+- DispatcherTimer for scheduled data pushing
+- Newtonsoft.Json for configuration serialization and persistence

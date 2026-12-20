@@ -1,3 +1,5 @@
+**English** | [简体中文](ROADMAP.zh-CN.md)
+
 # Virtual Path MES Roadmap
 
 > Current stable release: **v1.1.0** (December 2026)

@@ -3,8 +3,8 @@
 --
 -- 重要说明
 -- --------
--- 本文件由「init.sql + V2 ~ V15 全量迁移链」在 MySQL 8.0.33 上实跑后
--- 重新导出生成，因此它与任意一条升级路径（V2~V15）最终得到的表结构
+-- 本文件由「init.sql + V2 ~ V18 全量迁移链」在 MySQL 8.0.33 上实跑后
+-- 重新导出生成，因此它与任意一条升级路径（V2~V18）最终得到的表结构
 -- **完全一致**。
 --
 -- 历史问题（本文件已修复，请勿回退）
@@ -21,8 +21,8 @@
 -- --------
 --   mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 --
--- 升级既有数据库请勿重跑本文件，改按 V2 ~ V16 顺序执行迁移。
--- ⚠️ 本文件仅用于全新部署：包含 DROP TABLE IF EXISTS，重复执行会清空全部业务数据。
+-- 升级既有数据库请勿重跑本文件，改按 V2 ~ V18 顺序执行迁移。
+-- 注意：本文件仅用于全新部署，包含 DROP TABLE IF EXISTS，重复执行会清空全部业务数据。
 -- ============================================================
 
 USE mes_db;
@@ -681,6 +681,10 @@ CREATE TABLE `wo_work_report` (
   `sn_start` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '序列号起始',
   `sn_end` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '序列号结束',
   `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
+  `audit_status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'APPROVED' COMMENT '审核状态: PENDING/APPROVED/REJECTED',
+  `audit_remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '审核意见',
+  `audit_by` bigint DEFAULT NULL COMMENT '审核人ID',
+  `audit_time` datetime DEFAULT NULL COMMENT '审核时间',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` int DEFAULT '0' COMMENT '逻辑删除',

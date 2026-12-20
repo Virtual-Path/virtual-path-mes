@@ -1,63 +1,65 @@
-# mes-common — 公共模块
+**English** | [简体中文](README.zh-CN.md)
 
-被所有 Java 微服务依赖的基础组件库。
+# mes-common — Shared Module
 
-## 组件清单
+A shared component library depended on by all Java microservices.
 
-### 安全（security）
+## Component Inventory
 
-| 类 | 说明 |
+### Security (`security`)
+
+| Class | Description |
 |-----|------|
-| `JwtUtils` | JWT 签发/解析（HS256/384/512 按密钥长度）；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动 |
-| `TokenAuthFilter` | 全局认证过滤器：白名单由 `mes.security.whitelist` 配置（默认 `/auth/login,/auth/register,/actuator/health`），解析 Bearer → `UserContext`；仅 `mes.security.websocket-path`（默认 `/ws/**`）额外接受 `Sec-WebSocket-Protocol` / `?token=` |
-| `WebSocketTokenSupport` | WebSocket 握手取 Token 工具：子协议头 `bearer, <token>` / `bearer.<token>` 与 `?token=`，**仅**在 WS 路径生效 |
-| `TokenBlacklistChecker` | Token 黑名单检查接口（登出/改密后失效） |
-| `RedisTokenBlacklistChecker` | Redis 黑名单实现（`auth:blacklist:<sha256>`，TTL = Token 剩余有效期），Redis 不可用时降级放行并告警 |
-| `SecurityInterceptor` | 权限拦截器：读取 `@RequireRole` / `@RequirePermission`（方法级优先于类级），ADMIN 全量放行 |
-| `PermissionService` | 权限码查询（sys_role_permission → sys_permission），有界本地缓存（默认 5 分钟 TTL + 1000 条上限）+ `evict`/`evictAll` 即时失效 |
-| `UserContext` | ThreadLocal 用户上下文（userId/username/role） |
-| `@RequireRole` / `@RequirePermission` | 权限注解 |
+| `JwtUtils` | JWT issuing/parsing (HS256/384/512 based on key length); validates `JWT_SECRET` ≥ 32 characters at startup and refuses to start if missing |
+| `TokenAuthFilter` | Global authentication filter: whitelist configured via `mes.security.whitelist` (default `/auth/login,/auth/register,/actuator/health`), parses Bearer → `UserContext`; only `mes.security.websocket-path` (default `/ws/**`) additionally accepts `Sec-WebSocket-Protocol` / `?token=` |
+| `WebSocketTokenSupport` | WebSocket handshake token extraction utility: subprotocol header `bearer, <token>` / `bearer.<token>` and `?token=`, effective **only** on WS paths |
+| `TokenBlacklistChecker` | Token blacklist check interface (invalidates tokens after logout/password change) |
+| `RedisTokenBlacklistChecker` | Redis blacklist implementation (`auth:blacklist:<sha256>`, TTL = token's remaining validity); degrades to allow-through with a warning when Redis is unavailable |
+| `SecurityInterceptor` | Authorization interceptor: reads `@RequireRole` / `@RequirePermission` (method-level takes precedence over class-level); ADMIN is allowed everything |
+| `PermissionService` | Permission code lookup (sys_role_permission → sys_permission), bounded local cache (default 5-minute TTL + 1000-entry cap) + immediate invalidation via `evict`/`evictAll` |
+| `UserContext` | ThreadLocal user context (userId/username/role) |
+| `@RequireRole` / `@RequirePermission` | Authorization annotations |
 
-### 结果与异常
+### Results & Exceptions
 
-| 类 | 说明 |
+| Class | Description |
 |-----|------|
-| `Result<T>` | 统一返回 `{code, message, data}`（200 成功） |
-| `PageResult<T>` | 分页结果 |
-| `BizException` | 业务异常（HTTP 400） |
-| `ErrorCode` | 错误码枚举 |
-| `GlobalExceptionHandler` | 全局异常处理：业务 400 / 未认证 401 / 其他 500（不泄露内部细节） |
+| `Result<T>` | Unified response `{code, message, data}` (200 = success) |
+| `PageResult<T>` | Paginated result |
+| `BizException` | Business exception (HTTP 400) |
+| `ErrorCode` | Error code enum |
+| `GlobalExceptionHandler` | Global exception handling: business 400 / unauthenticated 401 / other 500 (without leaking internal details) |
 
-### 实体与 Mapper
+### Entities & Mappers
 
-- `BaseEntity`：id / createTime / updateTime / deleted（物理删除）
-- `User` / `Role` / `Permission` / `Menu` / `RolePermission` / `Bom` / `BomItem` / `Material` / `Inventory`（`availableQuantity` 为 DB 生成列，`@TableField(exist=false)`）/ `InventoryTransaction` / `Workstation` / `ProductionLine`
-- 对应 `com.mes.common.mapper.*` Mapper 接口
+- `BaseEntity`: id / createTime / updateTime / deleted (hard delete)
+- `User` / `Role` / `Permission` / `Menu` / `RolePermission` / `Bom` / `BomItem` / `Material` / `Inventory` (`availableQuantity` is a DB generated column, `@TableField(exist=false)`) / `InventoryTransaction` / `Workstation` / `ProductionLine`
+- Corresponding `com.mes.common.mapper.*` Mapper interfaces
 
-### 工具
+### Utilities
 
-- 雪花 ID 配置（`MybatisPlusConfig`，`id-type: assign_id`）
+- Snowflake ID configuration (`MybatisPlusConfig`, `id-type: assign_id`)
 
-> 注：历史文档中的 `MesConstants` / `TimeUtils` 均不存在，已删除相关说明。
+> Note: `MesConstants` / `TimeUtils` mentioned in historical docs do not exist; the related descriptions have been removed.
 
-## 安全配置项
+## Security Configuration
 
-| 配置项 | 默认值 | 说明 |
+| Configuration Item | Default | Description |
 |-------|-------|------|
-| `mes.security.whitelist` | 网关 `/api/auth/login,/api/auth/register,/api/auth/health`；业务服务 `/auth/login,/auth/register,/actuator/health` | 免鉴权路径，各服务在 `application.yml` 中显式声明 |
-| `mes.security.websocket-path` | 网关 `/api/ws/**`；业务服务 `/ws/**` | 允许从子协议头 / `?token=` 读取 Token 的路径 |
-| `mes.security.permission-cache.ttl-ms` | `300000` | 权限缓存 TTL |
-| `mes.security.permission-cache.max-size` | `1000` | 权限缓存条目上限 |
+| `mes.security.whitelist` | Gateway `/api/auth/login,/api/auth/register,/api/auth/health`; business services `/auth/login,/auth/register,/actuator/health` | Paths exempt from authentication; each service declares them explicitly in `application.yml` |
+| `mes.security.websocket-path` | Gateway `/api/ws/**`; business services `/ws/**` | Paths allowed to read the token from the subprotocol header / `?token=` |
+| `mes.security.permission-cache.ttl-ms` | `300000` | Permission cache TTL |
+| `mes.security.permission-cache.max-size` | `1000` | Maximum number of permission cache entries |
 
-## 单元测试
+## Unit Tests
 
 ```bash
 mvn test -pl mes-common
 ```
 
-`JwtUtilsTest`（签发/解析/防篡改/跨密钥拒绝）+ `ResultTest` 共 10 用例。
+`JwtUtilsTest` (issue/parse/tamper resistance/cross-key rejection) + `ResultTest`, 10 test cases in total.
 
-## 使用
+## Usage
 
 ```xml
 <dependency>
@@ -66,11 +68,11 @@ mvn test -pl mes-common
 </dependency>
 ```
 
-所有微服务启动时自动扫描（`@MapperScan("com.mes.common.mapper")` + Filter/Interceptor 自动注册）。
+Automatically scanned when any microservice starts (`@MapperScan("com.mes.common.mapper")` + Filter/Interceptor auto-registration).
 
-## 相关文档
+## Related Documentation
 
-- [安全设计](../SECURITY.md)
-- [开发指南](../docs/DEVELOPMENT.md)
+- [Security Design](../SECURITY.md)
+- [Development Guide](../docs/DEVELOPMENT.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

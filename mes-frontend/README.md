@@ -1,10 +1,12 @@
-# mes-frontend — 前端应用
+**English** | [简体中文](README.zh-CN.md)
 
-Vue 3 + TypeScript + Vite 构建的 MES 管理端。
+# mes-frontend — Frontend Application
 
-## 技术栈
+MES management console built with Vue 3 + TypeScript + Vite.
 
-| 组件 | 版本 |
+## Tech Stack
+
+| Component | Version |
 |------|------|
 | Vue | 3.5 |
 | TypeScript | 5.x |
@@ -13,61 +15,61 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 | Pinia | 3.x |
 | Vue Router | 4.x |
 | ECharts + vue-echarts | 6.1 / 8.1 |
-| Three.js（数字孪生 3D） | 0.185 |
-| Vitest（单元测试） | 3.x |
+| Three.js (3D digital twin) | 0.185 |
+| Vitest (unit tests) | 3.x |
 
-## 页面清单
+## Pages
 
-| 路由 | 页面 | AI 助手场景 |
+| Route | Page | AI Assistant Scenario |
 |------|------|------------|
-| `/login` | 登录页（图形验证码/企业公告轮播/系统状态检测/演示账号） | — |
-| `/dashboard` | 工作台（3D 工厂总览实时孪生 + AI 智能洞察 + 系统健康监控） | — |
-| `/device` | 设备监控（列表 + 数字孪生 3D） | 设备健康/告警处置/趋势预测/自动建单 |
-| `/alarm` | 报警中心（级别分布/时段图/批量操作/导出/详情 AI 分析） | 告警分布/根因定位/处置优先级 |
-| `/ai-assistant` | AI 生产助理（Agent 对话） | 内置能力卡片 |
-| `/workorder` | 工单管理 | 交期风险/进度瓶颈/异常排查/产能负荷 |
-| `/planning` | 生产调度看板（甘特图 + 拖拽排产） | 产能负荷/冲突检查/交期优化 |
-| `/process` | 工艺管理 | 参数合理性/配置建议/工序优化 |
-| `/quality` | 质量管理 | 不良趋势/缺陷定位/改善建议 |
-| `/report` | 生产报表 | 报表解读/异常预警/趋势分析 |
-| `/bom` `/material` | BOM/物料管理 | — |
-| `/line` `/workstation` | 基础数据 | — |
-| `/settings` 等 | 系统管理/个人中心 | — |
+| `/login` | Login page (graphical captcha / enterprise announcement carousel / system status check / demo accounts) | — |
+| `/dashboard` | Dashboard (real-time 3D factory overview twin + AI insights + system health monitoring) | — |
+| `/device` | Device monitoring (list + 3D digital twin) | Device health / alarm handling / trend prediction / auto work-order creation |
+| `/alarm` | Alarm center (level distribution / time-slot charts / batch operations / export / AI analysis in details) | Alarm distribution / root cause localization / handling priority |
+| `/ai-assistant` | AI Production Assistant (Agent chat) | Built-in capability cards |
+| `/workorder` | Work order management | Delivery risk / progress bottleneck / anomaly troubleshooting / capacity load |
+| `/planning` | Production planning board (Gantt chart + drag-and-drop scheduling) | Capacity load / conflict check / delivery optimization |
+| `/process` | Process management | Parameter reasonableness / configuration suggestions / operation optimization |
+| `/quality` | Quality management | Defect trends / defect localization / improvement suggestions |
+| `/report` | Production reports | Report interpretation / anomaly alerts / trend analysis |
+| `/bom` `/material` | BOM / material management | — |
+| `/line` `/workstation` | Basic data | — |
+| `/settings` etc. | System management / personal center | — |
 
-## 架构要点
+## Architecture Highlights
 
-- **API 统一拦截器**（`src/api/index.ts`）：Bearer token、401 跳登录（登录页不重复跳）、后端未启动友好提示、HTML 错误页不直出
-- **开发代理**：`/api`→网关 9090、`/auth`→8081、`/ai`→8087（rewrite）、`/dashboard`→8085 等；生产 `VITE_API_BASE_URL=/api` 统一走网关
-- **权限**：路由守卫 + `v-permission` 指令 + 菜单按权限码过滤
-- **WebSocket**：单例 + 引用计数 + 自动重连，同源网关 `/api/ws/dashboard?token=`
-- **主题**：亮/暗色切换（Pinia + CSS 变量）
+- **Unified API interceptor** (`src/api/index.ts`): Bearer token, 401 redirects to login (no duplicate redirect on the login page), friendly message when the backend is not running, HTML error pages are not shown raw
+- **Development proxy**: `/api`→gateway 9090, `/auth`→8081, `/ai`→8087 (rewrite), `/dashboard`→8085, etc.; in production `VITE_API_BASE_URL=/api` routes everything through the gateway
+- **Permissions**: route guards + `v-permission` directive + menu filtering by permission code
+- **WebSocket**: singleton + reference counting + automatic reconnection, same-origin gateway `/api/ws/dashboard?token=`
+- **Themes**: light/dark switching (Pinia + CSS variables)
 
-## 快速开始
+## Quick Start
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
 npm run lint       # ESLint
 npm run type-check # vue-tsc
-npm test           # Vitest 单测
-npm run build      # 生产构建
+npm test           # Vitest unit tests
+npm run build      # Production build
 ```
 
-## 目录结构
+## Directory Structure
 
 ```
 src/
-├── api/          # axios 实例 + 各模块 API（services/dashboard/agent/auth/system）
-├── stores/       # Pinia（user/permission/theme/aiChat）
-├── router/       # 路由 + 守卫
-├── components/   # ai/AiAssistant（页面级 AI 助手）、device/DigitalTwinScene（3D）
-├── utils/        # auth/websocket/markdown（含单测）
-└── views/        # 页面
+├── api/          # axios instance + API modules (services/dashboard/agent/auth/system)
+├── stores/       # Pinia (user/permission/theme/aiChat)
+├── router/       # Routes + guards
+├── components/   # ai/AiAssistant (page-level AI assistant), device/DigitalTwinScene (3D)
+├── utils/        # auth/websocket/markdown (with unit tests)
+└── views/        # Pages
 ```
 
-## 相关文档
+## Related Documentation
 
-- [开发指南](../docs/DEVELOPMENT.md)
-- [AI 服务](../mes-ai-service/README.md)
+- [Development Guide](../docs/DEVELOPMENT.md)
+- [AI Service](../mes-ai-service/README.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

@@ -1,153 +1,155 @@
+**English** | [简体中文](README.zh-CN.md)
+
 # MES AI Service
 
-虚拟路径MES系统 - AI服务模块，提供质量预测、产量预测、设备故障预测、工艺参数推荐、异常检测、大模型智能分析等AI能力。
+AI service module for the Virtual Path MES system, providing quality prediction, output prediction, equipment fault prediction, process parameter recommendation, anomaly detection, LLM-powered intelligent analysis and other AI capabilities.
 
-## 功能特性
+## Features
 
-### 预测模块
-- **质量预测**: 基于LightGBM二分类模型，预测产品合格率
-- **产量预测**: 基于XGBoost回归模型，预测未来产量趋势
-- **设备故障预测**: 基于历史数据分析，预测设备故障风险
-- **工艺参数推荐**: 根据产品类型推荐最佳工艺参数
-- **异常检测**: 实时检测传感器数据异常
-- **ONNX推理**: 支持ONNX格式模型加载与高性能推理
+### Prediction Module
+- **Quality Prediction**: LightGBM binary classification model that predicts the product pass rate
+- **Output Prediction**: XGBoost regression model that predicts future output trends
+- **Equipment Fault Prediction**: Predicts equipment failure risk based on historical data analysis
+- **Process Parameter Recommendation**: Recommends optimal process parameters based on product type
+- **Anomaly Detection**: Detects sensor data anomalies in real time
+- **ONNX Inference**: Supports loading ONNX-format models with high-performance inference
 
-### 大模型模块
-- **智能对话**: 智谱AI GLM-4 大模型支持（结果缓存 1h + 限流 60次/分钟）
-- **AI Agent**: 智能生产助理 — 六大能力完备的自主智能体：
-  - **任务理解**: 规则+实体抽取的意图识别（设备监控/健康总览/告警诊断/工单/知识/分析/库存），自动提取设备编码等关键实体
-  - **流程编排**: 四阶段流水线（任务理解 → 计划执行 → 知识增强 → 结果交付），执行计划注入 + 工具去重防重复调用
-   - **工具调用**: 19 个 MES 工具（设备/工单/工艺/质量/物料/知识库/数字孪生/趋势），统一执行器含超时保护、错误规范化、失败自动知识库兜底
-   - **知识增强**: TF-IDF 中文检索（双字词加权+标题重排），内置 `knowledge/device_cnc_manual.json` 手册文档 + `knowledge/` 目录自定义文档扩展
-  - **多轮交互**: 会话焦点记忆（Redis 30 分钟），"那台设备"等指代自动继承上轮设备编码
-  - **结果交付**: 结构化报告（summary/关键结论/数据表格/处置建议/后续追问），LLM 生成失败自动规则兜底
-- **对话历史**: MySQL 持久化存储，多轮对话记录管理
-- **分析历史**: MySQL 持久化（`ai_analysis_history`）+ Redis 最近 50 条缓存，按用户/设备隔离，支持删除
-- **生产分析**: AI智能分析生产数据
-- **根因分析**: AI辅助故障根因分析
-- **能耗优化**: 企业级多维节能方案（真实遥测 + 参数/削峰填谷/待机/维护 + 财务测算 + 路线图）
-- **SPC统计过程控制**: 8条 Western Electric 规则 + 全过程能力 + 5M1E 建议
-- **产能预测**: AI预测产能趋势
+### LLM Module
+- **Intelligent Chat**: Zhipu AI GLM-4 LLM support (1h result cache + 60 calls/minute rate limit)
+- **AI Agent**: Intelligent Production Assistant — an autonomous agent with six complete capabilities:
+  - **Task Understanding**: Rule + entity extraction intent recognition (device monitoring / health overview / alarm diagnosis / work orders / knowledge / analysis / inventory), automatically extracting key entities such as device codes
+  - **Flow Orchestration**: Four-stage pipeline (task understanding → plan execution → knowledge augmentation → result delivery), with execution plan injection + tool deduplication to prevent duplicate calls
+  - **Tool Calling**: 19 MES tools (device / work order / process / quality / material / knowledge base / digital twin / trends), with a unified executor featuring timeout protection, error normalization, and automatic knowledge-base fallback on failure
+  - **Knowledge Augmentation**: TF-IDF Chinese retrieval (bigram term weighting + title re-ranking), built-in `knowledge/device_cnc_manual.json` manual document + custom document extensions via the `knowledge/` directory
+  - **Multi-turn Interaction**: Conversation focus memory (Redis, 30 minutes); references such as "that device" automatically inherit the device code from the previous turn
+  - **Result Delivery**: Structured report (summary / key conclusions / data tables / recommended actions / follow-up questions); automatically falls back to rules if LLM generation fails
+- **Conversation History**: Persisted in MySQL, multi-turn conversation record management
+- **Analysis History**: MySQL persistence (`ai_analysis_history`) + Redis cache of the latest 50 entries, isolated per user/device, supports deletion
+- **Production Analysis**: AI-powered analysis of production data
+- **Root Cause Analysis**: AI-assisted fault root cause analysis
+- **Energy Optimization**: Enterprise-grade multi-dimensional energy-saving plan (real telemetry + parameter / peak-shaving and valley-filling / standby / maintenance + financial calculation + roadmap)
+- **SPC Statistical Process Control**: 8 Western Electric rules + full process capability + 5M1E recommendations
+- **Capacity Prediction**: AI-predicted capacity trends
 
-### 数据处理
-- **批量预测**: 支持批量预测多个工单
+### Data Processing
+- **Batch Prediction**: Supports batch prediction for multiple work orders
 
-## 快速启动
+## Quick Start
 
-### 环境配置
+### Environment Configuration
 
-创建 `.env.local` 文件配置敏感信息：
+Create a `.env.local` file to configure sensitive information:
 
 ```bash
-# 智谱AI API Key（必填，否则大模型功能不可用）
+# Zhipu AI API Key (required; otherwise LLM features are unavailable)
 ZHIPU_API_KEY=your-api-key-here
 
-# JWT 密钥（必填，与 Java 后端一致，>= 32 字符；所有业务接口鉴权使用）
+# JWT secret (required, must match the Java backend, >= 32 characters; used for authentication on all business endpoints)
 JWT_SECRET=your-jwt-secret-at-least-32-chars-long-change-me
 ```
 
-> **鉴权说明**：除 `/api/v1/health` 外，所有接口必须携带 `Authorization: Bearer <JWT>`（与 Java 后端共享 `JWT_SECRET`，HS256 校验，实现见 `src/security.py`）；登出黑名单与 Java 共用 Redis DB 0 的 `auth:blacklist:<sha256(token)>`。Agent 工具调用后端 API 时自动透传用户 token。
+> **Authentication notes**: Except for `/api/v1/health`, all endpoints must carry `Authorization: Bearer <JWT>` (shared `JWT_SECRET` with the Java backend, HS256 verification, implemented in `src/security.py`); the logout blacklist shares Redis DB 0 with Java under `auth:blacklist:<sha256(token)>`. Agent tool calls automatically forward the user's token when calling backend APIs.
 
-### Docker部署
+### Docker Deployment
 
-**方式一（推荐）：compose 编排**（根目录，与 Java 服务一起启动）：
+**Option 1 (recommended): compose orchestration** (from the repository root, starts alongside the Java services):
 
 ```bash
-# 环境变量：JWT_SECRET、MYSQL_PASSWORD、REDIS_PASSWORD 必填；MYSQL_*、REDIS_* 按需覆盖
+# Environment variables: JWT_SECRET, MYSQL_PASSWORD, REDIS_PASSWORD are required; MYSQL_*, REDIS_* can be overridden as needed
 docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.prod.yml up -d --build
 ```
 
-**方式二：单独构建**（需自行注入环境变量，否则连接不上 MySQL/Redis）：
+**Option 2: standalone build** (you must inject environment variables yourself, otherwise MySQL/Redis cannot be reached):
 
 ```bash
 docker build -t mes-ai-service .
 docker run -p 127.0.0.1:8087:8087 \
-  -e MYSQL_HOST=mysql -e MYSQL_USERNAME=root -e MYSQL_PASSWORD='<你的数据库密码>' \
-  -e REDIS_HOST=redis -e REDIS_PASSWORD='<你的 Redis 口令>' -e REDIS_DB=0 \
-  -e JWT_SECRET='<至少32字符随机串>' -e ZHIPU_API_KEY='<智谱API Key>' \
+  -e MYSQL_HOST=mysql -e MYSQL_USERNAME=root -e MYSQL_PASSWORD='<your-database-password>' \
+  -e REDIS_HOST=redis -e REDIS_PASSWORD='<your-redis-password>' -e REDIS_DB=0 \
+  -e JWT_SECRET='<random-string-at-least-32-chars>' -e ZHIPU_API_KEY='<your-zhipu-api-key>' \
   mes-ai-service
 ```
 
-> 说明：镜像默认官方 PyPI 源，国内构建可用 `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`。
-> 容器内建表自动完成（`CREATE TABLE IF NOT EXISTS`），无需手工导入 SQL。
-> 模型文件位于 `src/models/saved_models/`：优先加载 ONNX，缺失时回退到已修复的 pickle 推理实现。
+> Notes: The image uses the official PyPI source by default; builds in mainland China can use `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`.
+> Tables are created automatically inside the container (`CREATE TABLE IF NOT EXISTS`); no manual SQL import is required.
+> Model files are located in `src/models/saved_models/`: ONNX is loaded first, falling back to the fixed pickle inference implementation when missing.
 
-### 本地开发
+### Local Development
 ```bash
 cd mes-ai-service
 
-# 建议使用虚拟环境（Python 3.12；国内可加 -i https://pypi.tuna.tsinghua.edu.cn/simple 加速）
+# A virtual environment is recommended (Python 3.12; in mainland China add -i https://pypi.tuna.tsinghua.edu.cn/simple for faster installs)
 py -3.12 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 
-# 运行（自动加载项目根目录 .env 中的 JWT_SECRET / ZHIPU_API_KEY 等）
+# Run (automatically loads JWT_SECRET / ZHIPU_API_KEY etc. from the .env in the project root)
 .venv\Scripts\python -m src.main
 ```
 
-## API接口
+## API Endpoints
 
-### 预测API
+### Prediction API
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | `/api/v1/predict/quality` | 质量预测 |
-| POST | `/api/v1/predict/batch` | 批量预测 |
-| GET | `/api/v1/predict/model/info` | 模型信息 |
-| POST | `/api/v1/predict/device/fault` | 设备故障预测 |
-| POST | `/api/v1/predict/process/recommend` | 工艺参数推荐 |
-| POST | `/api/v1/predict/anomaly` | 异常检测 |
-| GET | `/api/v1/model/status` | 模型状态（需鉴权） |
+| POST | `/api/v1/predict/quality` | Quality prediction |
+| POST | `/api/v1/predict/batch` | Batch prediction |
+| GET | `/api/v1/predict/model/info` | Model info |
+| POST | `/api/v1/predict/device/fault` | Equipment fault prediction |
+| POST | `/api/v1/predict/process/recommend` | Process parameter recommendation |
+| POST | `/api/v1/predict/anomaly` | Anomaly detection |
+| GET | `/api/v1/model/status` | Model status (authentication required) |
 
-### 大模型API
+### LLM API
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | `/api/v1/llm/chat` | 智能对话 |
-| POST | `/api/v1/llm/analyze` | 生产数据分析 |
-| POST | `/api/v1/predict/process/recommend` | 工艺参数推荐 |
+| POST | `/api/v1/llm/chat` | Intelligent chat |
+| POST | `/api/v1/llm/analyze` | Production data analysis |
+| POST | `/api/v1/predict/process/recommend` | Process parameter recommendation |
 
 ### Agent API
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | `/api/v1/agent/run` | Agent 执行（多工具编排） |
-| GET | `/api/v1/agent/tools` | 可用工具列表 |
-| POST | `/api/v1/agent/kb/search` | 知识库搜索 |
-| POST | `/api/v1/agent/conversations` | 新建对话 |
-| GET | `/api/v1/agent/conversations` | 列表（user_id 取自 JWT，非查询参数） |
-| GET | `/api/v1/agent/conversations/{id}` | 详情（含消息，仅限本人；他人返回 404） |
-| POST | `/api/v1/agent/conversations/{id}/messages` | 保存消息（仅限本人） |
-| DELETE | `/api/v1/agent/conversations/{id}` | 删除对话（逻辑删除，仅限本人） |
-| POST | `/api/v1/agent/analysis` | 保存分析历史（返回记录 id，user_id 取自 JWT） |
-| GET | `/api/v1/agent/analysis` | 分析历史列表（按 user_id / type / device_code 过滤） |
-| DELETE | `/api/v1/agent/analysis/{id}` | 删除分析历史（物理删除，校验 user_id）
+| POST | `/api/v1/agent/run` | Agent execution (multi-tool orchestration) |
+| GET | `/api/v1/agent/tools` | List of available tools |
+| POST | `/api/v1/agent/kb/search` | Knowledge base search |
+| POST | `/api/v1/agent/conversations` | Create conversation |
+| GET | `/api/v1/agent/conversations` | List (user_id taken from JWT, not a query parameter) |
+| GET | `/api/v1/agent/conversations/{id}` | Details (including messages; owner only; 404 for others) |
+| POST | `/api/v1/agent/conversations/{id}/messages` | Save message (owner only) |
+| DELETE | `/api/v1/agent/conversations/{id}` | Delete conversation (logical delete, owner only) |
+| POST | `/api/v1/agent/analysis` | Save analysis history (returns record id; user_id taken from JWT) |
+| GET | `/api/v1/agent/analysis` | Analysis history list (filtered by user_id / type / device_code) |
+| DELETE | `/api/v1/agent/analysis/{id}` | Delete analysis history (hard delete, verifies user_id) |
 
-### 智能分析 API
+### Intelligent Analysis API
 
-> 产能预测 / 根因分析 / 交期预测依赖**真实历史数据**。未提供历史序列时，
-> 响应中 `data.data_source` 为 `unavailable` 并附 `unavailable_reason`，
-> 服务**不会**返回任何合成数值。
-> SPC 数据点少于 5 个时返回 HTTP 422。
+> Capacity prediction / root cause analysis / delivery prediction rely on **real historical data**. When no historical series is provided,
+> `data.data_source` in the response is `unavailable` with `unavailable_reason`, and the
+> service **will not** return any synthetic values.
+> SPC returns HTTP 422 when there are fewer than 5 data points.
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| POST | `/api/v1/analysis/energy/optimize` | 能耗优化（企业级多维策略） |
-| POST | `/api/v1/analysis/spc/analyze` | SPC 统计过程控制分析 |
-| POST | `/api/v1/analysis/capacity/predict` | 产能预测（可选 `historical_outputs`） |
-| POST | `/api/v1/analysis/root-cause/analyze` | 质量根因分析（可选 `parameters`） |
-| POST | `/api/v1/analysis/delivery/predict` | 交期预测（可选 `historical_lead_times`） |
+| POST | `/api/v1/analysis/energy/optimize` | Energy optimization (enterprise-grade multi-dimensional strategy) |
+| POST | `/api/v1/analysis/spc/analyze` | SPC statistical process control analysis |
+| POST | `/api/v1/analysis/capacity/predict` | Capacity prediction (optional `historical_outputs`) |
+| POST | `/api/v1/analysis/root-cause/analyze` | Quality root cause analysis (optional `parameters`) |
+| POST | `/api/v1/analysis/delivery/predict` | Delivery prediction (optional `historical_lead_times`) |
 
-### 健康检查
+### Health Check
 
-| 方法 | 路径 | 说明 |
+| Method | Path | Description |
 |------|------|------|
-| GET | `/api/v1/health` | 健康检查（无需鉴权） |
+| GET | `/api/v1/health` | Health check (no authentication required) |
 
-## 请求示例
+## Request Examples
 
-> 除健康检查外，所有请求需携带 `Authorization: Bearer <token>`（登录接口获取，如 `POST /api/auth/login`）。
+> Except for the health check, all requests must carry `Authorization: Bearer <token>` (obtained from the login endpoint, e.g. `POST /api/auth/login`).
 
-### 质量预测
+### Quality Prediction
 ```bash
 curl -X POST http://localhost:8087/api/v1/predict/quality \
   -H "Content-Type: application/json" \
@@ -163,7 +165,7 @@ curl -X POST http://localhost:8087/api/v1/predict/quality \
   }'
 ```
 
-### 设备故障预测
+### Equipment Fault Prediction
 ```bash
 curl -X POST http://localhost:8087/api/v1/predict/device/fault \
   -H "Content-Type: application/json" \
@@ -178,17 +180,17 @@ curl -X POST http://localhost:8087/api/v1/predict/device/fault \
   }'
 ```
 
-### 智能对话
+### Intelligent Chat
 ```bash
 curl -X POST http://localhost:8087/api/v1/llm/chat \
   -H "Content-Type: application/json" \
   -d '{
-    "message": "帮我分析今天上午的生产情况",
+    "message": "Analyze this morning's production status",
     "context": {"date": "2026-05-05"}
   }'
 ```
 
-### 生产数据分析
+### Production Data Analysis
 ```bash
 curl -X POST http://localhost:8087/api/v1/llm/analyze \
   -H "Content-Type: application/json" \
@@ -198,38 +200,38 @@ curl -X POST http://localhost:8087/api/v1/llm/analyze \
   }'
 ```
 
-## 配置说明
+## Configuration
 
-配置文件 `config.yaml` 提供模型路径、MySQL/Redis 连接、大模型参数等默认值；`server.port/host` 可用环境变量 `AI_PORT`/`AI_HOST` 覆盖，数据库连接可用 `MYSQL_HOST`/`MYSQL_PORT`/`MYSQL_USERNAME`/`MYSQL_PASSWORD`/`MYSQL_DATABASE` 覆盖。
+The `config.yaml` configuration file provides defaults such as model paths, MySQL/Redis connections, and LLM parameters; `server.port/host` can be overridden with the environment variables `AI_PORT`/`AI_HOST`, and database connections can be overridden with `MYSQL_HOST`/`MYSQL_PORT`/`MYSQL_USERNAME`/`MYSQL_PASSWORD`/`MYSQL_DATABASE`.
 
 ```yaml
 server:
-  host: "0.0.0.0"          # 可用环境变量 AI_HOST / AI_PORT 覆盖
+  host: "0.0.0.0"          # Overridable with environment variables AI_HOST / AI_PORT
   port: 8087
 
 model:
   quality:
-    onnx_path: "src/models/saved_models/quality_predict.onnx"    # onnx 缺失时自动回退 .pkl
+    onnx_path: "src/models/saved_models/quality_predict.onnx"    # Automatically falls back to .pkl when onnx is missing
     version: "1.0.0"
   production:
     onnx_path: "src/models/saved_models/output_predict.onnx"
     version: "1.0.0"
 
-# 大模型配置（密钥只读环境变量 ZHIPU_API_KEY，此文件占位不生效）
+# LLM configuration (the key is read only from the ZHIPU_API_KEY environment variable; the placeholder here has no effect)
 llm:
   api_key: ""
   model: "glm-4-flash"
-  rate_limit: 60          # LLM调用限流（次/分钟），超限返回"服务繁忙"
+  rate_limit: 60          # LLM call rate limit (calls/minute); returns a "service busy" error when exceeded
 
 database:
-  host: "localhost"       # 可用 MYSQL_HOST / MYSQL_PORT / MYSQL_USERNAME / MYSQL_PASSWORD 覆盖
+  host: "localhost"       # Overridable with MYSQL_HOST / MYSQL_PORT / MYSQL_USERNAME / MYSQL_PASSWORD
   port: 3306
   username: "root"
-  password: ""            # 不要写入口令；由环境变量 MYSQL_PASSWORD 注入（缺失即快速失败）
+  password: ""            # Do not write a password here; injected via the MYSQL_PASSWORD environment variable (fail fast if missing)
   database: "mes_db"
 
 redis:
-  host: "localhost"       # 可用 REDIS_HOST / REDIS_PORT / REDIS_PASSWORD 覆盖
+  host: "localhost"       # Overridable with REDIS_HOST / REDIS_PORT / REDIS_PASSWORD
   port: 6379
   db: 0
 
@@ -238,59 +240,59 @@ feature:
   aggregation_interval: 10
 ```
 
-**Redis 缓存说明**（Redis 不可用时全部自动降级，不影响业务）：
+**Redis cache notes** (everything degrades automatically when Redis is unavailable, without affecting business logic):
 
-| 用途 | Key | 说明 |
+| Purpose | Key | Description |
 |------|-----|------|
-| 分析历史缓存 | `analysis:recent:{user}:{device}` | zset 最近 50 条，TTL 300s，保存/删除双写同步 |
-| LLM 结果缓存 | `llm:cache:{hash}` | 内容寻址（消息+上下文+历史+模型），命中直接复用，TTL 1h |
-| LLM 限流 | `ratelimit:llm` | INCR+TTL 60s 滑动窗口，超限返回"服务繁忙" |
+| Analysis history cache | `analysis:recent:{user}:{device}` | zset with the latest 50 entries, TTL 300s, dual-write synchronized on save/delete |
+| LLM result cache | `llm:cache:{hash}` | Content-addressed (message + context + history + model); reused directly on hit, TTL 1h |
+| LLM rate limiting | `ratelimit:llm` | INCR+TTL 60s sliding window; returns a "service busy" error when exceeded |
 
-## 项目结构
+## Project Structure
 
 ```
 mes-ai-service/
 ├── src/
-│   ├── main.py              # 启动入口（端口读 config.yaml server 段，可用 AI_PORT/AI_HOST 覆盖）
-│   ├── app.py              # FastAPI应用
-│   ├── security.py         # JWT 鉴权（HS256，标准库实现，与后端共用 JWT_SECRET）
-│   ├── models/             # 模型加载与推理
-│   │   ├── prediction_model.py   # 质量预测模型（优先 ONNX，缺失自动回退 pkl）
-│   │   ├── regression_model.py   # 产量预测模型
-│   │   └── saved_models/         # 模型文件（.pkl 与 .onnx 均已入库，开箱即用）
-│   ├── services/            # 业务逻辑
-│   │   ├── quality_predictor.py   # 质量预测服务
-│   │   ├── inference_service.py   # 推理服务
-│   │   ├── llm_service.py         # 智谱AI大模型服务（含缓存+限流）
-│   │   ├── analysis_service.py    # AI分析服务（能耗/SPC/产能/根因/交期）
-│   │   ├── conversation_store.py  # 对话+分析历史 MySQL 存储（含Redis缓存，MySQL 不可用自动降级）
-│   │   ├── redis_store.py         # Redis统一封装（降级安全）
-│   │   ├── task_planner.py        # Agent任务理解（意图/实体/计划）
-│   │   ├── agent_service.py       # Agent编排（四阶段流水线）
-│   │   ├── report_builder.py      # Agent结果交付（结构化报告）
-│   │   ├── tools.py               # Agent工具层（19个MES工具+统一执行器）
-│   │   ├── knowledge_base.py      # RAG知识库（TF-IDF检索）
-│   ├── router/             # 路由
-│   │   ├── prediction.py   # 预测路由
-│   │   ├── llm.py          # 大模型路由
-│   │   ├── analysis.py     # 分析路由
-│   │   └── agent.py        # Agent 路由（含对话历史CRUD）
+│   ├── main.py              # Startup entry (port read from the server section of config.yaml, overridable with AI_PORT/AI_HOST)
+│   ├── app.py              # FastAPI application
+│   ├── security.py         # JWT authentication (HS256, standard-library implementation, shares JWT_SECRET with the backend)
+│   ├── models/             # Model loading and inference
+│   │   ├── prediction_model.py   # Quality prediction model (prefers ONNX, automatically falls back to pkl when missing)
+│   │   ├── regression_model.py   # Output prediction model
+│   │   └── saved_models/         # Model files (.pkl and .onnx are both committed, ready to use out of the box)
+│   ├── services/            # Business logic
+│   │   ├── quality_predictor.py   # Quality prediction service
+│   │   ├── inference_service.py   # Inference service
+│   │   ├── llm_service.py         # Zhipu AI LLM service (with caching + rate limiting)
+│   │   ├── analysis_service.py    # AI analysis service (energy/SPC/capacity/root cause/delivery)
+│   │   ├── conversation_store.py  # Conversation + analysis history MySQL storage (with Redis cache, automatic degradation when MySQL is unavailable)
+│   │   ├── redis_store.py         # Unified Redis wrapper (degradation-safe)
+│   │   ├── task_planner.py        # Agent task understanding (intent/entity/plan)
+│   │   ├── agent_service.py       # Agent orchestration (four-stage pipeline)
+│   │   ├── report_builder.py      # Agent result delivery (structured report)
+│   │   ├── tools.py               # Agent tool layer (19 MES tools + unified executor)
+│   │   ├── knowledge_base.py      # RAG knowledge base (TF-IDF retrieval)
+│   ├── router/             # Routes
+│   │   ├── prediction.py   # Prediction routes
+│   │   ├── llm.py          # LLM routes
+│   │   ├── analysis.py     # Analysis routes
+│   │   └── agent.py        # Agent routes (including conversation history CRUD)
 │   ├── schemas/
-│   │   ├── schemas.py      # 核心数据模型
-│   │   └── conversation.py # 对话历史模型
-├── knowledge/              # RAG 知识库文档（.json，可自行扩展）
-├── tests/                  # 单元测试
-├── train_models.py         # 训练脚本（训练 LightGBM/XGBoost 并可选导出 ONNX）
-├── config.yaml             # 配置文件
-├── .env.local              # 本地敏感配置（不提交）
-├── requirements.txt        # Python依赖（运行时，无 torch/CUDA）
-├── .dockerignore           # 构建上下文排除（.venv/__pycache__ 等）
-└── Dockerfile              # Docker镜像
+│   │   ├── schemas.py      # Core data models
+│   │   └── conversation.py # Conversation history models
+├── knowledge/              # RAG knowledge base documents (.json, extensible)
+├── tests/                  # Unit tests
+├── train_models.py         # Training script (trains LightGBM/XGBoost and optionally exports ONNX)
+├── config.yaml             # Configuration file
+├── .env.local              # Local sensitive configuration (not committed)
+├── requirements.txt        # Python dependencies (runtime, no torch/CUDA)
+├── .dockerignore           # Build context exclusions (.venv/__pycache__ etc.)
+└── Dockerfile              # Docker image
 ```
 
-## 技术栈
+## Tech Stack
 
-| 组件 | 版本 |
+| Component | Version |
 |------|------|
 | Python | 3.12 |
 | FastAPI | 0.115 |
@@ -298,13 +300,13 @@ mes-ai-service/
 | XGBoost | 2.1 |
 | ONNX Runtime | 1.19 |
 | scikit-learn | 1.5 |
-| 智谱AI SDK | - |
+| Zhipu AI SDK | - |
 | PyMySQL | 1.1 |
 | redis-py | 5.2 |
 | MySQL | 8.0 |
 | Redis | 7 |
 
-## 测试
+## Testing
 
 ```bash
 pytest tests/test_prediction.py -v
@@ -312,4 +314,4 @@ pytest tests/test_prediction.py -v
 
 ---
 
-*最后更新: 2026-08-14*
+*Last updated: 2026-08-14*

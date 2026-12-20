@@ -1,39 +1,41 @@
-# 贡献者行为准则 (Code of Conduct)
+**English** | [简体中文](CODE_OF_CONDUCT.zh-CN.md)
 
-## 我们的承诺
+# Code of Conduct
 
-为了营造开放、友好的社区环境，我们作为贡献者和维护者承诺：无论年龄、体型、身体残疾与否、民族、性别特征、性别认同与表达、经验水平、教育程度、社会经济地位、国籍、个人外貌、种族、宗教或性取向，参与本项目的人都应免受骚扰。
+## Our Pledge
 
-## 我们的标准
+In order to create an open and friendly community environment, we as contributors and maintainers pledge that participation in our project is a harassment-free experience for everyone, regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual orientation.
 
-有助于营造良好环境的行为包括：
+## Our Standards
 
-- 使用友好和包容的语言
-- 尊重不同的观点和经验
-- 优雅地接受建设性批评
-- 关注对社区最有利的事情
-- 对其他社区成员表示同理心
+Behaviors that contribute to creating a good environment include:
 
-不可接受的行为包括：
+- Using friendly and inclusive language
+- Respecting different viewpoints and experiences
+- Gracefully accepting constructive criticism
+- Focusing on what is best for the community
+- Showing empathy toward other community members
 
-- 使用与性有关的言语或图像，以及性骚扰
-- 挑衅、侮辱或贬低性评论，以及人身或政治攻击
-- 公开或私下的骚扰
-- 未经明确许可发布他人的私人信息（如住址或电子邮箱）
-- 其他在专业环境中被合理认为不恰当的行为
+Unacceptable behaviors include:
 
-## 我们的责任
+- The use of sexualized language or imagery, and sexual harassment
+- Trolling, insulting or derogatory comments, and personal or political attacks
+- Public or private harassment
+- Publishing others' private information (such as a home address or email address) without explicit permission
+- Other conduct which could reasonably be considered inappropriate in a professional setting
 
-项目维护者有责任为可接受的行为标准做出解释，并对任何不可接受的行为采取适当和公平的纠正措施。
+## Our Responsibilities
 
-## 适用范围
+Project maintainers are responsible for clarifying the standards of acceptable behavior and for taking appropriate and fair corrective action in response to any unacceptable behavior.
 
-本行为准则适用于项目空间内和公共空间中，当个人代表项目或其社区时。
+## Scope
 
-## 执行
+This Code of Conduct applies within project spaces and in public spaces when an individual is representing the project or its community.
 
-可举报的滥用、骚扰或其他不可接受的行为，可通过 GitHub Issues 或向项目维护者举报。维护者将审查和调查所有投诉，并作出他们认为必要和适当的回应。
+## Enforcement
 
-## 参考
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported through GitHub Issues or to the project maintainers. Maintainers will review and investigate all complaints and will respond in the manner they deem necessary and appropriate.
 
-本行为准则改编自 [Contributor Covenant](https://www.contributor-covenant.org)，版本 2.1，可访问 https://www.contributor-covenant.org/version/2/1/code_of_conduct.html
+## Attribution
+
+This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1, available at https://www.contributor-covenant.org/version/2/1/code_of_conduct.html

@@ -1,40 +1,42 @@
-# mes-quality — 质量服务
+**English** | [简体中文](README.zh-CN.md)
 
-质检记录、不良品管理、全程追溯。
+# mes-quality — Quality Service
 
-## 功能
+Quality inspection records, non-conforming product management, and end-to-end traceability.
 
-- **质检记录**：创建（检验类型/结果参数校验）、分页查询、通过/不通过判定（原因必填）、删除
-- **检验类型**：IPQC（首检）/ FQC（终检）/ OQC（出货检）；结果：PASSED / FAILED / REWORK
-- **全程追溯**：按 SN 查询工艺链路（操作员/物料批次/设备/参数快照时间线）
+## Features
 
-## 技术栈
+- **Quality Inspection Records**: Create (inspection type/result parameter validation), paginated query, pass/fail judgment (reason required), delete
+- **Inspection Types**: IPQC (first article inspection) / FQC (final inspection) / OQC (outgoing inspection); results: PASSED / FAILED / REWORK
+- **End-to-end Traceability**: Query the process chain by SN (operator / material batch / device / parameter snapshot timeline)
 
-Spring Boot 3.3.13 · MyBatis-Plus · Druid · Kafka（质检事件）· Knife4j
+## Tech Stack
 
-## 端口
+Spring Boot 3.3.13 · MyBatis-Plus · Druid · Kafka (quality inspection events) · Knife4j
+
+## Port
 
 `8084`
 
-## 核心接口
+## Core Endpoints
 
-| 方法 | 路径 | 说明 | 权限 |
+| Method | Path | Description | Permission |
 |------|------|------|------|
-| GET | `/quality/record/page` | 分页查询（类型/结果/关键字） | quality:view |
-| GET | `/quality/record/{id}` | 记录详情 | quality:view |
-| POST | `/quality/record` | 创建质检记录 | quality:create |
-| POST | `/quality/record/{id}/pass` | 判定合格 | quality:create |
-| POST | `/quality/record/{id}/fail?reason=` | 判定不合格（原因必填） | quality:create |
-| DELETE | `/quality/record/{id}` | 删除记录 | quality:delete |
-| GET | `/quality/trace/{sn}` | SN 全程追溯 | quality:view |
+| GET | `/quality/record/page` | Paginated query (type/result/keyword) | quality:view |
+| GET | `/quality/record/{id}` | Record details | quality:view |
+| POST | `/quality/record` | Create quality inspection record | quality:create |
+| POST | `/quality/record/{id}/pass` | Mark as passed | quality:create |
+| POST | `/quality/record/{id}/fail?reason=` | Mark as failed (reason required) | quality:create |
+| DELETE | `/quality/record/{id}` | Delete record | quality:delete |
+| GET | `/quality/trace/{sn}` | Full-process traceability by SN | quality:view |
 
-## 相关数据表
+## Related Tables
 
 `qms_quality_record` · `qms_traceability`
 
-## 相关文档
+## Related Documentation
 
-- [数据库设计](../docs/DATABASE.md)
-- [AI 助手质量场景（不良趋势/缺陷定位）](../mes-ai-service/README.md)
+- [Database Design](../docs/DATABASE.md)
+- [AI Assistant Quality Scenarios (defect trends / defect localization)](../mes-ai-service/README.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

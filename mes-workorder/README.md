@@ -1,58 +1,60 @@
-# mes-workorder — 工单与排产服务
+**English** | [简体中文](README.zh-CN.md)
 
-工单全生命周期管理 + APS 高级排产（生产调度看板）。
+# mes-workorder — Work Order & Scheduling Service
 
-## 功能
+Full work order lifecycle management + APS advanced scheduling (production planning board).
 
-### 工单管理（`/workorder`）
+## Features
 
-- 工单 CRUD：创建（参数校验）、详情、分页查询（状态/关键字）
-- 状态流转：下发（ISSUED）→ 开始生产（IN_PRODUCTION）→ 完成（COMPLETED）→ 关闭（CLOSED）
-- 报工：`SubmitReportDTO` 参数校验，`completed_quantity` 原子累加（`{0}` 参数化 SQL，防并发竞态）
-- 软删除 + 工单号 `WOyyyyMMddHHmmssNNNN` 生成
+### Work Order Management (`/workorder`)
 
-### 生产调度看板（`/workorder/planning`）
+- Work order CRUD: create (parameter validation), details, paginated query (status/keyword)
+- Status transitions: issue (ISSUED) → start production (IN_PRODUCTION) → complete (COMPLETED) → close (CLOSED)
+- Work reporting: `SubmitReportDTO` parameter validation, atomic accumulation of `completed_quantity` (parameterized `{0}` SQL to prevent concurrency races)
+- Soft delete + work order number generation `WOyyyyMMddHHmmssNNNN`
 
-- 甘特看板：设备/工序级任务 + 时间窗口 + 冻结/已下发标记
-- 自动排程（APS）：优先级 + 交期 + 工序拆分 + 负载均衡 + 工作日历（mes_shift/mes_work_calendar）
-- 拖拽排产：换设备/改时间/拉伸，冲突检测（重叠检测 + 冻结拦截）
-- 撤销栈：按用户隔离（`ConcurrentHashMap<userId, Deque>`，最多 20 步）
-- 冻结/解冻、下发、变更日志
+### Production Planning Board (`/workorder/planning`)
 
-## 技术栈
+- Gantt board: device/operation-level tasks + time windows + frozen/released markers
+- Automatic scheduling (APS): priority + due date + operation splitting + load balancing + working calendar (mes_shift/mes_work_calendar)
+- Drag-and-drop scheduling: change device/change time/resize, with conflict detection (overlap detection + freeze blocking)
+- Undo stack: isolated per user (`ConcurrentHashMap<userId, Deque>`, up to 20 steps)
+- Freeze/unfreeze, release, change log
+
+## Tech Stack
 
 Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 
-## 端口
+## Port
 
 `8082`
 
-## 核心接口
+## Core Endpoints
 
-| 方法 | 路径 | 说明 | 权限 |
+| Method | Path | Description | Permission |
 |------|------|------|------|
-| GET | `/workorder/page` | 分页查询（size ≤ 100） | workorder:view |
-| GET | `/workorder/{id}` | 工单详情 | workorder:view |
-| POST | `/workorder` | 创建工单 | workorder:create |
-| PUT | `/workorder/{id}` | 更新工单 | workorder:edit |
-| POST | `/workorder/{id}/issue` | 下发 | workorder:edit |
-| POST | `/workorder/{id}/start` | 开始生产 | workorder:edit |
-| POST | `/workorder/{id}/report` | 报工 | workorder:edit |
-| DELETE | `/workorder/{id}` | 删除 | workorder:delete |
-| GET | `/workorder/planning/board` | 排产看板数据 | Bearer |
-| POST | `/workorder/planning/auto-plan` | 自动排程 | planning:edit |
-| POST | `/workorder/planning/move` | 拖拽调整 | planning:edit |
-| POST | `/workorder/planning/undo` | 撤销 | planning:edit |
-| POST | `/workorder/planning/freeze` | 冻结 | planning:edit |
-| POST | `/workorder/planning/release` | 下发排产 | planning:edit |
+| GET | `/workorder/page` | Paginated query (size ≤ 100) | workorder:view |
+| GET | `/workorder/{id}` | Work order details | workorder:view |
+| POST | `/workorder` | Create work order | workorder:create |
+| PUT | `/workorder/{id}` | Update work order | workorder:edit |
+| POST | `/workorder/{id}/issue` | Issue | workorder:edit |
+| POST | `/workorder/{id}/start` | Start production | workorder:edit |
+| POST | `/workorder/{id}/report` | Submit work report | workorder:edit |
+| DELETE | `/workorder/{id}` | Delete | workorder:delete |
+| GET | `/workorder/planning/board` | Planning board data | Bearer |
+| POST | `/workorder/planning/auto-plan` | Automatic scheduling | planning:edit |
+| POST | `/workorder/planning/move` | Drag adjustment | planning:edit |
+| POST | `/workorder/planning/undo` | Undo | planning:edit |
+| POST | `/workorder/planning/freeze` | Freeze | planning:edit |
+| POST | `/workorder/planning/release` | Release schedule | planning:edit |
 
-## 相关数据表
+## Related Tables
 
 `wo_work_order` · `wo_work_report` · `wo_schedule` · `wo_schedule_log` · `mes_shift` · `mes_work_calendar`
 
-## 相关文档
+## Related Documentation
 
-- [数据库设计](../docs/DATABASE.md)
-- [前端页面](../mes-frontend/README.md)
+- [Database Design](../docs/DATABASE.md)
+- [Frontend Pages](../mes-frontend/README.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

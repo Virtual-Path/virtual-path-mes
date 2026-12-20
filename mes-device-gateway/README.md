@@ -1,60 +1,62 @@
-# mes-device-gateway — 设备数据网关（.NET）
+**English** | [简体中文](README.zh-CN.md)
 
-MQTT 消息接入 → Kafka 转发的设备数据通道。
+# mes-device-gateway — Device Data Gateway (.NET)
 
-## 职责
+Device data channel: MQTT message ingestion → Kafka forwarding.
 
-- 订阅 EMQX MQTT Broker 的设备遥测/告警主题
-- 解析设备报文，转发到 Kafka（`mes-device-data` 等主题）供 mes-dashboard 消费
-- 配置通过 `appsettings.json`（环境变量 `Gateway__*` 可覆盖）
+## Responsibilities
 
-## 技术栈
+- Subscribe to device telemetry/alarm topics from the EMQX MQTT broker
+- Parse device payloads and forward them to Kafka (`mes-device-data` and other topics) for mes-dashboard consumption
+- Configured via `appsettings.json` (overridable with `Gateway__*` environment variables)
+
+## Tech Stack
 
 .NET 8 · MQTTnet · Confluent.Kafka
 
-## 端口
+## Port
 
-`5000`（健康检查等辅助端点）
+`5000` (health check and other auxiliary endpoints)
 
-## 快速开始
+## Quick Start
 
 ```bash
 cd mes-device-gateway/src/MesDeviceGateway
-dotnet run          # 或 make dotnet-gateway
+dotnet run          # or make dotnet-gateway
 ```
 
-前置：EMQX（1883）与 Kafka（9092）已启动（`make docker`）。
+Prerequisites: EMQX (1883) and Kafka (9092) are running (`make docker`).
 
-## 配置（appsettings.json / 环境变量 Gateway__*）
+## Configuration (appsettings.json / Gateway__* environment variables)
 
 ```jsonc
 {
   "Gateway": {
     "MqttServer": "localhost",
     "MqttPort": 1883,
-    "MqttUsername": "",          // 可选；生产通过 Gateway__MqttUsername 注入
-    "MqttPassword": "",          // 可选；生产通过 Gateway__MqttPassword 注入
+    "MqttUsername": "",          // Optional; injected in production via Gateway__MqttUsername
+    "MqttPassword": "",          // Optional; injected in production via Gateway__MqttPassword
     "KafkaBootstrapServers": "localhost:9092"
   }
 }
 ```
 
-> MQTT 凭据不再内置默认值：未配置时以匿名方式连接 Broker 并输出 WARN；生产环境必须通过
-> `Gateway__MqttUsername` / `Gateway__MqttPassword`（或 `MES_Gateway__*`）注入。
+> MQTT credentials no longer have built-in defaults: when not configured, the gateway connects to the broker anonymously and logs a WARN; in production they must be injected via
+> `Gateway__MqttUsername` / `Gateway__MqttPassword` (or `MES_Gateway__*`).
 
-## 目录结构
+## Directory Structure
 
 ```
 src/MesDeviceGateway/
-├── Program.cs       # 服务装配与启动
-├── appsettings.json # 配置
-├── Mqtt/            # MQTT 订阅与报文解析
-└── Kafka/           # Kafka 生产者
+├── Program.cs       # Service wiring and startup
+├── appsettings.json # Configuration
+├── Mqtt/            # MQTT subscription and payload parsing
+└── Kafka/           # Kafka producers
 ```
 
-## 相关文档
+## Related Documentation
 
-- [设备模拟器](../mes-device-simulator-wpf/README.md)
-- [开发指南](../docs/DEVELOPMENT.md)
+- [Device Simulator](../mes-device-simulator-wpf/README.md)
+- [Development Guide](../docs/DEVELOPMENT.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

@@ -1,374 +1,381 @@
-# Virtual Path MES 数据库设计文档
+**English** | [简体中文](DATABASE.zh-CN.md)
 
-## 数据库概览
+# Virtual Path MES Database Design Document
 
-- **数据库名**: mes_db
-- **字符集**: utf8mb4
-- **存储引擎**: InnoDB
+## Database Overview
 
----
-
-## 表结构总览
-
-### 1. 用户表 sys_user
-
-| 字段 | 类型 | 说明 | 约束 |
-|-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| username | varchar(50) | 用户名 | NOT NULL, UNIQUE |
-| password | varchar(255) | 密码 | NOT NULL |
-| real_name | varchar(50) | 真实姓名 | |
-| nickname | varchar(50) | 昵称 | |
-| phone | varchar(20) | 手机号 | |
-| email | varchar(100) | 邮箱 | |
-| avatar | varchar(255) | 头像URL | |
-| employee_no | varchar(50) | 员工编号 | UNIQUE |
-| department | varchar(50) | 部门 | |
-| position | varchar(50) | 岗位 | |
-| manager_id | bigint | 直接上级ID | |
-| hire_date | date | 入职日期 | |
-| status | int | 状态: 1在职 0离职 | DEFAULT 1 |
-| role | varchar(20) | 角色字符串 | DEFAULT 'USER' |
-| role_id | bigint | 角色ID(关联sys_role) | INDEX |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
-
-**索引**: `uk_username` (username, deleted), `uk_employee_no` (employee_no), `idx_role_id` (role_id)
-
-> **密码存储规范**: `password` 字段统一存储 BCrypt hash（`$2a$10$` 前缀，Spring Security `BCryptPasswordEncoder` 格式），禁止明文落库。种子数据（admin 等 5 用户，密码均为 `admin123`）的 hash 为真实可校验值。登录/注册/改密一律 BCrypt 加密（登录已移除明文兜底分支）。
+- **Database name**: mes_db
+- **Character set**: utf8mb4
+- **Storage engine**: InnoDB
 
 ---
 
-### 2. 角色表 sys_role
+## Table Structure Overview
 
-| 字段 | 类型 | 说明 | 约束 |
+### 1. User Table sys_user
+
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| role_name | varchar(50) | 角色名称 | NOT NULL |
-| role_code | varchar(50) | 角色编码 | NOT NULL, UNIQUE |
-| description | varchar(255) | 角色描述 | |
-| sort | int | 排序 | DEFAULT 0 |
-| status | int | 状态: 1启用 0禁用 | DEFAULT 1 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| username | varchar(50) | Username | NOT NULL, UNIQUE |
+| password | varchar(255) | Password | NOT NULL |
+| real_name | varchar(50) | Real name | |
+| nickname | varchar(50) | Nickname | |
+| phone | varchar(20) | Phone number | |
+| email | varchar(100) | Email | |
+| avatar | varchar(255) | Avatar URL | |
+| settings | text | Personal settings JSON (appearance / language / notifications / data preferences) | |
+| employee_no | varchar(50) | Employee number | UNIQUE |
+| department | varchar(50) | Department | |
+| position | varchar(50) | Position | |
+| manager_id | bigint | Direct manager ID | |
+| hire_date | date | Hire date | |
+| status | int | Status: 1 active, 0 inactive | DEFAULT 1 |
+| role | varchar(20) | Role string | DEFAULT 'USER' |
+| role_id | bigint | Role ID (references sys_role) | INDEX |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
+
+**Indexes**: `uk_username` (username, deleted), `uk_employee_no` (employee_no), `idx_role_id` (role_id)
+
+> **Password storage specification**: The `password` field uniformly stores a BCrypt hash (`$2a$10$` prefix, Spring Security `BCryptPasswordEncoder` format); plaintext is forbidden from being stored in the database. The hashes in the seed data (5 users such as admin, all with password `admin123`) are real, verifiable hashes. Login, registration, and password changes all use BCrypt encryption (the plaintext fallback branch has been removed from login).
 
 ---
 
-### 3. 权限表 sys_permission
+### 2. Role Table sys_role
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| permission_name | varchar(100) | 权限名称 | NOT NULL |
-| permission_code | varchar(100) | 权限编码 | NOT NULL, UNIQUE |
-| permission_type | varchar(20) | 类型: MENU/BUTTON/API | NOT NULL |
-| parent_id | bigint | 父权限ID | DEFAULT 0 |
-| path | varchar(255) | 路由路径 | |
-| icon | varchar(50) | 图标 | |
-| sort | int | 排序 | DEFAULT 0 |
-| status | int | 状态: 1启用 0禁用 | DEFAULT 1 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| role_name | varchar(50) | Role name | NOT NULL |
+| role_code | varchar(50) | Role code | NOT NULL, UNIQUE |
+| description | varchar(255) | Role description | |
+| sort | int | Sort order | DEFAULT 0 |
+| status | int | Status: 1 enabled, 0 disabled | DEFAULT 1 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
 
 ---
 
-### 4. 菜单表 sys_menu
+### 3. Permission Table sys_permission
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| menu_name | varchar(50) | 菜单名称 | NOT NULL |
-| menu_code | varchar(50) | 菜单编码 | NOT NULL, UNIQUE |
-| parent_id | bigint | 父菜单ID | DEFAULT 0 |
-| path | varchar(255) | 路由路径 | |
-| component | varchar(255) | 组件路径 | |
-| icon | varchar(50) | 图标 | |
-| sort | int | 排序 | DEFAULT 0 |
-| visible | int | 是否可见: 1是 0否 | DEFAULT 1 |
-| status | int | 状态: 1启用 0禁用 | DEFAULT 1 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| permission_name | varchar(100) | Permission name | NOT NULL |
+| permission_code | varchar(100) | Permission code | NOT NULL, UNIQUE |
+| permission_type | varchar(20) | Type: MENU/BUTTON/API | NOT NULL |
+| parent_id | bigint | Parent permission ID | DEFAULT 0 |
+| path | varchar(255) | Route path | |
+| icon | varchar(50) | Icon | |
+| sort | int | Sort order | DEFAULT 0 |
+| status | int | Status: 1 enabled, 0 disabled | DEFAULT 1 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
 
 ---
 
-### 5. 角色-权限关联表 sys_role_permission
+### 4. Menu Table sys_menu
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| role_id | bigint | 角色ID | NOT NULL, INDEX |
-| permission_id | bigint | 权限ID | NOT NULL, INDEX |
-| sort | int | 排序 | DEFAULT 0 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| menu_name | varchar(50) | Menu name | NOT NULL |
+| menu_code | varchar(50) | Menu code | NOT NULL, UNIQUE |
+| parent_id | bigint | Parent menu ID | DEFAULT 0 |
+| path | varchar(255) | Route path | |
+| component | varchar(255) | Component path | |
+| icon | varchar(50) | Icon | |
+| sort | int | Sort order | DEFAULT 0 |
+| visible | int | Visible: 1 yes, 0 no | DEFAULT 1 |
+| status | int | Status: 1 enabled, 0 disabled | DEFAULT 1 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
 
 ---
 
-### 6. 工单表 wo_work_order
+### 5. Role-Permission Association Table sys_role_permission
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| order_no | varchar(50) | 工单编号 | NOT NULL, UNIQUE |
-| product_name | varchar(100) | 产品名称 | NOT NULL |
-| product_model | varchar(100) | 产品型号 | |
-| plan_quantity | int | 计划数量 | NOT NULL |
-| completed_quantity | int | 已完成数量 | DEFAULT 0 |
-| status | varchar(20) | 状态 | NOT NULL |
-| workstation_id | bigint | 工位ID | |
-| process_template_id | bigint | 工艺模板ID | |
-| priority | varchar(20) | 优先级 | DEFAULT 'MEDIUM' |
-| planned_start_time | datetime | 计划开始时间 | |
-| planned_end_time | datetime | 计划结束时间 | |
-| actual_start_time | datetime | 实际开始时间 | |
-| actual_end_time | datetime | 实际结束时间 | |
-| remark | varchar(500) | 备注 | |
-| create_by | bigint | 创建人ID | |
-| issue_by | bigint | 下发人ID | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
-
-**状态枚举**: CREATED / ISSUED / IN_PRODUCTION / PENDING_QC / COMPLETED / CLOSED
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| role_id | bigint | Role ID | NOT NULL, INDEX |
+| permission_id | bigint | Permission ID | NOT NULL, INDEX |
+| sort | int | Sort order | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
 
 ---
 
-### 7. 报工记录表 wo_work_report
+### 6. Work Order Table wo_work_order
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| work_order_id | bigint | 工单ID | NOT NULL |
-| device_id | bigint | 设备ID | |
-| operator_id | bigint | 操作员ID | |
-| report_quantity | int | 报工数量 | NOT NULL |
-| qualified_quantity | int | 合格数量 | |
-| defective_quantity | int | 不合格数量 | DEFAULT 0 |
-| report_time | datetime | 报工时间 | NOT NULL |
-| sn_start | varchar(100) | 序列号起始 | |
-| sn_end | varchar(100) | 序列号结束 | |
-| remark | varchar(500) | 备注 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| order_no | varchar(50) | Work order number | NOT NULL, UNIQUE |
+| product_name | varchar(100) | Product name | NOT NULL |
+| product_model | varchar(100) | Product model | |
+| plan_quantity | int | Planned quantity | NOT NULL |
+| completed_quantity | int | Completed quantity | DEFAULT 0 |
+| status | varchar(20) | Status | NOT NULL |
+| workstation_id | bigint | Workstation ID | |
+| process_template_id | bigint | Process template ID | |
+| priority | varchar(20) | Priority | DEFAULT 'MEDIUM' |
+| planned_start_time | datetime | Planned start time | |
+| planned_end_time | datetime | Planned end time | |
+| actual_start_time | datetime | Actual start time | |
+| actual_end_time | datetime | Actual end time | |
+| remark | varchar(500) | Remark | |
+| create_by | bigint | Created by ID | |
+| issue_by | bigint | Issued by ID | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
 
-**索引**:
+**Status enum**: CREATED / ISSUED / IN_PRODUCTION / PENDING_QC / COMPLETED / CLOSED
+
+---
+
+### 7. Work Report Table wo_work_report
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| work_order_id | bigint | Work order ID | NOT NULL |
+| device_id | bigint | Device ID | |
+| operator_id | bigint | Operator ID | |
+| report_quantity | int | Reported quantity | NOT NULL |
+| qualified_quantity | int | Qualified quantity | |
+| defective_quantity | int | Defective quantity | DEFAULT 0 |
+| report_time | datetime | Report time | NOT NULL |
+| sn_start | varchar(100) | Serial number start | |
+| sn_end | varchar(100) | Serial number end | |
+| remark | varchar(500) | Remark | |
+| audit_status | varchar(20) | Audit status: PENDING / APPROVED / REJECTED | NOT NULL, DEFAULT 'APPROVED' |
+| audit_remark | varchar(500) | Audit remark | |
+| audit_by | bigint | Reviewer ID | |
+| audit_time | datetime | Audit time | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
+
+**Indexes**:
 - `idx_work_order_id` (work_order_id)
 - `idx_report_time` (report_time)
-- `uk_work_report` (work_order_id, report_time, deleted) — V5.5 复合唯一索引
+- `uk_work_report` (work_order_id, report_time, deleted) — V5.5 composite unique index
 
 ---
 
-### 8. 工艺模板表 proc_template
+### 8. Process Template Table proc_template
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| template_name | varchar(100) | 模板名称 | NOT NULL |
-| template_code | varchar(50) | 模板编码 | NOT NULL, UNIQUE (template_code, deleted) |
-| product_model | varchar(100) | 适用产品型号 | |
-| status | varchar(20) | 状态 | DEFAULT 'DRAFT' |
-| description | varchar(500) | 描述 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| template_name | varchar(100) | Template name | NOT NULL |
+| template_code | varchar(50) | Template code | NOT NULL, UNIQUE (template_code, deleted) |
+| product_model | varchar(100) | Applicable product model | |
+| status | varchar(20) | Status | DEFAULT 'DRAFT' |
+| description | varchar(500) | Description | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| version | int | Optimistic lock | DEFAULT 0 |
 
-**状态枚举**: DRAFT / PUBLISHED
+**Status enum**: DRAFT / PUBLISHED
 
 ---
 
-### 9. 工艺参数表 proc_parameter
+### 9. Process Parameter Table proc_parameter
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| template_id | bigint | 模板ID | NOT NULL |
-| param_name | varchar(100) | 参数名称 | NOT NULL |
-| param_code | varchar(50) | 参数编码 | NOT NULL |
-| param_value | varchar(100) | 参数值（默认值） | |
-| unit | varchar(20) | 单位 | |
-| min_value | double | 最小值 | |
-| max_value | double | 最大值 | |
-| sort_order | int | 排序 | DEFAULT 0 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| template_id | bigint | Template ID | NOT NULL |
+| param_name | varchar(100) | Parameter name | NOT NULL |
+| param_code | varchar(50) | Parameter code | NOT NULL |
+| param_value | varchar(100) | Parameter value (default value) | |
+| unit | varchar(20) | Unit | |
+| min_value | double | Minimum value | |
+| max_value | double | Maximum value | |
+| sort_order | int | Sort order | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| version | int | Optimistic lock | DEFAULT 0 |
 
-**索引**:
+**Indexes**:
 - `idx_template_id` (template_id)
-- `uk_template_parameter` (template_id, param_name, deleted) — V5.5 复合唯一索引
+- `uk_template_parameter` (template_id, param_name, deleted) — V5.5 composite unique index
 
 ---
 
-### 9.1 工艺工序步骤表 proc_step
+### 9.1 Process Step Table proc_step
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| template_id | bigint | 模板ID | NOT NULL |
-| step_no | int | 工序序号 | NOT NULL, DEFAULT 1 |
-| step_name | varchar(100) | 工序名称 | NOT NULL |
-| step_desc | varchar(500) | 工序描述 | |
-| duration_min | int | 标准工时(分钟) | |
-| sequence | int | 执行顺序 | NOT NULL, DEFAULT 1 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| template_id | bigint | Template ID | NOT NULL |
+| step_no | int | Step number | NOT NULL, DEFAULT 1 |
+| step_name | varchar(100) | Step name | NOT NULL |
+| step_desc | varchar(500) | Step description | |
+| duration_min | int | Standard duration (minutes) | |
+| sequence | int | Execution order | NOT NULL, DEFAULT 1 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
 
-**索引**:
+**Indexes**:
 - `idx_template_id` (template_id)
 
-**说明**: 工艺模板的工序步骤清单，按 `sequence` 升序排列；模板复制（`POST /process/template/{id}/copy`）时级联复制；仅 DRAFT 状态模板可增删改（`assertTemplateEditable` 拦截）
+**Description**: List of process steps for a process template, ordered by `sequence` ascending; cascade-copied when a template is copied (`POST /process/template/{id}/copy`); steps can only be added, deleted, or modified when the template is in DRAFT status (enforced by `assertTemplateEditable`)
 
 ---
 
-### 9.2 排产班次表 mes_shift
+### 9.2 Scheduling Shift Table mes_shift
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| shift_code | varchar(20) | 班次编码: DAY/NIGHT | NOT NULL, UNIQUE |
-| shift_name | varchar(50) | 班次名称 | NOT NULL |
-| start_time | time | 开始时间 | NOT NULL |
-| end_time | time | 结束时间 | NOT NULL |
-| is_work | tinyint | 是否排产可用: 1是 0否 | DEFAULT 1 |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| shift_code | varchar(20) | Shift code: DAY/NIGHT | NOT NULL, UNIQUE |
+| shift_name | varchar(50) | Shift name | NOT NULL |
+| start_time | time | Start time | NOT NULL |
+| end_time | time | End time | NOT NULL |
+| is_work | tinyint | Available for scheduling: 1 yes, 0 no | DEFAULT 1 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
 
-**种子数据**: DAY 白班 08:00-18:00 / NIGHT 夜班 20:00-06:00（跨天班次，排产自动处理跨零点）
+**Seed data**: DAY day shift 08:00-18:00 / NIGHT night shift 20:00-06:00 (overnight shift; scheduling automatically handles crossing midnight)
 
 ---
 
-### 9.3 排产工作日历表 mes_work_calendar
+### 9.3 Scheduling Work Calendar Table mes_work_calendar
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| work_date | date | 日期 | NOT NULL, UNIQUE |
-| is_workday | tinyint | 是否工作日: 1是 0否 | DEFAULT 1 |
-| remark | varchar(200) | 备注(如节假日) | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| work_date | date | Date | NOT NULL, UNIQUE |
+| is_workday | tinyint | Is workday: 1 yes, 0 no | DEFAULT 1 |
+| remark | varchar(200) | Remark (e.g. holidays) | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**: 自动排程与冲突检测的工作日约束；V11 初始化当前起 60 个自然日（周末为非工作日）
+**Description**: Workday constraint for automatic scheduling and conflict detection; V11 initializes 60 calendar days starting from the current date (weekends are non-working days)
 
 ---
 
-### 9.4 排产明细表 wo_schedule（工序级）
+### 9.4 Scheduling Detail Table wo_schedule (Step-Level)
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID（雪花） | PK |
-| work_order_id | bigint | 工单ID | NOT NULL, INDEX |
-| step_id | bigint | 工序ID(proc_step) | |
-| step_no | int | 工序序号 | NOT NULL, DEFAULT 1 |
-| step_name | varchar(100) | 工序名称 | |
-| workstation_id | bigint | 设备ID | NOT NULL, INDEX |
-| duration_min | int | 计划工时(分钟) | NOT NULL, DEFAULT 60 |
-| planned_start | datetime | 计划开始 | NOT NULL, INDEX |
-| planned_end | datetime | 计划结束 | NOT NULL, INDEX |
-| sort_order | int | 同设备内顺序 | DEFAULT 0 |
-| status | varchar(20) | 排产状态: PLANNED/FROZEN/RELEASED/HOLD | NOT NULL, DEFAULT 'PLANNED' |
-| bottleneck | tinyint | 是否瓶颈工序 | DEFAULT 0 |
-| operator_id | bigint | 排产人 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
+| id | bigint | Primary key ID (snowflake) | PK |
+| work_order_id | bigint | Work order ID | NOT NULL, INDEX |
+| step_id | bigint | Process step ID (proc_step) | |
+| step_no | int | Step number | NOT NULL, DEFAULT 1 |
+| step_name | varchar(100) | Step name | |
+| workstation_id | bigint | Device ID | NOT NULL, INDEX |
+| duration_min | int | Planned duration (minutes) | NOT NULL, DEFAULT 60 |
+| planned_start | datetime | Planned start | NOT NULL, INDEX |
+| planned_end | datetime | Planned end | NOT NULL, INDEX |
+| sort_order | int | Order within the same device | DEFAULT 0 |
+| status | varchar(20) | Scheduling status: PLANNED/FROZEN/RELEASED/HOLD | NOT NULL, DEFAULT 'PLANNED' |
+| bottleneck | tinyint | Whether bottleneck step | DEFAULT 0 |
+| operator_id | bigint | Scheduler | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
 
-**索引**: `idx_work_order` (work_order_id), `idx_workstation` (workstation_id), `idx_plan_time` (planned_start, planned_end)
+**Indexes**: `idx_work_order` (work_order_id), `idx_workstation` (workstation_id), `idx_plan_time` (planned_start, planned_end)
 
-**状态枚举**: PLANNED 已排产 / FROZEN 已冻结 / RELEASED 已下发 / HOLD 挂起
+**Status enum**: PLANNED scheduled / FROZEN frozen / RELEASED released / HOLD on hold
 
-**说明**: 排产看板的核心表，一工单按工艺模板拆分为多行（每道工序一行）；冻结/下发工序禁止拖拽调整；`move` 支持单工序/整单移动与跨设备切换
+**Description**: Core table of the scheduling board; each work order is split into multiple rows according to the process template (one row per step); frozen/released steps cannot be dragged or adjusted; `move` supports moving a single step or the whole work order and switching between devices
 
 ---
 
-### 9.5 排产变更日志表 wo_schedule_log
+### 9.5 Scheduling Change Log Table wo_schedule_log
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| work_order_id | bigint | 工单ID | INDEX |
-| schedule_id | bigint | 排产明细ID | |
-| action | varchar(30) | 操作: AUTO_PLAN/REPLAN/MOVE/SWAP/RESIZE/FREEZE/UNFREEZE/RELEASE/HOLD/UNDO/ASSIGN/UNASSIGN | NOT NULL |
-| action_desc | varchar(500) | 操作描述 | |
-| before_json | text | 操作前快照 | |
-| after_json | text | 操作后快照 | |
-| operator_id | bigint | 操作人 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| work_order_id | bigint | Work order ID | INDEX |
+| schedule_id | bigint | Scheduling detail ID | |
+| action | varchar(30) | Operation: AUTO_PLAN/REPLAN/MOVE/SWAP/RESIZE/FREEZE/UNFREEZE/RELEASE/HOLD/UNDO/ASSIGN/UNASSIGN | NOT NULL |
+| action_desc | varchar(500) | Operation description | |
+| before_json | text | Snapshot before operation | |
+| after_json | text | Snapshot after operation | |
+| operator_id | bigint | Operator | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
 
-**索引**: `idx_work_order` (work_order_id), `idx_create_time` (create_time)
+**Indexes**: `idx_work_order` (work_order_id), `idx_create_time` (create_time)
 
-**说明**: 看板「变更日志」页签数据源，记录排产全操作审计；时间使用应用本地时间（避免 MySQL UTC 时区 8 小时偏差）
+**Description**: Data source for the "Change Log" tab of the board, recording an audit trail of all scheduling operations; time uses application local time (to avoid the 8-hour offset caused by MySQL's UTC timezone)
 
 ---
 
-### 9.6 设备产能字段（mes_workstation 扩展）
+### 9.6 Device Capacity Fields (mes_workstation Extension)
 
-V11 在 `mes_workstation` 表新增：
+V11 adds the following to the `mes_workstation` table:
 
-| 字段 | 类型 | 说明 |
+| Field | Type | Description |
 |-----|------|------|
-| capacity_per_hour | int | 每小时产能(件)，DEFAULT 100 |
-| is_bottleneck | tinyint | 是否瓶颈设备，DEFAULT 0 |
+| capacity_per_hour | int | Hourly capacity (pieces), DEFAULT 100 |
+| is_bottleneck | tinyint | Whether bottleneck device, DEFAULT 0 |
 
-**说明**: 自动排程负载均衡与瓶颈识别依据；瓶颈设备在看板设备标签列红字标注
+**Description**: Basis for load balancing and bottleneck identification in automatic scheduling; bottleneck devices are marked in red in the device tag column of the board
 
 ---
 
-### 10. 质检记录表 qms_quality_record
+### 10. Quality Inspection Record Table qms_quality_record
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| work_order_id | bigint | 工单ID | |
-| work_order_no | varchar(50) | 工单号 | |
-| sn | varchar(100) | 产品序列号SN | |
-| device_id | bigint | 设备ID | |
-| workstation_id | bigint | 工位ID | |
-| operator_id | bigint | 操作员ID | |
-| check_type | varchar(20) | 检验类型 | |
-| check_result | varchar(20) | 检验结果 | |
-| defect_type | varchar(50) | 缺陷类型 | |
-| defect_desc | varchar(500) | 缺陷描述 | |
-| check_time | datetime | 检验时间 | |
-| remark | varchar(500) | 备注 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
-| version | int | 乐观锁 | DEFAULT 0 |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| work_order_id | bigint | Work order ID | |
+| work_order_no | varchar(50) | Work order number | |
+| sn | varchar(100) | Product serial number SN | |
+| device_id | bigint | Device ID | |
+| workstation_id | bigint | Workstation ID | |
+| operator_id | bigint | Operator ID | |
+| check_type | varchar(20) | Inspection type | |
+| check_result | varchar(20) | Inspection result | |
+| defect_type | varchar(50) | Defect type | |
+| defect_desc | varchar(500) | Defect description | |
+| check_time | datetime | Inspection time | |
+| remark | varchar(500) | Remark | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
+| version | int | Optimistic lock | DEFAULT 0 |
 
-**检验类型**: IPQC / FQC / OQC
-**检验结果**: PASSED / FAILED / REWORK
+**Inspection types**: IPQC / FQC / OQC
+**Inspection results**: PASSED / FAILED / REWORK
 
-**索引**:
+**Indexes**:
 - `idx_work_order_id` (work_order_id)
 - `idx_sn` (sn)
 - `idx_check_type` (check_type)
@@ -377,89 +384,89 @@ V11 在 `mes_workstation` 表新增：
 
 ---
 
-### 11. 追溯记录表 qms_traceability
+### 11. Traceability Record Table qms_traceability
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| sn | varchar(100) | 产品序列号SN | NOT NULL |
-| work_order_id | bigint | 工单ID | |
-| work_order_no | varchar(50) | 工单号 | |
-| product_name | varchar(100) | 产品名称 | |
-| product_model | varchar(100) | 产品型号 | |
-| process_name | varchar(100) | 工序名称 | |
-| process_no | varchar(50) | 工序编号 | |
-| device_id | bigint | 设备ID | |
-| device_name | varchar(100) | 设备名称 | |
-| operator_id | bigint | 操作员ID | |
-| operator_name | varchar(50) | 操作员姓名 | |
-| start_time | datetime | 开始时间 | |
-| end_time | datetime | 结束时间 | |
-| duration | int | 时长(秒) | |
-| result | varchar(20) | 结果 | |
-| parameters | text | 工艺参数(JSON) | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| sn | varchar(100) | Product serial number SN | NOT NULL |
+| work_order_id | bigint | Work order ID | |
+| work_order_no | varchar(50) | Work order number | |
+| product_name | varchar(100) | Product name | |
+| product_model | varchar(100) | Product model | |
+| process_name | varchar(100) | Process step name | |
+| process_no | varchar(50) | Process step number | |
+| device_id | bigint | Device ID | |
+| device_name | varchar(100) | Device name | |
+| operator_id | bigint | Operator ID | |
+| operator_name | varchar(50) | Operator name | |
+| start_time | datetime | Start time | |
+| end_time | datetime | End time | |
+| duration | int | Duration (seconds) | |
+| result | varchar(20) | Result | |
+| parameters | text | Process parameters (JSON) | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
 
-**索引**:
+**Indexes**:
 - `idx_sn` (sn)
 - `idx_work_order_id` (work_order_id)
 
 ---
 
-### 12. AI 对话记录表 ai_chat_conversations
+### 12. AI Conversation Record Table ai_chat_conversations
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | varchar(36) | 对话ID (UUID) | PK |
-| user_id | varchar(50) | 用户ID | NOT NULL, INDEX |
-| title | varchar(200) | 对话标题 | DEFAULT '新对话' |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
+| id | varchar(36) | Conversation ID (UUID) | PK |
+| user_id | varchar(50) | User ID | NOT NULL, INDEX |
+| title | varchar(200) | Conversation title | DEFAULT '新对话' (New Chat) |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
 
-**索引**: `idx_user_id` (user_id), `idx_update_time` (update_time)
+**Indexes**: `idx_user_id` (user_id), `idx_update_time` (update_time)
 
-### 13. AI 消息记录表 ai_chat_messages
+### 13. AI Message Record Table ai_chat_messages
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| conversation_id | varchar(36) | 所属对话ID | NOT NULL, INDEX |
-| role | varchar(20) | 角色: user / assistant | NOT NULL |
-| content | text | 消息内容 (Markdown) | NOT NULL |
-| steps | json | Agent 执行步骤 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| conversation_id | varchar(36) | Owning conversation ID | NOT NULL, INDEX |
+| role | varchar(20) | Role: user / assistant | NOT NULL |
+| content | text | Message content (Markdown) | NOT NULL |
+| steps | json | Agent execution steps | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
 
-**索引**: `idx_conversation_id` (conversation_id)
+**Indexes**: `idx_conversation_id` (conversation_id)
 
 ---
 
-### 14. AI 分析历史表 ai_analysis_history
+### 14. AI Analysis History Table ai_analysis_history
 
-| 字段 | 类型 | 说明 | 约束 |
+| Field | Type | Description | Constraints |
 |-----|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| user_id | varchar(50) | 用户ID | NOT NULL, DEFAULT 'default', INDEX |
-| device_code | varchar(50) | 设备编码 | |
-| device_name | varchar(100) | 设备名称 | |
-| analysis_type | varchar(20) | 分析类型: spc / energy / capacity / llm | NOT NULL, INDEX |
-| result_data | json | 分析结果数据 (完整JSON) | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| user_id | varchar(50) | User ID | NOT NULL, DEFAULT 'default', INDEX |
+| device_code | varchar(50) | Device code | |
+| device_name | varchar(100) | Device name | |
+| analysis_type | varchar(20) | Analysis type: spc / energy / capacity / llm | NOT NULL, INDEX |
+| result_data | json | Analysis result data (full JSON) | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
 
-**索引**: `idx_user_id` (user_id), `idx_type` (analysis_type)
+**Indexes**: `idx_user_id` (user_id), `idx_type` (analysis_type)
 
-**说明**:
-- 由 mes-ai-service 独有（与 ai_chat_* 表同属 AI 服务域）
-- 按 `user_id` 隔离，按 `device_code` 过滤（每台设备只看自己的历史）
-- `DELETE /api/v1/agent/analysis/{id}` 物理删除（校验 user_id）
+**Description**:
+- Exclusive to mes-ai-service (belongs to the AI service domain along with the ai_chat_* tables)
+- Isolated by `user_id`, filtered by `device_code` (each device only sees its own history)
+- `DELETE /api/v1/agent/analysis/{id}` performs a physical delete (validates user_id)
 
 ---
 
-## 表关系图
+## Table Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -538,9 +545,9 @@ erDiagram
 
 ---
 
-## 索引汇总
+## Index Summary
 
-| 表名 | 索引名 | 字段 |
+| Table | Index Name | Columns |
 |-----|-------|------|
 | sys_user | uk_username | username, deleted |
 | sys_user | uk_employee_no | employee_no |
@@ -583,41 +590,41 @@ erDiagram
 
 ---
 
-### 12. 告警事件表 dash_alarm_event
+### 12. Alarm Event Table dash_alarm_event
 
-设备告警事件记录，由 .NET 网关状态变更消息经 Kafka `mes-alarm-event` 消费写入（`KafkaAlarmEventConsumer`），也可通过 `/alarm` REST API 手动创建。
+Device alarm event records, written by consuming .NET gateway status change messages via Kafka `mes-alarm-event` (`KafkaAlarmEventConsumer`); they can also be manually created through the `/alarm` REST API.
 
-| 字段 | 类型 | 说明 | 约束 |
-|------|------|------|------|
-| id | bigint | 主键ID | PK, AUTO_INCREMENT |
-| alarm_code | varchar(64) | 告警编码 | |
-| message | text | 告警消息 | |
-| level | varchar(32) | 级别: CRITICAL/WARNING/INFO | DEFAULT 'WARNING' |
-| alarm_type | varchar(64) | 告警类型 | |
-| device_code | varchar(64) | 设备编码 | INDEX |
-| device_name | varchar(128) | 设备名称 | |
-| status | varchar(32) | 状态: ACTIVE/ACKNOWLEDGED/RESOLVED | DEFAULT 'ACTIVE' |
-| occurrence_time | datetime | 发生时间 | INDEX |
-| ack_time | datetime | 确认时间 | |
-| ack_user | varchar(64) | 确认人 | |
-| resolve_time | datetime | 解决时间 | |
-| resolve_user | varchar(64) | 解决人 | |
-| remarks | text | 备注 | |
-| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
-| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
-| deleted | int | 逻辑删除 | DEFAULT 0 |
-| deleted_time | datetime | 删除时间 | |
-| deleted_by | bigint | 删除人ID | |
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| alarm_code | varchar(64) | Alarm code | |
+| message | text | Alarm message | |
+| level | varchar(32) | Level: CRITICAL/WARNING/INFO | DEFAULT 'WARNING' |
+| alarm_type | varchar(64) | Alarm type | |
+| device_code | varchar(64) | Device code | INDEX |
+| device_name | varchar(128) | Device name | |
+| status | varchar(32) | Status: ACTIVE/ACKNOWLEDGED/RESOLVED | DEFAULT 'ACTIVE' |
+| occurrence_time | datetime | Occurrence time | INDEX |
+| ack_time | datetime | Acknowledgment time | |
+| ack_user | varchar(64) | Acknowledged by | |
+| resolve_time | datetime | Resolution time | |
+| resolve_user | varchar(64) | Resolved by | |
+| remarks | text | Remarks | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleted by ID | |
 
-**数据链路**: MQTT `mes/device/{id}/status` → .NET 网关 → Kafka `mes-alarm-event` → `KafkaAlarmEventConsumer` → 本表 + 同步 `dash_device_status.status`
+**Data pipeline**: MQTT `mes/device/{id}/status` → .NET gateway → Kafka `mes-alarm-event` → `KafkaAlarmEventConsumer` → this table + synchronously updates `dash_device_status.status`
 
 ---
 
-## 当前数据库状态
+## Current Database State
 
-### 表记录数统计
+### Table Record Count Statistics
 
-| 表名 | 记录数 |
+| Table | Record Count |
 |-----|-------|
 | sys_user | 5 |
 | wo_work_order | ≥10 |
@@ -637,84 +644,89 @@ erDiagram
 | ai_chat_messages | ≥0 |
 | ai_analysis_history | ≥0 |
 
-### 连接信息
+### Connection Information
 
 - **Host**: localhost:3306 (Docker: mes-mysql:3306)
 - **Database**: mes_db
 - **User**: root
-- **Password**: 由 `.env` / 环境变量 `MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD` 注入（无默认值）
+- **Password**: Injected via `.env` / environment variables `MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD` (no default value)
 
-### 常用查询
+### Common Queries
 
 ```sql
--- 查看所有表
+-- View all tables
 SHOW TABLES;
 
--- 查看质检记录
+-- View quality inspection records
 SELECT id, sn, check_type, check_result FROM qms_quality_record LIMIT 10;
 
--- 查看工单
+-- View work orders
 SELECT id, order_no, product_name, status FROM wo_work_order LIMIT 10;
 
--- 查看工艺模板
+-- View process templates
 SELECT id, template_name, template_code, status FROM proc_template;
 ```
 
 ---
 
-## 当前测试数据
+## Current Test Data
 
-### 工单 (wo_work_order)
-| 工单编号 | 产品名称 | 产品型号 | 状态 |
+### Work Orders (wo_work_order)
+| Work Order No. | Product Name | Product Model | Status |
 |---------|---------|---------|------|
-| WO-20260405001 | 智能手机外壳 | iPhone 16 Pro | IN_PRODUCTION |
-| WO-20260405002 | 智能手表表壳 | Apple Watch S10 | ISSUED |
-| WO-20260405003 | 平板电脑外壳 | iPad Pro 13 | COMPLETED |
-| WO-20260405004 | 蓝牙耳机外壳 | AirPods Pro 3 | IN_PRODUCTION |
+| WO-20260405001 | Smartphone housing | iPhone 16 Pro | IN_PRODUCTION |
+| WO-20260405002 | Smartwatch case | Apple Watch S10 | ISSUED |
+| WO-20260405003 | Tablet housing | iPad Pro 13 | COMPLETED |
+| WO-20260405004 | Bluetooth earphone case | AirPods Pro 3 | IN_PRODUCTION |
 
-### 工艺模板 (proc_template)
-| 模板名称 | 模板编码 | 产品型号 | 状态 |
+### Process Templates (proc_template)
+| Template Name | Template Code | Product Model | Status |
 |---------|---------|---------|------|
-| CNC加工工艺 | CNC-001 | iPhone 16 Pro | PUBLISHED |
-| 组装工艺 | ASM-001 | 通用 | PUBLISHED |
-| 检测工艺 | INS-001 | 通用 | PUBLISHED |
-| 测试模板工艺 | TPL001 | Model-A | PUBLISHED |
-| 喷涂模板工艺 | TPL002 | Model-A | PUBLISHED |
+| CNC machining process | CNC-001 | iPhone 16 Pro | PUBLISHED |
+| Assembly process | ASM-001 | General | PUBLISHED |
+| Inspection process | INS-001 | General | PUBLISHED |
+| Test template process | TPL001 | Model-A | PUBLISHED |
+| Spray coating template process | TPL002 | Model-A | PUBLISHED |
 
-### 质检记录 (qms_quality_record)
-| SN | 检验类型 | 检验结果 | 缺陷类型 |
+### Quality Inspection Records (qms_quality_record)
+| SN | Inspection Type | Inspection Result | Defect Type |
 |-----|---------|---------|---------|
 | SN00100001 | IPQC | PASSED | - |
 | SN00100002 | IPQC | PASSED | - |
-| SN00100003 | IPQC | FAILED | 外观缺陷 |
+| SN00100003 | IPQC | FAILED | Appearance defect |
 
 ---
 
-## 版本历史
+## Version History
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 V2~V13 顺序执行。
-> **幂等性**：V2/V4/V5.5/V9/V10/V11 已改为存储过程条件判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入，**全部脚本可安全重复执行**（v1.0.48 起）。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句。
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V18`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default.
 
-| 版本 | 日期 | 说明 |
+| Version | Date | Description |
 |-----|------|------|
-| V1 | 初始创建 | 基础表结构 |
-| V2 | 2026-04-06 | 添加 deleted_time, deleted_by 字段（幂等） |
-| V3 | 2026-04-10 | 完善质量管理表结构和示例数据 |
-| V3.1 | 2026-04-10 | 修复中文乱码，添加测试数据 |
-| V4 | 2026-04-13 | 权限增强（sys_role, sys_permission, sys_menu, sys_role_permission）（幂等） |
-| V5 | 2026-05-02 | 告警事件表（alarm_event） |
-| V5.5 | 2026-07-27 | 修复唯一约束复合索引（uk_username 等升级为 (字段, deleted)；修正 proc_parameter.param_name / wo_work_report.report_time 列名，幂等） |
-| V6 | 2026-07-28 | BOM/物料/库存表、测试数据（库存种子固定 batch_no='INIT-BATCH' 保证唯一键去重；交易流水 NOT EXISTS 防重复） |
-| V7 | 2026-07-28 | AI对话历史（ai_chat_conversations + ai_chat_messages，CREATE IF NOT EXISTS 不再 DROP） |
-| V8 | 2026-08-02 | AI分析历史（ai_analysis_history，同上） |
-| V9 | 2026-08-02 | Schema补齐: sys_user (nickname/avatar/employee_no/department/position/manager_id/hire_date/role_id), sys_permission(icon), sys_role_permission(sort), uk_username→(username,deleted), init.sql 完善（幂等；已移除"统一重置密码为 admin123"） |
-| V10 | 2026-08-12 | 排产看板: wo_work_order 增加 sort_order（设备内排产顺序）（幂等） |
-| V10.1 | 2026-08-12 | 排产演示数据: 加工类工单补充计划时间 |
-| V11 | 2026-08-13 | APS 排程: mes_shift 班次 / mes_work_calendar 工作日历 / wo_schedule 工序级排产明细 / wo_schedule_log 变更日志 / mes_workstation 产能+瓶颈列 / proc_step 工序种子（幂等：表 IF NOT EXISTS、列条件添加、种子按 template_id+step_no 去重）/ 工单关联工艺模板 |
-| V12 | 2026-08-13 | 排产看板权限: 菜单(planning) + 权限码(planning:view / planning:edit) + 角色分配 |
-| V13 | 2026-08-14 | 补齐 sys_permission 权限码（workorder:view 等 19 条，与 init.sql 对齐）+ 5 个角色重新分配权限；修复旧库权限码缺失导致菜单/按钮被隐藏的问题 |
+| V1 | Initial creation | Base table structure |
+| V2 | 2026-04-06 | Add deleted_time, deleted_by columns (idempotent) |
+| V3 | 2026-04-10 | Improve quality management table structure and sample data |
+| V3.1 | 2026-04-10 | Fix Chinese garbled characters, add test data |
+| V4 | 2026-04-13 | Permission enhancements (sys_role, sys_permission, sys_menu, sys_role_permission) (idempotent) |
+| V5 | 2026-05-02 | Alarm event table (alarm_event) |
+| V5.5 | 2026-07-27 | Fix composite unique constraint indexes (uk_username etc. upgraded to (column, deleted); correct the column names proc_parameter.param_name / wo_work_report.report_time, idempotent) |
+| V6 | 2026-07-28 | BOM/material/inventory tables, test data (inventory seed fixes batch_no='INIT-BATCH' to guarantee unique-key deduplication; transaction records use NOT EXISTS to prevent duplicates) |
+| V7 | 2026-07-28 | AI conversation history (ai_chat_conversations + ai_chat_messages, CREATE IF NOT EXISTS, no longer DROP) |
+| V8 | 2026-08-02 | AI analysis history (ai_analysis_history, same as above) |
+| V9 | 2026-08-02 | Schema completion: sys_user (nickname/avatar/employee_no/department/position/manager_id/hire_date/role_id), sys_permission(icon), sys_role_permission(sort), uk_username→(username,deleted), init.sql improvements (idempotent; removed "uniformly reset passwords to admin123") |
+| V10 | 2026-08-12 | Scheduling board: wo_work_order adds sort_order (scheduling order within device) (idempotent) |
+| V10.1 | 2026-08-12 | Scheduling demo data: add planned times to machining-type work orders |
+| V11 | 2026-08-13 | APS scheduling: mes_shift shifts / mes_work_calendar work calendar / wo_schedule step-level scheduling details / wo_schedule_log change log / mes_workstation capacity+bottleneck columns / proc_step process step seeds (idempotent: tables IF NOT EXISTS, conditional column addition, seeds deduplicated by template_id+step_no) / work order associated process template |
+| V12 | 2026-08-13 | Scheduling board permissions: menu (planning) + permission codes (planning:view / planning:edit) + role assignments |
+| V13 | 2026-08-14 | Complete sys_permission permission codes (workorder:view etc., 19 entries, aligned with init.sql) + reassign permissions to 5 roles; fixes the issue where menus/buttons were hidden on old databases due to missing permission codes |
+| V14 | 2026-08-17 | Add the `device_type` column to `dash_device_status` (idempotent) |
+| V15 | 2026-12-18 | Fix `qms_quality_record` / `qms_traceability` schema drift caused by older V3 and complete unique keys (idempotent) |
+| V16 | 2026-12-18 | Dedicated `sys_user.settings` column; personal settings no longer reuse `avatar` (idempotent) |
+| V17 | 2026-12-18 | Fix the `dash_alarm_event.level` column missed by older V5 table creation (idempotent) |
+| V18 | 2026-12-18 | Add report audit columns `audit_status` / `audit_remark` / `audit_by` / `audit_time` to `wo_work_report`; legacy reports default to `APPROVED` (idempotent) |
 
 ---
 
-*最后更新: 2026-08-14*
+*Last updated: 2026-12-20*

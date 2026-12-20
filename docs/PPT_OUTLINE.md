@@ -1,99 +1,101 @@
-# 方案 PPT 大纲 — GOAI 无界应用 · AI+工业制造
+**English** | [简体中文](PPT_OUTLINE.zh-CN.md)
 
-> 建议 15 页左右，评委 5-8 分钟快速理解。每页给「标题 / 要点 / 配图建议」。评审维度权重：行业场景价值 25% · Agent 能力与任务闭环 25% · 产品体验与 Demo 完成度 20% · 技术实现深度 15% · 安全合规 10% · 开放复用 5%。
+# Presentation PPT Outline — GOAI Boundless Agents · AI + Industrial Manufacturing
 
----
-
-## P1 封面
-- 项目名：Smart Factory MES System — AI 生产助理（设备故障诊断 Agent）
-- 赛题：GOAI 世界人工智能开源大赛 · 无界应用 Boundless Agents · AI+工业制造
-- 团队名 / 成员 / 日期
-- 配图：`docs/screenshots/ai-assistant.jpg`
-
-## P2 一句话痛点（行业场景价值）
-- 离散车间设备多、数据分散：传感器 / 告警 / 工单 / 维修手册"各自为政"
-- 排障靠资深工程师经验，新人上手慢，异常响应滞后 → 停机损失
-- 一句话结论：让一线人员用自然语言，一句话完成"诊断 + 处置建议 + 建单"闭环
-- 配图：告警中心截图或痛点示意图
-
-## P3 目标用户与场景
-- 生产班长（盯线响应）/ 维护工程师（排障维修）/ 车间主任（全局健康）
-- 场景来源：CNC / PLC / 机器人离散制造车间（数据模拟 + WPF 设备模拟器）
-- 配图：三列用户卡片
-
-## P4 核心流程（任务闭环，重点页）
-- 画"输入 → 意图理解 → 任务规划 → 工具调用+知识增强 → 结果交付"五步闭环
-- 贴真实演示对话："检查 DEV-003 温度高不高" → 健康评分 critical → 查告警 → 析趋势 → 查手册 → 建议建单
-- 配图：AI 助理对话截图（含可展开的工具调用步骤）
-
-## P5 Agent 架构（Agent 能力，重点页）
-- 四阶段流水线：任务理解（规则意图+实体）→ 流程编排（ReAct 循环）→ 知识增强（TF-IDF RAG）→ 结果交付（结构化报告）
-- 19 个 MES 工具 + 6 篇知识库 + Redis 会话焦点记忆 + MySQL 对话历史
-- 强调"非聊天机器人"：工具调用步骤可追溯、结果可验证
-- 配图：架构流程图（复用 README 的 mermaid 图精简版）
-
-## P6 工具与知识增强
-- 工具分类表：数字孪生（健康评分）/ 告警 / 趋势 / 工单 / 质检 / 排产 / 物料库存
-- RAG：TF-IDF 中文检索（双字词加权+标题重排），6 篇内置设备/质检/工单文档
-- 配图：工具调用日志截图或表格
-
-## P7 多轮交互与失败处理
-- 会话焦点记忆："那台设备"指代继承（Redis 30min）
-- 失败处理：工具超时 8s / 去重防重调 / 失败自动知识库兜底 / LLM 失败规则兜底 / 100s 整体超时
-- 配图：多轮对话截图
-
-## P8 产品形态与 Demo 演示（Demo 完成度，重点页）
-- 入口：Web「AI 生产助理」聊天界面 + 3D 数字孪生看板 + 告警中心
-- Demo 视频（或现场录屏）：完整走一遍"异常→诊断→建单"
-- 配图/视频：`dashboard.jpg` / `device-monitor.jpg` / 录屏链接
-
-## P9 技术路线与架构
-- Spring Cloud 2023 六大微服务 + .NET 8 设备网关（MQTT→Kafka，10000+ 条/s）+ Python FastAPI AI
-- Three.js 数字孪生、InfluxDB 时序、LightGBM/XGBoost 质量预测
-- 配图：整体架构图（README mermaid 图）
-
-## P10 模型与数据使用方式（合规披露，必写）
-- 模型：智谱 GLM-4-Flash（商业 API，Function Calling）+ 自训 LightGBM/XGBoost（开源）
-- 数据：全部模拟数据（WPF 模拟器 5 场景 + SQL 脚本），无真实企业数据
-- 可替代性：Agent 层与模型解耦，可换开源模型（Qwen 等）
-- 配图：表格
-
-## P11 安全合规边界（必写）
-- 工业边界：不直接控制真实设备、不替代现场安全决策，输出标注"仅作辅助参考"
-- 数据合规：模拟数据、本地部署、JWT+RBAC
-- 风险提示：失败兜底、不确定结果提示人工确认
-
-## P12 开放与复用贡献
-- MIT 全栈开源；工具层 / RAG / Agent 编排可独立抽取复用
-- 模拟数据 + 设备模拟器 + `check_agent.py` 前置检查，零成本复现
-- 配图：GitHub 仓库截图 / License 徽章
-
-## P13 演示验证清单（对照附录 C）
-- ✅ 可从零运行（README 一键启动 + `.env` 配置）
-- ✅ 完整任务链路（输入→工具调用→结果交付→验证）
-- ✅ 样例数据与权限说明
-- ✅ 失败/异常分支可解释
-- ✅ 输出可追溯（工具步骤 + 结构化报告）
-
-## P14 当前进展与迭代计划
-- 当前：完整前后端可运行 Demo、19 工具、6 篇知识库
-- 短期（复赛）：Agent 自动化测试、工单分派建议（人员/备件/紧急度）
-- 中长期：供应链风险预警、生产排产建议、OPC-UA 接入、向量知识库、多模态
-
-## P15 结束页
-- 一句话总结 + 二维码（仓库 / Demo 链接）+ 联系方式 + "感谢评审"
+> Recommended length: about 15 slides, so judges can grasp the project quickly in 5-8 minutes. Each slide provides "title / key points / suggested visuals". Review criteria weights: Industry Scenario Value 25% · Agent Capabilities & Task Closed Loop 25% · Product Experience & Demo Completeness 20% · Technical Implementation Depth 15% · Security & Compliance 10% · Open Source & Reuse 5%.
 
 ---
 
-## 附录：Demo 演示脚本（录视频用）
+## P1 Cover
+- Project name: Smart Factory MES System — AI Production Assistant (Equipment Fault Diagnosis Agent)
+- Topic: GOAI World AI Open Source Competition · Boundless Agents · AI + Industrial Manufacturing
+- Team name / members / date
+- Visual: `docs/screenshots/ai-assistant.jpg`
 
-| 步 | 操作 | 期望结果 |
+## P2 Pain Point in One Sentence (Industry Scenario Value)
+- Discrete workshops have many devices and scattered data: sensors / alarms / work orders / maintenance manuals each operate in silos
+- Troubleshooting relies on senior engineers' experience; newcomers ramp up slowly, and anomaly response lags → downtime losses
+- One-sentence conclusion: let frontline staff use natural language to complete the "diagnosis + recommended action + work order creation" loop in a single sentence
+- Visual: alarm center screenshot or pain-point diagram
+
+## P3 Target Users and Scenarios
+- Production team leader (line monitoring and response) / maintenance engineer (troubleshooting and repair) / workshop director (global health)
+- Scenario source: CNC / PLC / robot discrete manufacturing workshop (simulated data + WPF device simulator)
+- Visual: three-column user cards
+
+## P4 Core Flow (Task Closed Loop, key slide)
+- Draw the five-step closed loop "input → intent understanding → task planning → tool calling + knowledge augmentation → result delivery"
+- Include a real demo dialogue: "Check whether DEV-003 temperature is high" → health score critical → check alarms → analyze trends → consult manual → recommend creating a work order
+- Visual: AI assistant conversation screenshot (including expandable tool-call steps)
+
+## P5 Agent Architecture (Agent Capabilities, key slide)
+- Four-stage pipeline: task understanding (rule-based intent + entity) → process orchestration (ReAct loop) → knowledge augmentation (TF-IDF RAG) → result delivery (structured report)
+- 19 MES tools + 6 knowledge base documents + Redis conversation focus memory + MySQL conversation history
+- Emphasize "not a chatbot": tool-call steps are traceable and results are verifiable
+- Visual: architecture flow diagram (a simplified version of the mermaid diagram in the README)
+
+## P6 Tools and Knowledge Augmentation
+- Tool taxonomy table: digital twin (health scoring) / alarms / trends / work orders / quality inspection / production scheduling / materials and inventory
+- RAG: TF-IDF Chinese retrieval (bigram weighting + title reranking), 6 built-in equipment / quality inspection / work order documents
+- Visual: screenshot of tool-call logs or a table
+
+## P7 Multi-turn Interaction and Failure Handling
+- Conversation focus memory: inheritance of references such as "that device" (Redis 30min)
+- Failure handling: tool timeout 8s / deduplication to prevent repeated calls / automatic knowledge base fallback on failure / rule-based fallback on LLM failure / 100s overall timeout
+- Visual: multi-turn conversation screenshot
+
+## P8 Product Form and Demo (Demo Completeness, key slide)
+- Entry point: Web "AI Production Assistant" chat interface + 3D digital twin dashboard + alarm center
+- Demo video (or live screen recording): walk through the complete "anomaly → diagnosis → work order creation" flow
+- Visuals / video: `dashboard.jpg` / `device-monitor.jpg` / recording link
+
+## P9 Technical Approach and Architecture
+- Spring Cloud 2023 six microservices + .NET 8 device gateway (MQTT → Kafka, 10,000+ records/s) + Python FastAPI AI
+- Three.js digital twin, InfluxDB time series, LightGBM/XGBoost quality prediction
+- Visual: overall architecture diagram (README mermaid diagram)
+
+## P10 Model and Data Usage (compliance disclosure, required)
+- Models: Zhipu GLM-4-Flash (commercial API, Function Calling) + self-trained LightGBM/XGBoost (open source)
+- Data: all simulated data (WPF simulator 5 scenarios + SQL scripts), no real enterprise data
+- Replaceability: the Agent layer is decoupled from the model and can switch to open-source models (Qwen, etc.)
+- Visual: table
+
+## P11 Security and Compliance Boundaries (required)
+- Industrial boundary: does not directly control real devices and does not replace on-site safety decisions; outputs are marked "for auxiliary reference only"
+- Data compliance: simulated data, local deployment, JWT + RBAC
+- Risk notice: fallback on failure, human confirmation prompted for uncertain results
+
+## P12 Open Source and Reuse Contributions
+- MIT full-stack open source; tool layer / RAG / Agent orchestration can be extracted and reused independently
+- Simulated data + device simulator + `check_agent.py` pre-check for zero-cost reproduction
+- Visual: GitHub repository screenshot / License badge
+
+## P13 Demo Verification Checklist (against Appendix C)
+- Can run from scratch (README one-click start + `.env` configuration)
+- Complete task chain (input → tool calling → result delivery → verification)
+- Sample data and permission description
+- Failure / exception branches are explainable
+- Outputs are traceable (tool steps + structured report)
+
+## P14 Current Progress and Iteration Plan
+- Current: complete runnable frontend and backend demo, 19 tools, 6 knowledge base documents
+- Short term (semi-finals): Agent automated tests, work-order assignment suggestions (personnel / spare parts / urgency)
+- Medium to long term: supply chain risk early warning, production scheduling suggestions, OPC-UA integration, vector knowledge base, multimodality
+
+## P15 Closing Slide
+- One-sentence summary + QR code (repository / demo link) + contact information + "Thank you, judges"
+
+---
+
+## Appendix: Demo Script (for video recording)
+
+| Step | Action | Expected result |
 |---|---|---|
-| 1 | 登录（admin/admin123） | 进入生产看板 |
-| 2 | 打开 3D 设备监控 | 显示设备状态/健康评分 |
-| 3 | 打开 AI 助理，输入"检查工厂设备状态" | 全厂健康总览 + 异常设备标红 |
-| 4 | 输入"DEV-003 温度高不高" | 数字孪生数据 + 健康评分 critical |
-| 5 | 输入"为什么会这样，怎么处理" | 调告警 + 趋势 + 手册，给处置建议 |
-| 6 | 输入"那帮我建个维修工单" | 多轮继承设备编码 + 创建工单成功 |
+| 1 | Log in (admin/admin123) | Enter the production dashboard |
+| 2 | Open 3D device monitoring | Device status / health score displayed |
+| 3 | Open the AI assistant and enter "Check factory equipment status" | Plant-wide health overview + abnormal devices highlighted in red |
+| 4 | Enter "Is DEV-003 temperature high?" | Digital twin data + health score critical |
+| 5 | Enter "Why is this happening and how should it be handled?" | Calls alarms + trends + manuals and provides recommended actions |
+| 6 | Enter "Then create a repair work order for me" | Multi-turn inheritance of the device code + work order created successfully |
 
-> 录制建议：5 分钟以内，1024p 以上，关键步骤打字幕，突出"工具调用步骤可视化展开"这一差异点。
+> Recording tips: within 5 minutes, 1024p or higher, add subtitles for key steps, and highlight the differentiator of "visually expandable tool-call steps".

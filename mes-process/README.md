@@ -1,46 +1,48 @@
-# mes-process — 工艺服务
+**English** | [简体中文](README.zh-CN.md)
 
-工艺模板、工艺参数、工序步骤的版本化管理。
+# mes-process — Process Service
 
-## 功能
+Versioned management of process templates, process parameters, and operation steps.
 
-- **工艺模板**：创建（编码唯一）/ 更新 / 分页查询 / 复制为草稿 / 发布 / 删除
-- **版本管理**：乐观锁（`version`），已发布模板不可直接修改（需复制为新版本）
-- **工艺参数**：参数名/编码/值/上下限/单位，参数合理性校验（`/parameters/check` 实测值比对上下限）
-- **工序步骤**：工序定义、排序、工时
+## Features
 
-## 技术栈
+- **Process Templates**: Create (unique code) / update / paginated query / copy as draft / publish / delete
+- **Version Management**: Optimistic locking (`version`); published templates cannot be modified directly (copy to a new version instead)
+- **Process Parameters**: Parameter name/code/value/lower and upper limits/unit; parameter reasonableness validation (`/parameters/check` compares measured values against the limits)
+- **Operation Steps**: Operation definitions, ordering, and working hours
+
+## Tech Stack
 
 Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 
-## 端口
+## Port
 
 `8083`
 
-## 核心接口
+## Core Endpoints
 
-| 方法 | 路径 | 说明 | 权限 |
+| Method | Path | Description | Permission |
 |------|------|------|------|
-| GET | `/process/template/page` | 分页查询 | process:view |
-| GET | `/process/template/{id}` | 详情（含参数+工序） | process:view |
-| POST | `/process/template` | 创建 | process:create |
-| PUT | `/process/template/{id}` | 更新 | process:edit |
-| POST | `/process/template/{id}/publish` | 发布 | process:edit |
-| POST | `/process/template/{id}/copy` | 复制为草稿 | process:create |
-| DELETE | `/process/template/{id}` | 删除 | process:delete |
-| POST/PUT/DELETE | `/process/template/{id}/parameters` | 参数管理 | process:edit/delete |
-| POST/PUT/DELETE | `/process/template/{id}/steps` | 工序管理 | process:edit/delete |
-| POST | `/process/template/{id}/parameters/check` | 参数合理性校验 | process:view |
+| GET | `/process/template/page` | Paginated query | process:view |
+| GET | `/process/template/{id}` | Details (including parameters + steps) | process:view |
+| POST | `/process/template` | Create | process:create |
+| PUT | `/process/template/{id}` | Update | process:edit |
+| POST | `/process/template/{id}/publish` | Publish | process:edit |
+| POST | `/process/template/{id}/copy` | Copy as draft | process:create |
+| DELETE | `/process/template/{id}` | Delete | process:delete |
+| POST/PUT/DELETE | `/process/template/{id}/parameters` | Parameter management | process:edit/delete |
+| POST/PUT/DELETE | `/process/template/{id}/steps` | Step management | process:edit/delete |
+| POST | `/process/template/{id}/parameters/check` | Parameter reasonableness validation | process:view |
 
-> 状态枚举：`DRAFT`（草稿）/ `PUBLISHED`（已发布）
+> Status enum: `DRAFT` (draft) / `PUBLISHED` (published)
 
-## 相关数据表
+## Related Tables
 
 `proc_template` · `proc_parameter` · `proc_step`
 
-## 相关文档
+## Related Documentation
 
-- [数据库设计](../docs/DATABASE.md)
-- [AI 助手工艺场景](../mes-ai-service/README.md)
+- [Database Design](../docs/DATABASE.md)
+- [AI Assistant Process Scenarios](../mes-ai-service/README.md)
 
-*最后更新: 2026-08-15*
+*Last updated: 2026-08-15*

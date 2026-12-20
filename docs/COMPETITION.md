@@ -1,116 +1,118 @@
-# GOAI 无界应用赛道 — AI+工业制造 · 参赛方案
+**English** | [简体中文](COMPETITION.zh-CN.md)
 
-> 项目名称：Smart Factory MES System（智能工厂制造执行系统）
-> 所选赛题：AI+工业制造｜面向设备运维与供应链协同的工业 Agent（主攻设备故障诊断 Agent）
+# GOAI Boundless Agents Track — AI + Industrial Manufacturing · Competition Entry
 
----
-
-## 一、作品简介（500 字以内）
-
-项目名称：智能工厂制造执行系统 Smart Factory MES System
-赛道：AI+工业制造——设备故障诊断 Agent
-目标用户：生产班长、设备维护工程师、车间主任
-
-核心问题：离散制造车间设备多、数据分散，传感器、告警、工单、维修手册各自为政，一线人员排障需跨系统手工翻查、依赖个人经验，异常响应慢、停机损失大。
-
-解决方案：在开源 MES 上构建「AI 生产助理」设备故障诊断 Agent。基于智谱 GLM-4-Flash 的 Function Calling 多步推理，将自然语言指令编排为「查设备→看告警→析趋势→查手册→建维修工单」的完整闭环。Agent 通过 19 个 MES 工具实时调用数字孪生、告警、趋势、工单、质检、库存等后端接口，内置 6 篇设备/质检知识库（TF-IDF 检索）做知识增强，输出含数据表格与处置建议的结构化诊断报告。
-
-创新点：①规则意图识别 + LLM 编排 + 工具调用 + 知识增强的四阶段工业 Agent，非泛聊天机器人；②数字孪生健康评分驱动「异常→根因→工单」主动闭环；③会话焦点记忆支持"那台设备"多轮指代。
-
-开放/复用价值：全栈开源（MIT），微服务架构，模拟数据 + 设备模拟器零成本复现，工具层与知识库可插拔扩展。
-
-当前进展：完整前后端可运行 Demo（3D 数字孪生看板 + AI 助理界面），正打磨诊断闭环与演示材料。
+> Project name: Smart Factory MES System (Smart Factory Manufacturing Execution System)
+> Selected topic: AI + Industrial Manufacturing | Industrial Agent for equipment operations and maintenance (O&M) and supply chain collaboration (primary focus: equipment fault diagnosis Agent)
 
 ---
 
-## 二、方案详细说明
+## 1. Project Overview (within 500 characters)
 
-### 2.1 场景来源与用户痛点
+Project name: Smart Factory MES System (Smart Factory Manufacturing Execution System)
+Track: AI + Industrial Manufacturing — Equipment Fault Diagnosis Agent
+Target users: production team leaders, equipment maintenance engineers, workshop directors
 
-| 目标用户 | 关键任务 | 当前痛点 |
+Core problem: Discrete manufacturing workshops have many devices and scattered data. Sensors, alarms, work orders and maintenance manuals each operate in silos, so frontline staff must manually cross-check multiple systems and rely on personal experience to troubleshoot, resulting in slow anomaly response and large downtime losses.
+
+Solution: Build an "AI Production Assistant" equipment fault diagnosis Agent on top of the open-source MES. Based on multi-step reasoning with Zhipu GLM-4-Flash Function Calling, it orchestrates natural-language instructions into a complete closed loop of "check device → view alarms → analyze trends → consult manuals → create maintenance work order". Through 19 MES tools, the Agent calls backend APIs in real time for the digital twin, alarms, trends, work orders, quality inspection, inventory, etc.; it includes a built-in knowledge base of 6 equipment / quality inspection documents (TF-IDF retrieval) for knowledge augmentation, and outputs a structured diagnosis report containing data tables and recommended actions.
+
+Innovations: (1) a four-stage industrial Agent combining rule-based intent recognition + LLM orchestration + tool calling + knowledge augmentation — not a generic chatbot; (2) digital twin health scoring drives a proactive "anomaly → root cause → work order" closed loop; (3) conversation focus memory supports multi-turn references such as "that device".
+
+Open-source / reuse value: full-stack open source (MIT), microservices architecture, zero-cost reproduction with simulated data + device simulator, and pluggable extension of the tool layer and knowledge base.
+
+Current progress: a complete runnable frontend and backend demo (3D digital twin dashboard + AI assistant interface); the diagnosis closed loop and demo materials are being refined.
+
+---
+
+## 2. Detailed Solution Description
+
+### 2.1 Scenario Source and User Pain Points
+
+| Target user | Key tasks | Current pain points |
 |---|---|---|
-| 生产班长 | 盯线、快速响应设备异常 | 异常靠现场巡查发现，响应滞后 |
-| 设备维护工程师 | 排障、维修、保养 | 传感器/告警/手册/工单分散在多个系统，人工翻查耗时 |
-| 车间主任 | 掌握全局健康状态、安排抢修 | 缺少全局健康视图与处置闭环 |
+| Production team leader | Monitor lines and respond quickly to equipment anomalies | Anomalies are discovered through on-site patrols, so responses lag |
+| Equipment maintenance engineer | Troubleshooting, repair and maintenance | Sensors / alarms / manuals / work orders are scattered across multiple systems; manual cross-checking is time-consuming |
+| Workshop director | Understand overall health status and arrange emergency repairs | Lack of a global health view and a closed handling loop |
 
-**场景来源**：离散制造车间（CNC/PLC/机器人）设备状态实时采集但"数据孤岛"严重——故障原因需结合历史告警、运行趋势、维修手册和工单记录综合判断，依赖资深工程师经验，新人上手慢、停机损失大。
+**Scenario source**: Discrete manufacturing workshops (CNC / PLC / robots) collect equipment status in real time, yet "data silos" are severe — determining fault causes requires combining historical alarms, operating trends, maintenance manuals and work order records. This relies on senior engineers' experience; newcomers ramp up slowly, and downtime losses are large.
 
-### 2.2 核心流程（任务闭环）
+### 2.2 Core Flow (Task Closed Loop)
 
 ```
-任务输入（自然语言）
+Task input (natural language)
    ↓
-意图理解：规则+实体抽取（设备监控/健康总览/告警诊断/工单/知识/库存），自动提取设备编码
+Intent understanding: rules + entity extraction (device monitoring / health overview / alarm diagnosis / work orders / knowledge / inventory), automatically extracting device codes
    ↓
-任务规划：意图→工具链，注入执行计划提示（可灵活调整）
+Task planning: intent → tool chain, injecting execution-plan hints (flexibly adjustable)
    ↓
-能力调用：ReAct 循环调用 19 个 MES 工具 + TF-IDF 知识库（超时保护/去重/失败知识库兜底）
+Capability invocation: ReAct loop calling 19 MES tools + TF-IDF knowledge base (timeout protection / deduplication / knowledge-base fallback on failure)
    ↓
-结果交付：结构化报告（关键结论/数据表格/处置建议/后续追问），LLM 失败自动规则兜底
+Result delivery: structured report (key conclusions / data tables / recommended actions / follow-up questions), with automatic rule-based fallback if the LLM fails
 ```
 
-**演示闭环示例**："检查 DEV-003 温度高不高"
-`get_device_digital_twin` → 健康评分 critical（78°C）→ `get_device_alarms` 查历史 → `get_device_trend` 看趋势 → `query_device_docs("主轴温度过高处理")` 取手册 → 建议创建维修工单。
+**Demo closed-loop example**: "Check whether DEV-003 temperature is high"
+`get_device_digital_twin` → health score critical (78°C) → `get_device_alarms` queries history → `get_device_trend` checks the trend → `query_device_docs("spindle overheating handling")` retrieves the manual → recommend creating a repair work order.
 
-### 2.3 产品形态
+### 2.3 Product Form
 
-- **入口**：Web 前端（Vue 3）「AI 生产助理」聊天界面，工具调用步骤前端可视化展开、可追溯
-- **辅助入口**：生产看板、3D 数字孪生设备监控、告警中心
-- **交付**：结构化报告 + 数据表格 + 处置建议，支持多轮追问
+- **Entry point**: Web frontend (Vue 3) "AI Production Assistant" chat interface; tool-call steps are visualized and can be expanded in the frontend, and are traceable
+- **Auxiliary entry points**: production dashboard, 3D digital twin device monitoring, alarm center
+- **Deliverables**: structured report + data tables + recommended actions, with multi-turn follow-up support
 
-### 2.4 Agent 能力清单（对照附录 B）
+### 2.4 Agent Capability List (against Appendix B)
 
-| 能力 | 实现 |
+| Capability | Implementation |
 |---|---|
-| 任务理解 | `task_planner.py` 规则意图识别 + 实体抽取（`DEVICE_CODE_RE`） |
-| 计划生成 | 意图→工具链映射，执行计划注入 LLM 上下文 |
-| 工具调用 | `tools.py` 19 个工具统一执行器（超时/错误规范化/JWT 透传） |
-| 知识增强 | `knowledge_base.py` TF-IDF 中文检索（双字词加权+标题重排），6 篇内置手册 |
-| 多轮交互 | Redis 会话焦点记忆（30min），"那台设备"指代继承 |
-| 上下文管理 | MySQL 对话历史持久化 + 页面上下文注入 |
-| 结果交付 | `report_builder.py` 结构化报告（LLM + 规则兜底） |
+| Task understanding | `task_planner.py` rule-based intent recognition + entity extraction (`DEVICE_CODE_RE`) |
+| Plan generation | Intent → tool chain mapping; execution plan injected into LLM context |
+| Tool calling | `tools.py` unified executor for 19 tools (timeouts / error normalization / JWT passthrough) |
+| Knowledge augmentation | `knowledge_base.py` TF-IDF Chinese retrieval (bigram weighting + title reranking), 6 built-in manuals |
+| Multi-turn interaction | Redis conversation focus memory (30min); inheritance of references such as "that device" |
+| Context management | MySQL conversation history persistence + page context injection |
+| Result delivery | `report_builder.py` structured report (LLM + rule-based fallback) |
 
-### 2.5 技术路线
+### 2.5 Technical Approach
 
-- **架构**：Spring Cloud 2023 六大微服务（网关/认证/工单/工艺/质量/看板）+ .NET 8 设备网关 + Python FastAPI AI 服务
-- **设备接入**：MQTT 采集 → Kafka 转发（10000+ 条/秒），InfluxDB 时序存储
-- **数字孪生**：Three.js 3D 车间 + 健康评分算法（`_compute_health_score`）
-- **模型**：智谱 GLM-4-Flash（Function Calling）、LightGBM/XGBoost（质量/产量预测）
-- **Agent 编排**：自研四阶段流水线（非 LangChain，轻量可控），`max_iterations=8` + 100s 超时保护
+- **Architecture**: Spring Cloud 2023 six microservices (gateway / auth / work order / process / quality / dashboard) + .NET 8 device gateway + Python FastAPI AI service
+- **Device connectivity**: MQTT ingestion → Kafka forwarding (10,000+ records/second), InfluxDB time-series storage
+- **Digital twin**: Three.js 3D workshop + health scoring algorithm (`_compute_health_score`)
+- **Models**: Zhipu GLM-4-Flash (Function Calling), LightGBM/XGBoost (quality / output prediction)
+- **Agent orchestration**: in-house four-stage pipeline (not LangChain, lightweight and controllable), `max_iterations=8` + 100s timeout protection
 
-### 2.6 数据、模型与工具使用方式
+### 2.6 Data, Models and Tool Usage
 
-| 项 | 说明 |
+| Item | Description |
 |---|---|
-| 模型来源 | 智谱 AI GLM-4-Flash（商业 API，`ZHIPU_API_KEY`）；LightGBM/XGBoost 自训（开源） |
-| 调用方式 | 智谱 SDK `chat.completions.create`，限流 60 次/分 + 结果缓存 1h |
-| 数据来源 | 全部为模拟数据：WPF 设备模拟器（5 种场景预设）+ SQL 初始化脚本；无真实企业数据 |
-| 知识库 | 6 篇内置设备/质检/工单文档（`knowledge_base.py`）+ `knowledge/` 目录可扩展 |
-| 可替代性 | 大模型可替换为开源模型（GLM-4 可换 Qwen 等），Agent 层与模型解耦 |
+| Model source | Zhipu AI GLM-4-Flash (commercial API, `ZHIPU_API_KEY`); LightGBM/XGBoost self-trained (open source) |
+| Calling method | Zhipu SDK `chat.completions.create`, rate limit 60 calls/min + result cache 1h |
+| Data source | All simulated data: WPF device simulator (5 scenario presets) + SQL initialization scripts; no real enterprise data |
+| Knowledge base | 6 built-in equipment / quality inspection / work order documents (`knowledge_base.py`) + extensible `knowledge/` directory |
+| Replaceability | The LLM can be replaced with open-source models (GLM-4 can be swapped for Qwen, etc.); the Agent layer is decoupled from the model |
 
-### 2.7 安全合规边界
+### 2.7 Security and Compliance Boundaries
 
-- **工业边界**：Agent 只调用只读查询与"创建工单"建议接口，**不直接控制真实设备、不替代现场安全生产决策**，输出明确标注"仅作辅助参考"
-- **数据合规**：全模拟数据，本地部署，无个人信息/商业秘密；JWT 鉴权 + RBAC 权限控制
-- **风险提示**：工具失败自动兜底、LLM 失败规则兜底、超时保护、不确定结果提示人工确认
+- **Industrial boundary**: The Agent only calls read-only query APIs and the "create work order" suggestion API; it **does not directly control real devices and does not replace on-site safety-production decisions**; outputs are explicitly marked "for auxiliary reference only"
+- **Data compliance**: All simulated data, deployed locally, no personal information / trade secrets; JWT authentication + RBAC access control
+- **Risk notice**: automatic fallback on tool failure, rule-based fallback on LLM failure, timeout protection, and prompts for human confirmation on uncertain results
 
-### 2.8 后续落地计划
+### 2.8 Follow-up Implementation Plan
 
-| 阶段 | 计划 |
+| Stage | Plan |
 |---|---|
-| 短期（复赛） | 补 Agent 自动化测试、完善工单分派建议（人员技能/备件库存/紧急程度） |
-| 中期 | 供应链风险预警（供应商交付周期/物流状态）、生产排产建议（产能/交期） |
-| 长期 | 接入真实工业协议（OPC-UA/Modbus）、向量化知识库（ChromaDB）、多模态（现场照片/语音） |
+| Short term (semi-finals) | Add Agent automated tests; improve work-order assignment suggestions (personnel skills / spare parts inventory / urgency level) |
+| Medium term | Supply chain risk early warning (supplier delivery cycles / logistics status), production scheduling suggestions (capacity / delivery dates) |
+| Long term | Integrate real industrial protocols (OPC-UA / Modbus), vector knowledge base (ChromaDB), multimodality (on-site photos / voice) |
 
 ---
 
-## 三、开放/复用贡献
+## 3. Open-source / Reuse Contributions
 
-- 全栈开源（MIT License），代码/文档/迁移脚本完整
-- 可复用组件：工具层（`tools.py`）、RAG 知识库（`knowledge_base.py`）、Agent 编排（`agent_service.py`）均可独立抽取
-- 模拟数据 + WPF 设备模拟器 + `check_agent.py` 前置检查脚本，评委可零成本复现
-- CI 冒烟测试脚本（`scripts/ci-smoke.sh`）
+- Full-stack open source (MIT License), with complete code / documentation / migration scripts
+- Reusable components: the tool layer (`tools.py`), RAG knowledge base (`knowledge_base.py`) and Agent orchestration (`agent_service.py`) can each be extracted and reused independently
+- Simulated data + WPF device simulator + `check_agent.py` pre-check script let judges reproduce at zero cost
+- CI smoke test script (`scripts/ci-smoke.sh`)
 
 ---
 
-*本方案为 GOAI 世界人工智能开源大赛「Boundless Agents 无界应用」赛道提交材料，最终以组委会要求为准。*
+*This solution is submission material for the "Boundless Agents" track of the GOAI World AI Open Source Competition; the organizing committee's requirements shall prevail.*
