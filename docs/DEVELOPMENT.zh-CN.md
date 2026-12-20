@@ -24,9 +24,9 @@ virtual-path-mes/
 ├── mes-ai-service/          # Python AI 服务 (8087)
 ├── mes-device-simulator-wpf/ # WPF 设备模拟器
 ├── mes-frontend/            # Vue 3 前端 (3000)
-├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V18）
-├── scripts/                 # 跨平台开发启动器与 CI 冒烟脚本
-├── .github/                 # CI、CodeQL、Issue / PR 模板
+├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V19）
+├── scripts/                 # 跨平台开发启动器、CI 冒烟脚本与文档检查器
+├── .github/                 # CI、CodeQL、Dependabot、Issue / PR 模板
 ├── docker-compose.yml       # 基础设施配置
 ├── docker-compose.dev.yml   # Java 服务容器化叠加配置
 ├── docker-compose.prod.yml  # AI 服务 + 前端生产叠加配置

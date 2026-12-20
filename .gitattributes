@@ -1,0 +1,29 @@
+# Normalize text files to LF in the repository regardless of platform.
+* text=auto eol=lf
+
+# Scripts / build files
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+Makefile text eol=lf
+Dockerfile text eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.onnx binary
+*.pkl binary
+*.dll binary
+*.exe binary
+*.pdb binary
+*.zip binary
+*.gz binary
+*.pdf binary

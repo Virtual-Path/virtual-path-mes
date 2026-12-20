@@ -33,6 +33,12 @@ Virtual Path MES - The Virtual Path MES System
 - **Module and API documentation fixes**: corrected routes and permissions for work orders (report approval and planning board), process templates/parameters/steps, quality forward/reverse traceability, authentication lockout window and personal settings, gateway rate limiting/whitelist, dashboard alarm table names, AI Agent confirmation-token flow and `kb/categories`, common-module test count, frontend versions/routes and AI service dependency versions
 - **Database documentation rebuilt against the real schema**: documented all 30 tables with actual fields, types, defaults and indexes (added material, BOM, inventory, production line, workstation, device status, production stats and OEE tables; fixed `qms_traceability`, `wo_work_order`, `proc_template`, `proc_parameter` and `mes_workstation`), refreshed the ER diagram and index summary, and aligned demo seed counts with a fresh `sql/init.sql` import
 
+### Open-source Repository Hygiene
+
+- **Standards and metadata**: added `.gitattributes` (LF normalization plus binary asset rules), `.nvmrc` and `.python-version` toolchain pins, `.github/CODEOWNERS`, bilingual `SUPPORT.md` / `SUPPORT.zh-CN.md` support guide, issue template chooser contact links, private vulnerability reporting link with coordinated disclosure / safe harbor in the security policy, and repository metadata in `package.json` / `mes-frontend/package.json` / `pom.xml`
+- **CI and dependency automation**: CI now uses least-privilege `contents: read` permissions, run concurrency cancellation, manual `workflow_dispatch`, strict `npm run lint:check`, a new `scripts/check-docs.mjs` documentation check, and a dedicated AI service `pytest` job; Dependabot now also covers `pip`, Docker base images and NuGet dependencies with grouped minor / patch updates
+- **Contributor experience**: expanded the bilingual contributing guide with a repository map and shared frontend component guidance, documented the documentation checker in `scripts/README.md`, and aligned PR template checks with local / CI commands
+
 ### UI Fixes
 
 - **Dropdown text alignment**: Fixed the `el-select` dropdown option box model and overridden line-height so option labels and the selected checkmark stay vertically centered and are no longer clipped or misaligned in dark and light themes

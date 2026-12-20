@@ -33,6 +33,12 @@ Virtual Path MES - 虚拟路径MES系统
 - **模块与接口文档修正**：修正工单（报工审核与排产看板）、工艺模板/参数/工序、质量正反向追溯、认证锁定窗口与个人设置、网关限流/白名单、看板告警表名、AI Agent 确认令牌流程与 `kb/categories`、公共模块测试数量、前端版本/路由与 AI 服务依赖版本
 - **数据库文档按真实结构重建**：补齐全部 30 张表的实际字段、类型、默认值与索引（新增物料、BOM、库存、生产线、工位、设备状态、生产统计与 OEE 表；修复 `qms_traceability`、`wo_work_order`、`proc_template`、`proc_parameter` 与 `mes_workstation`），更新 ER 图与索引汇总，并按全新导入 `sql/init.sql` 后的记录数同步示例种子数据说明
 
+### 开源仓库规范化
+
+- **规范与元数据**：新增 `.gitattributes`（统一 LF 换行与二进制资产规则）、`.nvmrc` 与 `.python-version` 工具链版本、`.github/CODEOWNERS`、中英文 `SUPPORT.md` / `SUPPORT.zh-CN.md` 支持指南、Issue 模板引导链接；安全政策补充 GitHub 私密漏洞报告链接、协同披露与善意研究保护；在 `package.json` / `mes-frontend/package.json` / `pom.xml` 补全仓库、缺陷与许可元数据
+- **CI 与依赖自动化**：CI 改为最小权限 `contents: read`、并发取消、支持手动 `workflow_dispatch`、严格使用 `npm run lint:check`，新增 `scripts/check-docs.mjs` 文档检查与独立的 AI 服务 `pytest` 任务；Dependabot 扩展覆盖 `pip`、Docker 基础镜像与 NuGet 依赖，并按 minor / patch 分组
+- **贡献者体验**：贡献指南补充仓库结构图与前端公共组件规范，`scripts/README.md` 记录文档检查器，PR 模板检查项与本地 / CI 命令保持一致
+
 ### UI 修复
 
 - **下拉框文字对齐**：修正 `el-select` 下拉选项的盒模型与被覆盖的行高，使选项文字和选中勾选图标在亮 / 暗主题下均垂直居中，不再偏移、裁切或倾斜

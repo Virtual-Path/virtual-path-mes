@@ -1,0 +1,12 @@
+# Default maintainer for the repository.
+* @xianshi3
+
+# Critical project, release and governance configuration.
+/.github/ @xianshi3
+/docs/ @xianshi3
+/sql/ @xianshi3
+/pom.xml @xianshi3
+/package.json @xianshi3
+/docker-compose.yml @xianshi3
+/docker-compose.dev.yml @xianshi3
+/docker-compose.prod.yml @xianshi3

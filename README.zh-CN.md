@@ -481,8 +481,9 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [数据库设计](docs/DATABASE.zh-CN.md) | 表结构、ER 关系、初始化与迁移脚本 |
 | [更新日志](docs/CHANGELOG.zh-CN.md) | 完整版本历史（当前版本 **v1.1.0**） |
 | [品牌规范](docs/brand/README.zh-CN.md) | Logo 设计理念、色彩、字体、社交预览图与资产生成方式 |
-| [贡献指南](CONTRIBUTING.zh-CN.md) | 贡献流程、代码规范与 PR 检查清单 |
-| [安全策略](SECURITY.zh-CN.md) | 支持版本与漏洞报告方式 |
+| [贡献指南](CONTRIBUTING.zh-CN.md) | 贡献流程、代码规范、本地检查与 PR 清单 |
+| [支持指南](SUPPORT.zh-CN.md) | 获取帮助、诊断命令、Bug 反馈内容与支持版本 |
+| [安全策略](SECURITY.zh-CN.md) | 支持版本、私密漏洞报告与协同披露 |
 | [行为准则](CODE_OF_CONDUCT.zh-CN.md) | 社区协作规范 |
 
 各模块 README：[`mes-common`](mes-common/README.zh-CN.md)、[`mes-gateway`](mes-gateway/README.zh-CN.md)、[`mes-auth`](mes-auth/README.zh-CN.md)、[`mes-workorder`](mes-workorder/README.zh-CN.md)、[`mes-process`](mes-process/README.zh-CN.md)、[`mes-quality`](mes-quality/README.zh-CN.md)、[`mes-dashboard`](mes-dashboard/README.zh-CN.md)、[`mes-ai-service`](mes-ai-service/README.zh-CN.md)、[`mes-frontend`](mes-frontend/README.zh-CN.md)、[`mes-device-gateway`](mes-device-gateway/README.zh-CN.md)、[`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.zh-CN.md)、[`sql`](sql/README.zh-CN.md)、[`scripts`](scripts/README.zh-CN.md)。
@@ -498,6 +499,8 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 3. **编码**，遵循 [贡献指南](CONTRIBUTING.zh-CN.md) 与现有项目规范
 4. **本地验证**：
    ```bash
+   # 文档
+   npm run docs:check
    # 前端
    cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
    # 后端
@@ -505,7 +508,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
    ```
 5. **提交** Pull Request，并按模板说明变更内容
 
-[提交缺陷](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [功能建议](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [报告安全问题](SECURITY.zh-CN.md)
+[提交缺陷](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [功能建议](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [获取支持](SUPPORT.zh-CN.md) · [报告安全问题](SECURITY.zh-CN.md)
 
 ---
 

@@ -70,3 +70,80 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # Python AI 服务依赖：每月一次，聚合 minor / patch，忽略自动 major 升级
+  - package-ecosystem: "pip"
+    directory: "/mes-ai-service"
+    schedule:
+      interval: "monthly"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+    groups:
+      ai-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  # Docker 基础镜像：每月一次，多目录聚合 minor / patch，忽略自动 major 升级
+  - package-ecosystem: "docker"
+    directories:
+      - "/mes-ai-service"
+      - "/mes-auth"
+      - "/mes-common"
+      - "/mes-dashboard"
+      - "/mes-frontend"
+      - "/mes-gateway"
+      - "/mes-process"
+      - "/mes-quality"
+      - "/mes-workorder"
+    schedule:
+      interval: "monthly"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 4
+    labels:
+      - "dependencies"
+    groups:
+      docker-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  # .NET 设备网关 / WPF 模拟器 NuGet 依赖：每月一次，聚合 minor / patch
+  - package-ecosystem: "nuget"
+    directories:
+      - "/mes-device-gateway/src/MesDeviceGateway"
+      - "/mes-device-simulator-wpf"
+    schedule:
+      interval: "monthly"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+    groups:
+      dotnet-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"

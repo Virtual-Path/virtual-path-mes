@@ -9,12 +9,28 @@ Welcome to contribute code to Virtual Path MES! Please read the following guide 
 | Branch | Purpose |
 |--------|---------|
 | `master` | Default and stable branch, accepts PR merges |
-| `feat/*` | Feature development branches, branched from `master` |
+| `feat/*`, `fix/*`, `docs/*`, `refactor/*` | Topic branches created from `master` |
+
+## Repository Map
+
+| Path | Contents |
+|------|----------|
+| `mes-frontend/` | Vue 3 + TypeScript + Element Plus app; shared UI components live in `src/components/common/`, i18n locales in `src/i18n/locales/en-US/` |
+| `mes-common/` | Shared Java entities, result wrappers, security and MyBatis-Plus mappers |
+| `mes-gateway/`, `mes-auth/`, `mes-workorder/`, `mes-process/`, `mes-quality/`, `mes-dashboard/` | Spring Cloud microservices |
+| `mes-ai-service/` | FastAPI inference, LLM, Agent and rule/LLM form-check service (`tests/` contains pytest suites) |
+| `mes-device-gateway/`, `mes-device-simulator-wpf/` | .NET 8 MQTT/Kafka device gateway and WPF simulator |
+| `sql/` | Authoritative `init.sql` plus numbered idempotent migrations (`V*.sql`) |
+| `scripts/` | Cross-platform dev launcher (`dev.mjs`), CI smoke script and documentation checker (`check-docs.mjs`) |
+| `docs/` | Bilingual guides, roadmap, changelog, database design and brand assets |
 
 ## Development Workflow
 
-1. Fork this repository and create a feature branch from `master`: `git checkout -b feat/xxx master`
-2. Follow the existing code style and layering conventions (Controller → Service → ServiceImpl → Mapper)
+1. Fork this repository and create a topic branch from `master`: `git checkout -b feat/xxx master`
+2. Follow existing layering and conventions:
+   - Java: Controller → Service → ServiceImpl → Mapper
+   - Frontend: reuse `src/components/common/` primitives where practical and keep translation keys in `src/i18n/locales/en-US/`
+   - Database: add an idempotent `V{n}__*.sql` migration and keep `sql/init.sql` aligned
 3. Start the local development environment (cross-platform one-click startup, see [scripts/README.md](scripts/README.md) for details):
    - `npm run dev:doctor` (optional, checks the local toolchain and ports)
    - `npm run dev` (automatically generates `.env`, starts infrastructure / database / all backends / AI / device gateway / frontend)
@@ -23,9 +39,14 @@ Welcome to contribute code to Virtual Path MES! Please read the following guide 
 5. After committing, push to your fork and open a Pull Request against `master`
 6. Wait for review and CI to pass, then merge
 
+Never commit `.env`, credentials, tokens or generated build artifacts. Use `npm run dev:init` to generate local secrets.
+
 ## Pre-commit Checks
 
 ```bash
+# Documentation (bilingual pairs, language switchers, local links)
+npm run docs:check
+
 # Backend (compile all modules + unit tests)
 mvn test -T 4
 
@@ -41,6 +62,7 @@ cd mes-device-gateway && dotnet build
 
 > Note: `vue-tsc` misses some global type declarations; for page changes, make sure the Vite build (`npm run build`) passes.
 > When authentication / permission logic is changed, also verify the gateway `JwtAuthGlobalFilter` whitelist and the `@RequirePermission` annotations on each controller.
+> CI runs the same backend, frontend, AI pytest, documentation and smoke checks; keep changes focused so review is fast.
 
 ## Commit Message Conventions
 

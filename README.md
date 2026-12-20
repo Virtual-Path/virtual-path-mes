@@ -481,8 +481,9 @@ New contributors can start with tests, documentation, accessibility, CSV export,
 | [Database Design](docs/DATABASE.md) | Schema, ER relationships, initialization and migrations |
 | [Changelog](docs/CHANGELOG.md) | Full version history (current release **v1.1.0**) |
 | [Brand Kit](docs/brand/README.md) | Logo concept, colors, typography, social preview and asset regeneration |
-| [Contributing Guide](CONTRIBUTING.md) | Contribution workflow, coding standards and PR checklist |
-| [Security Policy](SECURITY.md) | Supported versions and vulnerability reporting |
+| [Contributing Guide](CONTRIBUTING.md) | Contribution workflow, coding standards, local checks and PR checklist |
+| [Support Guide](SUPPORT.md) | Getting help, diagnostics, bug report contents and supported versions |
+| [Security Policy](SECURITY.md) | Supported versions, private vulnerability reporting and coordinated disclosure |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | Community expectations |
 
 Module-level READMEs live alongside each service: [`mes-common`](mes-common/README.md), [`mes-gateway`](mes-gateway/README.md), [`mes-auth`](mes-auth/README.md), [`mes-workorder`](mes-workorder/README.md), [`mes-process`](mes-process/README.md), [`mes-quality`](mes-quality/README.md), [`mes-dashboard`](mes-dashboard/README.md), [`mes-ai-service`](mes-ai-service/README.md), [`mes-frontend`](mes-frontend/README.md), [`mes-device-gateway`](mes-device-gateway/README.md), [`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.md), [`sql`](sql/README.md), [`scripts`](scripts/README.md).
@@ -498,6 +499,8 @@ Contributions of all sizes are welcome — bug fixes, features, docs, translatio
 3. **Code** following the [Contributing Guide](CONTRIBUTING.md) and existing project conventions
 4. **Verify** locally:
    ```bash
+   # Documentation
+   npm run docs:check
    # Frontend
    cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm run build
    # Backend
@@ -505,7 +508,7 @@ Contributions of all sizes are welcome — bug fixes, features, docs, translatio
    ```
 5. **Submit** a Pull Request using the PR template and wait for review
 
-[Report a bug](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [Request a feature](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [Report a security issue](SECURITY.md)
+[Report a bug](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [Request a feature](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) · [Get support](SUPPORT.md) · [Report a security issue](SECURITY.md)
 
 ---
 

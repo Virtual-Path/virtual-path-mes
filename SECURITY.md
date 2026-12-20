@@ -11,19 +11,27 @@
 
 ## Reporting Vulnerabilities
 
-**Do not submit security vulnerability details in public Issues.**
+**Do not submit security vulnerability details in public Issues or Discussions.**
 
-If you discover a security issue (such as injection, authentication bypass, secret leakage, sensitive information leakage in logs, etc.), report it privately through any of the following channels:
-
-- Create a **private** issue on GitHub or contact the maintainers by email
-- In an Issue, describe only the category and impact of the problem, without exploitation details
+Report vulnerabilities privately through [GitHub Private Vulnerability Reporting](https://github.com/Virtual-Path/virtual-path-mes/security/advisories/new). If private reporting is temporarily unavailable, open a minimal public Issue asking a maintainer for a private channel — without vulnerability details.
 
 ### Suggested Report Contents
 
 - Affected versions and modules
 - Vulnerability type and severity assessment
 - Reproduction steps (minimal)
+- Proof-of-concept or logs (redact real secrets and personal data)
 - Suggested fix (optional)
+
+## Coordinated Disclosure
+
+- We aim to acknowledge reports within 48 hours and share an initial assessment.
+- Please allow maintainers reasonable time to investigate and ship a fix before public disclosure; we will coordinate disclosure timing with you.
+- With your permission, we credit reporters in the release notes.
+
+## Safe Harbor
+
+We consider good-faith security research that follows this policy authorized. We will not pursue legal action for accidental, non-malicious impact caused by research that avoids privacy violations, data destruction, service disruption and unauthorized access beyond what is needed to demonstrate a vulnerability.
 
 ## Known Security Design
 

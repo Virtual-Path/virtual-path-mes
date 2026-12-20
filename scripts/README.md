@@ -33,6 +33,20 @@ npm run dev:db -- init|migrate   # Fresh database initialization / execute SQL m
 - **Dependency preparation**: On first run, automatically runs `mvn package -DskipTests`, `dotnet build`, `npm ci`; if AI dependencies are missing, automatically creates a virtual environment in `mes-ai-service/.venv` and installs `requirements.txt` (`--no-build` can be used to skip automatic build/installation).
 - **up options**: `--no-infra`, `--no-ai`, `--no-gateway`, `--no-frontend`, `--build`, `--no-build`, `--frontend-port N`, `--timeout N`; see `npm run dev:help` for full details.
 
+## check-docs.mjs
+
+Zero-dependency documentation checker (`npm run docs:check`). It validates:
+
+- Every English Markdown document has a Simplified Chinese `.zh-CN.md` mirror (and vice versa)
+- Each document pair contains a language switcher link at the top
+- Relative Markdown links and local images resolve to existing files
+
+```bash
+npm run docs:check
+```
+
+The same check runs in GitHub Actions CI.
+
 ## ci-smoke.sh
 
 CI smoke test: actually starts the five services auth/workorder/process/quality/gateway, waits for each health check to become ready, then verifies the complete chain through the gateway: "login → access with token → request without token rejected with 401" (requires MySQL/Redis services).

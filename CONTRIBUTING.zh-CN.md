@@ -9,12 +9,28 @@
 | 分支 | 用途 |
 |------|------|
 | `master` | 默认稳定分支，接受 PR 合并 |
-| `feat/*` | 功能开发分支，从 `master` 拉取 |
+| `feat/*`、`fix/*`、`docs/*`、`refactor/*` | 从 `master` 拉取的主题分支 |
+
+## 仓库结构
+
+| 路径 | 内容 |
+|------|------|
+| `mes-frontend/` | Vue 3 + TypeScript + Element Plus 前端；公共组件位于 `src/components/common/`，国际化文案位于 `src/i18n/locales/en-US/` |
+| `mes-common/` | 公共 Java 实体、统一返回、安全组件与 MyBatis-Plus Mapper |
+| `mes-gateway/`、`mes-auth/`、`mes-workorder/`、`mes-process/`、`mes-quality/`、`mes-dashboard/` | Spring Cloud 微服务 |
+| `mes-ai-service/` | FastAPI 预测、LLM、Agent 与规则/LLM 表单检查服务（`tests/` 为 pytest 测试） |
+| `mes-device-gateway/`、`mes-device-simulator-wpf/` | .NET 8 MQTT/Kafka 设备网关与 WPF 模拟器 |
+| `sql/` | 权威 `init.sql` 与带编号的幂等迁移脚本（`V*.sql`） |
+| `scripts/` | 跨平台开发启动器（`dev.mjs`）、CI 冒烟脚本与文档检查器（`check-docs.mjs`） |
+| `docs/` | 双语文档、路线图、更新日志、数据库设计与品牌资产 |
 
 ## 开发流程
 
-1. Fork 本仓库，从 `master` 创建特性分支：`git checkout -b feat/xxx master`
-2. 遵循现有代码风格与分层规范（Controller → Service → ServiceImpl → Mapper）
+1. Fork 本仓库，从 `master` 创建主题分支：`git checkout -b feat/xxx master`
+2. 遵循现有分层与代码规范：
+   - Java：Controller → Service → ServiceImpl → Mapper
+   - 前端：优先复用 `src/components/common/` 公共组件，翻译 key 维护在 `src/i18n/locales/en-US/`
+   - 数据库：新增幂等 `V{n}__*.sql` 迁移，并保持 `sql/init.sql` 同步
 3. 本地启动开发环境（跨平台一键启动，详见 [scripts/README.zh-CN.md](scripts/README.zh-CN.md)）：
    - `npm run dev:doctor`（可选，检查本机工具链与端口）
    - `npm run dev`（自动生成 `.env`、启动基础设施/数据库/全部后端/AI/设备网关/前端）
@@ -23,9 +39,14 @@
 5. 提交后推送到你的 Fork，并向 `master` 发起 Pull Request
 6. 等待 Review 与 CI 通过后合并
 
+禁止提交 `.env`、凭据、令牌或构建产物；本地密钥请使用 `npm run dev:init` 生成。
+
 ## 提交前检查
 
 ```bash
+# 文档（中英配对、语言切换、本地链接）
+npm run docs:check
+
 # 后端（全模块编译 + 单元测试）
 mvn test -T 4
 
@@ -41,6 +62,7 @@ cd mes-device-gateway && dotnet build
 
 > 注意：`vue-tsc` 存在全局类型声明漏检，页面改动请确认 vite 构建（`npm run build`）通过。
 > 涉及鉴权/权限改动时，请同步确认网关 `JwtAuthGlobalFilter` 白名单与各控制器 `@RequirePermission` 注解。
+> CI 会执行与本地一致的后端、前端、AI pytest、文档与冒烟检查；请保持 PR 聚焦以便快速 Review。
 
 ## 提交信息规范
 

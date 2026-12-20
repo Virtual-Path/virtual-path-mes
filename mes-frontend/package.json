@@ -3,6 +3,16 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Virtual-Path/virtual-path-mes.git",
+    "directory": "mes-frontend"
+  },
+  "bugs": {
+    "url": "https://github.com/Virtual-Path/virtual-path-mes/issues"
+  },
+  "homepage": "https://github.com/Virtual-Path/virtual-path-mes/tree/master/mes-frontend#readme",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b --noEmit && vite build",

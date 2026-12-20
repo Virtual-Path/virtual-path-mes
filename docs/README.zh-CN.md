@@ -20,8 +20,9 @@
 
 | 文档 | 英文版 | 说明 |
 | --- | --- | --- |
-| [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | [CONTRIBUTING.md](../CONTRIBUTING.md) | 参与贡献指南 |
-| [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) | [SECURITY.md](../SECURITY.md) | 安全策略与漏洞报告 |
+| [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | [CONTRIBUTING.md](../CONTRIBUTING.md) | 贡献流程、仓库结构、代码规范与 PR 清单 |
+| [SUPPORT.zh-CN.md](../SUPPORT.zh-CN.md) | [SUPPORT.md](../SUPPORT.md) | 获取帮助、诊断命令、Bug 反馈内容与支持版本 |
+| [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) | [SECURITY.md](../SECURITY.md) | 安全策略与私密漏洞报告 |
 | [CODE_OF_CONDUCT.zh-CN.md](../CODE_OF_CONDUCT.zh-CN.md) | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | 社区行为准则 |
 
 ## 模块文档

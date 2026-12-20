@@ -1,0 +1,17 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation and Development Guide
+    url: https://github.com/Virtual-Path/virtual-path-mes#documentation
+    about: Setup, architecture, deployment, database and module documentation.
+  - name: Contributing Guide
+    url: https://github.com/Virtual-Path/virtual-path-mes/blob/master/CONTRIBUTING.md
+    about: Development workflow, local checks and Pull Request expectations.
+  - name: Good First Issues
+    url: https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue
+    about: Small, well-scoped tasks for new contributors.
+  - name: Support Guide
+    url: https://github.com/Virtual-Path/virtual-path-mes/blob/master/SUPPORT.md
+    about: Diagnostics, support channels and what to include in bug reports.
+  - name: Security Policy
+    url: https://github.com/Virtual-Path/virtual-path-mes/security/policy
+    about: Report security vulnerabilities privately. Do not open public issues for vulnerabilities.

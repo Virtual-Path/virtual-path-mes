@@ -16,7 +16,30 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Virtual Path MES</name>
-    <description>虚拟路径MES系统</description>
+    <description>Virtual Path MES — open-source Manufacturing Execution System for discrete manufacturing</description>
+    <url>https://github.com/Virtual-Path/virtual-path-mes</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Virtual Path MES Contributors</name>
+            <url>https://github.com/Virtual-Path/virtual-path-mes/graphs/contributors</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/Virtual-Path/virtual-path-mes</url>
+        <connection>scm:git:https://github.com/Virtual-Path/virtual-path-mes.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/Virtual-Path/virtual-path-mes.git</developerConnection>
+        <tag>HEAD</tag>
+    </scm>
 
     <modules>
         <module>mes-common</module>

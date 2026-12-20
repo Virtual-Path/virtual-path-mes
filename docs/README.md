@@ -20,8 +20,9 @@
 
 | Document | Chinese | Description |
 | --- | --- | --- |
-| [CONTRIBUTING.md](../CONTRIBUTING.md) | [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | Contribution workflow, coding standards and PR checklist |
-| [SECURITY.md](../SECURITY.md) | [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) | Security policy and vulnerability reporting |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | Contribution workflow, repository map, coding standards and PR checklist |
+| [SUPPORT.md](../SUPPORT.md) | [SUPPORT.zh-CN.md](../SUPPORT.zh-CN.md) | Getting help, diagnostics, bug report contents and supported versions |
+| [SECURITY.md](../SECURITY.md) | [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) | Security policy and private vulnerability reporting |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | [CODE_OF_CONDUCT.zh-CN.md](../CODE_OF_CONDUCT.zh-CN.md) | Community code of conduct |
 
 ## Module Documentation

@@ -24,9 +24,9 @@ virtual-path-mes/
 ├── mes-ai-service/          # Python AI service (8087)
 ├── mes-device-simulator-wpf/ # WPF device simulator
 ├── mes-frontend/            # Vue 3 frontend (3000)
-├── sql/                     # init.sql + idempotent V*.sql migrations (through V18)
-├── scripts/                 # Cross-platform dev launcher and CI smoke test
-├── .github/                 # CI, CodeQL, issue / PR templates
+├── sql/                     # init.sql + idempotent V*.sql migrations (through V19)
+├── scripts/                 # Cross-platform dev launcher, CI smoke test and docs checker
+├── .github/                 # CI, CodeQL, Dependabot, issue / PR templates
 ├── docker-compose.yml       # Infrastructure configuration
 ├── docker-compose.dev.yml   # Containerized Java services overlay
 ├── docker-compose.prod.yml  # AI service + frontend production overlay

@@ -94,9 +94,11 @@ obj/
 # ==================== Legacy ====================
 scripts/*
 !scripts/README.md
+!scripts/README.zh-CN.md
 !scripts/*.sh
 !scripts/ci-smoke.sh
 !scripts/dev.mjs
+!scripts/check-docs.mjs
 mqtt-broker.js
 *.exe
 *.pdb

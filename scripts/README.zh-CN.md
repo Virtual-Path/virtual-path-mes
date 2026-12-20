@@ -33,6 +33,20 @@ npm run dev:db -- init|migrate   # 全新初始化数据库 / 按版本执行 SQ
 - **依赖准备**：首次运行会自动 `mvn package -DskipTests`、`dotnet build`、`npm ci`；AI 依赖缺失时自动在 `mes-ai-service/.venv` 创建虚拟环境并安装 `requirements.txt`（可用 `--no-build` 跳过自动构建/安装）。
 - **up 选项**：`--no-infra`、`--no-ai`、`--no-gateway`、`--no-frontend`、`--build`、`--no-build`、`--frontend-port N`、`--timeout N`；完整说明见 `npm run dev:help`。
 
+## check-docs.mjs
+
+零依赖文档检查器（`npm run docs:check`），校验：
+
+- 每篇英文 Markdown 文档都有一篇简体中文 `.zh-CN.md` 镜像（反之亦然）
+- 每对文档顶部包含语言切换链接
+- Markdown 相对链接与本地图片均指向存在的文件
+
+```bash
+npm run docs:check
+```
+
+该检查同样在 GitHub Actions CI 中运行。
+
 ## ci-smoke.sh
 
 CI 冒烟测试：真实启动 auth/workorder/process/quality/gateway 五个服务，逐个等待健康检查就绪，再经网关验证「登录 → 带 token 访问 → 无 token 被 401 拦截」完整链路（依赖 MySQL/Redis services）。
