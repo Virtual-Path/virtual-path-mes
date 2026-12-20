@@ -3,9 +3,10 @@
 --
 -- 重要说明
 -- --------
--- 本文件由「init.sql + V2 ~ V18 全量迁移链」在 MySQL 8.0.33 上实跑后
--- 重新导出生成，因此它与任意一条升级路径（V2~V18）最终得到的表结构
--- **完全一致**。
+-- 本文件人工维护并与迁移链保持同步，已在 MySQL 8.0.33 上对比验证：
+-- 全新导入本文件，与「旧版 init.sql + V2 ~ V19 全量迁移链」两条路径
+-- 最终得到的表结构、列定义与索引（information_schema.COLUMNS / STATISTICS /
+-- TABLES）**完全一致**。
 --
 -- 历史问题（本文件已修复，请勿回退）
 --   1) 旧 init.sql 的 uk_order_no / uk_template_code / uk_device_code
@@ -21,7 +22,7 @@
 -- --------
 --   mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 --
--- 升级既有数据库请勿重跑本文件，改按 V2 ~ V18 顺序执行迁移。
+-- 升级既有数据库请勿重跑本文件，改按 V2 ~ V19 顺序执行迁移。
 -- 注意：本文件仅用于全新部署，包含 DROP TABLE IF EXISTS，重复执行会清空全部业务数据。
 -- ============================================================
 
@@ -85,7 +86,7 @@ CREATE TABLE `bom` (
   `product_id` bigint NOT NULL COMMENT '成品物料ID',
   `product_quantity` decimal(12,2) NOT NULL DEFAULT '1.00' COMMENT '成品数量',
   `version` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'V1.0' COMMENT '版本',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT '状态: DRAFT/PUBLISHED/OBSOLETE',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'DRAFT' COMMENT '状态: DRAFT/VALIDATED/PUBLISHED/RELEASED',
   `description` text COLLATE utf8mb4_unicode_ci COMMENT 'BOM描述',
   `deleted` tinyint DEFAULT '0' COMMENT '逻辑删除: 0-未删除 1-已删除',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -110,6 +111,7 @@ CREATE TABLE `bom_item` (
   `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `deleted` tinyint DEFAULT '0' COMMENT '逻辑删除: 0-未删除 1-已删除',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`),
   KEY `idx_bom_id` (`bom_id`),
   KEY `idx_material_id` (`material_id`)
@@ -251,7 +253,7 @@ CREATE TABLE `inventory_transaction` (
   `quantity` decimal(12,2) NOT NULL COMMENT '数量(正:入库,负:出库)',
   `balance_after` decimal(12,2) NOT NULL COMMENT '交易后结存',
   `batch_no` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '批次号',
-  `reference_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '关联类型: WORK_ORDER/BOM/QC',
+  `reference_type` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '关联类型: WORK_ORDER/BOM/QC/ADJUST',
   `reference_id` bigint DEFAULT NULL COMMENT '关联ID',
   `remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '备注',
   `create_by` bigint DEFAULT NULL COMMENT '创建人ID',
@@ -269,7 +271,7 @@ CREATE TABLE `material` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `material_code` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '物料编码',
   `material_name` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '物料名称',
-  `material_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '物料类型: RAW/半成品/成品/辅助',
+  `material_type` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '物料类型: RAW/SEMI/FINISHED/SUPPLY',
   `unit` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '个' COMMENT '单位',
   `spec` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '规格型号',
   `default_price` decimal(12,2) DEFAULT '0.00' COMMENT '默认单价',
@@ -293,7 +295,7 @@ CREATE TABLE `mes_production_line` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `line_code` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '生产线编码',
   `line_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '生产线名称',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'NORMAL' COMMENT '状态: NORMAL/MAINTENANCE/SHUTDOWN',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'NORMAL' COMMENT '状态: NORMAL/STOPPED',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `deleted` int DEFAULT '0' COMMENT '逻辑删除',
@@ -341,7 +343,7 @@ CREATE TABLE `mes_workstation` (
   `workstation_code` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工位编码',
   `workstation_name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '工位名称',
   `production_line_id` bigint DEFAULT NULL COMMENT '生产线ID',
-  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'IDLE' COMMENT '状态: IDLE/RUNNING/MAINTENANCE',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'IDLE' COMMENT '状态: IDLE/RUNNING/STOPPED',
   `capacity_per_hour` int NOT NULL DEFAULT '100' COMMENT '每小时产能(件)',
   `is_bottleneck` tinyint NOT NULL DEFAULT '0' COMMENT '是否瓶颈设备',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -702,6 +704,19 @@ CREATE TABLE `wo_work_report` (
 -- 基础数据与示例数据
 -- ============================================================
 
+-- ============================================================
+-- Migration marker (used by V10_1 one-time demo migration)
+-- ============================================================
+
+DROP TABLE IF EXISTS `schema_migration_marker`;
+CREATE TABLE `schema_migration_marker` (
+  `migration` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `applied_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`migration`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='数据库迁移标记表';
+
+INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1');
+
 INSERT INTO `bom` (`id`, `bom_code`, `bom_name`, `product_id`, `product_quantity`, `version`, `status`, `description`, `deleted`, `create_time`, `update_time`, `create_by`, `update_by`) VALUES (1,'BOM-2026-001','智能手机外壳A款 BOM V1.0',8,1.00,'V1.0','PUBLISHED',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
 INSERT INTO `bom_item` (`id`, `bom_id`, `material_id`, `quantity`, `unit`, `scrap_rate`, `sequence`, `remark`, `deleted`, `create_time`) VALUES (1,1,1,0.5000,'张',3.00,10,NULL,0,'2026-10-10 07:24:42'),(2,1,4,0.3000,'m',1.00,20,NULL,0,'2026-10-10 07:24:42'),(3,1,5,2.0000,'个',0.50,30,NULL,0,'2026-10-10 07:24:42'),(4,1,10,0.0200,'桶',0.00,40,NULL,0,'2026-10-10 07:24:42'),(5,1,11,2.0000,'张',5.00,50,NULL,0,'2026-10-10 07:24:42');
 INSERT INTO `dash_device_status` (`id`, `device_code`, `device_name`, `device_type`, `status`, `temperature`, `speed`, `last_heartbeat`, `workstation_id`, `production_line_id`, `create_time`, `update_time`, `deleted`, `version`, `deleted_time`, `deleted_by`) VALUES (1,'DEV-001','CNC加工中心A1',NULL,'ONLINE',45.2,1200,'2026-10-10 07:24:39',1,1,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(2,'DEV-002','CNC加工中心A2',NULL,'ONLINE',42.8,1150,'2026-10-10 07:24:39',2,1,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(3,'DEV-003','CNC加工中心B1',NULL,'ONLINE',48.5,1180,'2026-10-10 07:24:39',3,2,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(4,'DEV-004','CNC加工中心B2',NULL,'OFFLINE',25,0,'2026-10-10 07:24:39',4,2,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(5,'DEV-005','自动组装线A',NULL,'ONLINE',35.6,850,'2026-10-10 07:24:39',1,1,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(6,'DEV-006','自动组装线B',NULL,'ONLINE',38.2,820,'2026-10-10 07:24:39',2,1,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(7,'DEV-007','质量检测台A',NULL,'ONLINE',30.1,500,'2026-10-10 07:24:39',3,2,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(8,'DEV-008','质量检测台B',NULL,'MAINTENANCE',28.5,0,'2026-10-10 07:24:39',4,2,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(9,'DEV-009','阳极氧化线',NULL,'ONLINE',32.8,600,'2026-10-10 07:24:39',NULL,1,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(10,'DEV-010','喷涂工作站',NULL,'ONLINE',40.5,450,'2026-10-10 07:24:39',NULL,2,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(11,'DEV-011','激光刻蚀机',NULL,'ALARM',55.2,0,'2026-10-10 07:24:39',NULL,1,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(12,'DEV-012','包装流水线',NULL,'ONLINE',28.3,300,'2026-10-10 07:24:39',NULL,2,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL);
@@ -709,7 +724,7 @@ INSERT INTO `dash_oee_data` (`id`, `device_id`, `date_hour`, `available_time`, `
 INSERT INTO `dash_production_stats` (`id`, `stat_date`, `workstation_id`, `work_order_id`, `plan_quantity`, `completed_quantity`, `qualified_quantity`, `defective_quantity`, `oee_rate`, `availability_rate`, `performance_rate`, `quality_rate`, `create_time`, `update_time`, `deleted`, `version`, `deleted_time`, `deleted_by`) VALUES (1,'2026-03-30',1,NULL,500,480,470,10,0.85,0.9,0.96,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(2,'2026-03-31',1,NULL,500,495,485,10,0.88,0.92,0.96,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(3,'2026-04-01',1,NULL,500,500,492,8,0.9,0.95,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(4,'2026-04-02',1,NULL,500,420,410,10,0.75,0.8,0.96,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(5,'2026-04-03',1,NULL,500,490,480,10,0.87,0.92,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(6,'2026-04-04',1,NULL,500,505,495,10,0.9,0.95,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(7,'2026-04-05',1,NULL,500,350,344,6,0.82,0.88,0.94,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(8,'2026-03-30',2,NULL,400,380,372,8,0.82,0.88,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(9,'2026-03-31',2,NULL,400,395,387,8,0.86,0.91,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(10,'2026-04-01',2,NULL,400,400,392,8,0.88,0.93,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(11,'2026-04-02',2,NULL,400,350,343,7,0.78,0.85,0.94,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(12,'2026-04-03',2,NULL,400,395,387,8,0.86,0.91,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(13,'2026-04-04',2,NULL,400,400,392,8,0.88,0.93,0.95,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(14,'2026-04-05',2,NULL,400,300,294,6,0.75,0.8,0.94,0.98,'2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL);
 INSERT INTO `inventory` (`id`, `material_id`, `warehouse`, `batch_no`, `quantity`, `locked_quantity`, `last_transaction_time`, `update_time`) VALUES (1,1,'主仓库','INIT-BATCH',200.00,0.00,NULL,'2026-10-10 07:24:42'),(2,2,'主仓库','INIT-BATCH',150.00,0.00,NULL,'2026-10-10 07:24:42'),(3,3,'主仓库','INIT-BATCH',500.00,0.00,NULL,'2026-10-10 07:24:42'),(4,4,'主仓库','INIT-BATCH',3000.00,0.00,NULL,'2026-10-10 07:24:42'),(5,5,'主仓库','INIT-BATCH',2000.00,0.00,NULL,'2026-10-10 07:24:42'),(6,6,'主仓库','INIT-BATCH',50.00,0.00,NULL,'2026-10-10 07:24:42'),(7,7,'主仓库','INIT-BATCH',30.00,0.00,NULL,'2026-10-10 07:24:42'),(8,8,'主仓库','INIT-BATCH',500.00,0.00,NULL,'2026-10-10 07:24:42'),(9,9,'主仓库','INIT-BATCH',300.00,0.00,NULL,'2026-10-10 07:24:42'),(10,10,'主仓库','INIT-BATCH',15.00,0.00,NULL,'2026-10-10 07:24:42'),(11,11,'主仓库','INIT-BATCH',1000.00,0.00,NULL,'2026-10-10 07:24:42');
 INSERT INTO `inventory_transaction` (`id`, `transaction_no`, `material_id`, `transaction_type`, `quantity`, `balance_after`, `batch_no`, `reference_type`, `reference_id`, `remark`, `create_by`, `create_time`) VALUES (1,'TX-20260727-0001',1,'RECEIVE',200.00,200.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(2,'TX-20260727-0002',2,'RECEIVE',150.00,150.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(3,'TX-20260727-0003',3,'RECEIVE',500.00,500.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(4,'TX-20260727-0004',4,'RECEIVE',3000.00,3000.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(5,'TX-20260727-0005',5,'RECEIVE',2000.00,2000.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(6,'TX-20260727-0006',8,'RECEIVE',500.00,500.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(7,'TX-20260727-0007',9,'RECEIVE',300.00,300.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42'),(8,'TX-20260727-0008',10,'RECEIVE',15.00,15.00,NULL,NULL,NULL,'初始入库',NULL,'2026-10-10 07:24:42');
-INSERT INTO `material` (`id`, `material_code`, `material_name`, `material_type`, `unit`, `spec`, `default_price`, `min_stock`, `max_stock`, `status`, `description`, `deleted`, `create_time`, `update_time`, `deleted_time`, `deleted_by`) VALUES (1,'RAW-001','铝合金板材 A6061','RAW','张','1200x800x2mm',85.00,50.00,500.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(2,'RAW-002','不锈钢板 SUS304','RAW','张','1000x600x1.5mm',120.00,30.00,300.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(3,'RAW-003','PC塑料颗粒','RAW','kg','透明阻燃级',28.50,100.00,2000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(4,'RAW-004','铜线缆 0.5mm²','RAW','m','纯铜镀锡',3.20,500.00,10000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(5,'RAW-005','电子芯片 MCU-001','RAW','个','ARM Cortex-M4',15.00,200.00,5000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(6,'半成品-001','CNC加工毛坯','半成品','件','A6061粗加工',45.00,20.00,200.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(7,'半成品-002','喷涂半成品','半成品','件','表面处理完成',35.00,10.00,100.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(8,'成品-001','智能手机外壳 A款','成品','个','A6061 阳极氧化',180.00,100.00,2000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(9,'成品-002','智能手机外壳 B款','成品','个','SUS304 PVD镀膜',220.00,80.00,1500.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(10,'辅助-001','切削液','辅助','桶','20L/桶',180.00,5.00,30.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(11,'辅助-002','砂纸 800目','辅助','张','800目耐磨',1.50,200.00,5000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
+INSERT INTO `material` (`id`, `material_code`, `material_name`, `material_type`, `unit`, `spec`, `default_price`, `min_stock`, `max_stock`, `status`, `description`, `deleted`, `create_time`, `update_time`, `deleted_time`, `deleted_by`) VALUES (1,'RAW-001','铝合金板材 A6061','RAW','张','1200x800x2mm',85.00,50.00,500.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(2,'RAW-002','不锈钢板 SUS304','RAW','张','1000x600x1.5mm',120.00,30.00,300.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(3,'RAW-003','PC塑料颗粒','RAW','kg','透明阻燃级',28.50,100.00,2000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(4,'RAW-004','铜线缆 0.5mm²','RAW','m','纯铜镀锡',3.20,500.00,10000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(5,'RAW-005','电子芯片 MCU-001','RAW','个','ARM Cortex-M4',15.00,200.00,5000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(6,'半成品-001','CNC加工毛坯','SEMI','件','A6061粗加工',45.00,20.00,200.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(7,'半成品-002','喷涂半成品','SEMI','件','表面处理完成',35.00,10.00,100.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(8,'成品-001','智能手机外壳 A款','FINISHED','个','A6061 阳极氧化',180.00,100.00,2000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(9,'成品-002','智能手机外壳 B款','FINISHED','个','SUS304 PVD镀膜',220.00,80.00,1500.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(10,'辅助-001','切削液','SUPPLY','桶','20L/桶',180.00,5.00,30.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL),(11,'辅助-002','砂纸 800目','SUPPLY','张','800目耐磨',1.50,200.00,5000.00,'ACTIVE',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
 INSERT INTO `mes_production_line` (`id`, `line_code`, `line_name`, `status`, `create_time`, `update_time`, `deleted`, `version`, `deleted_time`, `deleted_by`) VALUES (1,'LINE-001','总装生产线A','NORMAL','2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL),(2,'LINE-002','总装生产线B','NORMAL','2026-10-10 07:24:39','2026-10-10 07:24:39',0,0,NULL,NULL);
 INSERT INTO `mes_shift` (`id`, `shift_code`, `shift_name`, `start_time`, `end_time`, `is_work`, `create_time`, `update_time`) VALUES (1,'DAY','白班','08:00:00','18:00:00',1,'2026-10-10 07:24:40','2026-10-10 07:24:40'),(2,'NIGHT','夜班','20:00:00','06:00:00',1,'2026-10-10 07:24:40','2026-10-10 07:24:40');
 INSERT INTO `mes_work_calendar` (`id`, `work_date`, `is_workday`, `remark`, `create_time`) VALUES (1,'2026-10-10',0,NULL,'2026-10-10 07:24:43'),(2,'2026-10-11',0,NULL,'2026-10-10 07:24:43'),(3,'2026-10-12',1,NULL,'2026-10-10 07:24:43'),(4,'2026-10-13',1,NULL,'2026-10-10 07:24:43'),(5,'2026-10-14',1,NULL,'2026-10-10 07:24:43'),(6,'2026-10-15',1,NULL,'2026-10-10 07:24:43'),(7,'2026-10-16',1,NULL,'2026-10-10 07:24:43'),(8,'2026-10-17',0,NULL,'2026-10-10 07:24:43'),(9,'2026-10-18',0,NULL,'2026-10-10 07:24:43'),(10,'2026-10-19',1,NULL,'2026-10-10 07:24:43'),(11,'2026-10-20',1,NULL,'2026-10-10 07:24:43'),(12,'2026-10-21',1,NULL,'2026-10-10 07:24:43'),(13,'2026-10-22',1,NULL,'2026-10-10 07:24:43'),(14,'2026-10-23',1,NULL,'2026-10-10 07:24:43'),(15,'2026-10-24',0,NULL,'2026-10-10 07:24:43'),(16,'2026-10-25',0,NULL,'2026-10-10 07:24:43'),(17,'2026-10-26',1,NULL,'2026-10-10 07:24:43'),(18,'2026-10-27',1,NULL,'2026-10-10 07:24:43'),(19,'2026-10-28',1,NULL,'2026-10-10 07:24:43'),(20,'2026-10-29',1,NULL,'2026-10-10 07:24:43'),(21,'2026-10-30',1,NULL,'2026-10-10 07:24:43'),(22,'2026-10-31',0,NULL,'2026-10-10 07:24:43'),(23,'2026-11-01',0,NULL,'2026-10-10 07:24:43'),(24,'2026-11-02',1,NULL,'2026-10-10 07:24:43'),(25,'2026-11-03',1,NULL,'2026-10-10 07:24:43'),(26,'2026-11-04',1,NULL,'2026-10-10 07:24:43'),(27,'2026-11-05',1,NULL,'2026-10-10 07:24:43'),(28,'2026-11-06',1,NULL,'2026-10-10 07:24:43'),(29,'2026-11-07',0,NULL,'2026-10-10 07:24:43'),(30,'2026-11-08',0,NULL,'2026-10-10 07:24:43'),(31,'2026-11-09',1,NULL,'2026-10-10 07:24:43'),(32,'2026-11-10',1,NULL,'2026-10-10 07:24:43'),(33,'2026-11-11',1,NULL,'2026-10-10 07:24:43'),(34,'2026-11-12',1,NULL,'2026-10-10 07:24:43'),(35,'2026-11-13',1,NULL,'2026-10-10 07:24:43'),(36,'2026-11-14',0,NULL,'2026-10-10 07:24:43'),(37,'2026-11-15',0,NULL,'2026-10-10 07:24:43'),(38,'2026-11-16',1,NULL,'2026-10-10 07:24:43'),(39,'2026-11-17',1,NULL,'2026-10-10 07:24:43'),(40,'2026-11-18',1,NULL,'2026-10-10 07:24:43'),(41,'2026-11-19',1,NULL,'2026-10-10 07:24:43'),(42,'2026-11-20',1,NULL,'2026-10-10 07:24:43'),(43,'2026-11-21',0,NULL,'2026-10-10 07:24:43'),(44,'2026-11-22',0,NULL,'2026-10-10 07:24:43'),(45,'2026-11-23',1,NULL,'2026-10-10 07:24:43'),(46,'2026-11-24',1,NULL,'2026-10-10 07:24:43'),(47,'2026-11-25',1,NULL,'2026-10-10 07:24:43'),(48,'2026-11-26',1,NULL,'2026-10-10 07:24:43'),(49,'2026-11-27',1,NULL,'2026-10-10 07:24:43'),(50,'2026-11-28',0,NULL,'2026-10-10 07:24:43'),(51,'2026-11-29',0,NULL,'2026-10-10 07:24:43'),(52,'2026-11-30',1,NULL,'2026-10-10 07:24:43'),(53,'2026-12-01',1,NULL,'2026-10-10 07:24:43'),(54,'2026-12-02',1,NULL,'2026-10-10 07:24:43'),(55,'2026-12-03',1,NULL,'2026-10-10 07:24:43'),(56,'2026-12-04',1,NULL,'2026-10-10 07:24:43'),(57,'2026-12-05',0,NULL,'2026-10-10 07:24:43'),(58,'2026-12-06',0,NULL,'2026-10-10 07:24:43'),(59,'2026-12-07',1,NULL,'2026-10-10 07:24:43'),(60,'2026-12-08',1,NULL,'2026-10-10 07:24:43');

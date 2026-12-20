@@ -1,5 +1,6 @@
 package com.mes.common.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -8,6 +9,9 @@ import lombok.EqualsAndHashCode;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/**
+ * Inventory entity (kept for compatibility; mes-dashboard uses its own Inventory entity).
+ */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("inventory")
@@ -23,8 +27,7 @@ public class Inventory extends BaseEntity {
 
     private BigDecimal lockedQuantity;
 
-    /** 数据库 GENERATED 列 (quantity - locked_quantity)，不可写入 */
-    @TableField(exist = false)
+    @TableField(value = "available_quantity", insertStrategy = FieldStrategy.NEVER, updateStrategy = FieldStrategy.NEVER)
     private BigDecimal availableQuantity;
 
     private LocalDateTime lastTransactionTime;

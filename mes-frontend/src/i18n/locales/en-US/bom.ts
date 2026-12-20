@@ -25,6 +25,8 @@ export default {
   'BOM物料清单 - {code}': 'BOM Items - {code}',
   '添加物料': 'Add Material',
   '损耗率': 'Scrap Rate',
+  '损耗率(%)': 'Scrap Rate (%)',
+  '损耗率必须在0到100之间': 'Scrap rate must be between 0 and 100',
   '工序序号': 'Step No.',
   '编辑物料行项': 'Edit Material Line Item',
   '添加物料行项': 'Add Material Line Item',

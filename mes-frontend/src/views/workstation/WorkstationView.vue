@@ -9,7 +9,7 @@
         <p class="page-desc">{{ $t('工位配置与管理') }}</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" class="create-btn" @click="handleCreate">
+        <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
           {{ $t('新增工位') }}
         </el-button>
@@ -80,7 +80,7 @@
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="filtered" style="width: 100%" :empty-text="$t('暂无工位数据')">
+      <el-table v-else v-loading="loading" :data="pagedData" style="width: 100%" :empty-text="$t('暂无工位数据')">
         <el-table-column prop="workstationCode" :label="$t('工位编码')" width="150">
           <template #default="{ row }">
             <span class="cell-code">{{ row.workstationCode }}</span>
@@ -111,7 +111,7 @@
             <span class="time-cell">{{ formatTime(row.createTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('操作')" width="150" fixed="right">
+        <el-table-column v-if="canManage" :label="$t('操作')" width="150" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button type="primary" link size="small" @click="handleEdit(row)">
@@ -166,26 +166,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Location, VideoPause, Odometer, CircleClose, Search, Edit, Delete } from '@element-plus/icons-vue'
 import { getProductionLineList, getWorkstationList, createWorkstation, updateWorkstation, deleteWorkstation } from '@/api/dashboard'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
+const canManage = computed(() => ['ADMIN', 'MANAGER'].includes(String(userStore.userInfo?.role || '')))
 
 interface Workstation {
-  id: number
+  id: number | string
   workstationCode: string
   workstationName: string
-  productionLineId: number
+  productionLineId: number | string
   productionLineName?: string
   status: string
   createTime: string
 }
 
 interface ProductionLine {
-  id: number
+  id: number | string
   lineName: string
 }
 
@@ -194,14 +197,14 @@ const productionLines = ref<ProductionLine[]>([])
 const loading = ref(false)
 const keyword = ref('')
 const statusFilter = ref('')
-const lineFilter = ref<number | ''>('')
+const lineFilter = ref<number | string | undefined>(undefined)
 const currentPage = ref(1)
 const pageSize = ref(10)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增工位')
 const formRef = ref()
 const submitting = ref(false)
-const form = ref<Partial<Workstation>>({ id: 0, workstationCode: '', workstationName: '', productionLineId: 0, status: 'IDLE' })
+const form = ref<Partial<Workstation>>({ workstationCode: '', workstationName: '', productionLineId: undefined, status: 'IDLE' })
 const rules = computed(() => ({
   workstationCode: [{ required: true, message: t('请输入工位编码'), trigger: 'blur' }],
   workstationName: [{ required: true, message: t('请输入工位名称'), trigger: 'blur' }],
@@ -228,13 +231,15 @@ const idleCount = computed(() => list.value.filter(r => r.status === 'IDLE').len
 const runningCount = computed(() => list.value.filter(r => r.status === 'RUNNING').length)
 const stoppedCount = computed(() => list.value.filter(r => r.status === 'STOPPED').length)
 
+const idKey = (value: unknown) => (value === null || value === undefined ? '' : String(value))
+
 const filtered = computed(() => {
   let arr = list.value
   if (statusFilter.value) {
     arr = arr.filter(r => r.status === statusFilter.value)
   }
-  if (lineFilter.value !== '') {
-    arr = arr.filter(r => r.productionLineId === lineFilter.value)
+  if (lineFilter.value !== undefined && lineFilter.value !== null && lineFilter.value !== '') {
+    arr = arr.filter(r => idKey(r.productionLineId) === idKey(lineFilter.value))
   }
   if (keyword.value) {
     const kw = keyword.value.toLowerCase()
@@ -243,9 +248,20 @@ const filtered = computed(() => {
   return arr
 })
 
+const pagedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
+})
+
+watch([keyword, statusFilter, lineFilter], () => { currentPage.value = 1 })
+watch(() => filtered.value.length, (len) => {
+  const maxPage = Math.max(1, Math.ceil(len / pageSize.value))
+  if (currentPage.value > maxPage) currentPage.value = maxPage
+})
+
 const setFilter = (status: string) => { statusFilter.value = status; currentPage.value = 1 }
 
-const handleReset = () => { keyword.value = ''; statusFilter.value = ''; lineFilter.value = ''; currentPage.value = 1 }
+const handleReset = () => { keyword.value = ''; statusFilter.value = ''; lineFilter.value = undefined; currentPage.value = 1 }
 
 const formatTime = (time: string) => {
   if (!time) return '-'
@@ -267,7 +283,7 @@ const loadData = async () => {
     const res = await getWorkstationList()
     const stations = res.data?.data || res.data || []
     list.value = stations.map((s: Workstation) => {
-      const line = productionLines.value.find(p => p.id === s.productionLineId)
+      const line = productionLines.value.find(p => idKey(p.id) === idKey(s.productionLineId))
       return { ...s, productionLineName: line?.lineName || '-' }
     })
   } catch (e) {
@@ -278,14 +294,21 @@ const loadData = async () => {
 }
 
 const handleCreate = () => {
-  form.value = { status: 'IDLE' }
+  form.value = { workstationCode: '', workstationName: '', productionLineId: undefined, status: 'IDLE' }
   dialogTitle.value = '新增工位'
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: Workstation) => {
-  form.value = { ...row }
+  const line = productionLines.value.find(p => idKey(p.id) === idKey(row.productionLineId))
+  form.value = {
+    id: row.id,
+    workstationCode: row.workstationCode || '',
+    workstationName: row.workstationName || '',
+    productionLineId: line ? line.id : undefined,
+    status: row.status || 'IDLE',
+  }
   dialogTitle.value = '编辑工位'
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
@@ -298,9 +321,11 @@ const handleSubmit = async () => {
   submitting.value = true
   try {
     const payload = {
-      ...form.value,
+      ...(form.value.id ? { id: form.value.id } : {}),
       workstationCode: form.value.workstationCode?.trim(),
       workstationName: form.value.workstationName?.trim(),
+      productionLineId: form.value.productionLineId,
+      status: form.value.status || 'IDLE',
     }
     if (form.value.id) {
       await updateWorkstation(payload)
@@ -326,7 +351,7 @@ const handleDelete = async (row: Workstation) => {
     loadData()
   } catch (e: any) {
     if (e !== 'cancel') {
-      ElMessage.error(e.response?.data?.message || t('删除失败'))
+      ElMessage.error(e?.response?.data?.message || e?.message || t('删除失败'))
     }
   }
 }

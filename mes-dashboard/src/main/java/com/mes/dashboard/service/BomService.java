@@ -33,11 +33,11 @@ public interface BomService {
     List<Bom> listBoms(String keyword, String status);
 
     // BOM Item
-    BomItem createBomItem(BomItem bomItem);
+    BomItem createBomItem(Long bomId, BomItem bomItem);
 
-    BomItem updateBomItem(BomItem bomItem);
+    BomItem updateBomItem(Long bomId, BomItem bomItem);
 
-    void deleteBomItem(Long id);
+    void deleteBomItem(Long bomId, Long id);
 
     List<BomItem> listBomItems(Long bomId);
 

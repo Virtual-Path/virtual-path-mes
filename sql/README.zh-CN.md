@@ -27,13 +27,14 @@
 | `V16__user_settings.sql` | `sys_user.settings` 独立列（个人设置不再复用 `avatar`） |
 | `V17__fix_alarm_event_level.sql` | 修复旧版 V5 建表后 `init.sql` 漏掉的 `dash_alarm_event.level` 列（幂等） |
 | `V18__work_report_audit.sql` | `wo_work_report` 新增 `audit_status` / `audit_remark` / `audit_by` / `audit_time` 报工审核字段，历史记录默认 `APPROVED`（幂等） |
+| `V19__basic_data_fixes.sql` | 新增 `bom_item.update_time`；将旧中文 `material_type` 规范为 `RAW/SEMI/FINISHED/SUPPLY`；对齐状态与 `reference_type` 注释；确保 `schema_migration_marker` 存在（幂等） |
 
 ## 使用方式
 
 ### 全新安装
 
 ```bash
-# 全新部署只导这一个文件——它已包含全部 30 张表的最终结构
+# 全新部署只导这一个文件——它已包含全部 31 张表的最终结构
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
@@ -80,6 +81,7 @@ done
 | `V12` / `V13` / `V16` | `NOT EXISTS`/存在性检测，重复执行安全 |
 | `V14` / `V17` | 检测 `information_schema` 列是否存在，存在则跳过 |
 | `V18` | 存储过程按列检测，已有审计列时跳过；历史记录统一标记为 `APPROVED` |
+| `V19` | 存储过程仅在缺失时新增 `bom_item.update_time`；`material_type` 仅映射旧中文值，之后执行为空操作；注释幂等重设；`schema_migration_marker` 使用 `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` |
 
 > **关于 `V10_1`**：早期版本每次执行都会重排全部工单的计划时间，重跑会覆盖用户已排好的生产顺序；现已加标记表保护。`init.sql` 含 `DROP TABLE IF EXISTS`，仅用于**全新部署**，旧库请按序执行 `V*.sql`。
 
@@ -89,16 +91,15 @@ done
 
 ## schema 一致性保证
 
-`init.sql` 不是手写维护的，而是由「`init.sql` + `V2 ~ V18`」在 MySQL 8.0.33
-上实跑后用 `mysqldump` 重新导出的，因此两条路径最终结构完全一致（含 `sys_user.settings`、`dash_alarm_event.level` 与 `wo_work_report.audit_*`）。
+`init.sql` 与迁移链保持同步，并已在 MySQL 8.0.33 上对比验证：全新导入 `init.sql` 与「旧版 `init.sql` + `V2 ~ V19` 升级链」两条路径最终的表结构、列定义与索引（`information_schema.COLUMNS` / `STATISTICS` / `TABLES`）完全一致（含 `sys_user.settings`、`dash_alarm_event.level`、`wo_work_report.audit_*`、`bom_item.update_time` 与 `schema_migration_marker`）。
 本地开发也可直接执行 `npm run dev:db -- migrate`（按版本号自然排序、幂等）或 `npm run dev`（全新库自动执行 `init.sql` + 全部迁移）。
 
 修改表结构时的正确流程：
 
 1. 新增一个 `V<n>__*.sql` 迁移；
-2. 重建空库：`CREATE DATABASE t;` → 导入 `init.sql` → 按序执行全部迁移；
-3. 用 `mysqldump --no-data` 重新导出并覆盖 `init.sql`；
-4. 验证两条路径的 `information_schema.COLUMNS` / `STATISTICS` 完全一致。
+2. 同步更新 `init.sql`（结构变更 + 必要种子数据），使其与迁移后的最终结构一致；
+3. 准备两个空库对比：一个全新导入 `init.sql`，另一个导入旧版 `init.sql` 后按序执行全部 `V*.sql`；
+4. 对比 `information_schema.COLUMNS` / `STATISTICS` / `TABLES`，确认两条路径完全一致。
 
 历史上曾出现过三类漂移，均已修复，勿回退：
 

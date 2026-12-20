@@ -28,6 +28,7 @@ export default {
   '如 1200x800x2mm': 'e.g. 1200x800x2mm',
   '最低库存': 'Min Stock',
   '最高库存': 'Max Stock',
+  '最高库存不能小于最低库存': 'Max stock cannot be less than min stock',
   '可选，填写物料说明': 'Optional. Enter material description.',
   '确认删除「{name}」？': 'Delete "{name}"?',
   '已删除': 'Deleted',

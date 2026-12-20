@@ -46,7 +46,7 @@ export function updateProductionLine(data: any) {
   return request({ url: '/dashboard/production-line', method: 'put', data })
 }
 
-export function deleteProductionLine(id: number) {
+export function deleteProductionLine(id: number | string) {
   return request({ url: `/dashboard/production-line/${id}`, method: 'delete' })
 }
 
@@ -62,6 +62,6 @@ export function updateWorkstation(data: any) {
   return request({ url: '/dashboard/workstation', method: 'put', data })
 }
 
-export function deleteWorkstation(id: number) {
+export function deleteWorkstation(id: number | string) {
   return request({ url: `/dashboard/workstation/${id}`, method: 'delete' })
 }

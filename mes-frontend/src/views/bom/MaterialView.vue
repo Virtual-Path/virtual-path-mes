@@ -9,7 +9,7 @@
         <p class="page-desc">{{ $t('物料主数据 · 库存查询 · BOM关联') }}</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建物料') }}</el-button>
+        <el-button v-if="canManage" type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建物料') }}</el-button>
       </div>
     </div>
 
@@ -53,15 +53,15 @@
         </el-table-column>
         <el-table-column :label="$t('库存')" width="120" align="center">
           <template #default="{ row }">
-            <span class="stock-chip" :class="{ 'is-low': (row.inventory?.quantity || 0) <= (row.minStock || 0) }">
-              {{ row.inventory?.quantity || 0 }}{{ unitLabel(row.unit) }}
+            <span class="stock-chip" :class="{ 'is-low': Number(row.inventoryQuantity || 0) <= Number(row.minStock || 0) }">
+              {{ Number(row.inventoryQuantity || 0) }}{{ unitLabel(row.unit) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column prop="status" :label="$t('状态')" width="108" align="center">
           <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small" effect="plain">{{ row.status === 'ACTIVE' ? $t('启用') : $t('停用') }}</el-tag></template>
         </el-table-column>
-        <el-table-column :label="$t('操作')" width="200" fixed="right" align="center">
+        <el-table-column v-if="canManage" :label="$t('操作')" width="200" fixed="right" align="center">
           <template #default="{ row }">
             <div class="action-group">
               <el-button text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
@@ -72,7 +72,7 @@
         </el-table-column>
       </el-table>
       <div class="pagination-bar">
-        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" small :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" background @size-change="loadData" @current-change="loadData" />
+        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" small :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" background @size-change="handleSizeChange" @current-change="loadData" />
       </div>
     </div>
 
@@ -111,8 +111,11 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Box, Plus } from '@element-plus/icons-vue'
 import request from '@/api'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
+const canManage = computed(() => ['ADMIN', 'MANAGER'].includes(String(userStore.userInfo?.role || '')))
 
 const loading = ref(false)
 const saving = ref(false)
@@ -126,7 +129,14 @@ const rules = computed(() => ({
   materialCode: [{ required: true, message: t('请输入{label}', { label: t('物料编码') }), trigger: 'blur' }],
   materialName: [{ required: true, message: t('请输入{label}', { label: t('物料名称') }), trigger: 'blur' }],
   materialType: [{ required: true, message: t('请选择{label}', { label: t('物料类型') }), trigger: 'change' }],
-  unit: [{ required: true, message: t('请选择{label}', { label: t('单位') }), trigger: 'change' }]
+  unit: [{ required: true, message: t('请选择{label}', { label: t('单位') }), trigger: 'change' }],
+  maxStock: [{
+    validator: (_rule: any, value: any, callback: any) => {
+      if (Number(value || 0) < Number(form.minStock || 0)) callback(new Error(t('最高库存不能小于最低库存')))
+      else callback()
+    },
+    trigger: 'change'
+  }]
 }))
 const resetForm = () => {
   materialFormRef.value?.clearValidate?.()
@@ -139,6 +149,10 @@ const handleSearch = () => {
 const handleReset = () => {
   searchForm.keyword = ''
   searchForm.materialType = ''
+  pagination.page = 1
+  loadData()
+}
+const handleSizeChange = () => {
   pagination.page = 1
   loadData()
 }
@@ -167,14 +181,19 @@ async function loadData() {
   try {
     const res = await request({ url: '/dashboard/material/list', method: 'get', params: { ...searchForm, page: pagination.page, size: pagination.size } })
     const d = res?.data || res || []
-    tableData.value = d.records || d || []
+    tableData.value = d.records || []
     pagination.total = d.total || 0
+    const maxPage = Math.max(1, Math.ceil(pagination.total / pagination.size))
+    if (pagination.page > maxPage) {
+      pagination.page = maxPage
+      await loadData()
+    }
   } catch { ElMessage.error(t('加载失败')) }
   finally { loading.value = false }
 }
 
 function handleCreate() {
-  Object.assign(form, { materialCode: '', materialName: '', materialType: 'RAW', unit: 'pcs', spec: '', defaultPrice: 0, minStock: 0, maxStock: 0, status: 'ACTIVE', description: '' })
+  Object.assign(form, { id: undefined, materialCode: '', materialName: '', materialType: 'RAW', unit: 'pcs', spec: '', defaultPrice: 0, minStock: 0, maxStock: 0, status: 'ACTIVE', description: '' })
   dialogVisible.value = true
   materialFormRef.value?.clearValidate?.()
 }
@@ -204,9 +223,17 @@ async function handleSubmit() {
   saving.value = true
   try {
     const payload = {
-      ...form,
+      ...(form.id ? { id: form.id } : {}),
       materialCode: form.materialCode?.trim(),
       materialName: form.materialName?.trim(),
+      materialType: form.materialType,
+      unit: String(form.unit || '').trim(),
+      spec: form.spec?.trim() || '',
+      defaultPrice: Number(form.defaultPrice || 0),
+      minStock: Number(form.minStock || 0),
+      maxStock: Number(form.maxStock || 0),
+      status: form.status || 'ACTIVE',
+      description: form.description?.trim() || '',
     }
     if (form.id) { await request({ url: `/dashboard/material/${form.id}`, method: 'put', data: payload }); ElMessage.success(t('更新成功')) }
     else { await request({ url: '/dashboard/material', method: 'post', data: payload }); ElMessage.success(t('创建成功')) }
@@ -217,7 +244,15 @@ async function handleSubmit() {
 
 function handleDelete(row: any) {
   ElMessageBox.confirm(t('确认删除「{name}」？', { name: row.materialName }), t('删除确认'), { type: 'warning', confirmButtonText: t('删除'), cancelButtonText: t('取消') })
-    .then(async () => { try { await request({ url: `/dashboard/material/${row.id}`, method: 'delete' }); ElMessage.success(t('已删除')); loadData() } catch { ElMessage.error(t('删除失败')) } }).catch(() => {})
+    .then(async () => {
+      try {
+        await request({ url: `/dashboard/material/${row.id}`, method: 'delete' })
+        ElMessage.success(t('已删除'))
+        loadData()
+      } catch (e: any) {
+        ElMessage.error(e?.response?.data?.message || e?.message || t('删除失败'))
+      }
+    }).catch(() => {})
 }
 
 function handleInventory(row: { materialName?: string }) { ElMessage.info(t('「{name}」库存管理功能开发中', { name: row.materialName ?? '' })) }

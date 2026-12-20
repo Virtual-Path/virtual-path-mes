@@ -27,13 +27,14 @@
 | `V16__user_settings.sql` | Dedicated `sys_user.settings` column (personal settings no longer reuse `avatar`) |
 | `V17__fix_alarm_event_level.sql` | Fix the `dash_alarm_event.level` column missing from `init.sql` after older V5 table creation (idempotent) |
 | `V18__work_report_audit.sql` | Add `audit_status` / `audit_remark` / `audit_by` / `audit_time` report audit columns to `wo_work_report`; legacy rows default to `APPROVED` (idempotent) |
+| `V19__basic_data_fixes.sql` | Add `bom_item.update_time`; normalize legacy Chinese `material_type` values to `RAW/SEMI/FINISHED/SUPPLY`; align status / `reference_type` comments; ensure `schema_migration_marker` exists (idempotent) |
 
 ## Usage
 
 ### Fresh Installation
 
 ```bash
-# For a fresh deployment import only this file — it already contains the final structure of all 30 tables
+# For a fresh deployment import only this file — it already contains the final structure of all 31 tables
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
@@ -77,6 +78,7 @@ done
 | `V12` / `V13` / `V16` | `NOT EXISTS`/existence checks; safe to re-run |
 | `V14` / `V17` | Checks `information_schema` for the column and skips if already present |
 | `V18` | Stored procedure checks each column and skips existing audit columns; legacy reports are marked `APPROVED` |
+| `V19` | Stored procedure adds `bom_item.update_time` only when missing; `material_type` update maps legacy Chinese values and is a no-op afterwards; comments are re-applied idempotently; `schema_migration_marker` uses `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` |
 
 > **About `V10_1`**: Early versions rescheduled the planned times of all work orders on every execution, so re-running would overwrite the production order already scheduled by users; a marker table guard has now been added. `init.sql` contains `DROP TABLE IF EXISTS` and is only for **fresh deployments**; for existing databases, execute `V*.sql` in order.
 
@@ -84,15 +86,15 @@ done
 
 ## Schema Consistency Guarantee
 
-`init.sql` is not maintained by hand; instead, it is re-exported with `mysqldump` after actually running "`init.sql` + `V2 ~ V18`" on MySQL 8.0.33, so the final structures of the two paths are completely identical (including `sys_user.settings`, `dash_alarm_event.level` and `wo_work_report.audit_*`).
+`init.sql` is maintained in sync with the migration chain and verified on MySQL 8.0.33: a fresh import of `init.sql` and the upgrade path "previous `init.sql` + `V2 ~ V19`" produce identical structures, columns and indexes (`information_schema.COLUMNS` / `STATISTICS` / `TABLES`), including `sys_user.settings`, `dash_alarm_event.level`, `wo_work_report.audit_*`, `bom_item.update_time` and `schema_migration_marker`.
 For local development you can also directly run `npm run dev:db -- migrate` (natural version-number sorting, idempotent) or `npm run dev` (a fresh database automatically executes `init.sql` + all migrations).
 
 Correct workflow when modifying table structures:
 
 1. Add a new `V<n>__*.sql` migration;
-2. Rebuild an empty database: `CREATE DATABASE t;` → import `init.sql` → execute all migrations in order;
-3. Re-export with `mysqldump --no-data` and overwrite `init.sql`;
-4. Verify that `information_schema.COLUMNS` / `STATISTICS` are completely identical on both paths.
+2. Update `init.sql` (schema and required seed data) to match the final migrated structure;
+3. Verify two fresh databases: one imported from `init.sql`, one from the previous `init.sql` plus all `V*.sql` migrations in order;
+4. Compare `information_schema.COLUMNS` / `STATISTICS` / `TABLES` and confirm both paths are completely identical.
 
 Three types of drift have occurred historically, all of which have been fixed; do not regress them:
 

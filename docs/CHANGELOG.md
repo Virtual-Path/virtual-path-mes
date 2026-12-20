@@ -37,6 +37,13 @@ Virtual Path MES - The Virtual Path MES System
 
 - **Dropdown text alignment**: Fixed the `el-select` dropdown option box model and overridden line-height so option labels and the selected checkmark stay vertically centered and are no longer clipped or misaligned in dark and light themes
 
+### Basic Data and Database Hardening
+
+- **Basic data backend validation and integrity**: standardized material type codes (`RAW/SEMI/FINISHED/SUPPLY`), validated statuses / codes / stock ranges / scrap rates, trimmed and normalized fields, enforced unique codes, and blocked deletion while production lines, workstations, materials, BOM items, inventory or transactions still reference the record; BOM item endpoints now require and verify the `bomId` path, and BOM validation detects circular references
+- **Inventory and schema alignment**: material list responses now include stock aggregated across warehouses; inventory adjustments record valid `RECEIVE` / `ISSUE` transactions with reference type `ADJUST` and never write the generated `available_quantity` column; added `V19__basic_data_fixes.sql` (`bom_item.update_time`, legacy Chinese material type migration, status / reference comment alignment, `schema_migration_marker` normalization) and synced `sql/init.sql` with the full `V2 ~ V19` upgrade path (31 tables)
+- **Basic data UI fixes**: fixed pagination / filtering and numeric ID handling on the production line, workstation, material and BOM pages; standardized BOM scrap rates as percentages, cleared stale form IDs after create / edit, displayed aggregated inventory quantity, and gated write actions to `ADMIN` / `MANAGER` consistent with backend authorization
+- **Tests**: added backend unit tests for basic-data services, BOM controller item paths and BOM / inventory logic
+
 ---
 
 ## Unreleased (2026-12-19)

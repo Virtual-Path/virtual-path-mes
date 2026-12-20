@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `schema_migration_marker` (
     `migration` varchar(100) NOT NULL,
     `applied_at` datetime DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`migration`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='数据库迁移标记表';
 
 DROP PROCEDURE IF EXISTS mes_v10_1_apply_demo;
 

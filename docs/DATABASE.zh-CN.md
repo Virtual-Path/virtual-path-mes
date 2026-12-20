@@ -269,7 +269,7 @@
 | id | bigint | 主键ID | PK, AUTO_INCREMENT |
 | line_code | varchar(50) | 生产线编码 | NOT NULL |
 | line_name | varchar(100) | 生产线名称 | NOT NULL |
-| status | varchar(20) | 状态: NORMAL/MAINTENANCE/SHUTDOWN | DEFAULT 'NORMAL' |
+| status | varchar(20) | 状态: NORMAL/STOPPED | DEFAULT 'NORMAL' |
 | create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
 | update_time | datetime | 更新时间 | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
 | deleted | int | 逻辑删除（0 未删除，1 已删除） | DEFAULT 0 |
@@ -291,7 +291,7 @@
 | workstation_code | varchar(50) | 工位编码 | NOT NULL |
 | workstation_name | varchar(100) | 工位名称 | NOT NULL |
 | production_line_id | bigint | 生产线ID |  |
-| status | varchar(20) | 状态: IDLE/RUNNING/MAINTENANCE | DEFAULT 'IDLE' |
+| status | varchar(20) | 状态: IDLE/RUNNING/STOPPED | DEFAULT 'IDLE' |
 | capacity_per_hour | int | 每小时产能(件) | NOT NULL, DEFAULT 100 |
 | is_bottleneck | tinyint | 是否瓶颈设备（1 是） | NOT NULL, DEFAULT 0 |
 | create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
@@ -394,7 +394,7 @@
 | id | bigint | 主键ID | PK, AUTO_INCREMENT |
 | material_code | varchar(50) | 物料编码 | NOT NULL |
 | material_name | varchar(200) | 物料名称 | NOT NULL |
-| material_type | varchar(50) | 物料类型: RAW/半成品/成品/辅助 | NOT NULL |
+| material_type | varchar(50) | 物料类型: RAW/SEMI/FINISHED/SUPPLY（旧中文值迁移为这些编码） | NOT NULL |
 | unit | varchar(20) | 单位（默认 个） | NOT NULL, DEFAULT '个' |
 | spec | varchar(200) | 规格型号 |  |
 | default_price | decimal(12,2) | 默认单价 | DEFAULT 0.00 |
@@ -424,7 +424,7 @@ BOM 主表；明细行存储在 `bom_item`。
 | product_id | bigint | 成品物料ID | NOT NULL |
 | product_quantity | decimal(12,2) | 成品数量 | NOT NULL, DEFAULT 1.00 |
 | version | varchar(20) | 版本 | NOT NULL, DEFAULT 'V1.0' |
-| status | varchar(20) | 状态: DRAFT/PUBLISHED/OBSOLETE | NOT NULL, DEFAULT 'DRAFT' |
+| status | varchar(20) | 状态: DRAFT/VALIDATED/PUBLISHED/RELEASED | NOT NULL, DEFAULT 'DRAFT' |
 | description | text | BOM描述 |  |
 | deleted | tinyint | 逻辑删除（0 未删除，1 已删除） | DEFAULT 0 |
 | create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
@@ -452,6 +452,7 @@ BOM 明细行，关联物料主数据。
 | remark | varchar(500) | 备注 |  |
 | deleted | tinyint | 逻辑删除（0 未删除，1 已删除） | DEFAULT 0 |
 | create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间（V19 为兼容 `BaseEntity` 新增） | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
 
 **索引**：`idx_bom_id` (bom_id), `idx_material_id` (material_id)
 
@@ -490,7 +491,7 @@ BOM 明细行，关联物料主数据。
 | quantity | decimal(12,2) | 数量（正数入库，负数出库） | NOT NULL |
 | balance_after | decimal(12,2) | 交易后结存 | NOT NULL |
 | batch_no | varchar(100) | 批次号 |  |
-| reference_type | varchar(50) | 关联类型: WORK_ORDER/BOM/QC |  |
+| reference_type | varchar(50) | 关联类型: WORK_ORDER/BOM/QC/ADJUST（库存调整使用 `ADJUST`） |  |
 | reference_id | bigint | 关联ID |  |
 | remark | varchar(500) | 备注 |  |
 | create_by | bigint | 创建人ID |  |
@@ -726,6 +727,18 @@ BOM 明细行，关联物料主数据。
 - 按 `user_id` 隔离，按 `device_code` 过滤（每台设备只看自己的历史）
 - `DELETE /api/v1/agent/analysis/{id}` 物理删除（校验 user_id）
 
+---
+
+### 31. 数据库迁移标记表 schema_migration_marker
+
+`V10_1` 使用的一次性迁移标记表，每次只应执行一次的迁移完成后写入标记。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
+| applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
+
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` 记录，使全新安装与旧库升级最终都包含相同的 31 张表。
 
 ---
 
@@ -935,7 +948,7 @@ erDiagram
 
 ### 表记录数统计
 
-全新导入 `sql/init.sql` 后（30 张表）：
+全新导入 `sql/init.sql` 后（31 张表）：
 
 | 表名 | 记录数 |
 |-----|-------|
@@ -960,6 +973,7 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
+| schema_migration_marker | 1 |
 | sys_menu | 0 |
 | sys_permission | 28 |
 | sys_role | 5 |
@@ -1003,9 +1017,9 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V18`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V19`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1030,6 +1044,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V16 | 2026-12-18 | `sys_user.settings` 独立列，个人设置不再复用 `avatar`（幂等） |
 | V17 | 2026-12-18 | 修复旧版 V5 建表后漏掉的 `dash_alarm_event.level` 列（幂等） |
 | V18 | 2026-12-18 | `wo_work_report` 新增 `audit_status` / `audit_remark` / `audit_by` / `audit_time` 报工审核字段，历史记录默认标记为 `APPROVED`（幂等） |
+| V19 | 2026-12-20 | 新增 `bom_item.update_time`；将旧中文 `material_type` 规范为 `RAW/SEMI/FINISHED/SUPPLY`；对齐 `bom` / `mes_production_line` / `mes_workstation` 状态与 `inventory_transaction.reference_type` 注释；确保升级路径存在 `schema_migration_marker`（幂等） |
 
 ---
 

@@ -9,7 +9,7 @@
         <p class="page-desc">{{ $t('物料清单 · 产品结构 · BOM维护') }}</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建BOM') }}</el-button>
+        <el-button v-if="canManage" type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建BOM') }}</el-button>
       </div>
     </div>
 
@@ -38,7 +38,7 @@
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="tableData" stripe class="bom-table" style="width:100%" :empty-text="$t('暂无BOM数据')">
+      <el-table v-else v-loading="loading" :data="pagedTableData" stripe class="bom-table" style="width:100%" :empty-text="$t('暂无BOM数据')">
         <el-table-column type="index" label="#" width="56" align="center" />
         <el-table-column prop="bomCode" :label="$t('BOM编号')" min-width="150">
           <template #default="{ row }"><span class="cell-code">{{ row.bomCode }}</span></template>
@@ -63,16 +63,16 @@
         <el-table-column :label="$t('操作')" width="230" fixed="right" align="center">
           <template #default="{ row }">
             <div class="action-group">
-              <el-button text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
+              <el-button v-if="canManage" text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
               <el-button text type="primary" size="small" @click="handleItems(row)">{{ $t('物料') }}</el-button>
-              <el-button v-if="row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">{{ $t('验证') }}</el-button>
-              <el-button text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
+              <el-button v-if="canManage && row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">{{ $t('验证') }}</el-button>
+              <el-button v-if="canManage" text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
       </el-table>
       <div class="pagination-bar">
-        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" small :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" background @size-change="loadData" @current-change="loadData" />
+        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" small :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" background @size-change="handleSizeChange" />
       </div>
     </div>
 
@@ -130,7 +130,7 @@
     </el-dialog>
 
     <el-dialog v-model="itemVisible" :title="$t('BOM物料清单 - {code}', { code: currentBom?.bomCode || '' })" width="700px" top="8vh">
-      <div class="item-toolbar">
+      <div v-if="canManage" class="item-toolbar">
         <el-button type="primary" size="small" @click="handleAddItem"><el-icon><Plus /></el-icon>{{ $t('添加物料') }}</el-button>
       </div>
       <el-table :data="items" border stripe size="small" style="width:100%">
@@ -147,12 +147,12 @@
         <el-table-column :label="$t('单位')" width="70" align="center">
           <template #default="{ row }">{{ row.unit || '-' }}</template>
         </el-table-column>
-        <el-table-column :label="$t('损耗率')" width="90" align="right">
-          <template #default="{ row }">{{ row.scrapRate != null ? (row.scrapRate * 100).toFixed(1) + '%' : '-' }}</template>
+        <el-table-column :label="$t('损耗率(%)')" width="100" align="right">
+          <template #default="{ row }">{{ row.scrapRate != null ? Number(row.scrapRate).toFixed(1) + '%' : '-' }}</template>
         </el-table-column>
         <el-table-column prop="sequence" :label="$t('工序序号')" width="80" align="center" />
         <el-table-column prop="remark" :label="$t('备注')" min-width="120" />
-        <el-table-column :label="$t('操作')" width="140" fixed="right" align="center">
+        <el-table-column v-if="canManage" :label="$t('操作')" width="140" fixed="right" align="center">
           <template #default="{ row, $index }">
             <el-button text type="primary" size="small" @click="handleEditItem(row, $index)">{{ $t('编辑') }}</el-button>
             <el-button text type="danger" size="small" @click="handleDeleteItem(row, $index)">{{ $t('删除') }}</el-button>
@@ -185,8 +185,8 @@
         </el-row>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item :label="$t('损耗率')" prop="scrapRate">
-              <el-input-number v-model="itemForm.scrapRate" :min="0" :max="1" :step="0.01" :precision="2" controls-position="right" style="width:100%" />
+            <el-form-item :label="$t('损耗率(%)')" prop="scrapRate">
+              <el-input-number v-model="itemForm.scrapRate" :min="0" :max="100" :step="0.1" :precision="2" controls-position="right" style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -214,8 +214,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, List } from '@element-plus/icons-vue'
 import { getBomList, createBom, updateBom, deleteBom, validateBom, getBomItems, createBomItem, updateBomItem, deleteBomItem } from '@/api/services'
 import request from '@/api'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
+const canManage = computed(() => ['ADMIN', 'MANAGER'].includes(String(userStore.userInfo?.role || '')))
+const idKey = (value: unknown) => (value === null || value === undefined ? '' : String(value))
 
 const loading = ref(false)
 const saving = ref(false)
@@ -244,6 +248,14 @@ const itemRules = computed(() => ({
       else cb()
     },
     trigger: 'change'
+  }],
+  scrapRate: [{
+    validator: (_r: any, value: any, cb: any) => {
+      const n = Number(value ?? 0)
+      if (Number.isNaN(n) || n < 0 || n > 100) cb(new Error(t('损耗率必须在0到100之间')))
+      else cb()
+    },
+    trigger: 'change'
   }]
 }))
 const resetBomForm = () => {
@@ -259,6 +271,9 @@ const handleReset = () => {
   searchForm.status = ''
   pagination.page = 1
   loadData()
+}
+const handleSizeChange = () => {
+  pagination.page = 1
 }
 const bomRules = computed(() => ({
   bomCode: [
@@ -276,11 +291,15 @@ const bomRules = computed(() => ({
   ]
 }))
 
-const materialMap = computed(() => new Map(materials.value.map(m => [m.id, m])))
+const materialMap = computed(() => new Map(materials.value.map(m => [idKey(m.id), m])))
+const pagedTableData = computed(() => {
+  const start = (pagination.page - 1) * pagination.size
+  return tableData.value.slice(start, start + pagination.size)
+})
 
 function enrichItems(list: any[]) {
   return (list || []).map(it => {
-    const m = materialMap.value.get(it.materialId)
+    const m = materialMap.value.get(idKey(it.materialId))
     return m ? { ...it, materialCode: m.materialCode, materialName: m.materialName, unit: it.unit || m.unit } : it
   })
 }
@@ -307,10 +326,13 @@ function statusLabel(v: string) {
 async function loadData() {
   loading.value = true
   try {
-    const res = await getBomList({ ...searchForm, page: pagination.page, size: pagination.size })
+    const res = await getBomList({ ...searchForm })
     const d = res?.data || res || []
-    tableData.value = Array.isArray(d) ? d : d.records || []
-    pagination.total = d.total || (Array.isArray(d) ? d.length : 0)
+    const list = Array.isArray(d) ? d : d.records || []
+    tableData.value = list
+    pagination.total = Array.isArray(d) ? list.length : (d.total || list.length)
+    const maxPage = Math.max(1, Math.ceil(pagination.total / pagination.size))
+    if (pagination.page > maxPage) pagination.page = maxPage
   } catch {
     ElMessage.error(t('加载BOM列表失败'))
   } finally {
@@ -319,7 +341,7 @@ async function loadData() {
 }
 
 function handleCreate() {
-  Object.assign(form, { bomCode: '', bomName: '', productId: null, productQuantity: 1, status: 'DRAFT', description: '', version: 'V1.0' })
+  Object.assign(form, { id: undefined, bomCode: '', bomName: '', productId: null, productQuantity: 1, status: 'DRAFT', description: '', version: 'V1.0' })
   dialogVisible.value = true
   bomFormRef.value?.clearValidate?.()
 }
@@ -353,11 +375,21 @@ async function handleSubmit() {
   }
   saving.value = true
   try {
+    const payload = {
+      ...(form.id ? { id: form.id } : {}),
+      bomCode: form.bomCode?.trim(),
+      bomName: form.bomName?.trim(),
+      productId: form.productId,
+      productQuantity: Number(form.productQuantity || 1),
+      version: form.version?.trim() || 'V1.0',
+      status: form.status || 'DRAFT',
+      description: form.description?.trim() || '',
+    }
     if (form.id) {
-      await updateBom(form)
+      await updateBom(payload)
       ElMessage.success(t('更新成功'))
     } else {
-      await createBom(form)
+      await createBom(payload)
       ElMessage.success(t('创建成功'))
     }
     dialogVisible.value = false
@@ -386,8 +418,8 @@ function handleDelete(row: any) {
         await deleteBom(row.id)
         ElMessage.success(t('已删除'))
         loadData()
-      } catch {
-        ElMessage.error(t('删除失败'))
+      } catch (e: any) {
+        ElMessage.error(e?.response?.data?.message || e?.message || t('删除失败'))
       }
     }).catch(() => {})
 }
@@ -396,7 +428,7 @@ async function handleItems(row: any) {
   currentBom.value = row
   items.value = []
   itemVisible.value = true
-  if (!materials.value.length) await loadMaterials()
+  await loadMaterials()
   try {
     const res = await getBomItems(row.id)
     items.value = enrichItems(res?.data)
@@ -405,26 +437,27 @@ async function handleItems(row: any) {
   }
 }
 
-function onMaterialChange(id: number) {
-  const m = materials.value.find(x => x.id === id)
-  if (m && !itemForm.unit) itemForm.unit = m.unit || ''
+function onMaterialChange(id: number | string) {
+  const m = materials.value.find(x => idKey(x.id) === idKey(id))
+  if (m) itemForm.unit = m.unit || ''
 }
 
 function handleAddItem() {
-  Object.assign(itemForm, { materialId: null, quantity: 1, unit: '', scrapRate: 0, sequence: 0, remark: '' })
+  Object.assign(itemForm, { id: undefined, materialId: undefined, quantity: 1, unit: '', scrapRate: 0, sequence: 0, remark: '' })
   editingItemIndex.value = -1
   itemFormVisible.value = true
   itemFormRef.value?.clearValidate?.()
 }
 
 function handleEditItem(row: any, index: number) {
+  const material = materials.value.find(m => idKey(m.id) === idKey(row.materialId))
   Object.assign(itemForm, {
     id: row.id,
-    materialId: row.materialId ?? null,
-    quantity: row.quantity ?? 1,
-    unit: row.unit || '',
-    scrapRate: row.scrapRate ?? 0,
-    sequence: row.sequence ?? 0,
+    materialId: material ? material.id : undefined,
+    quantity: Number(row.quantity ?? 1),
+    unit: row.unit || material?.unit || '',
+    scrapRate: Number(row.scrapRate ?? 0),
+    sequence: Number(row.sequence ?? 0),
     remark: row.remark || '',
   })
   editingItemIndex.value = index
@@ -461,8 +494,8 @@ async function handleDeleteItem(row: any, index: number) {
     await deleteBomItem(currentBom.value.id, row.id)
     ElMessage.success(t('已删除'))
     items.value.splice(index, 1)
-  } catch {
-    ElMessage.error(t('删除失败'))
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('删除失败'))
   }
 }
 

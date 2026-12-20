@@ -269,7 +269,7 @@ Production line master data; workstations and device status records reference pr
 | id | bigint | Primary key ID | PK, AUTO_INCREMENT |
 | line_code | varchar(50) | Production line code | NOT NULL |
 | line_name | varchar(100) | Production line name | NOT NULL |
-| status | varchar(20) | Status: NORMAL/MAINTENANCE/SHUTDOWN | DEFAULT 'NORMAL' |
+| status | varchar(20) | Status: NORMAL/STOPPED | DEFAULT 'NORMAL' |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
 | update_time | datetime | Update time | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
 | deleted | int | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
@@ -291,7 +291,7 @@ Workstation master data including hourly capacity and bottleneck flag used by AP
 | workstation_code | varchar(50) | Workstation code | NOT NULL |
 | workstation_name | varchar(100) | Workstation name | NOT NULL |
 | production_line_id | bigint | Production line ID |  |
-| status | varchar(20) | Status: IDLE/RUNNING/MAINTENANCE | DEFAULT 'IDLE' |
+| status | varchar(20) | Status: IDLE/RUNNING/STOPPED | DEFAULT 'IDLE' |
 | capacity_per_hour | int | Hourly capacity (pieces) | NOT NULL, DEFAULT 100 |
 | is_bottleneck | tinyint | Whether bottleneck device (1 = yes) | NOT NULL, DEFAULT 0 |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
@@ -394,7 +394,7 @@ Material master data used by BOM, inventory and production.
 | id | bigint | Primary key ID | PK, AUTO_INCREMENT |
 | material_code | varchar(50) | Material code | NOT NULL |
 | material_name | varchar(200) | Material name | NOT NULL |
-| material_type | varchar(50) | Material type: RAW / semi-finished / finished / auxiliary | NOT NULL |
+| material_type | varchar(50) | Material type: RAW/SEMI/FINISHED/SUPPLY (legacy Chinese values are migrated to these codes) | NOT NULL |
 | unit | varchar(20) | Unit (default: 个) | NOT NULL, DEFAULT '个' |
 | spec | varchar(200) | Specification / model |  |
 | default_price | decimal(12,2) | Default unit price | DEFAULT 0.00 |
@@ -424,7 +424,7 @@ BOM header; line items are stored in `bom_item`.
 | product_id | bigint | Finished product material ID | NOT NULL |
 | product_quantity | decimal(12,2) | Finished product quantity | NOT NULL, DEFAULT 1.00 |
 | version | varchar(20) | Version | NOT NULL, DEFAULT 'V1.0' |
-| status | varchar(20) | Status: DRAFT/PUBLISHED/OBSOLETE | NOT NULL, DEFAULT 'DRAFT' |
+| status | varchar(20) | Status: DRAFT/VALIDATED/PUBLISHED/RELEASED | NOT NULL, DEFAULT 'DRAFT' |
 | description | text | BOM description |  |
 | deleted | tinyint | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
@@ -452,6 +452,7 @@ BOM line items referencing material master data.
 | remark | varchar(500) | Remark |  |
 | deleted | tinyint | Logical delete (0 = active, 1 = deleted) | DEFAULT 0 |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time (added in V19 for `BaseEntity` compatibility) | DEFAULT CURRENT_TIMESTAMP, ON UPDATE CURRENT_TIMESTAMP |
 
 **Indexes**: `idx_bom_id` (bom_id), `idx_material_id` (material_id)
 
@@ -490,7 +491,7 @@ Inventory transaction ledger for inbound, outbound and adjustment traceability.
 | quantity | decimal(12,2) | Quantity (positive = inbound, negative = outbound) | NOT NULL |
 | balance_after | decimal(12,2) | Balance after transaction | NOT NULL |
 | batch_no | varchar(100) | Batch number |  |
-| reference_type | varchar(50) | Reference type: WORK_ORDER/BOM/QC |  |
+| reference_type | varchar(50) | Reference type: WORK_ORDER/BOM/QC/ADJUST (`ADJUST` is used for inventory adjustments) |  |
 | reference_id | bigint | Reference ID |  |
 | remark | varchar(500) | Remark |  |
 | create_by | bigint | Created by ID |  |
@@ -726,6 +727,18 @@ Hourly OEE and availability / performance / quality metrics per device.
 - Isolated by `user_id`, filtered by `device_code` (each device only sees its own history)
 - `DELETE /api/v1/agent/analysis/{id}` performs a physical delete (validates user_id)
 
+---
+
+### 31. Schema Migration Marker Table schema_migration_marker
+
+One-time migration marker used by `V10_1`; a marker row is inserted for each migration that must only run once.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
+| applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
+
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1`), so fresh installs contain the same 31 tables as upgraded databases.
 
 ---
 
@@ -935,7 +948,7 @@ erDiagram
 
 ### Table Record Count Statistics
 
-Fresh `sql/init.sql` import (30 tables):
+Fresh `sql/init.sql` import (31 tables):
 
 | Table | Record Count |
 |-----|-------|
@@ -960,6 +973,7 @@ Fresh `sql/init.sql` import (30 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
+| schema_migration_marker | 1 |
 | sys_menu | 0 |
 | sys_permission | 28 |
 | sys_role | 5 |
@@ -1003,9 +1017,9 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V18`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V19`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules.
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1030,6 +1044,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V16 | 2026-12-18 | Dedicated `sys_user.settings` column; personal settings no longer reuse `avatar` (idempotent) |
 | V17 | 2026-12-18 | Fix the `dash_alarm_event.level` column missed by older V5 table creation (idempotent) |
 | V18 | 2026-12-18 | Add report audit columns `audit_status` / `audit_remark` / `audit_by` / `audit_time` to `wo_work_report`; legacy reports default to `APPROVED` (idempotent) |
+| V19 | 2026-12-20 | Add `bom_item.update_time`; normalize legacy Chinese `material_type` values to `RAW/SEMI/FINISHED/SUPPLY`; align `bom` / `mes_production_line` / `mes_workstation` status and `inventory_transaction.reference_type` comments; ensure `schema_migration_marker` exists on the upgrade path (idempotent) |
 
 ---
 

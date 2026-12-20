@@ -23,7 +23,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/dashboard/bom")
 @RequiredArgsConstructor
-@Tag(name = "BOM管理", description = "物料清单（BOM）及BOM行项管理")
+@Tag(name = "BOM管理", description = "物料清单与BOM行项管理")
 public class BomController {
 
     private final BomService bomService;
@@ -80,22 +80,22 @@ public class BomController {
     @PostMapping("/{bomId}/item")
     @Operation(summary = "添加BOM行项")
     @RequireRole({"ADMIN", "MANAGER"})
-    public Result<BomItem> createItem(@RequestBody BomItem bomItem) {
-        return Result.ok(bomService.createBomItem(bomItem));
+    public Result<BomItem> createItem(@PathVariable Long bomId, @RequestBody BomItem bomItem) {
+        return Result.ok(bomService.createBomItem(bomId, bomItem));
     }
 
     @PutMapping("/{bomId}/item")
     @Operation(summary = "更新BOM行项")
     @RequireRole({"ADMIN", "MANAGER"})
-    public Result<BomItem> updateItem(@RequestBody BomItem bomItem) {
-        return Result.ok(bomService.updateBomItem(bomItem));
+    public Result<BomItem> updateItem(@PathVariable Long bomId, @RequestBody BomItem bomItem) {
+        return Result.ok(bomService.updateBomItem(bomId, bomItem));
     }
 
     @DeleteMapping("/{bomId}/item/{id}")
     @Operation(summary = "删除BOM行项")
     @RequireRole({"ADMIN", "MANAGER"})
-    public Result<Void> deleteItem(@PathVariable Long id) {
-        bomService.deleteBomItem(id);
+    public Result<Void> deleteItem(@PathVariable Long bomId, @PathVariable Long id) {
+        bomService.deleteBomItem(bomId, id);
         return Result.ok();
     }
 }

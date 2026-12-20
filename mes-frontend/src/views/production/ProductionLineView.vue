@@ -9,7 +9,7 @@
         <p class="page-desc">{{ $t('生产线配置与管理') }}</p>
       </div>
       <div class="header-actions">
-        <el-button type="primary" class="create-btn" @click="handleCreate">
+        <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
           {{ $t('新增生产线') }}
         </el-button>
@@ -67,7 +67,7 @@
           </el-skeleton>
         </div>
       </div>
-      <el-table v-else v-loading="loading" :data="filtered" style="width: 100%" :empty-text="$t('暂无生产线数据')">
+      <el-table v-else v-loading="loading" :data="pagedData" style="width: 100%" :empty-text="$t('暂无生产线数据')">
         <el-table-column prop="lineCode" :label="$t('生产线编码')" width="170">
           <template #default="{ row }">
             <span class="cell-code">{{ row.lineCode }}</span>
@@ -93,7 +93,7 @@
             <span class="time-cell">{{ formatTime(row.createTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('操作')" width="150" fixed="right">
+        <el-table-column v-if="canManage" :label="$t('操作')" width="150" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button type="primary" link size="small" @click="handleEdit(row)">
@@ -142,13 +142,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Connection, CircleCheck, VideoPause, Search, Edit, Delete } from '@element-plus/icons-vue'
 import { getProductionLineList, createProductionLine, updateProductionLine, deleteProductionLine } from '@/api/dashboard'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
+const canManage = computed(() => ['ADMIN', 'MANAGER'].includes(String(userStore.userInfo?.role || '')))
 
 interface ProductionLine {
   id: number
@@ -193,6 +196,17 @@ const filtered = computed(() => {
   return arr
 })
 
+const pagedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filtered.value.slice(start, start + pageSize.value)
+})
+
+watch([keyword, statusFilter], () => { currentPage.value = 1 })
+watch(() => filtered.value.length, (len) => {
+  const maxPage = Math.max(1, Math.ceil(len / pageSize.value))
+  if (currentPage.value > maxPage) currentPage.value = maxPage
+})
+
 const setFilter = (status: string) => { statusFilter.value = status; currentPage.value = 1 }
 
 const handleReset = () => { keyword.value = ''; statusFilter.value = ''; currentPage.value = 1 }
@@ -215,14 +229,19 @@ const loadData = async () => {
 }
 
 const handleCreate = () => {
-  form.value = { status: 'NORMAL' }
+  form.value = { lineCode: '', lineName: '', status: 'NORMAL' }
   dialogTitle.value = '新增生产线'
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
 }
 
 const handleEdit = (row: ProductionLine) => {
-  form.value = { ...row }
+  form.value = {
+    id: row.id,
+    lineCode: row.lineCode || '',
+    lineName: row.lineName || '',
+    status: row.status || 'NORMAL',
+  }
   dialogTitle.value = '编辑生产线'
   dialogVisible.value = true
   formRef.value?.clearValidate?.()
@@ -235,9 +254,10 @@ const handleSubmit = async () => {
   submitting.value = true
   try {
     const payload = {
-      ...form.value,
+      ...(form.value.id ? { id: form.value.id } : {}),
       lineCode: form.value.lineCode?.trim(),
       lineName: form.value.lineName?.trim(),
+      status: form.value.status || 'NORMAL',
     }
     if (form.value.id) {
       await updateProductionLine(payload)
@@ -263,7 +283,7 @@ const handleDelete = async (row: ProductionLine) => {
     loadData()
   } catch (e: any) {
     if (e !== 'cancel') {
-      ElMessage.error(e.response?.data?.message || t('删除失败'))
+      ElMessage.error(e?.response?.data?.message || e?.message || t('删除失败'))
     }
   }
 }
