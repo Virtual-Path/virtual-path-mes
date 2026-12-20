@@ -33,7 +33,7 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 | `/process` | 工艺管理 | 参数合理性/配置建议/工序优化 |
 | `/quality` | 质量管理 | 不良趋势/缺陷定位/改善建议 |
 | `/report` | 生产报表 | 报表解读/异常预警/趋势分析 |
-| `/bom` `/material` | BOM/物料管理 | — |
+| `/bom` `/material` | BOM/物料管理（物料库存查询与调整） | — |
 | `/production-line` `/workstation` | 基础数据 | — |
 | `/settings` 等 | 系统管理/个人中心 | — |
 

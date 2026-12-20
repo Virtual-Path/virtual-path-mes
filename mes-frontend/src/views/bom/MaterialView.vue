@@ -65,7 +65,7 @@
           <template #default="{ row }">
             <div class="action-group">
               <el-button text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
-              <el-button text type="primary" size="small" @click="handleInventory(row)">{{ $t('库存') }}</el-button>
+              <el-button text type="primary" size="small" @click="openInventory(row)">{{ $t('库存') }}</el-button>
               <el-button text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
             </div>
           </template>
@@ -102,6 +102,136 @@
         <el-button type="primary" :loading="saving" @click="handleSubmit">{{ $t('保存') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="inventoryVisible" :title="inventoryTitle" width="900px" top="6vh" :close-on-click-modal="false" @closed="resetInventory">
+      <div class="inventory-dialog">
+        <div v-if="inventoryMaterial" class="inventory-hero">
+          <div class="inventory-hero-main">
+            <span class="cell-code">{{ inventoryMaterial.materialCode }}</span>
+            <span class="inventory-hero-name">{{ inventoryMaterial.materialName }}</span>
+            <el-tag size="small" effect="plain" :type="typeMap[inventoryMaterial.materialType] || 'info'">{{ typeLabel(inventoryMaterial.materialType) }}</el-tag>
+          </div>
+          <div class="inventory-hero-stats">
+            <div class="inventory-stat">
+              <span>{{ $t('总库存') }}</span>
+              <b>{{ formatQty(inventoryTotal) }} {{ unitLabel(inventoryMaterial.unit) }}</b>
+            </div>
+            <div class="inventory-stat">
+              <span>{{ $t('可用库存') }}</span>
+              <b>{{ formatQty(inventoryAvailable) }} {{ unitLabel(inventoryMaterial.unit) }}</b>
+            </div>
+            <div class="inventory-stat">
+              <span>{{ $t('最低库存') }}</span>
+              <b>{{ formatQty(inventoryMaterial.minStock) }}</b>
+            </div>
+            <div class="inventory-stat">
+              <span>{{ $t('最高库存') }}</span>
+              <b>{{ formatQty(inventoryMaterial.maxStock) }}</b>
+            </div>
+          </div>
+        </div>
+
+        <div class="inventory-block">
+          <div class="inventory-block-head">
+            <span class="inventory-block-title">{{ $t('库存记录') }}</span>
+            <el-button size="small" :loading="inventoryLoading" @click="loadInventory">
+              <el-icon><Refresh /></el-icon>{{ $t('刷新') }}
+            </el-button>
+          </div>
+          <el-table v-loading="inventoryLoading" :data="inventoryRows" size="small" stripe :empty-text="$t('暂无库存记录')" style="width: 100%">
+            <el-table-column prop="warehouse" :label="$t('仓库')" min-width="110">
+              <template #default="{ row }">{{ row.warehouse || '-' }}</template>
+            </el-table-column>
+            <el-table-column prop="batchNo" :label="$t('批次')" min-width="110">
+              <template #default="{ row }">{{ row.batchNo || '-' }}</template>
+            </el-table-column>
+            <el-table-column prop="quantity" :label="$t('库存数量')" width="104" align="right">
+              <template #default="{ row }"><span class="qty-strong">{{ formatQty(row.quantity) }}</span></template>
+            </el-table-column>
+            <el-table-column prop="lockedQuantity" :label="$t('锁定数量')" width="104" align="right">
+              <template #default="{ row }">{{ formatQty(row.lockedQuantity) }}</template>
+            </el-table-column>
+            <el-table-column prop="availableQuantity" :label="$t('可用数量')" width="104" align="right">
+              <template #default="{ row }">
+                <span :class="['qty-available', { 'is-zero': Number(row.availableQuantity || 0) <= 0 }]">{{ formatQty(row.availableQuantity) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTransactionTime" :label="$t('最近变动')" width="146" align="center">
+              <template #default="{ row }">{{ formatDateTime(row.lastTransactionTime) }}</template>
+            </el-table-column>
+            <el-table-column v-if="canManage" :label="$t('操作')" width="82" align="center" fixed="right">
+              <template #default="{ row }">
+                <el-button text type="primary" size="small" @click="handleAdjust(row)">{{ $t('调整') }}</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="inventory-block">
+          <div class="inventory-block-head">
+            <span class="inventory-block-title">{{ $t('库存流水') }}</span>
+            <span class="inventory-block-count">{{ transactionRows.length }}</span>
+          </div>
+          <el-table v-loading="inventoryLoading" :data="transactionRows" size="small" stripe max-height="230" :empty-text="$t('暂无库存流水')" style="width: 100%">
+            <el-table-column prop="createTime" :label="$t('时间')" width="146">
+              <template #default="{ row }">{{ formatDateTime(row.createTime) }}</template>
+            </el-table-column>
+            <el-table-column prop="transactionNo" :label="$t('单号')" min-width="150">
+              <template #default="{ row }"><span class="mono-text">{{ row.transactionNo || '-' }}</span></template>
+            </el-table-column>
+            <el-table-column prop="transactionType" :label="$t('交易类型')" width="92" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" effect="plain" :type="txTagType(row.transactionType)">{{ txTypeLabel(row.transactionType) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="quantity" :label="$t('数量')" width="100" align="right">
+              <template #default="{ row }">
+                <span :class="Number(row.quantity) >= 0 ? 'qty-positive' : 'qty-negative'">{{ formatSignedQty(row.quantity) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="balanceAfter" :label="$t('结存')" width="100" align="right">
+              <template #default="{ row }">{{ formatQty(row.balanceAfter) }}</template>
+            </el-table-column>
+            <el-table-column prop="batchNo" :label="$t('批次')" width="100">
+              <template #default="{ row }">{{ row.batchNo || '-' }}</template>
+            </el-table-column>
+            <el-table-column prop="remark" :label="$t('备注')" min-width="120" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.remark || '-' }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="inventoryVisible = false">{{ $t('关闭') }}</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="adjustVisible" :title="adjustTitle" width="460px" append-to-body :close-on-click-modal="false" @closed="resetAdjustForm">
+      <div v-if="adjustRow" class="adjust-summary">
+        <div class="adjust-summary-row"><span>{{ $t('仓库') }}</span><b>{{ adjustRow.warehouse || '-' }}</b></div>
+        <div class="adjust-summary-row"><span>{{ $t('批次') }}</span><b>{{ adjustRow.batchNo || '-' }}</b></div>
+        <div class="adjust-summary-row"><span>{{ $t('当前库存') }}</span><b>{{ formatQty(adjustRow.quantity) }}</b></div>
+        <div class="adjust-summary-row"><span>{{ $t('可用库存') }}</span><b>{{ formatQty(adjustRow.availableQuantity) }}</b></div>
+      </div>
+      <el-form ref="adjustFormRef" :model="adjustForm" :rules="adjustRules" label-width="96px" @submit.prevent>
+        <el-form-item :label="$t('调整方式')" prop="mode">
+          <el-radio-group v-model="adjustForm.mode">
+            <el-radio-button value="in">{{ $t('入库') }}</el-radio-button>
+            <el-radio-button value="out">{{ $t('出库') }}</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item :label="$t('调整数量')" prop="amount">
+          <el-input-number v-model="adjustForm.amount" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%" />
+        </el-form-item>
+        <el-form-item :label="$t('备注')" prop="remark">
+          <el-input v-model="adjustForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('可选，填写调整原因')" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="adjusting" @click="adjustVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="adjusting" @click="submitAdjust">{{ $t('确定') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -109,7 +239,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Box, Plus } from '@element-plus/icons-vue'
+import { Box, Plus, Refresh } from '@element-plus/icons-vue'
 import request from '@/api'
 import { useUserStore } from '@/stores/user'
 
@@ -138,7 +268,48 @@ const rules = computed(() => ({
     trigger: 'change'
   }]
 }))
-const resetForm = () => {
+
+const inventoryVisible = ref(false)
+const inventoryLoading = ref(false)
+const inventoryMaterial = ref<any>(null)
+const inventoryRows = ref<any[]>([])
+const transactionRows = ref<any[]>([])
+const adjustVisible = ref(false)
+const adjusting = ref(false)
+const adjustRow = ref<any>(null)
+const adjustFormRef = ref()
+const adjustForm = reactive<{ mode: 'in' | 'out'; amount: number; remark: string }>({ mode: 'in', amount: 1, remark: '' })
+
+const inventoryTitle = computed(() => {
+  const m = inventoryMaterial.value
+  const name = m ? `${m.materialCode || ''} ${m.materialName || ''}`.trim() : ''
+  return t('库存管理 - {name}', { name })
+})
+const adjustTitle = computed(() => {
+  const m = inventoryMaterial.value
+  return t('调整库存 - {name}', { name: m?.materialName || '' })
+})
+const inventoryTotal = computed(() => inventoryRows.value.reduce((sum, row) => sum + Number(row.quantity || 0), 0))
+const inventoryAvailable = computed(() => inventoryRows.value.reduce((sum, row) => sum + Number(row.availableQuantity || 0), 0))
+const adjustRules = computed(() => ({
+  amount: [{
+    validator: (_rule: any, value: any, callback: any) => {
+      const amount = Number(value)
+      if (!Number.isFinite(amount) || amount <= 0) {
+        callback(new Error(t('调整数量必须大于0')))
+        return
+      }
+      if (adjustForm.mode === 'out' && amount > Number(adjustRow.value?.availableQuantity || 0)) {
+        callback(new Error(t('出库数量不能超过可用库存')))
+        return
+      }
+      callback()
+    },
+    trigger: 'change'
+  }]
+}))
+
+function resetForm() {
   materialFormRef.value?.clearValidate?.()
   saving.value = false
 }
@@ -255,7 +426,118 @@ function handleDelete(row: any) {
     }).catch(() => {})
 }
 
-function handleInventory(row: { materialName?: string }) { ElMessage.info(t('「{name}」库存管理功能开发中', { name: row.materialName ?? '' })) }
+function formatQty(value: any) {
+  const n = Number(value)
+  return Number.isFinite(n) ? String(Number(n.toFixed(2))) : '0'
+}
+function formatSignedQty(value: any) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return '0'
+  return `${n > 0 ? '+' : ''}${formatQty(n)}`
+}
+function formatDateTime(value: any) {
+  if (!value) return '-'
+  return String(value).replace('T', ' ').substring(0, 16)
+}
+function txTypeLabel(type: string) {
+  const map: Record<string, string> = {
+    RECEIVE: t('入库'), ISSUE: t('出库'), TRANSFER: t('调拨'), ADJUST: t('调整'), RETURN: t('退回'),
+  }
+  return map[String(type || '').toUpperCase()] || type || '-'
+}
+function txTagType(type: string): 'success' | 'warning' | 'primary' | 'info' | 'danger' {
+  const map: Record<string, 'success' | 'warning' | 'primary' | 'info' | 'danger'> = {
+    RECEIVE: 'success', ISSUE: 'danger', TRANSFER: 'primary', ADJUST: 'warning', RETURN: 'info',
+  }
+  return map[String(type || '').toUpperCase()] || 'info'
+}
+function listFrom(res: any) {
+  const payload = res?.data ?? res
+  if (Array.isArray(payload)) return payload
+  if (Array.isArray(payload?.records)) return payload.records
+  return []
+}
+
+async function openInventory(row: any) {
+  inventoryMaterial.value = row
+  inventoryRows.value = []
+  transactionRows.value = []
+  inventoryVisible.value = true
+  await loadInventory()
+}
+
+async function loadInventory() {
+  const materialId = inventoryMaterial.value?.id
+  if (!materialId) return
+  inventoryLoading.value = true
+  try {
+    const [invResult, txResult] = await Promise.allSettled([
+      request({ url: '/dashboard/inventory/list', method: 'get', params: { materialId } }),
+      request({ url: '/dashboard/inventory/transaction/list', method: 'get', params: { materialId } }),
+    ])
+    let failed = false
+    if (invResult.status === 'fulfilled') inventoryRows.value = listFrom(invResult.value)
+    else { inventoryRows.value = []; failed = true }
+    if (txResult.status === 'fulfilled') transactionRows.value = listFrom(txResult.value)
+    else { transactionRows.value = []; failed = true }
+    if (failed) ElMessage.error(t('获取库存失败'))
+  } finally {
+    inventoryLoading.value = false
+  }
+}
+
+function resetInventory() {
+  adjustVisible.value = false
+  inventoryMaterial.value = null
+  inventoryRows.value = []
+  transactionRows.value = []
+  inventoryLoading.value = false
+}
+
+function handleAdjust(row: any) {
+  adjustRow.value = row
+  adjustForm.mode = 'in'
+  adjustForm.amount = 1
+  adjustForm.remark = ''
+  adjustVisible.value = true
+}
+
+function resetAdjustForm() {
+  adjustRow.value = null
+  adjustForm.mode = 'in'
+  adjustForm.amount = 1
+  adjustForm.remark = ''
+  adjusting.value = false
+  adjustFormRef.value?.clearValidate?.()
+}
+
+async function submitAdjust() {
+  if (adjusting.value || !adjustRow.value) return
+  const valid = await adjustFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  adjusting.value = true
+  try {
+    const amount = Number(adjustForm.amount || 0)
+    const signedQuantity = Number((adjustForm.mode === 'out' ? -amount : amount).toFixed(2))
+    await request({
+      url: '/dashboard/inventory/adjust',
+      method: 'post',
+      data: {
+        inventoryId: adjustRow.value.id,
+        quantity: signedQuantity,
+        remark: adjustForm.remark?.trim() || '',
+      },
+    })
+    ElMessage.success(t('库存调整成功'))
+    adjustVisible.value = false
+    await loadInventory()
+    loadData()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('调整失败'))
+  } finally {
+    adjusting.value = false
+  }
+}
 
 onMounted(() => loadData())
 </script>
@@ -334,5 +616,64 @@ onMounted(() => loadData())
   padding: 12px 16px;
   border-top: 1px solid var(--border-light);
   background: var(--bg-card);
+}
+
+.inventory-dialog { display: flex; flex-direction: column; gap: 16px; }
+.inventory-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-hover);
+}
+.inventory-hero-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.inventory-hero-name { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.inventory-hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.inventory-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+.inventory-stat span { font-size: 12px; color: var(--text-tertiary); }
+.inventory-stat b { font-size: 14px; color: var(--text-primary); font-family: 'SF Mono', Consolas, monospace; }
+.inventory-block { display: flex; flex-direction: column; gap: 8px; }
+.inventory-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inventory-block-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.inventory-block-count {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+}
+.inventory-dialog :deep(.el-table th.el-table__cell) { background: var(--bg-hover); }
+.qty-strong { font-family: 'SF Mono', Consolas, monospace; font-weight: 600; color: var(--text-primary); }
+.qty-available { font-family: 'SF Mono', Consolas, monospace; font-weight: 600; color: var(--success); }
+.qty-available.is-zero { color: var(--danger); }
+.qty-positive { font-family: 'SF Mono', Consolas, monospace; font-weight: 600; color: var(--success); }
+.qty-negative { font-family: 'SF Mono', Consolas, monospace; font-weight: 600; color: var(--danger); }
+.mono-text { font-family: 'SF Mono', Consolas, monospace; font-size: 12px; color: var(--text-secondary); }
+.adjust-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  background: var(--bg-hover);
+}
+.adjust-summary-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.adjust-summary-row span { color: var(--text-tertiary); }
+.adjust-summary-row b { color: var(--text-primary); font-weight: 600; }
+@media (max-width: 720px) {
+  .inventory-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

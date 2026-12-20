@@ -2,6 +2,7 @@ package com.mes.dashboard.service.impl;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mes.common.entity.Bom;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -258,5 +260,62 @@ class BomServiceImplTest {
         assertEquals("RECEIVE", tx.getTransactionType());
         assertEquals("ADJUST", tx.getReferenceType());
         assertEquals(new BigDecimal("150.00"), tx.getBalanceAfter());
+    }
+
+    @Test
+    void adjustInventoryReservesLockedQuantityForOutboundAdjustments() {
+        Inventory before = new Inventory();
+        before.setId(1L);
+        before.setMaterialId(3L);
+        before.setQuantity(new BigDecimal("100.00"));
+        before.setLockedQuantity(new BigDecimal("10.00"));
+        before.setBatchNo("B1");
+        when(inventoryMapper.selectById(1L)).thenReturn(before);
+        when(inventoryMapper.update(isNull(), any())).thenReturn(0);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.adjustInventory(1L, new BigDecimal("-95.00"), "issue too much"));
+
+        assertTrue(ex.getMessage().contains("当前可用=90.00"));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Wrapper<Inventory>> wrapperCaptor = ArgumentCaptor.forClass(Wrapper.class);
+        verify(inventoryMapper).update(isNull(), wrapperCaptor.capture());
+        LambdaUpdateWrapper<Inventory> wrapper = (LambdaUpdateWrapper<Inventory>) wrapperCaptor.getValue();
+        wrapper.getSqlSegment();
+        assertEquals(1, wrapper.getParamNameValuePairs().values().stream()
+                .filter(BigDecimal.class::isInstance)
+                .map(BigDecimal.class::cast)
+                .filter(value -> value.compareTo(new BigDecimal("105.00")) == 0)
+                .count());
+        verify(inventoryTransactionMapper, never()).insert(any(InventoryTransaction.class));
+    }
+
+    @Test
+    void adjustInventoryRecordsIssueTransactionForOutboundAdjustments() {
+        Inventory before = new Inventory();
+        before.setId(1L);
+        before.setMaterialId(3L);
+        before.setQuantity(new BigDecimal("100.00"));
+        before.setLockedQuantity(new BigDecimal("10.00"));
+        before.setBatchNo("B1");
+        Inventory after = new Inventory();
+        after.setId(1L);
+        after.setMaterialId(3L);
+        after.setQuantity(new BigDecimal("80.00"));
+        after.setLockedQuantity(new BigDecimal("10.00"));
+        after.setAvailableQuantity(new BigDecimal("70.00"));
+        when(inventoryMapper.selectById(1L)).thenReturn(before, after);
+        when(inventoryMapper.update(isNull(), any())).thenReturn(1);
+        when(inventoryTransactionMapper.insert(any(InventoryTransaction.class))).thenReturn(1);
+
+        Inventory result = service.adjustInventory(1L, new BigDecimal("-20.00"), "scrap");
+
+        assertEquals(new BigDecimal("70.00"), result.getAvailableQuantity());
+        ArgumentCaptor<InventoryTransaction> txCaptor = ArgumentCaptor.forClass(InventoryTransaction.class);
+        verify(inventoryTransactionMapper).insert(txCaptor.capture());
+        InventoryTransaction tx = txCaptor.getValue();
+        assertEquals("ISSUE", tx.getTransactionType());
+        assertEquals(new BigDecimal("-20.00"), tx.getQuantity());
+        assertEquals(new BigDecimal("80.00"), tx.getBalanceAfter());
     }
 }

@@ -616,7 +616,14 @@ public class BomServiceImpl implements BomService {
             throw new BizException(404, "库存记录不存在: " + inventoryId);
         }
         BigDecimal oldQuantity = inv.getQuantity() == null ? BigDecimal.ZERO : inv.getQuantity();
-        BigDecimal minRequired = quantity.compareTo(BigDecimal.ZERO) >= 0 ? BigDecimal.ZERO : quantity.negate();
+        BigDecimal lockedQuantity = inv.getLockedQuantity() == null ? BigDecimal.ZERO : inv.getLockedQuantity();
+        if (lockedQuantity.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BizException(400, "锁定库存不能小于0");
+        }
+        // Outbound adjustments must keep enough on-hand stock to cover locked quantities.
+        BigDecimal minRequired = quantity.compareTo(BigDecimal.ZERO) < 0
+                ? quantity.negate().add(lockedQuantity)
+                : BigDecimal.ZERO;
         LocalDateTime now = LocalDateTime.now();
         int updated = inventoryMapper.update(null, new LambdaUpdateWrapper<Inventory>()
                 .setSql("quantity = quantity + {0}", quantity)
@@ -624,7 +631,8 @@ public class BomServiceImpl implements BomService {
                 .ge(Inventory::getQuantity, minRequired)
                 .set(Inventory::getLastTransactionTime, now));
         if (updated == 0) {
-            throw new BizException(400, "库存记录已被其他操作修改，当前数量=" + oldQuantity + "，调整量=" + quantity);
+            BigDecimal availableQuantity = oldQuantity.subtract(lockedQuantity).max(BigDecimal.ZERO);
+            throw new BizException(400, "可用库存不足或记录已被其他操作修改，当前可用=" + availableQuantity + "，调整量=" + quantity);
         }
 
         Inventory latest = inventoryMapper.selectById(inventoryId);
