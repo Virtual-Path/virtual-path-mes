@@ -1,6 +1,6 @@
 <!-- Virtual Path MES - Root Component -->
 <template>
-  <el-config-provider :locale="elementLocale">
+  <el-config-provider :locale="elementLocale" :dialog="dialogConfig">
     <router-view v-slot="{ Component }">
       <transition name="page" mode="out-in">
         <component :is="Component" />
@@ -19,6 +19,7 @@ import { useThemeStore } from '@/stores/theme'
 const themeStore = useThemeStore()
 const { locale } = useI18n()
 const elementLocale = computed(() => (locale.value === 'en-US' ? en : zhCn))
+const dialogConfig = { alignCenter: true }
 
 onMounted(() => {
   themeStore.initTheme()
