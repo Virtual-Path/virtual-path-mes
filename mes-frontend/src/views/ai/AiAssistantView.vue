@@ -101,7 +101,7 @@
 
       <!-- ===== 主聊天区 ===== -->
       <div class="ai-main">
-        <AiAssistant ref="assistantRef" :floating="false" />
+        <AiAssistant :floating="false" />
       </div>
     </div>
   </div>
@@ -116,7 +116,6 @@ import { MagicStick, Monitor, Warning, Document, Notebook, TrendCharts, Setting,
 import { useAiChatStore } from '@/stores/aiChat'
 import { pickPrompt } from '@/i18n'
 
-const assistantRef = ref<InstanceType<typeof AiAssistant> | null>(null)
 const store = useAiChatStore()
 const { t, locale } = useI18n()
 const collapsed = ref(false)

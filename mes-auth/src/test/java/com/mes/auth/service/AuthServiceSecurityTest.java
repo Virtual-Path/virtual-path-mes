@@ -110,7 +110,7 @@ class AuthServiceSecurityTest {
         assertEquals(400, ex.getCode());
         // 即使用户名已存在，弱密码也必须先被拒绝（避免用密码强度探测用户名是否存在）
         verify(userMapper, never()).selectByUsername(anyString());
-        verify(userMapper, never()).insert(any());
+        verify(userMapper, never()).insert(any(User.class));
     }
 
     @Test
@@ -121,7 +121,7 @@ class AuthServiceSecurityTest {
         boolean created = authService.register(dto);
 
         assertFalse(created, "用户名重复时应返回 false 而不是抛错");
-        verify(userMapper, never()).insert(any());
+        verify(userMapper, never()).insert(any(User.class));
     }
 
     @Test

@@ -2,35 +2,53 @@
 # https://docs.github.com/code-security/dependabot
 version: 2
 updates:
-  # npm 前端依赖（每月一次，常规 PR）
+  # npm 前端依赖（每月一次；仅自动提交兼容的 minor / patch，按组聚合）
   - package-ecosystem: "npm"
     directory: "/mes-frontend"
     schedule:
       interval: "monthly"
       time: "09:00"
       timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
+    groups:
+      frontend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     ignore:
-      # echarts/vue-echarts 大版本升级需人工验证图表渲染
-      - dependency-name: "echarts"
-        versions: [">=7"]
-      - dependency-name: "vue-echarts"
-        versions: [">=9"]
+      # 大版本升级涉及框架 / 构建链兼容性，统一人工评估
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
-  # Maven 后端依赖（每月一次）
+  # Maven 后端依赖（每月一次；仅自动提交兼容的 minor / patch，按组聚合）
   - package-ecosystem: "maven"
     directory: "/"
     schedule:
       interval: "monthly"
       time: "09:00"
       timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     labels:
       - "dependencies"
+    groups:
+      backend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Spring Boot 4 / 其他跨大版本升级需与 Spring Cloud 版本列车一并评估
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
 
-  # GitHub Actions（每周一次，含安全修复）
+  # GitHub Actions（每周一次，含安全修复；minor / patch 自动聚合，major 单独人工确认）
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -40,3 +58,10 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    groups:
+      actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"

@@ -1,13 +1,17 @@
 package com.mes.auth.controller;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.mes.common.entity.Menu;
 import com.mes.common.mapper.MenuMapper;
 import com.mes.common.result.Result;
 import com.mes.common.security.CurrentUser;
 import com.mes.common.security.PermissionService;
 import com.mes.common.security.UserContext;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +47,15 @@ class MenuControllerMenuTest {
     private final Menu visibleChild = menu(11L, 1L, "workorder:list", "工单列表");
     private final Menu hiddenChild = menu(12L, 1L, "workorder:delete", "删除工单");
     private List<Menu> allMenus;
+
+    /**
+     * MyBatis-Plus 3.5.17 起 LambdaQueryWrapper 解析列缓存前要求实体 TableInfo 已初始化；
+     * 单元测试不启动 Spring 容器，这里手动注册 Menu 的 TableInfo。
+     */
+    @BeforeAll
+    static void initTableInfo() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Menu.class);
+    }
 
     @BeforeEach
     void setUp() {

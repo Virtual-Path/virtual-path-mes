@@ -21,7 +21,7 @@
 
 ## 技术栈
 
-Spring Boot 3.2.5 · MyBatis-Plus · Druid · Redis · Knife4j
+Spring Boot 3.2.12 · MyBatis-Plus · Druid · Redis · Knife4j
 
 ## 端口
 

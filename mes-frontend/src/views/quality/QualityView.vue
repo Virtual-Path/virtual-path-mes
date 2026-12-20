@@ -199,7 +199,7 @@
       <div class="timeline-wrap">
         <el-timeline v-if="traceData.steps?.length">
           <el-timeline-item v-for="(step, i) in traceData.steps" :key="i" :timestamp="step.createTime?.substring(0, 16) || '-'" placement="top">
-            <div class="step-name">{{ step.processStep || $t('工序 {n}', { n: i + 1 }) }}</div>
+            <div class="step-name">{{ step.processStep || $t('工序 {n}', { n: Number(i) + 1 }) }}</div>
             <div class="step-operator">{{ $t('操作员ID：{operator} 物料批次：{batch} 设备ID：{equipment}', { operator: step.operatorId ?? '-', batch: step.materialBatchNo || '-', equipment: step.equipmentId ?? '-' }) }}</div>
             <div v-if="step.paramSnapshot" class="step-param">{{ $t('参数快照：{snapshot}', { snapshot: step.paramSnapshot }) }}</div>
           </el-timeline-item>

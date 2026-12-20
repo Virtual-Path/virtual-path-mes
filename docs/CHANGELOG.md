@@ -10,6 +10,17 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
+## 未发布（2026-12-20）
+
+### 依赖现代化与兼容性优化
+
+- **Dependabot 积压清理**：将 #55–#66 共 11 个过期依赖 PR 统一整理为一次主干升级（兼容更新直接落地、不兼容大版本关闭并记录原因）；`dependabot.yml` 按生态启用 minor / patch 分组、忽略 npm / Maven 大版本自动升级，并补齐 `dependencies` 标签
+- **后端兼容升级**：Spring Boot 3.2.12、Spring Cloud 2023.0.6；MyBatis-Plus 3.5.17（新增 `mybatis-plus-jsqlparser` 分页依赖，迁移 `IService` / `ServiceImpl` 至 `mybatis-plus-spring` 包，并在测试中手动初始化 `TableInfo`）；Druid 1.2.28、fastjson2 2.0.64、JJWT 0.13.0；修复 `BaseMapper.insert` 重载导致的测试方法歧义
+- **前端兼容升级**：Element Plus 2.14.10、Axios 1.22.0、Vue 3.5.48、Vue Router 4.6.5、Vue ECharts 8.4.0、Marked 18.4.2、Vite 6.4.6、Vitest 5.1.2、Vue-TSC 3.4.3、DOMPurify 3.5.1、Happy DOM 21.0.4、Sass 1.109.0 等；修复 vue-tsc 3 严格检查暴露的未使用引用与数值类型问题
+- **安全与 CI**：前端 `npm audit` 从 10 个漏洞（2 critical / 2 high）降至仅 ESLint 开发链 5 个 moderate，生产依赖 0 漏洞；GitHub Actions 升级 `actions/setup-java@v6` 与 `github/codeql-action@v4`
+
+---
+
 ## 未发布（2026-12-19）
 
 ### 社区与品牌展示

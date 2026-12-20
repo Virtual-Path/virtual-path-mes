@@ -1,6 +1,6 @@
 package com.mes.workorder.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.spring.service.IService;
 import com.mes.common.result.PageResult;
 import com.mes.common.result.Result;
 import com.mes.workorder.dto.CreateWorkOrderDTO;

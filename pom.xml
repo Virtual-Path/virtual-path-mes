@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.5</version>
+        <version>3.2.12</version>
         <relativePath/>
     </parent>
 
@@ -30,23 +30,24 @@
 
     <properties>
         <java.version>17</java.version>
-        <spring-cloud.version>2023.0.0</spring-cloud.version>
+        <spring-cloud.version>2023.0.6</spring-cloud.version>
         <!--
           注意：这里**不要**引入 spring-cloud-alibaba-dependencies BOM。
           SCA 2025.1.x 对应 Spring Cloud 2025.1 / Spring Boot 4.0，与本项目的
-          Spring Boot 3.2.5 + Spring Cloud 2023.0.0 不在同一版本列车。
+          Spring Boot 3.2.12 + Spring Cloud 2023.0.6 不在同一版本列车。
           历史版本导入了 2025.1.0.0 却未使用任何 com.alibaba.cloud 组件，
           属于纯粹的版本冲突隐患——一旦有人新增 nacos starter，
           就会拉进 Spring Boot 4 的构件并在运行期失败。
           本项目不使用 Nacos/Seata/Sentinel，服务发现由网关静态路由完成。
         -->
-        <mybatis-plus.version>3.5.6</mybatis-plus.version>
+        <mybatis-plus.version>3.5.17</mybatis-plus.version>
+        <!-- 3.5.17 起分页等 JSQLParser 插件拆分为独立依赖，且 IService/ServiceImpl 迁至 mybatis-plus-spring 包 -->
         <mysql.version>8.0.33</mysql.version>
-        <druid.version>1.2.21</druid.version>
+        <druid.version>1.2.28</druid.version>
         <knife4j.version>4.5.0</knife4j.version>
         <hutool.version>5.8.26</hutool.version>
-        <jjwt.version>0.12.5</jjwt.version>
-        <fastjson2.version>2.0.47</fastjson2.version>
+        <jjwt.version>0.13.0</jjwt.version>
+        <fastjson2.version>2.0.64</fastjson2.version>
         <influxdb-client.version>1.35.0</influxdb-client.version>
         <kafka-clients.version>3.7.0</kafka-clients.version>
         <mqttv5-client.version>5.1.4</mqttv5-client.version>
@@ -72,6 +73,11 @@
             <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                <version>${mybatis-plus.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.baomidou</groupId>
+                <artifactId>mybatis-plus-jsqlparser</artifactId>
                 <version>${mybatis-plus.version}</version>
             </dependency>
             <dependency>
