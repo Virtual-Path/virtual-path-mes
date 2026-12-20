@@ -220,7 +220,7 @@ flowchart TB
 | Layer | Stack |
 | --- | --- |
 | **Frontend** | Vue 3.5 · TypeScript 5.9 · Vite 6 · Pinia · Vue Router · Element Plus 2.14 · ECharts 6 · Three.js 0.187 · vue-i18n 11 |
-| **Backend** | Java 17 · Spring Boot 3.2.12 · Spring Cloud 2023.0.6 · Spring Cloud Gateway · MyBatis-Plus 3.5.19 · Knife4j |
+| **Backend** | Java 17 · Spring Boot 3.3.13 · Spring Cloud 2023.0.6 · Spring Cloud Gateway · MyBatis-Plus 3.5.19 · Knife4j |
 | **Data & Messaging** | MySQL 8.0 · Redis 7 · InfluxDB 2.7 · Kafka 7.5 · Zookeeper · EMQX 5.8 |
 | **AI Service** | Python 3.12 · FastAPI 0.115 · LightGBM 4.5 · XGBoost 2.1 · ONNX Runtime · GLM-4 function calling · RAG (TF-IDF) |
 | **Device Edge** | .NET 8 · MQTT · Kafka · WPF device simulator |

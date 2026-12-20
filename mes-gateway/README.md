@@ -16,7 +16,7 @@ Spring Cloud Gateway 统一入口，全链路 JWT 鉴权与跨域管理。
 |------|------|
 | Spring Cloud Gateway | 4.1.5 |
 | jjwt (HS256/384/512) | 0.12.x |
-| Spring Boot Actuator | 3.2.12 |
+| Spring Boot Actuator | 3.3.13 |
 
 ## 端口
 

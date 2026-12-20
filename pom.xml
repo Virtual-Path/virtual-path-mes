@@ -34,7 +34,7 @@
         <!--
           注意：这里**不要**引入 spring-cloud-alibaba-dependencies BOM。
           SCA 2025.1.x 对应 Spring Cloud 2025.1 / Spring Boot 4.0，与本项目的
-          Spring Boot 3.2.12 + Spring Cloud 2023.0.6 不在同一版本列车。
+          Spring Boot 3.3.13 + Spring Cloud 2023.0.6 不在同一版本列车。
           历史版本导入了 2025.1.0.0 却未使用任何 com.alibaba.cloud 组件，
           属于纯粹的版本冲突隐患——一旦有人新增 nacos starter，
           就会拉进 Spring Boot 4 的构件并在运行期失败。

@@ -10,7 +10,7 @@
 
 ## 技术栈
 
-Spring Boot 3.2.12 · MyBatis-Plus · Druid · Kafka（质检事件）· Knife4j
+Spring Boot 3.3.13 · MyBatis-Plus · Druid · Kafka（质检事件）· Knife4j
 
 ## 端口
 
