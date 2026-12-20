@@ -42,6 +42,7 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 - **API 统一拦截器**（`src/api/index.ts`）：Bearer token、401 跳登录（登录页不重复跳）、后端未启动友好提示、HTML 错误页不直出
 - **开发代理**：`/api`→网关 9090、`/auth`→8081、`/ai`→8087（rewrite）、`/dashboard`→8085 等；生产 `VITE_API_BASE_URL=/api` 统一走网关
 - **权限**：路由守卫 + `v-permission` 指令 + 菜单按权限码过滤
+- **AI 输入检查**：基础数据编辑弹窗调用 AI 服务表单检查接口，执行字段 / 范围 / 跨字段校验并可选追加 LLM 复核，服务不可用时自动回退本地规则
 - **WebSocket**：单例 + 引用计数 + 自动重连，同源网关 `/api/ws/dashboard?token=`
 - **主题**：亮/暗色切换（Pinia + CSS 变量）
 

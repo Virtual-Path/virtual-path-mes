@@ -136,30 +136,97 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="460px" class="theme-dialog" :close-on-click-modal="false" @closed="resetForm">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent>
-        <el-form-item :label="$t('工位编码')" prop="workstationCode">
-          <el-input v-model="form.workstationCode" :placeholder="$t('如: WS-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
-        </el-form-item>
-        <el-form-item :label="$t('工位名称')" prop="workstationName">
-          <el-input v-model="form.workstationName" :placeholder="$t('如: 加工工位1')" maxlength="100" clearable @keyup.enter="handleSubmit" />
-        </el-form-item>
-        <el-form-item :label="$t('所属生产线')" prop="productionLineId">
-          <el-select v-model="form.productionLineId" filterable :placeholder="$t('请选择生产线')" style="width: 100%">
-            <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="$t('状态')" prop="status">
-          <el-select v-model="form.status" style="width: 100%">
-            <el-option :label="$t('空闲')" value="IDLE" />
-            <el-option :label="$t('运行中')" value="RUNNING" />
-            <el-option :label="$t('停用')" value="STOPPED" />
-          </el-select>
-        </el-form-item>
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="820px" class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="entity-form" @submit.prevent>
+        <div class="entity-summary-bar">
+          <div class="entity-summary-bar__main">
+            <span class="entity-summary-bar__icon"><el-icon><Location /></el-icon></span>
+            <div>
+              <div class="entity-summary-bar__title">{{ $t(dialogTitle) }}</div>
+              <div class="entity-summary-bar__desc">{{ $t('维护工位编码、所属生产线、状态与产能参数') }}</div>
+            </div>
+          </div>
+          <el-tag v-if="form.id" class="entity-summary-bar__badge" size="small" effect="plain">{{ form.workstationCode || '-' }}</el-tag>
+        </div>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Location /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('基础信息') }}</div>
+              <div class="entity-section__desc">{{ $t('基础标识与所属生产线') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <div class="entity-grid">
+              <el-form-item :label="$t('工位编码')" prop="workstationCode">
+                <el-input v-model="form.workstationCode" :placeholder="$t('如: WS-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
+                <div class="field-hint">{{ $t('建议使用字母、数字和横线组合，如 WS-001') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('工位名称')" prop="workstationName">
+                <el-input v-model="form.workstationName" :placeholder="$t('如: 加工工位1')" maxlength="100" clearable @keyup.enter="handleSubmit" />
+                <div class="field-hint">{{ $t('建议填写清晰工位名称，如 1 号加工工位') }}</div>
+              </el-form-item>
+              <el-form-item class="span-2" :label="$t('所属生产线')" prop="productionLineId">
+                <el-select v-model="form.productionLineId" filterable :placeholder="$t('请选择生产线')" style="width: 100%">
+                  <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
+                </el-select>
+                <div class="field-hint">{{ $t('工位将继承所属生产线的组织归属，并参与该产线排产') }}</div>
+              </el-form-item>
+            </div>
+          </div>
+        </section>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Odometer /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('状态与产能') }}</div>
+              <div class="entity-section__desc">{{ $t('产能与瓶颈标记会参与 APS 自动排产计算') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <div class="entity-grid">
+              <el-form-item class="span-2" :label="$t('状态')" prop="status">
+                <el-radio-group v-model="form.status" class="status-choice status-choice--3">
+                  <el-radio-button value="IDLE">
+                    <el-icon><VideoPause /></el-icon> {{ $t('空闲') }}
+                  </el-radio-button>
+                  <el-radio-button value="RUNNING">
+                    <el-icon><Odometer /></el-icon> {{ $t('运行中') }}
+                  </el-radio-button>
+                  <el-radio-button value="STOPPED">
+                    <el-icon><CircleClose /></el-icon> {{ $t('停用') }}
+                  </el-radio-button>
+                </el-radio-group>
+              </el-form-item>
+              <el-form-item :label="$t('每小时产能')" prop="capacityPerHour">
+                <el-input-number v-model="form.capacityPerHour" :min="0" :max="1000000" :step="10" controls-position="right" style="width: 100%" />
+                <div class="field-hint">{{ $t('0 表示未配置有效产能，可能影响自动排产') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('瓶颈设备')" prop="isBottleneck">
+                <div class="entity-switch-card" style="width: 100%">
+                  <div class="entity-switch-card__text">
+                    <div class="entity-switch-card__title">{{ form.isBottleneck === 1 ? $t('是') : $t('否') }}</div>
+                    <div class="entity-switch-card__desc">{{ $t('标记为瓶颈设备后，排产会优先关注该工位产能') }}</div>
+                  </div>
+                  <el-switch v-model="form.isBottleneck" :active-value="1" :inactive-value="0" />
+                </div>
+              </el-form-item>
+            </div>
+          </div>
+        </section>
+
+        <AiFormCheck ref="aiCheckRef" entity-type="workstation" :payload="workstationCheckPayload" />
       </el-form>
       <template #footer>
-        <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
+        <div class="entity-dialog-footer">
+          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 检查校验产能与关联关系') }}</span>
+          <div class="entity-dialog-footer__actions">
+            <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+            <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -172,6 +239,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Location, VideoPause, Odometer, CircleClose, Search, Edit, Delete } from '@element-plus/icons-vue'
 import { getProductionLineList, getWorkstationList, createWorkstation, updateWorkstation, deleteWorkstation } from '@/api/dashboard'
 import { useUserStore } from '@/stores/user'
+import AiFormCheck from '@/components/common/AiFormCheck.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -184,6 +252,8 @@ interface Workstation {
   productionLineId: number | string
   productionLineName?: string
   status: string
+  capacityPerHour?: number
+  isBottleneck?: number
   createTime: string
 }
 
@@ -203,8 +273,17 @@ const pageSize = ref(10)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增工位')
 const formRef = ref()
+const aiCheckRef = ref()
 const submitting = ref(false)
-const form = ref<Partial<Workstation>>({ workstationCode: '', workstationName: '', productionLineId: undefined, status: 'IDLE' })
+const form = ref<Partial<Workstation>>({ workstationCode: '', workstationName: '', productionLineId: undefined, status: 'IDLE', capacityPerHour: 100, isBottleneck: 0 })
+const workstationCheckPayload = computed(() => ({
+  workstationCode: form.value.workstationCode?.trim() || '',
+  workstationName: form.value.workstationName?.trim() || '',
+  productionLineId: form.value.productionLineId,
+  status: form.value.status || 'IDLE',
+  capacityPerHour: Number(form.value.capacityPerHour ?? 100),
+  isBottleneck: Number(form.value.isBottleneck ?? 0),
+}))
 const rules = computed(() => ({
   workstationCode: [{ required: true, message: t('请输入工位编码'), trigger: 'blur' }],
   workstationName: [{ required: true, message: t('请输入工位名称'), trigger: 'blur' }],
@@ -214,11 +293,13 @@ const rules = computed(() => ({
       else cb()
     },
     trigger: 'change'
-  }]
+  }],
+  status: [{ required: true, message: t('请选择{label}', { label: t('状态') }), trigger: 'change' }]
 }))
 const resetForm = () => {
   formRef.value?.clearValidate?.()
   submitting.value = false
+  aiCheckRef.value?.reset?.()
 }
 
 const statusMap = computed<Record<string, string>>(() => ({
@@ -294,9 +375,10 @@ const loadData = async () => {
 }
 
 const handleCreate = () => {
-  form.value = { workstationCode: '', workstationName: '', productionLineId: undefined, status: 'IDLE' }
+  form.value = { workstationCode: '', workstationName: '', productionLineId: undefined, status: 'IDLE', capacityPerHour: 100, isBottleneck: 0 }
   dialogTitle.value = '新增工位'
   dialogVisible.value = true
+  aiCheckRef.value?.reset?.()
   formRef.value?.clearValidate?.()
 }
 
@@ -306,11 +388,14 @@ const handleEdit = (row: Workstation) => {
     id: row.id,
     workstationCode: row.workstationCode || '',
     workstationName: row.workstationName || '',
-    productionLineId: line ? line.id : undefined,
+    productionLineId: line ? line.id : row.productionLineId,
     status: row.status || 'IDLE',
+    capacityPerHour: row.capacityPerHour ?? 100,
+    isBottleneck: row.isBottleneck ?? 0,
   }
   dialogTitle.value = '编辑工位'
   dialogVisible.value = true
+  aiCheckRef.value?.reset?.()
   formRef.value?.clearValidate?.()
 }
 
@@ -326,6 +411,8 @@ const handleSubmit = async () => {
       workstationName: form.value.workstationName?.trim(),
       productionLineId: form.value.productionLineId,
       status: form.value.status || 'IDLE',
+      capacityPerHour: Number(form.value.capacityPerHour ?? 100),
+      isBottleneck: Number(form.value.isBottleneck ?? 0),
     }
     if (form.value.id) {
       await updateWorkstation(payload)

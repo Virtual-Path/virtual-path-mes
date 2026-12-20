@@ -44,9 +44,9 @@
           <template #default="{ row }"><span class="cell-code">{{ row.bomCode }}</span></template>
         </el-table-column>
         <el-table-column prop="bomName" :label="$t('BOM名称')" min-width="230" show-overflow-tooltip />
-        <el-table-column prop="productId" :label="$t('产品')" width="110" align="center">
+        <el-table-column prop="productId" :label="$t('产品')" min-width="170" align="center">
           <template #default="{ row }">
-            <span class="product-chip">{{ row.productId ? $t('产品#{id}', { id: row.productId }) : '-' }}</span>
+            <span class="product-chip">{{ materialLabel(row.productId) }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="productQuantity" :label="$t('产出数量')" width="100" align="right">
@@ -76,60 +76,114 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? $t('编辑BOM') : $t('新建BOM')" width="600px" top="10vh" :close-on-click-modal="false" @closed="resetBomForm">
-      <el-form ref="bomFormRef" :model="form" :rules="bomRules" label-width="96px" @submit.prevent>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item :label="$t('BOM编号')" prop="bomCode" required>
-              <el-input v-model="form.bomCode" :placeholder="$t('如 BOM-001')" maxlength="50" clearable />
+    <el-dialog v-model="dialogVisible" :title="form.id ? $t('编辑BOM') : $t('新建BOM')" width="900px" top="6vh" class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetBomForm">
+      <el-form ref="bomFormRef" :model="form" :rules="bomRules" label-position="top" class="entity-form" @submit.prevent>
+        <div class="entity-summary-bar">
+          <div class="entity-summary-bar__main">
+            <span class="entity-summary-bar__icon"><el-icon><List /></el-icon></span>
+            <div>
+              <div class="entity-summary-bar__title">{{ form.id ? $t('编辑BOM') : $t('新建BOM') }}</div>
+              <div class="entity-summary-bar__desc">{{ $t('维护 BOM 编号、产出产品、版本与状态') }}</div>
+            </div>
+          </div>
+          <el-tag v-if="form.bomCode" class="entity-summary-bar__badge" size="small" effect="plain">{{ form.bomCode }}</el-tag>
+        </div>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><List /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('BOM 标识') }}</div>
+              <div class="entity-section__desc">{{ $t('用于列表识别与版本追溯') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <div class="entity-grid">
+              <el-form-item :label="$t('BOM编号')" prop="bomCode" required>
+                <el-input v-model="form.bomCode" :placeholder="$t('如 BOM-001')" maxlength="50" clearable />
+                <div class="field-hint">{{ $t('编号只能包含字母、数字、横线和下划线') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('版本')" prop="version">
+                <el-input v-model="form.version" :placeholder="$t('如 V1.0')" maxlength="20" clearable />
+                <div class="field-hint">{{ $t('版本建议使用 V1.0 / V1.1 格式') }}</div>
+              </el-form-item>
+              <el-form-item class="span-2" :label="$t('BOM名称')" prop="bomName" required>
+                <el-input v-model="form.bomName" :placeholder="$t('请输入{label}', { label: $t('名称') })" maxlength="100" clearable />
+              </el-form-item>
+              <el-form-item class="span-2" :label="$t('状态')" prop="status">
+                <el-radio-group v-model="form.status" class="status-choice status-choice--4">
+                  <el-radio-button value="DRAFT">{{ $t('草稿') }}</el-radio-button>
+                  <el-radio-button value="VALIDATED">{{ $t('已验证') }}</el-radio-button>
+                  <el-radio-button value="PUBLISHED">{{ $t('已发布') }}</el-radio-button>
+                  <el-radio-button value="RELEASED">{{ $t('已发布(旧)') }}</el-radio-button>
+                </el-radio-group>
+              </el-form-item>
+            </div>
+          </div>
+        </section>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Box /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('产出产品') }}</div>
+              <div class="entity-section__desc">{{ $t('选择该 BOM 对应的产出物料与单位产出数量') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <div class="entity-grid">
+              <el-form-item :label="$t('产品')" prop="productId" required>
+                <el-select v-model="form.productId" filterable :placeholder="$t('请选择产出产品')" style="width: 100%">
+                  <el-option v-for="m in materials" :key="m.id" :label="`${m.materialCode} - ${m.materialName}`" :value="m.id" />
+                </el-select>
+                <div class="field-hint">{{ selectedProduct ? $t('选择产品后自动带出物料信息') : $t('未选择产品时请先选择产出物料') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('产出数量')" prop="productQuantity">
+                <el-input-number v-model="form.productQuantity" :min="0.01" :precision="2" controls-position="right" style="width: 100%" />
+                <div class="field-hint">{{ $t('填写该 BOM 对应的产出数量，通常为 1') }}</div>
+              </el-form-item>
+            </div>
+            <div v-if="selectedProduct" class="material-option-card">
+              <span class="cell-code">{{ selectedProduct.materialCode }}</span>
+              <strong>{{ selectedProduct.materialName }}</strong>
+              <span class="material-option-card__meta">
+                <span>{{ $t('物料类型') }}: {{ materialTypeLabel(selectedProduct.materialType) }}</span>
+                <span>{{ $t('单位') }}: {{ selectedProduct.unit || '-' }}</span>
+                <span v-if="selectedProduct.spec">{{ $t('规格') }}: {{ selectedProduct.spec }}</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Document /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('BOM 说明') }}</div>
+              <div class="entity-section__desc">{{ $t('补充适用范围、版本变更或工艺说明') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <el-form-item :label="$t('描述')" prop="description">
+              <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit :placeholder="$t('可选，填写 BOM 说明')" />
             </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="$t('BOM名称')" prop="bomName" required>
-              <el-input v-model="form.bomName" :placeholder="$t('请输入{label}', { label: $t('名称') })" maxlength="100" clearable />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item :label="$t('产品ID')" prop="productId" required>
-              <el-input-number v-model="form.productId" :min="1" :step="1" controls-position="right" style="width:100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="$t('产出数量')" prop="productQuantity">
-              <el-input-number v-model="form.productQuantity" :min="0" :precision="2" controls-position="right" style="width:100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item :label="$t('版本')" prop="version">
-              <el-input v-model="form.version" :placeholder="$t('如 V1.0')" maxlength="20" clearable />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="$t('状态')" prop="status">
-              <el-select v-model="form.status" style="width:100%">
-                <el-option :label="$t('草稿')" value="DRAFT" />
-                <el-option :label="$t('已验证')" value="VALIDATED" />
-                <el-option :label="$t('已发布')" value="PUBLISHED" />
-                <el-option :label="$t('已发布(旧)')" value="RELEASED" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item :label="$t('描述')" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" show-word-limit :placeholder="$t('可选，填写 BOM 说明')" />
-        </el-form-item>
+          </div>
+        </section>
+
+        <AiFormCheck ref="bomAiRef" entity-type="bom" :payload="bomCheckPayload" :context="bomCheckContext" />
       </el-form>
       <template #footer>
-        <el-button :disabled="saving" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
-        <el-button type="primary" :loading="saving" @click="handleSubmit">{{ $t('保存') }}</el-button>
+        <div class="entity-dialog-footer">
+          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 检查产品、版本与数量') }}</span>
+          <div class="entity-dialog-footer__actions">
+            <el-button :disabled="saving" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+            <el-button type="primary" :loading="saving" @click="handleSubmit">{{ $t('保存') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
 
-    <el-dialog v-model="itemVisible" :title="$t('BOM物料清单 - {code}', { code: currentBom?.bomCode || '' })" width="700px" top="8vh">
+    <el-dialog v-model="itemVisible" :title="$t('BOM物料清单 - {code}', { code: currentBom?.bomCode || '' })" width="920px" top="6vh" class="theme-dialog entity-dialog">
       <div v-if="canManage" class="item-toolbar">
         <el-button type="primary" size="small" @click="handleAddItem"><el-icon><Plus /></el-icon>{{ $t('添加物料') }}</el-button>
       </div>
@@ -164,44 +218,98 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="itemFormVisible" :title="editingItemIndex >= 0 ? $t('编辑物料行项') : $t('添加物料行项')" width="500px" top="12vh" :close-on-click-modal="false" @closed="itemFormRef?.clearValidate?.()">
-      <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-width="90px" @submit.prevent>
-        <el-form-item :label="$t('物料')" prop="materialId" required>
-          <el-select v-model="itemForm.materialId" filterable :placeholder="$t('搜索选择物料')" style="width:100%" @change="onMaterialChange">
-            <el-option v-for="m in materials" :key="m.id" :label="`${m.materialCode} - ${m.materialName}`" :value="m.id" />
-          </el-select>
-        </el-form-item>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item :label="$t('数量')" prop="quantity" required>
-              <el-input-number v-model="itemForm.quantity" :min="0.01" :precision="2" controls-position="right" style="width:100%" />
+    <el-dialog v-model="itemFormVisible" :title="editingItemIndex >= 0 ? $t('编辑物料行项') : $t('添加物料行项')" width="720px" top="6vh" class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetItemForm">
+      <el-form ref="itemFormRef" :model="itemForm" :rules="itemRules" label-position="top" class="entity-form" @submit.prevent>
+        <div class="entity-summary-bar">
+          <div class="entity-summary-bar__main">
+            <span class="entity-summary-bar__icon"><el-icon><List /></el-icon></span>
+            <div>
+              <div class="entity-summary-bar__title">{{ editingItemIndex >= 0 ? $t('编辑物料行项') : $t('添加物料行项') }}</div>
+              <div class="entity-summary-bar__desc">{{ $t('选择物料、填写单耗与损耗率；单位默认跟随物料') }}</div>
+            </div>
+          </div>
+          <el-tag v-if="currentBom?.bomCode" class="entity-summary-bar__badge" size="small" effect="plain">{{ currentBom.bomCode }}</el-tag>
+        </div>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Box /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('物料选择') }}</div>
+              <div class="entity-section__desc">{{ $t('从物料库选择该行项所需物料') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <el-form-item :label="$t('物料')" prop="materialId" required>
+              <el-select v-model="itemForm.materialId" filterable :placeholder="$t('搜索选择物料')" style="width:100%" @change="onMaterialChange">
+                <el-option v-for="m in materials" :key="m.id" :label="`${m.materialCode} - ${m.materialName}`" :value="m.id" />
+              </el-select>
             </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="$t('单位')" prop="unit">
-              <el-input v-model="itemForm.unit" :placeholder="$t('个/kg/m')" maxlength="20" />
+            <div v-if="selectedItemMaterial" class="material-option-card">
+              <span class="cell-code">{{ selectedItemMaterial.materialCode }}</span>
+              <strong>{{ selectedItemMaterial.materialName }}</strong>
+              <span class="material-option-card__meta">
+                <span>{{ $t('单位') }}: {{ selectedItemMaterial.unit || '-' }}</span>
+                <span v-if="selectedItemMaterial.spec">{{ $t('规格') }}: {{ selectedItemMaterial.spec }}</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Odometer /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('用量与损耗') }}</div>
+              <div class="entity-section__desc">{{ $t('填写单耗数量与默认单位') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <div class="entity-grid">
+              <el-form-item :label="$t('数量')" prop="quantity" required>
+                <el-input-number v-model="itemForm.quantity" :min="0.01" :precision="2" controls-position="right" style="width:100%" />
+                <div class="field-hint">{{ $t('填写单耗数量与默认单位') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('单位')" prop="unit">
+                <el-input v-model="itemForm.unit" :placeholder="$t('个/kg/m')" maxlength="20" />
+              </el-form-item>
+              <el-form-item :label="$t('损耗率(%)')" prop="scrapRate">
+                <el-input-number v-model="itemForm.scrapRate" :min="0" :max="100" :step="0.1" :precision="2" controls-position="right" style="width:100%" />
+                <div class="field-hint">{{ $t('损耗率按 0–100 百分比填写') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('工序序号')" prop="sequence">
+                <el-input-number v-model="itemForm.sequence" :min="0" :step="1" controls-position="right" style="width:100%" />
+                <div class="field-hint">{{ $t('数字越小越靠前；用于 BOM 展示与关联顺序') }}</div>
+              </el-form-item>
+            </div>
+          </div>
+        </section>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Document /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('行项说明') }}</div>
+              <div class="entity-section__desc">{{ $t('可选，填写替代料、工艺注意点或损耗说明') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <el-form-item :label="$t('备注')" prop="remark">
+              <el-input v-model="itemForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('行项备注')" />
             </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="16">
-          <el-col :span="12">
-            <el-form-item :label="$t('损耗率(%)')" prop="scrapRate">
-              <el-input-number v-model="itemForm.scrapRate" :min="0" :max="100" :step="0.1" :precision="2" controls-position="right" style="width:100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="$t('工序序号')" prop="sequence">
-              <el-input-number v-model="itemForm.sequence" :min="0" :step="1" controls-position="right" style="width:100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item :label="$t('备注')" prop="remark">
-          <el-input v-model="itemForm.remark" type="textarea" :rows="2" maxlength="200" />
-        </el-form-item>
+          </div>
+        </section>
+
+        <AiFormCheck ref="itemAiRef" entity-type="bomItem" :payload="itemCheckPayload" :context="itemCheckContext" />
       </el-form>
       <template #footer>
-        <el-button :disabled="itemSaving" @click="itemFormVisible = false">{{ $t('取消') }}</el-button>
-        <el-button type="primary" :loading="itemSaving" @click="handleItemSubmit">{{ $t('保存') }}</el-button>
+        <div class="entity-dialog-footer">
+          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 检查用量、单位与损耗率') }}</span>
+          <div class="entity-dialog-footer__actions">
+            <el-button :disabled="itemSaving" @click="itemFormVisible = false">{{ $t('取消') }}</el-button>
+            <el-button type="primary" :loading="itemSaving" @click="handleItemSubmit">{{ $t('保存') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -215,6 +323,7 @@ import { Plus, List } from '@element-plus/icons-vue'
 import { getBomList, createBom, updateBom, deleteBom, validateBom, getBomItems, createBomItem, updateBomItem, deleteBomItem } from '@/api/services'
 import request from '@/api'
 import { useUserStore } from '@/stores/user'
+import AiFormCheck from '@/components/common/AiFormCheck.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -240,6 +349,8 @@ const editingItemIndex = ref(-1)
 
 const bomFormRef = ref()
 const itemFormRef = ref()
+const bomAiRef = ref()
+const itemAiRef = ref()
 const itemRules = computed(() => ({
   materialId: [{ required: true, message: t('请选择{label}', { label: t('物料') }), trigger: 'change' }],
   quantity: [{
@@ -261,6 +372,12 @@ const itemRules = computed(() => ({
 const resetBomForm = () => {
   bomFormRef.value?.clearValidate?.()
   saving.value = false
+  bomAiRef.value?.reset?.()
+}
+const resetItemForm = () => {
+  itemFormRef.value?.clearValidate?.()
+  itemSaving.value = false
+  itemAiRef.value?.reset?.()
 }
 const handleSearch = () => {
   pagination.page = 1
@@ -287,11 +404,69 @@ const bomRules = computed(() => ({
   ],
   productId: [
     { required: true, message: t('请选择{label}', { label: t('产品') }), trigger: 'change' },
-    { type: 'number', message: t('产品ID必须为数字'), trigger: 'change' }
-  ]
+    {
+      validator: (_r: any, value: any, cb: any) => {
+        const id = String(value ?? '').trim()
+        if (!/^\d+$/.test(id) || Number(id) <= 0) cb(new Error(t('请选择有效的{label}', { label: t('产品') })))
+        else cb()
+      },
+      trigger: 'change'
+    }
+  ],
+  productQuantity: [{
+    validator: (_r: any, value: any, cb: any) => {
+      const n = Number(value)
+      if (!Number.isFinite(n) || n <= 0) cb(new Error(t('{label}必须大于 0', { label: t('产出数量') })))
+      else cb()
+    },
+    trigger: 'change'
+  }],
+  status: [{ required: true, message: t('请选择{label}', { label: t('状态') }), trigger: 'change' }]
 }))
 
 const materialMap = computed(() => new Map(materials.value.map(m => [idKey(m.id), m])))
+const selectedProduct = computed(() => materialMap.value.get(idKey(form.productId)))
+const selectedItemMaterial = computed(() => materials.value.find(m => idKey(m.id) === idKey(itemForm.materialId)))
+const bomCheckPayload = computed(() => ({
+  bomCode: form.bomCode?.trim() || '',
+  bomName: form.bomName?.trim() || '',
+  productId: form.productId ?? '',
+  productQuantity: Number(form.productQuantity ?? 1),
+  version: form.version?.trim() || '',
+  status: form.status || 'DRAFT',
+  description: form.description?.trim() || '',
+}))
+const bomCheckContext = computed(() => ({
+  productType: selectedProduct.value?.materialType || '',
+  productInactive: selectedProduct.value?.status === 'INACTIVE',
+}))
+const itemCheckPayload = computed(() => ({
+  materialId: itemForm.materialId ?? '',
+  quantity: Number(itemForm.quantity ?? 0),
+  unit: itemForm.unit || '',
+  scrapRate: Number(itemForm.scrapRate ?? 0),
+  sequence: Number(itemForm.sequence ?? 0),
+  remark: itemForm.remark?.trim() || '',
+}))
+const itemCheckContext = computed(() => ({
+  materialUnit: selectedItemMaterial.value?.unit || '',
+  existingMaterialIds: items.value
+    .filter((_: any, idx: number) => idx !== editingItemIndex.value)
+    .map((it: any) => it.materialId)
+    .filter((value: any) => value !== undefined && value !== null),
+}))
+
+function materialTypeLabel(v: string) {
+  const map: Record<string, string> = {
+    RAW: t('原材料'), SEMI: t('半成品'), FINISHED: t('成品'), SUPPLY: t('辅助材料'),
+  }
+  return map[v] || v || '-'
+}
+function materialLabel(id: unknown) {
+  const material = materialMap.value.get(idKey(id))
+  if (material) return `${material.materialCode} · ${material.materialName}`
+  return id ? t('产品#{id}', { id }) : '-'
+}
 const pagedTableData = computed(() => {
   const start = (pagination.page - 1) * pagination.size
   return tableData.value.slice(start, start + pagination.size)
@@ -343,7 +518,9 @@ async function loadData() {
 function handleCreate() {
   Object.assign(form, { id: undefined, bomCode: '', bomName: '', productId: null, productQuantity: 1, status: 'DRAFT', description: '', version: 'V1.0' })
   dialogVisible.value = true
+  bomAiRef.value?.reset?.()
   bomFormRef.value?.clearValidate?.()
+  if (!materials.value.length) loadMaterials()
 }
 
 function handleEdit(row: any) {
@@ -351,14 +528,16 @@ function handleEdit(row: any) {
     id: row.id,
     bomCode: row.bomCode || '',
     bomName: row.bomName || '',
-    productId: row.productId ?? null,
+    productId: row.productId !== null && row.productId !== undefined ? String(row.productId) : null,
     productQuantity: row.productQuantity ?? 1,
     status: row.status || 'DRAFT',
     description: row.description || '',
     version: row.version || 'V1.0',
   })
   dialogVisible.value = true
+  bomAiRef.value?.reset?.()
   bomFormRef.value?.clearValidate?.()
+  if (!materials.value.length) loadMaterials()
 }
 
 async function handleSubmit() {
@@ -446,6 +625,7 @@ function handleAddItem() {
   Object.assign(itemForm, { id: undefined, materialId: undefined, quantity: 1, unit: '', scrapRate: 0, sequence: 0, remark: '' })
   editingItemIndex.value = -1
   itemFormVisible.value = true
+  itemAiRef.value?.reset?.()
   itemFormRef.value?.clearValidate?.()
 }
 
@@ -462,6 +642,7 @@ function handleEditItem(row: any, index: number) {
   })
   editingItemIndex.value = index
   itemFormVisible.value = true
+  itemAiRef.value?.reset?.()
   itemFormRef.value?.clearValidate?.()
 }
 
@@ -499,7 +680,10 @@ async function handleDeleteItem(row: any, index: number) {
   }
 }
 
-onMounted(() => loadData())
+onMounted(() => {
+  loadData()
+  loadMaterials()
+})
 </script>
 
 <style scoped>

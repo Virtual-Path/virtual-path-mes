@@ -15,6 +15,7 @@ import device from './device'
 import planning from './planning'
 import basic from './basic'
 import admin from './admin'
+import formCheck from './formCheck'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -34,6 +35,7 @@ const enUS: Record<string, string> = {
   ...planning,
   ...basic,
   ...admin,
+  ...formCheck,
 }
 
 export default enUS

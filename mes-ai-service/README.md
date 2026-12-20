@@ -108,6 +108,7 @@ py -3.12 -m venv .venv
 | POST | `/api/v1/llm/chat` | Intelligent chat |
 | POST | `/api/v1/llm/analyze` | Production data analysis |
 | POST | `/api/v1/predict/process/recommend` | Process parameter recommendation |
+| POST | `/api/v1/form-check/run` | Basic-data edit form validation (deterministic rules + optional LLM review; entities: `material`, `bom`, `bomItem`, `productionLine`, `workstation`, `inventoryInit`, `inventoryAdjust`) |
 
 ### Agent API
 

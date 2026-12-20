@@ -108,6 +108,7 @@ py -3.12 -m venv .venv
 | POST | `/api/v1/llm/chat` | 智能对话 |
 | POST | `/api/v1/llm/analyze` | 生产数据分析 |
 | POST | `/api/v1/predict/process/recommend` | 工艺参数推荐 |
+| POST | `/api/v1/form-check/run` | 基础数据编辑表单校验（确定性规则 + 可选 LLM 复核；实体：`material`、`bom`、`bomItem`、`productionLine`、`workstation`、`inventoryInit`、`inventoryAdjust`） |
 
 ### Agent API
 

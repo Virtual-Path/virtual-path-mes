@@ -15,6 +15,7 @@ from src.router.prediction import router as prediction_router
 from src.router.llm import router as llm_router
 from src.router.analysis import router as analysis_router
 from src.router.agent import router as agent_router
+from src.router.form_check import router as form_check_router
 from datetime import datetime, timezone
 import yaml
 import os
@@ -134,5 +135,6 @@ def create_app() -> FastAPI:
     app.include_router(llm_router, dependencies=auth_deps)
     app.include_router(analysis_router, dependencies=auth_deps)
     app.include_router(agent_router, dependencies=auth_deps)
+    app.include_router(form_check_router, dependencies=auth_deps)
 
     return app

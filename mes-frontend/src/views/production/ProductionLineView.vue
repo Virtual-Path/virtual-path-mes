@@ -118,24 +118,74 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="460px" class="theme-dialog" :close-on-click-modal="false" @closed="resetForm">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent>
-        <el-form-item :label="$t('生产线编码')" prop="lineCode">
-          <el-input v-model="form.lineCode" :placeholder="$t('如: LINE-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
-        </el-form-item>
-        <el-form-item :label="$t('生产线名称')" prop="lineName">
-          <el-input v-model="form.lineName" :placeholder="$t('如: 总装生产线')" maxlength="100" clearable @keyup.enter="handleSubmit" />
-        </el-form-item>
-        <el-form-item :label="$t('状态')" prop="status">
-          <el-select v-model="form.status" style="width: 100%">
-            <el-option :label="$t('正常')" value="NORMAL" />
-            <el-option :label="$t('停用')" value="STOPPED" />
-          </el-select>
-        </el-form-item>
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="720px" class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetForm">
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="entity-form" @submit.prevent>
+        <div class="entity-summary-bar">
+          <div class="entity-summary-bar__main">
+            <span class="entity-summary-bar__icon"><el-icon><Connection /></el-icon></span>
+            <div>
+              <div class="entity-summary-bar__title">{{ $t(dialogTitle) }}</div>
+              <div class="entity-summary-bar__desc">{{ $t('维护生产线编码、名称与运行状态') }}</div>
+            </div>
+          </div>
+          <el-tag v-if="form.id" class="entity-summary-bar__badge" size="small" effect="plain">{{ form.lineCode || '-' }}</el-tag>
+        </div>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><Connection /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('基础信息') }}</div>
+              <div class="entity-section__desc">{{ $t('用于列表展示、业务识别和上下游关联') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <div class="entity-grid">
+              <el-form-item :label="$t('生产线编码')" prop="lineCode">
+                <el-input v-model="form.lineCode" :placeholder="$t('如: LINE-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
+                <div class="field-hint">{{ $t('建议使用字母、数字和横线组合，如 LINE-001') }}</div>
+              </el-form-item>
+              <el-form-item :label="$t('生产线名称')" prop="lineName">
+                <el-input v-model="form.lineName" :placeholder="$t('如: 总装生产线')" maxlength="100" clearable @keyup.enter="handleSubmit" />
+                <div class="field-hint">{{ $t('建议填写清晰的生产线名称，便于排产与报工选择') }}</div>
+              </el-form-item>
+            </div>
+          </div>
+        </section>
+
+        <section class="entity-section">
+          <div class="entity-section__head">
+            <span class="entity-section__icon"><el-icon><VideoPause /></el-icon></span>
+            <div>
+              <div class="entity-section__title">{{ $t('运行状态') }}</div>
+              <div class="entity-section__desc">{{ $t('停用后该生产线不再参与生产调度') }}</div>
+            </div>
+          </div>
+          <div class="entity-section__body">
+            <el-form-item :label="$t('状态')" prop="status">
+              <el-radio-group v-model="form.status" class="status-choice">
+                <el-radio-button value="NORMAL">
+                  <el-icon><CircleCheck /></el-icon> {{ $t('正常') }}
+                </el-radio-button>
+                <el-radio-button value="STOPPED">
+                  <el-icon><VideoPause /></el-icon> {{ $t('停用') }}
+                </el-radio-button>
+              </el-radio-group>
+              <div class="field-hint">{{ $t('停用后该生产线不再参与生产调度') }}</div>
+            </el-form-item>
+          </div>
+        </section>
+
+        <AiFormCheck ref="aiCheckRef" entity-type="productionLine" :payload="lineCheckPayload" />
       </el-form>
       <template #footer>
-        <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
+        <div class="entity-dialog-footer">
+          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 输入检查') }}</span>
+          <div class="entity-dialog-footer__actions">
+            <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
+            <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
+          </div>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -148,6 +198,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Connection, CircleCheck, VideoPause, Search, Edit, Delete } from '@element-plus/icons-vue'
 import { getProductionLineList, createProductionLine, updateProductionLine, deleteProductionLine } from '@/api/dashboard'
 import { useUserStore } from '@/stores/user'
+import AiFormCheck from '@/components/common/AiFormCheck.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -170,15 +221,23 @@ const pageSize = ref(10)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增生产线')
 const formRef = ref()
+const aiCheckRef = ref()
 const submitting = ref(false)
 const form = ref<Partial<ProductionLine>>({ id: 0, lineCode: '', lineName: '', status: 'NORMAL' })
+const lineCheckPayload = computed(() => ({
+  lineCode: form.value.lineCode?.trim() || '',
+  lineName: form.value.lineName?.trim() || '',
+  status: form.value.status || 'NORMAL',
+}))
 const rules = computed(() => ({
   lineCode: [{ required: true, message: t('请输入生产线编码'), trigger: 'blur' }],
-  lineName: [{ required: true, message: t('请输入生产线名称'), trigger: 'blur' }]
+  lineName: [{ required: true, message: t('请输入生产线名称'), trigger: 'blur' }],
+  status: [{ required: true, message: t('请选择{label}', { label: t('状态') }), trigger: 'change' }]
 }))
 const resetForm = () => {
   formRef.value?.clearValidate?.()
   submitting.value = false
+  aiCheckRef.value?.reset?.()
 }
 
 const normalCount = computed(() => list.value.filter(r => r.status === 'NORMAL').length)
@@ -232,6 +291,7 @@ const handleCreate = () => {
   form.value = { lineCode: '', lineName: '', status: 'NORMAL' }
   dialogTitle.value = '新增生产线'
   dialogVisible.value = true
+  aiCheckRef.value?.reset?.()
   formRef.value?.clearValidate?.()
 }
 
@@ -244,6 +304,7 @@ const handleEdit = (row: ProductionLine) => {
   }
   dialogTitle.value = '编辑生产线'
   dialogVisible.value = true
+  aiCheckRef.value?.reset?.()
   formRef.value?.clearValidate?.()
 }
 
