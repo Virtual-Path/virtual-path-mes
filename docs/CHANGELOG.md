@@ -33,6 +33,10 @@ Virtual Path MES - The Virtual Path MES System
 - **Module and API documentation fixes**: corrected routes and permissions for work orders (report approval and planning board), process templates/parameters/steps, quality forward/reverse traceability, authentication lockout window and personal settings, gateway rate limiting/whitelist, dashboard alarm table names, AI Agent confirmation-token flow and `kb/categories`, common-module test count, frontend versions/routes and AI service dependency versions
 - **Database documentation rebuilt against the real schema**: documented all 30 tables with actual fields, types, defaults and indexes (added material, BOM, inventory, production line, workstation, device status, production stats and OEE tables; fixed `qms_traceability`, `wo_work_order`, `proc_template`, `proc_parameter` and `mes_workstation`), refreshed the ER diagram and index summary, and aligned demo seed counts with a fresh `sql/init.sql` import
 
+### UI Fixes
+
+- **Dropdown text alignment**: Fixed the `el-select` dropdown option box model and overridden line-height so option labels and the selected checkmark stay vertically centered and are no longer clipped or misaligned in dark and light themes
+
 ---
 
 ## Unreleased (2026-12-19)
