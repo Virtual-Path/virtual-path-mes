@@ -47,6 +47,11 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # 当前 Spring Cloud 2023.0.6 对应 Spring Boot 3.2.x / 3.3.x，
+      # 暂不自动升级到 Spring Boot 3.4+（需同步升级 Spring Cloud 2024/2025 版本列车）
+      - dependency-name: "org.springframework.boot:spring-boot-starter-parent"
+        versions:
+          - ">=3.4"
 
   # GitHub Actions（每周一次，含安全修复；minor / patch 自动聚合，major 单独人工确认）
   - package-ecosystem: "github-actions"

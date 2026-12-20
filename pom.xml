@@ -40,16 +40,16 @@
           就会拉进 Spring Boot 4 的构件并在运行期失败。
           本项目不使用 Nacos/Seata/Sentinel，服务发现由网关静态路由完成。
         -->
-        <mybatis-plus.version>3.5.17</mybatis-plus.version>
+        <mybatis-plus.version>3.5.19</mybatis-plus.version>
         <!-- 3.5.17 起分页等 JSQLParser 插件拆分为独立依赖，且 IService/ServiceImpl 迁至 mybatis-plus-spring 包 -->
-        <mysql.version>8.0.33</mysql.version>
+        <mysql.version>8.4.0</mysql.version>
         <druid.version>1.2.28</druid.version>
         <knife4j.version>4.5.0</knife4j.version>
-        <hutool.version>5.8.26</hutool.version>
+        <hutool.version>5.8.48</hutool.version>
         <jjwt.version>0.13.0</jjwt.version>
-        <fastjson2.version>2.0.64</fastjson2.version>
+        <fastjson2.version>2.0.66</fastjson2.version>
         <influxdb-client.version>1.35.0</influxdb-client.version>
-        <kafka-clients.version>3.7.0</kafka-clients.version>
+        <kafka-clients.version>3.9.2</kafka-clients.version>
         <mqttv5-client.version>5.1.4</mqttv5-client.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
@@ -134,7 +134,7 @@
             <dependency>
                 <groupId>com.github.luben</groupId>
                 <artifactId>zstd-jni</artifactId>
-                <version>1.5.6-10</version>
+                <version>1.6.0-2</version>
             </dependency>
             <dependency>
                 <groupId>org.eclipse.paho</groupId>

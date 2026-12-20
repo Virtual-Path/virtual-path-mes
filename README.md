@@ -35,9 +35,9 @@
 [![Java](https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0-6DB33F?style=flat-square&logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
 [![Vue](https://img.shields.io/badge/Vue-3.5-42B883?style=flat-square&logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Element Plus](https://img.shields.io/badge/Element%20Plus-2.14-409EFF?style=flat-square)](https://element-plus.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-0.185-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org/)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?style=flat-square&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
@@ -219,8 +219,8 @@ flowchart TB
 
 | Layer | Stack |
 | --- | --- |
-| **Frontend** | Vue 3.5 · TypeScript 5.6 · Vite 6 · Pinia · Vue Router · Element Plus 2.14 · ECharts 6 · Three.js 0.185 · vue-i18n 11 |
-| **Backend** | Java 17 · Spring Boot 3.2.12 · Spring Cloud 2023.0.6 · Spring Cloud Gateway · MyBatis-Plus 3.5.17 · Knife4j |
+| **Frontend** | Vue 3.5 · TypeScript 5.9 · Vite 6 · Pinia · Vue Router · Element Plus 2.14 · ECharts 6 · Three.js 0.187 · vue-i18n 11 |
+| **Backend** | Java 17 · Spring Boot 3.2.12 · Spring Cloud 2023.0.6 · Spring Cloud Gateway · MyBatis-Plus 3.5.19 · Knife4j |
 | **Data & Messaging** | MySQL 8.0 · Redis 7 · InfluxDB 2.7 · Kafka 7.5 · Zookeeper · EMQX 5.8 |
 | **AI Service** | Python 3.12 · FastAPI 0.115 · LightGBM 4.5 · XGBoost 2.1 · ONNX Runtime · GLM-4 function calling · RAG (TF-IDF) |
 | **Device Edge** | .NET 8 · MQTT · Kafka · WPF device simulator |
