@@ -1,0 +1,192 @@
+/* ============================================================
+   Basic-data list pages: consistent spacing, tables and buttons
+   ============================================================ */
+
+.basic-list-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 100%;
+  background: transparent !important;
+}
+.basic-list-page > .page-header,
+.basic-list-page > .stats-grid,
+.basic-list-page > .filter-bar {
+  margin-bottom: 0 !important;
+}
+
+/* Header actions */
+.basic-list-page .header-actions .el-button.create-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 5px;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.basic-list-page .header-actions .el-button.create-btn .el-icon {
+  font-size: 15px;
+}
+.basic-list-page .header-actions .el-button [class*='el-icon'] + span,
+.basic-list-page > .filter-bar .el-button [class*='el-icon'] + span {
+  margin-left: 0;
+}
+
+/* Filter toolbar */
+.basic-list-page > .filter-bar {
+  padding: 12px 16px;
+  border-radius: 14px;
+  gap: 10px;
+}
+.basic-list-page > .filter-bar .search-input {
+  width: 280px;
+  max-width: 100%;
+}
+.basic-list-page > .filter-bar .el-button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  gap: 5px;
+  margin-left: 0;
+}
+.basic-list-page > .filter-bar .el-button .el-icon {
+  font-size: 13px;
+}
+.basic-list-page > .filter-bar .el-button--primary {
+  box-shadow: 0 4px 12px -7px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.basic-list-page > .filter-bar .result-count {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-hover);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.basic-list-page > .filter-bar .result-count b {
+  color: var(--accent);
+  font-weight: 700;
+  margin: 0 2px;
+}
+
+/* Table card */
+.basic-list-page .table-panel,
+.basic-list-page .table-wrapper {
+  background: var(--surface-highlight), var(--bg-card) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.basic-list-page .table-panel .el-table,
+.basic-list-page .table-wrapper .el-table {
+  background: transparent;
+}
+.basic-list-page .table-panel .el-table th.el-table__cell,
+.basic-list-page .table-wrapper .el-table th.el-table__cell {
+  padding: 12px 0 !important;
+  background: var(--bg-hover) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+.basic-list-page .table-panel .el-table td.el-table__cell,
+.basic-list-page .table-wrapper .el-table td.el-table__cell {
+  padding: 13px 0 !important;
+}
+.basic-list-page .table-panel .el-table .cell,
+.basic-list-page .table-wrapper .el-table .cell {
+  padding: 0 16px !important;
+}
+.basic-list-page .table-panel .el-table__inner-wrapper::before,
+.basic-list-page .table-wrapper .el-table__inner-wrapper::before {
+  display: none;
+}
+
+/* Row action buttons */
+.basic-list-page .table-panel .action-group,
+.basic-list-page .table-wrapper .action-group,
+.basic-list-page .table-panel .action-buttons,
+.basic-list-page .table-wrapper .action-buttons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.basic-list-page .table-panel .action-group .el-button,
+.basic-list-page .table-wrapper .action-group .el-button,
+.basic-list-page .table-panel .action-buttons .el-button,
+.basic-list-page .table-wrapper .action-buttons .el-button {
+  margin: 0 !important;
+  height: 28px;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 4px;
+  background: transparent !important;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.basic-list-page .table-panel .action-group .el-button .el-icon,
+.basic-list-page .table-wrapper .action-group .el-button .el-icon,
+.basic-list-page .table-panel .action-buttons .el-button .el-icon,
+.basic-list-page .table-wrapper .action-buttons .el-button .el-icon {
+  font-size: 13px;
+  margin-right: 0;
+}
+.basic-list-page .table-panel .action-group .el-button [class*='el-icon'] + span,
+.basic-list-page .table-wrapper .action-group .el-button [class*='el-icon'] + span,
+.basic-list-page .table-panel .action-buttons .el-button [class*='el-icon'] + span,
+.basic-list-page .table-wrapper .action-buttons .el-button [class*='el-icon'] + span {
+  margin-left: 0;
+}
+.basic-list-page .table-panel .action-group .el-button:not(.el-button--danger):hover,
+.basic-list-page .table-wrapper .action-group .el-button:not(.el-button--danger):hover,
+.basic-list-page .table-panel .action-buttons .el-button:not(.el-button--danger):hover,
+.basic-list-page .table-wrapper .action-buttons .el-button:not(.el-button--danger):hover {
+  background: var(--accent-light) !important;
+  color: var(--accent) !important;
+}
+.basic-list-page .table-panel .action-group .el-button--danger:hover,
+.basic-list-page .table-wrapper .action-group .el-button--danger:hover,
+.basic-list-page .table-panel .action-buttons .el-button--danger:hover,
+.basic-list-page .table-wrapper .action-buttons .el-button--danger:hover {
+  background: var(--danger-light) !important;
+  color: var(--danger) !important;
+}
+
+/* Pagination footer inside the table card */
+.basic-list-page .table-wrapper > .pagination-bar,
+.basic-list-page .table-panel > .pagination-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin: 0 !important;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-card);
+}
+.basic-list-page .pagination-bar .el-pagination,
+.basic-list-page .pagination-wrapper .el-pagination {
+  padding: 0;
+}
+
+@media (max-width: 760px) {
+  .basic-list-page > .filter-bar {
+    padding: 10px 12px;
+  }
+  .basic-list-page > .filter-bar .search-input {
+    width: 100%;
+  }
+  .basic-list-page > .filter-bar .result-count {
+    margin-left: 0;
+  }
+}

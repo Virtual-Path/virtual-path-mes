@@ -1,5 +1,5 @@
 <template>
-  <div class="page-view">
+  <div class="page-view basic-list-page">
     <div class="page-header">
       <div class="header-left">
         <div class="page-title">
@@ -9,7 +9,7 @@
         <p class="page-desc">{{ $t('物料清单 · 产品结构 · BOM维护') }}</p>
       </div>
       <div class="header-actions">
-        <el-button v-if="canManage" type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建BOM') }}</el-button>
+        <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建BOM') }}</el-button>
       </div>
     </div>
 
@@ -21,8 +21,8 @@
         <el-option :label="$t('已发布')" value="PUBLISHED" />
         <el-option :label="$t('已发布(旧)')" value="RELEASED" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
-      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch"><el-icon><Search /></el-icon>{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset"><el-icon><RefreshLeft /></el-icon>{{ $t('重置') }}</el-button>
       <i18n-t keypath="共 {n} 条 BOM" tag="span" class="result-count">
         <template #n><b>{{ pagination.total }}</b></template>
       </i18n-t>
@@ -60,13 +60,13 @@
             <el-tag :type="statusTag(row.status)" size="small" effect="plain">{{ statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('操作')" width="230" fixed="right" align="center">
+        <el-table-column :label="$t('操作')" width="292" fixed="right" align="center">
           <template #default="{ row }">
             <div class="action-group">
-              <el-button v-if="canManage" text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
-              <el-button text type="primary" size="small" @click="handleItems(row)">{{ $t('物料') }}</el-button>
-              <el-button v-if="canManage && row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)">{{ $t('验证') }}</el-button>
-              <el-button v-if="canManage" text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
+              <el-button v-if="canManage" text type="primary" size="small" @click="handleEdit(row)"><el-icon><Edit /></el-icon>{{ $t('编辑') }}</el-button>
+              <el-button text type="primary" size="small" @click="handleItems(row)"><el-icon><List /></el-icon>{{ $t('物料') }}</el-button>
+              <el-button v-if="canManage && row.status === 'DRAFT'" text type="success" size="small" @click="handleValidate(row)"><el-icon><CircleCheck /></el-icon>{{ $t('验证') }}</el-button>
+              <el-button v-if="canManage" text type="danger" size="small" @click="handleDelete(row)"><el-icon><Delete /></el-icon>{{ $t('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -319,7 +319,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, List } from '@element-plus/icons-vue'
+import { Plus, List, Edit, Delete, CircleCheck, Search, RefreshLeft } from '@element-plus/icons-vue'
 import { getBomList, createBom, updateBom, deleteBom, validateBom, getBomItems, createBomItem, updateBomItem, deleteBomItem } from '@/api/services'
 import request from '@/api'
 import { useUserStore } from '@/stores/user'

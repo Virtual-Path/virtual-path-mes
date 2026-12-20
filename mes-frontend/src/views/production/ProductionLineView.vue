@@ -1,5 +1,5 @@
 <template>
-  <div class="page-wrapper">
+  <div class="page-wrapper basic-list-page">
     <div class="page-header">
       <div class="header-left">
         <div class="page-title">
@@ -54,7 +54,11 @@
         <el-option :label="$t('正常')" value="NORMAL" />
         <el-option :label="$t('停用')" value="STOPPED" />
       </el-select>
-      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
+      <el-button type="primary" @click="handleSearch"><el-icon><Search /></el-icon>{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset"><el-icon><RefreshLeft /></el-icon>{{ $t('重置') }}</el-button>
+      <i18n-t keypath="共 {n} 条" tag="span" class="result-count">
+        <template #n><b>{{ filtered.length }}</b></template>
+      </i18n-t>
     </div>
 
     <div class="table-panel">
@@ -93,7 +97,7 @@
             <span class="time-cell">{{ formatTime(row.createTime) }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="$t('操作')" width="150" fixed="right">
+        <el-table-column v-if="canManage" :label="$t('操作')" width="176" fixed="right">
           <template #default="{ row }">
             <div class="action-buttons">
               <el-button type="primary" link size="small" @click="handleEdit(row)">
@@ -195,7 +199,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Connection, CircleCheck, VideoPause, Search, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, Connection, CircleCheck, VideoPause, Search, Edit, Delete, RefreshLeft } from '@element-plus/icons-vue'
 import { getProductionLineList, createProductionLine, updateProductionLine, deleteProductionLine } from '@/api/dashboard'
 import { useUserStore } from '@/stores/user'
 import AiFormCheck from '@/components/common/AiFormCheck.vue'
@@ -267,6 +271,8 @@ watch(() => filtered.value.length, (len) => {
 })
 
 const setFilter = (status: string) => { statusFilter.value = status; currentPage.value = 1 }
+
+const handleSearch = () => { currentPage.value = 1 }
 
 const handleReset = () => { keyword.value = ''; statusFilter.value = ''; currentPage.value = 1 }
 

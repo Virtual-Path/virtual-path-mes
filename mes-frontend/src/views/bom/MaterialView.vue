@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="page-view">
+  <div class="page-view basic-list-page">
     <div class="page-header">
       <div class="header-left">
         <div class="page-title">
@@ -9,7 +9,7 @@
         <p class="page-desc">{{ $t('物料主数据 · 库存查询 · BOM关联') }}</p>
       </div>
       <div class="header-actions">
-        <el-button v-if="canManage" type="primary" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建物料') }}</el-button>
+        <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建物料') }}</el-button>
       </div>
     </div>
 
@@ -18,8 +18,8 @@
       <el-select v-model="searchForm.materialType" :placeholder="$t('全部类型')" clearable style="width:140px" @change="handleSearch">
         <el-option :label="$t('原材料')" value="RAW" /><el-option :label="$t('半成品')" value="SEMI" /><el-option :label="$t('成品')" value="FINISHED" /><el-option :label="$t('辅助材料')" value="SUPPLY" />
       </el-select>
-      <el-button type="primary" :loading="loading" @click="handleSearch">{{ $t('查询') }}</el-button>
-      <el-button @click="handleReset">{{ $t('重置') }}</el-button>
+      <el-button type="primary" :loading="loading" @click="handleSearch"><el-icon><Search /></el-icon>{{ $t('查询') }}</el-button>
+      <el-button @click="handleReset"><el-icon><RefreshLeft /></el-icon>{{ $t('重置') }}</el-button>
       <i18n-t keypath="共 {n} 种物料" tag="span" class="result-count">
         <template #n><b>{{ pagination.total }}</b></template>
       </i18n-t>
@@ -61,12 +61,12 @@
         <el-table-column prop="status" :label="$t('状态')" width="108" align="center">
           <template #default="{ row }"><el-tag :type="row.status === 'ACTIVE' ? 'success' : 'info'" size="small" effect="plain">{{ row.status === 'ACTIVE' ? $t('启用') : $t('停用') }}</el-tag></template>
         </el-table-column>
-        <el-table-column v-if="canManage" :label="$t('操作')" width="200" fixed="right" align="center">
+        <el-table-column v-if="canManage" :label="$t('操作')" width="240" fixed="right" align="center">
           <template #default="{ row }">
             <div class="action-group">
-              <el-button text type="primary" size="small" @click="handleEdit(row)">{{ $t('编辑') }}</el-button>
-              <el-button text type="primary" size="small" @click="openInventory(row)">{{ $t('库存') }}</el-button>
-              <el-button text type="danger" size="small" @click="handleDelete(row)">{{ $t('删除') }}</el-button>
+              <el-button text type="primary" size="small" @click="handleEdit(row)"><el-icon><Edit /></el-icon>{{ $t('编辑') }}</el-button>
+              <el-button text type="primary" size="small" @click="openInventory(row)"><el-icon><Box /></el-icon>{{ $t('库存') }}</el-button>
+              <el-button text type="danger" size="small" @click="handleDelete(row)"><el-icon><Delete /></el-icon>{{ $t('删除') }}</el-button>
             </div>
           </template>
         </el-table-column>
@@ -435,7 +435,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Box, Plus, Refresh } from '@element-plus/icons-vue'
+import { Box, Plus, Refresh, Edit, Delete, Search, RefreshLeft } from '@element-plus/icons-vue'
 import request from '@/api'
 import { useUserStore } from '@/stores/user'
 import AiFormCheck from '@/components/common/AiFormCheck.vue'
