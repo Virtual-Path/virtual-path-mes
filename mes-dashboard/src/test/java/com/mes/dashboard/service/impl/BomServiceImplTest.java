@@ -233,6 +233,61 @@ class BomServiceImplTest {
     }
 
     @Test
+    void createInventoryAddsDefaultWarehouseBatchAndReceiveTransaction() {
+        Material material = new Material();
+        material.setId(3L);
+        material.setDeleted(0);
+        when(materialMapper.selectById(3L)).thenReturn(material);
+        when(inventoryMapper.selectCount(any())).thenReturn(0L);
+        when(inventoryMapper.insert(any(Inventory.class))).thenAnswer(invocation -> {
+            Inventory entity = invocation.getArgument(0);
+            entity.setId(99L);
+            return 1;
+        });
+        Inventory saved = new Inventory();
+        saved.setId(99L);
+        saved.setMaterialId(3L);
+        saved.setWarehouse("主仓库");
+        saved.setBatchNo("DEFAULT");
+        saved.setQuantity(new BigDecimal("25.00"));
+        saved.setAvailableQuantity(new BigDecimal("25.00"));
+        when(inventoryMapper.selectById(99L)).thenReturn(saved);
+        when(inventoryTransactionMapper.insert(any(InventoryTransaction.class))).thenReturn(1);
+
+        Inventory result = service.createInventory(3L, "  ", " ", new BigDecimal("25.00"), " initial stock ");
+
+        assertEquals(new BigDecimal("25.00"), result.getAvailableQuantity());
+        ArgumentCaptor<InventoryTransaction> txCaptor = ArgumentCaptor.forClass(InventoryTransaction.class);
+        verify(inventoryTransactionMapper).insert(txCaptor.capture());
+        InventoryTransaction tx = txCaptor.getValue();
+        assertNotNull(tx.getTransactionNo());
+        assertEquals("RECEIVE", tx.getTransactionType());
+        assertEquals("ADJUST", tx.getReferenceType());
+        assertEquals("DEFAULT", tx.getBatchNo());
+        assertEquals(new BigDecimal("25.00"), tx.getBalanceAfter());
+        assertEquals("initial stock", tx.getRemark());
+        assertEquals(99L, tx.getReferenceId());
+    }
+
+    @Test
+    void createInventoryRejectsDuplicateRecordAndNonPositiveQuantity() {
+        Material material = new Material();
+        material.setId(3L);
+        material.setDeleted(0);
+        when(materialMapper.selectById(3L)).thenReturn(material);
+        when(inventoryMapper.selectCount(any())).thenReturn(1L);
+
+        BizException duplicate = assertThrows(BizException.class,
+                () -> service.createInventory(3L, "主仓库", "B1", BigDecimal.ONE, null));
+        assertTrue(duplicate.getMessage().contains("已有库存记录"));
+        verify(inventoryMapper, never()).insert(any(Inventory.class));
+
+        BizException nonPositive = assertThrows(BizException.class,
+                () -> service.createInventory(3L, "主仓库", "B2", BigDecimal.ZERO, null));
+        assertTrue(nonPositive.getMessage().contains("大于0"));
+    }
+
+    @Test
     void adjustInventoryUsesValidTransactionTypeAndReturnsAvailableQuantity() {
         Inventory before = new Inventory();
         before.setId(1L);

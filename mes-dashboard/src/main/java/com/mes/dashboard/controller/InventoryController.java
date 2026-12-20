@@ -34,6 +34,27 @@ public class InventoryController {
         return Result.ok(bomService.listInventory(materialId, warehouse));
     }
 
+    @PostMapping
+    @Operation(summary = "新增库存记录")
+    @RequireRole({"ADMIN", "MANAGER"})
+    public Result<Inventory> create(@RequestBody Map<String, Object> params) {
+        Object materialIdValue = params.get("materialId");
+        Object quantityValue = params.get("quantity");
+        if (materialIdValue == null || quantityValue == null) {
+            return Result.fail(400, "参数缺失: materialId / quantity 不能为空");
+        }
+        try {
+            Long materialId = Long.valueOf(materialIdValue.toString());
+            BigDecimal quantity = new BigDecimal(quantityValue.toString());
+            String warehouse = params.get("warehouse") == null ? null : String.valueOf(params.get("warehouse"));
+            String batchNo = params.get("batchNo") == null ? null : String.valueOf(params.get("batchNo"));
+            String remark = params.get("remark") == null ? "" : String.valueOf(params.get("remark"));
+            return Result.ok(bomService.createInventory(materialId, warehouse, batchNo, quantity, remark));
+        } catch (NumberFormatException e) {
+            return Result.fail(400, "参数格式错误: materialId/quantity 必须为数字");
+        }
+    }
+
     @PostMapping("/adjust")
     @Operation(summary = "调整库存")
     @RequireRole({"ADMIN", "MANAGER"})

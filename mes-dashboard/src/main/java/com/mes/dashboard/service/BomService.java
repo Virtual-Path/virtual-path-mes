@@ -46,6 +46,9 @@ public interface BomService {
     // Inventory
     List<Inventory> listInventory(Long materialId, String warehouse);
 
+    Inventory createInventory(Long materialId, String warehouse, String batchNo,
+                              java.math.BigDecimal quantity, String remark);
+
     Inventory adjustInventory(Long inventoryId, java.math.BigDecimal quantity, String remark);
 
     List<InventoryTransaction> listTransactions(Long materialId, String transactionType);

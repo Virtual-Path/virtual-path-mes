@@ -134,9 +134,14 @@
         <div class="inventory-block">
           <div class="inventory-block-head">
             <span class="inventory-block-title">{{ $t('库存记录') }}</span>
-            <el-button size="small" :loading="inventoryLoading" @click="loadInventory">
-              <el-icon><Refresh /></el-icon>{{ $t('刷新') }}
-            </el-button>
+            <div class="inventory-block-actions">
+              <el-button v-if="canManage" size="small" type="primary" plain @click="openCreateInventory">
+                <el-icon><Plus /></el-icon>{{ $t('新增库存') }}
+              </el-button>
+              <el-button size="small" :loading="inventoryLoading" @click="loadInventory">
+                <el-icon><Refresh /></el-icon>{{ $t('刷新') }}
+              </el-button>
+            </div>
           </div>
           <el-table v-loading="inventoryLoading" :data="inventoryRows" size="small" stripe :empty-text="$t('暂无库存记录')" style="width: 100%">
             <el-table-column prop="warehouse" :label="$t('仓库')" min-width="110">
@@ -203,6 +208,27 @@
       </div>
       <template #footer>
         <el-button @click="inventoryVisible = false">{{ $t('关闭') }}</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="initVisible" :title="initTitle" width="460px" append-to-body :close-on-click-modal="false" @closed="resetInitForm">
+      <el-form ref="initFormRef" :model="initForm" :rules="initRules" label-width="96px" @submit.prevent>
+        <el-form-item :label="$t('仓库')" prop="warehouse">
+          <el-input v-model="initForm.warehouse" maxlength="50" clearable :placeholder="$t('如 主仓库（留空默认主仓库）')" />
+        </el-form-item>
+        <el-form-item :label="$t('批次')" prop="batchNo">
+          <el-input v-model="initForm.batchNo" maxlength="100" clearable :placeholder="$t('如 INIT-BATCH（留空为 DEFAULT）')" />
+        </el-form-item>
+        <el-form-item :label="$t('库存数量')" prop="quantity">
+          <el-input-number v-model="initForm.quantity" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%" />
+        </el-form-item>
+        <el-form-item :label="$t('备注')" prop="remark">
+          <el-input v-model="initForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('可选，填写备注')" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button :disabled="initSaving" @click="initVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="initSaving" @click="submitCreateInventory">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
 
@@ -274,6 +300,10 @@ const inventoryLoading = ref(false)
 const inventoryMaterial = ref<any>(null)
 const inventoryRows = ref<any[]>([])
 const transactionRows = ref<any[]>([])
+const initVisible = ref(false)
+const initSaving = ref(false)
+const initFormRef = ref()
+const initForm = reactive({ warehouse: '主仓库', batchNo: 'INIT-BATCH', quantity: 1, remark: '' })
 const adjustVisible = ref(false)
 const adjusting = ref(false)
 const adjustRow = ref<any>(null)
@@ -285,12 +315,27 @@ const inventoryTitle = computed(() => {
   const name = m ? `${m.materialCode || ''} ${m.materialName || ''}`.trim() : ''
   return t('库存管理 - {name}', { name })
 })
+const initTitle = computed(() => {
+  const m = inventoryMaterial.value
+  const name = m ? `${m.materialCode || ''} ${m.materialName || ''}`.trim() : ''
+  return t('新增库存 - {name}', { name })
+})
 const adjustTitle = computed(() => {
   const m = inventoryMaterial.value
   return t('调整库存 - {name}', { name: m?.materialName || '' })
 })
 const inventoryTotal = computed(() => inventoryRows.value.reduce((sum, row) => sum + Number(row.quantity || 0), 0))
 const inventoryAvailable = computed(() => inventoryRows.value.reduce((sum, row) => sum + Number(row.availableQuantity || 0), 0))
+const initRules = computed(() => ({
+  quantity: [{
+    validator: (_rule: any, value: any, callback: any) => {
+      const quantity = Number(value)
+      if (!Number.isFinite(quantity) || quantity <= 0) callback(new Error(t('库存数量必须大于0')))
+      else callback()
+    },
+    trigger: 'change'
+  }]
+}))
 const adjustRules = computed(() => ({
   amount: [{
     validator: (_rule: any, value: any, callback: any) => {
@@ -487,11 +532,57 @@ async function loadInventory() {
 }
 
 function resetInventory() {
+  initVisible.value = false
   adjustVisible.value = false
   inventoryMaterial.value = null
   inventoryRows.value = []
   transactionRows.value = []
   inventoryLoading.value = false
+}
+
+function openCreateInventory() {
+  initForm.warehouse = '主仓库'
+  initForm.batchNo = 'INIT-BATCH'
+  initForm.quantity = 1
+  initForm.remark = ''
+  initVisible.value = true
+}
+
+function resetInitForm() {
+  initForm.warehouse = '主仓库'
+  initForm.batchNo = 'INIT-BATCH'
+  initForm.quantity = 1
+  initForm.remark = ''
+  initSaving.value = false
+  initFormRef.value?.clearValidate?.()
+}
+
+async function submitCreateInventory() {
+  if (initSaving.value || !inventoryMaterial.value?.id) return
+  const valid = await initFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  initSaving.value = true
+  try {
+    await request({
+      url: '/dashboard/inventory',
+      method: 'post',
+      data: {
+        materialId: inventoryMaterial.value.id,
+        warehouse: initForm.warehouse?.trim() || '',
+        batchNo: initForm.batchNo?.trim() || '',
+        quantity: Number(Number(initForm.quantity || 0).toFixed(2)),
+        remark: initForm.remark?.trim() || '',
+      },
+    })
+    ElMessage.success(t('库存记录已创建'))
+    initVisible.value = false
+    await loadInventory()
+    loadData()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('创建失败'))
+  } finally {
+    initSaving.value = false
+  }
 }
 
 function handleAdjust(row: any) {
@@ -644,6 +735,8 @@ onMounted(() => loadData())
 .inventory-stat b { font-size: 14px; color: var(--text-primary); font-family: 'SF Mono', Consolas, monospace; }
 .inventory-block { display: flex; flex-direction: column; gap: 8px; }
 .inventory-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inventory-block-actions { display: flex; align-items: center; gap: 6px; }
+.inventory-block-actions :deep(.el-button) { margin-left: 0 !important; }
 .inventory-block-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .inventory-block-count {
   font-size: 12px;

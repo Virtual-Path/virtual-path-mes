@@ -33,7 +33,7 @@ MES management console built with Vue 3 + TypeScript + Vite.
 | `/process` | Process management | Parameter reasonableness / configuration suggestions / operation optimization |
 | `/quality` | Quality management | Defect trends / defect localization / improvement suggestions |
 | `/report` | Production reports | Report interpretation / anomaly alerts / trend analysis |
-| `/bom` `/material` | BOM / material management (material inventory lookup and adjustment) | — |
+| `/bom` `/material` | BOM / material management (material inventory lookup, initialization and adjustment) | — |
 | `/production-line` `/workstation` | Basic data | — |
 | `/settings` etc. | System management / personal center | — |
 

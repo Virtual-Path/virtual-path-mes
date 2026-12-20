@@ -604,6 +604,67 @@ public class BomServiceImpl implements BomService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public Inventory createInventory(Long materialId, String warehouse, String batchNo,
+                                     BigDecimal quantity, String remark) {
+        requireMaterial(materialId, "库存初始化");
+        if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BizException(400, "初始库存数量必须大于0");
+        }
+        String wh = trimToNull(warehouse);
+        if (wh == null) {
+            wh = "主仓库";
+        }
+        if (wh.length() > 50) {
+            throw new BizException(400, "仓库名称长度不能超过50个字符");
+        }
+        String batch = trimToNull(batchNo);
+        if (batch == null) {
+            batch = "DEFAULT";
+        }
+        if (batch.length() > 100) {
+            throw new BizException(400, "批次号长度不能超过100个字符");
+        }
+        Long exists = inventoryMapper.selectCount(new LambdaQueryWrapper<Inventory>()
+                .eq(Inventory::getMaterialId, materialId)
+                .eq(Inventory::getWarehouse, wh)
+                .eq(Inventory::getBatchNo, batch));
+        if (exists != null && exists > 0) {
+            throw new BizException(400, "该物料在此仓库和批次下已有库存记录，请直接调整库存");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        Inventory inv = new Inventory();
+        inv.setMaterialId(materialId);
+        inv.setWarehouse(wh);
+        inv.setBatchNo(batch);
+        inv.setQuantity(quantity);
+        inv.setLockedQuantity(BigDecimal.ZERO);
+        inv.setLastTransactionTime(now);
+        try {
+            inventoryMapper.insert(inv);
+        } catch (DuplicateKeyException e) {
+            throw new BizException(400, "该物料在此仓库和批次下已有库存记录，请直接调整库存");
+        }
+        Inventory latest = inventoryMapper.selectById(inv.getId());
+        BigDecimal balanceAfter = latest != null && latest.getQuantity() != null ? latest.getQuantity() : quantity;
+        InventoryTransaction tx = new InventoryTransaction();
+        tx.setTransactionNo(generateTransactionNo());
+        tx.setMaterialId(materialId);
+        tx.setTransactionType("RECEIVE");
+        tx.setQuantity(quantity);
+        tx.setBalanceAfter(balanceAfter);
+        tx.setBatchNo(batch);
+        tx.setReferenceType("ADJUST");
+        tx.setReferenceId(inv.getId());
+        tx.setRemark(trimToNull(remark));
+        tx.setCreateBy(UserContext.getUserId());
+        inventoryTransactionMapper.insert(tx);
+        log.info("Inventory created: id={}, materialId={}, warehouse={}, batch={}, quantity={}",
+                inv.getId(), materialId, wh, batch, quantity);
+        return latest != null ? latest : inv;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public Inventory adjustInventory(Long inventoryId, BigDecimal quantity, String remark) {
         if (inventoryId == null) {
             throw new BizException(400, "库存ID不能为空");
