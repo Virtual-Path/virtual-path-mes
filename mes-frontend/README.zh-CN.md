@@ -46,6 +46,24 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 - **WebSocket**：单例 + 引用计数 + 自动重连，同源网关 `/api/ws/dashboard?token=`
 - **主题**：亮/暗色切换（Pinia + CSS 变量）
 
+## 可复用组件
+
+公共基础组件位于 `src/components/common/`：
+
+| 组件 | 作用 |
+| --- | --- |
+| `PageHeader.vue` | 列表页头：图标、描述与操作按钮插槽 |
+| `StatCard.vue` | 可点击的指标 / 状态筛选卡片 |
+| `DataTableCard.vue` | 表格卡片：骨架屏加载与底部插槽 |
+| `ResultCount.vue` | 过滤栏右侧的国际化结果数量徽标 |
+| `AiFormCheck.vue` | AI 输入检查面板（规则 + 可选 LLM 复核，本地兜底） |
+| `EntitySummaryBar.vue` | 编辑弹窗摘要头：图标、描述与徽标插槽 |
+| `EntityFormSection.vue` | 表单分组卡片 |
+| `EntityDialogFooter.vue` | 编辑弹窗页脚：AI 提示与取消 / 确认操作 |
+| `MaterialSummaryCard.vue` | BOM 弹窗中使用的已选物料摘要卡片 |
+
+公共工具包括 `src/utils/formCheck.ts`（前端本地兜底校验规则）与 `src/utils/id.ts`（后端 ID 标准化）。
+
 ## 快速开始
 
 ```bash

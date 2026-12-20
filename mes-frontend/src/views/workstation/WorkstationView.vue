@@ -1,58 +1,19 @@
 <template>
   <div class="page-wrapper basic-list-page">
-    <div class="page-header">
-      <div class="header-left">
-        <div class="page-title">
-          <el-icon><Location /></el-icon>
-          <h1>{{ $t('工位管理') }}</h1>
-        </div>
-        <p class="page-desc">{{ $t('工位配置与管理') }}</p>
-      </div>
-      <div class="header-actions">
+    <PageHeader :title="$t('工位管理')" :description="$t('工位配置与管理')" :icon="Location">
+      <template #actions>
         <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
           {{ $t('新增工位') }}
         </el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="stats-grid">
-      <div class="stat-card" :class="{ active: statusFilter === '' }" @click="setFilter('')">
-        <div class="stat-icon-wrap info">
-          <el-icon size="22"><Location /></el-icon>
-        </div>
-        <div class="stat-content">
-          <div class="stat-value">{{ list.length }}</div>
-          <div class="stat-label">{{ $t('工位总数') }}</div>
-        </div>
-      </div>
-      <div class="stat-card" :class="{ active: statusFilter === 'IDLE' }" @click="setFilter('IDLE')">
-        <div class="stat-icon-wrap success">
-          <el-icon size="22"><VideoPause /></el-icon>
-        </div>
-        <div class="stat-content">
-          <div class="stat-value">{{ idleCount }}</div>
-          <div class="stat-label">{{ $t('空闲') }}</div>
-        </div>
-      </div>
-      <div class="stat-card" :class="{ active: statusFilter === 'RUNNING' }" @click="setFilter('RUNNING')">
-        <div class="stat-icon-wrap primary">
-          <el-icon size="22"><Odometer /></el-icon>
-        </div>
-        <div class="stat-content">
-          <div class="stat-value">{{ runningCount }}</div>
-          <div class="stat-label">{{ $t('运行中') }}</div>
-        </div>
-      </div>
-      <div class="stat-card" :class="{ active: statusFilter === 'STOPPED' }" @click="setFilter('STOPPED')">
-        <div class="stat-icon-wrap warning">
-          <el-icon size="22"><CircleClose /></el-icon>
-        </div>
-        <div class="stat-content">
-          <div class="stat-value">{{ stoppedCount }}</div>
-          <div class="stat-label">{{ $t('停用') }}</div>
-        </div>
-      </div>
+      <StatCard :active="statusFilter === ''" tone="info" :icon="Location" :value="list.length" :label="$t('工位总数')" @select="setFilter('')" />
+      <StatCard :active="statusFilter === 'IDLE'" tone="success" :icon="VideoPause" :value="idleCount" :label="$t('空闲')" @select="setFilter('IDLE')" />
+      <StatCard :active="statusFilter === 'RUNNING'" tone="primary" :icon="Odometer" :value="runningCount" :label="$t('运行中')" @select="setFilter('RUNNING')" />
+      <StatCard :active="statusFilter === 'STOPPED'" tone="warning" :icon="CircleClose" :value="stoppedCount" :label="$t('停用')" @select="setFilter('STOPPED')" />
     </div>
 
     <div class="filter-bar">
@@ -69,22 +30,11 @@
       </el-select>
       <el-button type="primary" @click="handleSearch"><el-icon><Search /></el-icon>{{ $t('查询') }}</el-button>
       <el-button @click="handleReset"><el-icon><RefreshLeft /></el-icon>{{ $t('重置') }}</el-button>
-      <i18n-t keypath="共 {n} 条" tag="span" class="result-count">
-        <template #n><b>{{ filtered.length }}</b></template>
-      </i18n-t>
+      <ResultCount :count="filtered.length" label-key="共 {n} 条" />
     </div>
 
-    <div class="table-panel">
-      <div v-if="loading && !list.length" class="skeleton-wrap">
-        <div v-for="i in 5" :key="i" class="skeleton-row">
-          <el-skeleton animated>
-            <template #template>
-              <el-skeleton-item variant="rect" style="height: 44px; border-radius: 6px" />
-            </template>
-          </el-skeleton>
-        </div>
-      </div>
-      <el-table v-else v-loading="loading" :data="pagedData" style="width: 100%" :empty-text="$t('暂无工位数据')">
+    <DataTableCard variant="panel" :loading="loading" :empty="!list.length" :skeleton-rows="5">
+      <el-table v-loading="loading" :data="pagedData" style="width: 100%" :empty-text="$t('暂无工位数据')">
         <el-table-column prop="workstationCode" :label="$t('工位编码')" width="150">
           <template #default="{ row }">
             <span class="cell-code">{{ row.workstationCode }}</span>
@@ -128,109 +78,82 @@
           </template>
         </el-table-column>
       </el-table>
-      <div v-if="filtered.length" class="pagination-wrapper">
-        <el-pagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          small
-          background
-          layout="total, prev, pager, next"
-          :total="filtered.length"
-        />
-      </div>
-    </div>
+      <template #footer>
+        <div v-if="filtered.length" class="pagination-wrapper">
+          <el-pagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            small
+            background
+            layout="total, prev, pager, next"
+            :total="filtered.length"
+          />
+        </div>
+      </template>
+    </DataTableCard>
 
     <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="820px" class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetForm">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="entity-form" @submit.prevent>
-        <div class="entity-summary-bar">
-          <div class="entity-summary-bar__main">
-            <span class="entity-summary-bar__icon"><el-icon><Location /></el-icon></span>
-            <div>
-              <div class="entity-summary-bar__title">{{ $t(dialogTitle) }}</div>
-              <div class="entity-summary-bar__desc">{{ $t('维护工位编码、所属生产线、状态与产能参数') }}</div>
-            </div>
-          </div>
-          <el-tag v-if="form.id" class="entity-summary-bar__badge" size="small" effect="plain">{{ form.workstationCode || '-' }}</el-tag>
-        </div>
+        <EntitySummaryBar :icon="Location" :title="$t(dialogTitle)" :description="$t('维护工位编码、所属生产线、状态与产能参数')">
+          <template #badge>
+            <el-tag v-if="form.id" class="entity-summary-bar__badge" size="small" effect="plain">{{ form.workstationCode || '-' }}</el-tag>
+          </template>
+        </EntitySummaryBar>
 
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Location /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('基础信息') }}</div>
-              <div class="entity-section__desc">{{ $t('基础标识与所属生产线') }}</div>
-            </div>
+        <EntityFormSection :icon="Location" :title="$t('基础信息')" :description="$t('基础标识与所属生产线')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('工位编码')" prop="workstationCode">
+              <el-input v-model="form.workstationCode" :placeholder="$t('如: WS-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
+              <div class="field-hint">{{ $t('建议使用字母、数字和横线组合，如 WS-001') }}</div>
+            </el-form-item>
+            <el-form-item :label="$t('工位名称')" prop="workstationName">
+              <el-input v-model="form.workstationName" :placeholder="$t('如: 加工工位1')" maxlength="100" clearable @keyup.enter="handleSubmit" />
+              <div class="field-hint">{{ $t('建议填写清晰工位名称，如 1 号加工工位') }}</div>
+            </el-form-item>
+            <el-form-item class="span-2" :label="$t('所属生产线')" prop="productionLineId">
+              <el-select v-model="form.productionLineId" filterable :placeholder="$t('请选择生产线')" style="width: 100%">
+                <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
+              </el-select>
+              <div class="field-hint">{{ $t('工位将继承所属生产线的组织归属，并参与该产线排产') }}</div>
+            </el-form-item>
           </div>
-          <div class="entity-section__body">
-            <div class="entity-grid">
-              <el-form-item :label="$t('工位编码')" prop="workstationCode">
-                <el-input v-model="form.workstationCode" :placeholder="$t('如: WS-001')" maxlength="50" clearable @keyup.enter="handleSubmit" />
-                <div class="field-hint">{{ $t('建议使用字母、数字和横线组合，如 WS-001') }}</div>
-              </el-form-item>
-              <el-form-item :label="$t('工位名称')" prop="workstationName">
-                <el-input v-model="form.workstationName" :placeholder="$t('如: 加工工位1')" maxlength="100" clearable @keyup.enter="handleSubmit" />
-                <div class="field-hint">{{ $t('建议填写清晰工位名称，如 1 号加工工位') }}</div>
-              </el-form-item>
-              <el-form-item class="span-2" :label="$t('所属生产线')" prop="productionLineId">
-                <el-select v-model="form.productionLineId" filterable :placeholder="$t('请选择生产线')" style="width: 100%">
-                  <el-option v-for="line in productionLines" :key="line.id" :label="line.lineName" :value="line.id" />
-                </el-select>
-                <div class="field-hint">{{ $t('工位将继承所属生产线的组织归属，并参与该产线排产') }}</div>
-              </el-form-item>
-            </div>
-          </div>
-        </section>
+        </EntityFormSection>
 
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Odometer /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('状态与产能') }}</div>
-              <div class="entity-section__desc">{{ $t('产能与瓶颈标记会参与 APS 自动排产计算') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <div class="entity-grid">
-              <el-form-item class="span-2" :label="$t('状态')" prop="status">
-                <el-radio-group v-model="form.status" class="status-choice status-choice--3">
-                  <el-radio-button value="IDLE">
-                    <el-icon><VideoPause /></el-icon> {{ $t('空闲') }}
-                  </el-radio-button>
-                  <el-radio-button value="RUNNING">
-                    <el-icon><Odometer /></el-icon> {{ $t('运行中') }}
-                  </el-radio-button>
-                  <el-radio-button value="STOPPED">
-                    <el-icon><CircleClose /></el-icon> {{ $t('停用') }}
-                  </el-radio-button>
-                </el-radio-group>
-              </el-form-item>
-              <el-form-item :label="$t('每小时产能')" prop="capacityPerHour">
-                <el-input-number v-model="form.capacityPerHour" :min="0" :max="1000000" :step="10" controls-position="right" style="width: 100%" />
-                <div class="field-hint">{{ $t('0 表示未配置有效产能，可能影响自动排产') }}</div>
-              </el-form-item>
-              <el-form-item :label="$t('瓶颈设备')" prop="isBottleneck">
-                <div class="entity-switch-card" style="width: 100%">
-                  <div class="entity-switch-card__text">
-                    <div class="entity-switch-card__title">{{ form.isBottleneck === 1 ? $t('是') : $t('否') }}</div>
-                    <div class="entity-switch-card__desc">{{ $t('标记为瓶颈设备后，排产会优先关注该工位产能') }}</div>
-                  </div>
-                  <el-switch v-model="form.isBottleneck" :active-value="1" :inactive-value="0" />
+        <EntityFormSection :icon="Odometer" :title="$t('状态与产能')" :description="$t('产能与瓶颈标记会参与 APS 自动排产计算')">
+          <div class="entity-grid">
+            <el-form-item class="span-2" :label="$t('状态')" prop="status">
+              <el-radio-group v-model="form.status" class="status-choice status-choice--3">
+                <el-radio-button value="IDLE">
+                  <el-icon><VideoPause /></el-icon> {{ $t('空闲') }}
+                </el-radio-button>
+                <el-radio-button value="RUNNING">
+                  <el-icon><Odometer /></el-icon> {{ $t('运行中') }}
+                </el-radio-button>
+                <el-radio-button value="STOPPED">
+                  <el-icon><CircleClose /></el-icon> {{ $t('停用') }}
+                </el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item :label="$t('每小时产能')" prop="capacityPerHour">
+              <el-input-number v-model="form.capacityPerHour" :min="0" :max="1000000" :step="10" controls-position="right" style="width: 100%" />
+              <div class="field-hint">{{ $t('0 表示未配置有效产能，可能影响自动排产') }}</div>
+            </el-form-item>
+            <el-form-item :label="$t('瓶颈设备')" prop="isBottleneck">
+              <div class="entity-switch-card" style="width: 100%">
+                <div class="entity-switch-card__text">
+                  <div class="entity-switch-card__title">{{ form.isBottleneck === 1 ? $t('是') : $t('否') }}</div>
+                  <div class="entity-switch-card__desc">{{ $t('标记为瓶颈设备后，排产会优先关注该工位产能') }}</div>
                 </div>
-              </el-form-item>
-            </div>
+                <el-switch v-model="form.isBottleneck" :active-value="1" :inactive-value="0" />
+              </div>
+            </el-form-item>
           </div>
-        </section>
+        </EntityFormSection>
 
         <AiFormCheck ref="aiCheckRef" entity-type="workstation" :payload="workstationCheckPayload" />
       </el-form>
       <template #footer>
-        <div class="entity-dialog-footer">
-          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 检查校验产能与关联关系') }}</span>
-          <div class="entity-dialog-footer__actions">
-            <el-button :disabled="submitting" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
-            <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ $t('确定') }}</el-button>
-          </div>
-        </div>
+        <EntityDialogFooter :tip="$t('保存前可先运行 AI 检查校验产能与关联关系')" :loading="submitting" @cancel="dialogVisible = false" @confirm="handleSubmit" />
       </template>
     </el-dialog>
   </div>
@@ -243,7 +166,15 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Location, VideoPause, Odometer, CircleClose, Search, Edit, Delete, RefreshLeft } from '@element-plus/icons-vue'
 import { getProductionLineList, getWorkstationList, createWorkstation, updateWorkstation, deleteWorkstation } from '@/api/dashboard'
 import { useUserStore } from '@/stores/user'
+import { idKey } from '@/utils/id'
 import AiFormCheck from '@/components/common/AiFormCheck.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import StatCard from '@/components/common/StatCard.vue'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import ResultCount from '@/components/common/ResultCount.vue'
+import EntitySummaryBar from '@/components/common/EntitySummaryBar.vue'
+import EntityFormSection from '@/components/common/EntityFormSection.vue'
+import EntityDialogFooter from '@/components/common/EntityDialogFooter.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -315,8 +246,6 @@ const statusMap = computed<Record<string, string>>(() => ({
 const idleCount = computed(() => list.value.filter(r => r.status === 'IDLE').length)
 const runningCount = computed(() => list.value.filter(r => r.status === 'RUNNING').length)
 const stoppedCount = computed(() => list.value.filter(r => r.status === 'STOPPED').length)
-
-const idKey = (value: unknown) => (value === null || value === undefined ? '' : String(value))
 
 const filtered = computed(() => {
   let arr = list.value
@@ -456,69 +385,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.page-wrapper { background: var(--bg-app); min-height: 100%; }
-
-.create-btn { height: 36px; padding: 0 16px; border-radius: var(--radius-md); }
-
-.stat-card {
-  position: relative;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  cursor: pointer;
-  overflow: hidden;
-  transition: all var(--transition-normal);
-  animation: fadeInUp 0.4s ease both;
-}
-
-.stat-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
-}
-
-.stat-card.active {
-  border-color: var(--accent);
-  background: var(--accent-light);
-}
-
-.stat-icon-wrap {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  flex-shrink: 0;
-}
-
-.stat-icon-wrap.info { background: var(--info-light); color: var(--info); }
-.stat-icon-wrap.success { background: var(--success-light); color: var(--success); }
-.stat-icon-wrap.primary { background: var(--accent-light); color: var(--accent); }
-.stat-icon-wrap.warning { background: var(--warning-light); color: var(--warning); }
-
-.stat-content { flex: 1; }
-.stat-value { font-size: 26px; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
-.stat-label { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
-
-.search-input { width: 220px; }
 .line-select { width: 170px; }
 .status-select { width: 130px; }
-
-.table-panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.table-panel :deep(.el-table th) { font-weight: 600; color: var(--text-secondary); font-size: 13px; }
-
-.skeleton-wrap { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 
 .cell-code { font-family: SF Mono, Consolas, monospace; color: var(--accent); font-weight: 500; }
 
@@ -535,13 +403,4 @@ onMounted(async () => {
 .status-tag--stopped { background: var(--warning-light); color: var(--warning); }
 
 .time-cell { color: var(--text-muted); font-size: 13px; }
-.action-buttons { display: flex; gap: 4px; }
-
-html.light .stat-card, html.light .table-panel { box-shadow: var(--shadow-sm); }
-html.light .stat-card:hover { box-shadow: var(--shadow-md); }
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(15px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 </style>

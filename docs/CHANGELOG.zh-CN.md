@@ -46,6 +46,7 @@ Virtual Path MES - 虚拟路径MES系统
 - **基础数据编辑面板与 AI 输入检查**：重做生产线、工位、物料、BOM 及 BOM 行项编辑弹窗，采用更宽的双列分区布局、字段提示、状态选择卡片与响应式间距；支持编辑工位产能 / 瓶颈设备，并将 BOM 产出产品改为物料选择；新增可复用的 AI 输入检查面板，接入 `/api/v1/form-check/run`（字段 / 范围 / 跨字段规则 + 可选 LLM 复核），AI 服务不可用时自动回退本地规则检查
 - **弹窗垂直居中修复**：启用 Element Plus 全局弹窗 `alignCenter`，所有弹窗及嵌套弹窗按视口垂直居中，不再因默认 `15vh` 顶部外边距整体下移
 - **基础数据列表间距与按钮优化**：统一生产线、工位、物料与 BOM 列表的区块间距为 16px；统一表格卡片边框/阴影、单元格内边距（垂直 13px / 水平 16px）与分页栏；补充图标按钮、查询/重置操作、结果数量徽标，并统一行内操作按钮样式与操作列宽度
+- **前端组件封装与结构优化**：新增可复用的 `PageHeader`、`StatCard`、`DataTableCard`、`ResultCount` 及编辑弹窗基础组件（`EntitySummaryBar`、`EntityFormSection`、`EntityDialogFooter`、`MaterialSummaryCard`），四个基础数据列表页改用这些组件并清理重复模板与样式，同时将公共 `idKey` 工具抽离至 `utils/id.ts`
 - **测试**：新增基础数据服务、BOM 控制器明细路径及 BOM / 库存逻辑的后端单元测试
 
 ---

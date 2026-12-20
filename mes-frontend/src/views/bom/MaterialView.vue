@@ -1,17 +1,10 @@
 ﻿<template>
   <div class="page-view basic-list-page">
-    <div class="page-header">
-      <div class="header-left">
-        <div class="page-title">
-          <el-icon size="24"><Box /></el-icon>
-          <h1>{{ $t('物料管理') }}</h1>
-        </div>
-        <p class="page-desc">{{ $t('物料主数据 · 库存查询 · BOM关联') }}</p>
-      </div>
-      <div class="header-actions">
+    <PageHeader :title="$t('物料管理')" :description="$t('物料主数据 · 库存查询 · BOM关联')" :icon="Box">
+      <template #actions>
         <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建物料') }}</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="filter-bar">
       <el-input v-model="searchForm.keyword" :placeholder="$t('搜索物料名称或编码...')" clearable class="search-input" prefix-icon="Search" @keyup.enter="handleSearch" @clear="handleSearch" />
@@ -20,22 +13,11 @@
       </el-select>
       <el-button type="primary" :loading="loading" @click="handleSearch"><el-icon><Search /></el-icon>{{ $t('查询') }}</el-button>
       <el-button @click="handleReset"><el-icon><RefreshLeft /></el-icon>{{ $t('重置') }}</el-button>
-      <i18n-t keypath="共 {n} 种物料" tag="span" class="result-count">
-        <template #n><b>{{ pagination.total }}</b></template>
-      </i18n-t>
+      <ResultCount :count="pagination.total" label-key="共 {n} 种物料" />
     </div>
 
-    <div class="table-wrapper">
-      <div v-if="loading && !tableData.length" class="skeleton-wrap">
-        <div v-for="i in 6" :key="i" class="skeleton-row">
-          <el-skeleton animated>
-            <template #template>
-              <el-skeleton-item variant="rect" style="height: 44px; border-radius: 8px" />
-            </template>
-          </el-skeleton>
-        </div>
-      </div>
-      <el-table v-else v-loading="loading" :data="tableData" stripe class="material-table" style="width:100%" :empty-text="$t('暂无物料数据')">
+    <DataTableCard :loading="loading" :empty="!tableData.length" :skeleton-rows="6">
+      <el-table v-loading="loading" :data="tableData" stripe class="material-table" style="width:100%" :empty-text="$t('暂无物料数据')">
         <el-table-column type="index" label="#" width="56" align="center" />
         <el-table-column prop="materialCode" :label="$t('物料编码')" min-width="130">
           <template #default="{ row }"><span class="cell-code">{{ row.materialCode }}</span></template>
@@ -71,147 +53,100 @@
           </template>
         </el-table-column>
       </el-table>
-      <div class="pagination-bar">
-        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" small :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" background @size-change="handleSizeChange" @current-change="loadData" />
-      </div>
-    </div>
+      <template #footer>
+        <div class="pagination-bar">
+          <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.size" small :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" background @size-change="handleSizeChange" @current-change="loadData" />
+        </div>
+      </template>
+    </DataTableCard>
 
     <el-dialog v-model="dialogVisible" :title="form.id ? $t('编辑物料') : $t('新建物料')" width="900px" top="6vh" class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetForm">
       <el-form ref="materialFormRef" :model="form" :rules="rules" label-position="top" class="entity-form" @submit.prevent>
-        <div class="entity-summary-bar">
-          <div class="entity-summary-bar__main">
-            <span class="entity-summary-bar__icon"><el-icon><Box /></el-icon></span>
-            <div>
-              <div class="entity-summary-bar__title">{{ form.id ? $t('编辑物料') : $t('新建物料') }}</div>
-              <div class="entity-summary-bar__desc">{{ $t('维护物料编码、类型、规格、价格与库存阈值') }}</div>
-            </div>
-          </div>
-          <div class="entity-summary-bar__tags">
+        <EntitySummaryBar :icon="Box" :title="form.id ? $t('编辑物料') : $t('新建物料')" :description="$t('维护物料编码、类型、规格、价格与库存阈值')">
+          <template #badge>
             <el-tag v-if="form.materialCode" class="entity-summary-bar__badge" size="small" effect="plain">{{ form.materialCode }}</el-tag>
             <el-tag v-if="form.id" class="entity-summary-bar__badge" size="small" type="success" effect="plain">{{ $t('当前库存') }} {{ formatQty(form.inventoryQuantity) }}</el-tag>
-          </div>
-        </div>
+          </template>
+        </EntitySummaryBar>
 
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Box /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('基础属性') }}</div>
-              <div class="entity-section__desc">{{ $t('用于列表展示、BOM 与库存关联') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <div class="entity-grid">
-              <el-form-item :label="$t('物料编码')" prop="materialCode">
-                <el-input v-model="form.materialCode" :placeholder="$t('如 RAW-001')" maxlength="50" clearable />
-                <div class="field-hint">{{ $t('物料编码建议使用字母、数字和横线组合') }}</div>
-              </el-form-item>
-              <el-form-item :label="$t('物料名称')" prop="materialName">
-                <el-input v-model="form.materialName" :placeholder="$t('请输入{label}', { label: $t('名称') })" maxlength="100" clearable />
-                <div class="field-hint">{{ $t('建议填写清晰物料名称，便于 BOM 与库存识别') }}</div>
-              </el-form-item>
-              <el-form-item :label="$t('类型')" prop="materialType">
-                <el-select v-model="form.materialType" style="width: 100%">
-                  <el-option :label="$t('原材料')" value="RAW" />
-                  <el-option :label="$t('半成品')" value="SEMI" />
-                  <el-option :label="$t('成品')" value="FINISHED" />
-                  <el-option :label="$t('辅助材料')" value="SUPPLY" />
-                </el-select>
-                <div class="field-hint">{{ $t('类型会影响 BOM 产出校验与库存统计口径') }}</div>
-              </el-form-item>
-              <el-form-item :label="$t('状态')" prop="status">
-                <el-radio-group v-model="form.status" class="status-choice">
-                  <el-radio-button value="ACTIVE">
-                    <el-icon><CircleCheck /></el-icon> {{ $t('启用') }}
-                  </el-radio-button>
-                  <el-radio-button value="INACTIVE">
-                    <el-icon><CircleClose /></el-icon> {{ $t('停用') }}
-                  </el-radio-button>
-                </el-radio-group>
-              </el-form-item>
-            </div>
-          </div>
-        </section>
-
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><PriceTag /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('规格与价格') }}</div>
-              <div class="entity-section__desc">{{ $t('用于采购参考、成本估算与库存金额') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <div class="entity-grid">
-              <el-form-item :label="$t('单位')" prop="unit">
-                <el-select v-model="form.unit" style="width: 100%" allow-create filterable>
-                  <el-option :label="$t('个')" value="pcs" />
-                  <el-option :label="$t('张')" value="sheet" />
-                  <el-option label="kg" value="kg" />
-                  <el-option :label="$t('米')" value="m" />
-                  <el-option :label="$t('件')" value="件" />
-                  <el-option :label="$t('桶')" value="pail" />
-                </el-select>
-                <div class="field-hint">{{ $t('支持选择常用单位或直接输入自定义单位') }}</div>
-              </el-form-item>
-              <el-form-item :label="$t('单价')" prop="defaultPrice">
-                <el-input-number v-model="form.defaultPrice" :precision="2" :min="0" controls-position="right" style="width: 100%" />
-                <div class="field-hint">{{ $t('默认单价为不含税参考价时可填写 0，AI 检查会给出提醒') }}</div>
-              </el-form-item>
-              <el-form-item class="span-2" :label="$t('规格型号')" prop="spec">
-                <el-input v-model="form.spec" :placeholder="$t('如 1200x800x2mm')" maxlength="200" clearable />
-                <div class="field-hint">{{ $t('规格型号可填写尺寸、材质或型号信息') }}</div>
-              </el-form-item>
-            </div>
-          </div>
-        </section>
-
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Odometer /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('库存阈值') }}</div>
-              <div class="entity-section__desc">{{ $t('用于低库存预警与库存健康判断') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <div class="entity-grid">
-              <el-form-item :label="$t('最低库存')" prop="minStock">
-                <el-input-number v-model="form.minStock" :min="0" :precision="2" controls-position="right" style="width: 100%" />
-              </el-form-item>
-              <el-form-item :label="$t('最高库存')" prop="maxStock">
-                <el-input-number v-model="form.maxStock" :min="0" :precision="2" controls-position="right" style="width: 100%" />
-                <div class="field-hint">{{ $t('最低库存与最高库存均为 0 时，不启用低库存预警') }}</div>
-              </el-form-item>
-            </div>
-          </div>
-        </section>
-
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Document /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('说明备注') }}</div>
-              <div class="entity-section__desc">{{ $t('补充用途、材质或采购注意事项') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <el-form-item :label="$t('备注')" prop="description">
-              <el-input v-model="form.description" type="textarea" :rows="3" maxlength="300" show-word-limit :placeholder="$t('可选，填写物料说明')" />
+        <EntityFormSection :icon="Box" :title="$t('基础属性')" :description="$t('用于列表展示、BOM 与库存关联')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('物料编码')" prop="materialCode">
+              <el-input v-model="form.materialCode" :placeholder="$t('如 RAW-001')" maxlength="50" clearable />
+              <div class="field-hint">{{ $t('物料编码建议使用字母、数字和横线组合') }}</div>
+            </el-form-item>
+            <el-form-item :label="$t('物料名称')" prop="materialName">
+              <el-input v-model="form.materialName" :placeholder="$t('请输入{label}', { label: $t('名称') })" maxlength="100" clearable />
+              <div class="field-hint">{{ $t('建议填写清晰物料名称，便于 BOM 与库存识别') }}</div>
+            </el-form-item>
+            <el-form-item :label="$t('类型')" prop="materialType">
+              <el-select v-model="form.materialType" style="width: 100%">
+                <el-option :label="$t('原材料')" value="RAW" />
+                <el-option :label="$t('半成品')" value="SEMI" />
+                <el-option :label="$t('成品')" value="FINISHED" />
+                <el-option :label="$t('辅助材料')" value="SUPPLY" />
+              </el-select>
+              <div class="field-hint">{{ $t('类型会影响 BOM 产出校验与库存统计口径') }}</div>
+            </el-form-item>
+            <el-form-item :label="$t('状态')" prop="status">
+              <el-radio-group v-model="form.status" class="status-choice">
+                <el-radio-button value="ACTIVE">
+                  <el-icon><CircleCheck /></el-icon> {{ $t('启用') }}
+                </el-radio-button>
+                <el-radio-button value="INACTIVE">
+                  <el-icon><CircleClose /></el-icon> {{ $t('停用') }}
+                </el-radio-button>
+              </el-radio-group>
             </el-form-item>
           </div>
-        </section>
+        </EntityFormSection>
+
+        <EntityFormSection :icon="PriceTag" :title="$t('规格与价格')" :description="$t('用于采购参考、成本估算与库存金额')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('单位')" prop="unit">
+              <el-select v-model="form.unit" style="width: 100%" allow-create filterable>
+                <el-option :label="$t('个')" value="pcs" />
+                <el-option :label="$t('张')" value="sheet" />
+                <el-option label="kg" value="kg" />
+                <el-option :label="$t('米')" value="m" />
+                <el-option :label="$t('件')" value="件" />
+                <el-option :label="$t('桶')" value="pail" />
+              </el-select>
+              <div class="field-hint">{{ $t('支持选择常用单位或直接输入自定义单位') }}</div>
+            </el-form-item>
+            <el-form-item :label="$t('单价')" prop="defaultPrice">
+              <el-input-number v-model="form.defaultPrice" :precision="2" :min="0" controls-position="right" style="width: 100%" />
+              <div class="field-hint">{{ $t('默认单价为不含税参考价时可填写 0，AI 检查会给出提醒') }}</div>
+            </el-form-item>
+            <el-form-item class="span-2" :label="$t('规格型号')" prop="spec">
+              <el-input v-model="form.spec" :placeholder="$t('如 1200x800x2mm')" maxlength="200" clearable />
+              <div class="field-hint">{{ $t('规格型号可填写尺寸、材质或型号信息') }}</div>
+            </el-form-item>
+          </div>
+        </EntityFormSection>
+
+        <EntityFormSection :icon="Odometer" :title="$t('库存阈值')" :description="$t('用于低库存预警与库存健康判断')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('最低库存')" prop="minStock">
+              <el-input-number v-model="form.minStock" :min="0" :precision="2" controls-position="right" style="width: 100%" />
+            </el-form-item>
+            <el-form-item :label="$t('最高库存')" prop="maxStock">
+              <el-input-number v-model="form.maxStock" :min="0" :precision="2" controls-position="right" style="width: 100%" />
+              <div class="field-hint">{{ $t('最低库存与最高库存均为 0 时，不启用低库存预警') }}</div>
+            </el-form-item>
+          </div>
+        </EntityFormSection>
+
+        <EntityFormSection :icon="Document" :title="$t('说明备注')" :description="$t('补充用途、材质或采购注意事项')">
+          <el-form-item :label="$t('备注')" prop="description">
+            <el-input v-model="form.description" type="textarea" :rows="3" maxlength="300" show-word-limit :placeholder="$t('可选，填写物料说明')" />
+          </el-form-item>
+        </EntityFormSection>
 
         <AiFormCheck ref="aiCheckRef" entity-type="material" :payload="materialCheckPayload" :context="materialCheckContext" />
       </el-form>
       <template #footer>
-        <div class="entity-dialog-footer">
-          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 检查编码、单价与库存区间') }}</span>
-          <div class="entity-dialog-footer__actions">
-            <el-button :disabled="saving" @click="dialogVisible = false">{{ $t('取消') }}</el-button>
-            <el-button type="primary" :loading="saving" @click="handleSubmit">{{ $t('保存') }}</el-button>
-          </div>
-        </div>
+        <EntityDialogFooter :tip="$t('保存前可先运行 AI 检查编码、单价与库存区间')" :loading="saving" :confirm-text="$t('保存')" @cancel="dialogVisible = false" @confirm="handleSubmit" />
       </template>
     </el-dialog>
 
@@ -325,107 +260,61 @@
 
     <el-dialog v-model="initVisible" :title="initTitle" width="560px" append-to-body class="theme-dialog entity-dialog entity-dialog--compact" :close-on-click-modal="false" @closed="resetInitForm">
       <el-form ref="initFormRef" :model="initForm" :rules="initRules" label-position="top" class="entity-form" @submit.prevent>
-        <div class="entity-summary-bar">
-          <div class="entity-summary-bar__main">
-            <span class="entity-summary-bar__icon"><el-icon><Box /></el-icon></span>
-            <div>
-              <div class="entity-summary-bar__title">{{ initTitle }}</div>
-              <div class="entity-summary-bar__desc">{{ $t('为尚无库存的物料或在新的仓库/批次下创建库存记录') }}</div>
-            </div>
+        <EntitySummaryBar :icon="Box" :title="initTitle" :description="$t('为尚无库存的物料或在新的仓库/批次下创建库存记录')" />
+        <EntityFormSection :icon="Box" :title="$t('库存信息')" :description="$t('库存记录是在仓库与批次维度跟踪库存的基础')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('仓库')" prop="warehouse">
+              <el-input v-model="initForm.warehouse" maxlength="50" clearable :placeholder="$t('如 主仓库（留空默认主仓库）')" />
+            </el-form-item>
+            <el-form-item :label="$t('批次')" prop="batchNo">
+              <el-input v-model="initForm.batchNo" maxlength="100" clearable :placeholder="$t('如 INIT-BATCH（留空为 DEFAULT）')" />
+            </el-form-item>
+            <el-form-item class="span-2" :label="$t('库存数量')" prop="quantity">
+              <el-input-number v-model="initForm.quantity" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%" />
+            </el-form-item>
+            <el-form-item class="span-2" :label="$t('备注')" prop="remark">
+              <el-input v-model="initForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('可选，填写备注')" />
+            </el-form-item>
           </div>
-        </div>
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Box /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('库存信息') }}</div>
-              <div class="entity-section__desc">{{ $t('库存记录是在仓库与批次维度跟踪库存的基础') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <div class="entity-grid">
-              <el-form-item :label="$t('仓库')" prop="warehouse">
-                <el-input v-model="initForm.warehouse" maxlength="50" clearable :placeholder="$t('如 主仓库（留空默认主仓库）')" />
-              </el-form-item>
-              <el-form-item :label="$t('批次')" prop="batchNo">
-                <el-input v-model="initForm.batchNo" maxlength="100" clearable :placeholder="$t('如 INIT-BATCH（留空为 DEFAULT）')" />
-              </el-form-item>
-              <el-form-item class="span-2" :label="$t('库存数量')" prop="quantity">
-                <el-input-number v-model="initForm.quantity" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%" />
-              </el-form-item>
-              <el-form-item class="span-2" :label="$t('备注')" prop="remark">
-                <el-input v-model="initForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('可选，填写备注')" />
-              </el-form-item>
-            </div>
-          </div>
-        </section>
+        </EntityFormSection>
         <AiFormCheck ref="initAiRef" entity-type="inventoryInit" :payload="initCheckPayload" :context="initCheckContext" />
       </el-form>
       <template #footer>
-        <div class="entity-dialog-footer">
-          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('确认库存信息后保存，将自动生成入库流水') }}</span>
-          <div class="entity-dialog-footer__actions">
-            <el-button :disabled="initSaving" @click="initVisible = false">{{ $t('取消') }}</el-button>
-            <el-button type="primary" :loading="initSaving" @click="submitCreateInventory">{{ $t('确定') }}</el-button>
-          </div>
-        </div>
+        <EntityDialogFooter :tip="$t('确认库存信息后保存，将自动生成入库流水')" :loading="initSaving" @cancel="initVisible = false" @confirm="submitCreateInventory" />
       </template>
     </el-dialog>
 
     <el-dialog v-model="adjustVisible" :title="adjustTitle" width="560px" append-to-body class="theme-dialog entity-dialog entity-dialog--compact" :close-on-click-modal="false" @closed="resetAdjustForm">
       <el-form ref="adjustFormRef" :model="adjustForm" :rules="adjustRules" label-position="top" class="entity-form" @submit.prevent>
-        <div class="entity-summary-bar">
-          <div class="entity-summary-bar__main">
-            <span class="entity-summary-bar__icon"><el-icon><Refresh /></el-icon></span>
-            <div>
-              <div class="entity-summary-bar__title">{{ adjustTitle }}</div>
-              <div class="entity-summary-bar__desc">{{ $t('库存调整会同步更新库存数量并记录流水') }}</div>
-            </div>
-          </div>
-        </div>
+        <EntitySummaryBar :icon="Refresh" :title="adjustTitle" :description="$t('库存调整会同步更新库存数量并记录流水')" />
         <div v-if="adjustRow" class="adjust-summary">
           <div class="adjust-summary-row"><span>{{ $t('仓库') }}</span><b>{{ adjustRow.warehouse || '-' }}</b></div>
           <div class="adjust-summary-row"><span>{{ $t('批次') }}</span><b>{{ adjustRow.batchNo || '-' }}</b></div>
           <div class="adjust-summary-row"><span>{{ $t('当前库存') }}</span><b>{{ formatQty(adjustRow.quantity) }}</b></div>
           <div class="adjust-summary-row"><span>{{ $t('可用库存') }}</span><b>{{ formatQty(adjustRow.availableQuantity) }}</b></div>
         </div>
-        <section class="entity-section">
-          <div class="entity-section__head">
-            <span class="entity-section__icon"><el-icon><Edit /></el-icon></span>
-            <div>
-              <div class="entity-section__title">{{ $t('库存调整') }}</div>
-              <div class="entity-section__desc">{{ $t('出库数量不能超过可用库存，锁定库存将自动保留') }}</div>
-            </div>
-          </div>
-          <div class="entity-section__body">
-            <el-form-item :label="$t('调整方式')" prop="mode">
-              <el-radio-group v-model="adjustForm.mode" class="status-choice">
-                <el-radio-button value="in">
-                  <el-icon><Plus /></el-icon> {{ $t('入库') }}
-                </el-radio-button>
-                <el-radio-button value="out">
-                  <el-icon><Minus /></el-icon> {{ $t('出库') }}
-                </el-radio-button>
-              </el-radio-group>
-            </el-form-item>
-            <el-form-item :label="$t('调整数量')" prop="amount">
-              <el-input-number v-model="adjustForm.amount" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%" />
-            </el-form-item>
-            <el-form-item :label="$t('调整原因')" prop="remark">
-              <el-input v-model="adjustForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('可选，填写调整原因')" />
-            </el-form-item>
-          </div>
-        </section>
+        <EntityFormSection :icon="Edit" :title="$t('库存调整')" :description="$t('出库数量不能超过可用库存，锁定库存将自动保留')">
+          <el-form-item :label="$t('调整方式')" prop="mode">
+            <el-radio-group v-model="adjustForm.mode" class="status-choice">
+              <el-radio-button value="in">
+                <el-icon><Plus /></el-icon> {{ $t('入库') }}
+              </el-radio-button>
+              <el-radio-button value="out">
+                <el-icon><Minus /></el-icon> {{ $t('出库') }}
+              </el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item :label="$t('调整数量')" prop="amount">
+            <el-input-number v-model="adjustForm.amount" :min="0.01" :precision="2" :step="1" controls-position="right" style="width: 100%" />
+          </el-form-item>
+          <el-form-item :label="$t('调整原因')" prop="remark">
+            <el-input v-model="adjustForm.remark" type="textarea" :rows="2" maxlength="200" show-word-limit :placeholder="$t('可选，填写调整原因')" />
+          </el-form-item>
+        </EntityFormSection>
         <AiFormCheck ref="adjustAiRef" entity-type="inventoryAdjust" :payload="adjustCheckPayload" :context="adjustCheckContext" />
       </el-form>
       <template #footer>
-        <div class="entity-dialog-footer">
-          <span class="entity-dialog-footer__tip"><el-icon><MagicStick /></el-icon>{{ $t('保存前可先运行 AI 输入检查') }}</span>
-          <div class="entity-dialog-footer__actions">
-            <el-button :disabled="adjusting" @click="adjustVisible = false">{{ $t('取消') }}</el-button>
-            <el-button type="primary" :loading="adjusting" @click="submitAdjust">{{ $t('确定') }}</el-button>
-          </div>
-        </div>
+        <EntityDialogFooter :tip="$t('保存前可先运行 AI 输入检查')" :loading="adjusting" @cancel="adjustVisible = false" @confirm="submitAdjust" />
       </template>
     </el-dialog>
   </div>
@@ -435,10 +324,16 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Box, Plus, Refresh, Edit, Delete, Search, RefreshLeft } from '@element-plus/icons-vue'
+import { Box, Plus, Refresh, Edit, Delete, Search, RefreshLeft, CircleCheck, CircleClose, PriceTag, Odometer, Document, Minus } from '@element-plus/icons-vue'
 import request from '@/api'
 import { useUserStore } from '@/stores/user'
 import AiFormCheck from '@/components/common/AiFormCheck.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import DataTableCard from '@/components/common/DataTableCard.vue'
+import ResultCount from '@/components/common/ResultCount.vue'
+import EntitySummaryBar from '@/components/common/EntitySummaryBar.vue'
+import EntityFormSection from '@/components/common/EntityFormSection.vue'
+import EntityDialogFooter from '@/components/common/EntityDialogFooter.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -857,36 +752,6 @@ onMounted(() => loadData())
 </script>
 
 <style scoped>
-.page-view { display: flex; flex-direction: column; gap: 16px; min-height: 100%; }
-
-.search-input { width: 260px; }
-
-.result-count {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--text-tertiary);
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--bg-hover);
-  border: 1px solid var(--border-light);
-  white-space: nowrap;
-}
-.result-count b { color: var(--accent); font-weight: 700; margin: 0 2px; }
-
-.skeleton-wrap { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
-
-.table-wrapper {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-.table-wrapper :deep(.material-table) { background: transparent; }
-.table-wrapper :deep(.el-table__header-wrapper th.el-table__cell) {
-  background: var(--bg-hover) !important;
-  border-bottom: 1px solid var(--border-color) !important;
-}
 .cell-code {
   font-family: 'SF Mono', Consolas, monospace;
   color: var(--accent);
@@ -920,16 +785,6 @@ onMounted(() => loadData())
   color: var(--danger);
   background: var(--danger-light);
   border-color: rgba(239, 68, 68, 0.28);
-}
-.action-group { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
-.action-group :deep(.el-button) { margin: 0 !important; padding: 4px 7px !important; }
-
-.pagination-bar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border-light);
-  background: var(--bg-card);
 }
 
 .inventory-dialog { display: flex; flex-direction: column; gap: 16px; }

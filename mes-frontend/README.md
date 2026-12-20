@@ -46,6 +46,24 @@ MES management console built with Vue 3 + TypeScript + Vite.
 - **WebSocket**: singleton + reference counting + automatic reconnection, same-origin gateway `/api/ws/dashboard?token=`
 - **Themes**: light/dark switching (Pinia + CSS variables)
 
+## Reusable Components
+
+Shared building blocks live in `src/components/common/`:
+
+| Component | Purpose |
+| --- | --- |
+| `PageHeader.vue` | List page header with icon, description and action slot |
+| `StatCard.vue` | Clickable KPI / status filter card |
+| `DataTableCard.vue` | Table card with skeleton loading and footer slot |
+| `ResultCount.vue` | Localized result-count chip for filter bars |
+| `AiFormCheck.vue` | AI input check panel (API rules + optional LLM review, local fallback) |
+| `EntitySummaryBar.vue` | Edit dialog summary header with icon, description and badge slot |
+| `EntityFormSection.vue` | Grouped form section card |
+| `EntityDialogFooter.vue` | Edit dialog footer with AI hint and cancel / confirm actions |
+| `MaterialSummaryCard.vue` | Selected material summary card used by BOM dialogs |
+
+Shared utilities include `src/utils/formCheck.ts` (client-side fallback rules) and `src/utils/id.ts` (backend ID normalization).
+
 ## Quick Start
 
 ```bash
