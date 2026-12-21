@@ -92,6 +92,10 @@ updates:
       - dependency-name: "*"
         update-types:
           - "version-update:semver-major"
+      # redis 5.3+ 依赖 PyJWT>=2.9.0，而 zhipuai 2.1.5 要求 pyjwt<2.9.0，暂忽略 redis 5.3+ 升级
+      - dependency-name: "redis"
+        versions:
+          - ">=5.3.0"
 
   # Docker 基础镜像：每月一次，多目录聚合 minor / patch，忽略自动 major 升级
   - package-ecosystem: "docker"
