@@ -5,6 +5,7 @@ import com.mes.common.security.RequireRole;
 import com.mes.dashboard.entity.Inventory;
 import com.mes.dashboard.entity.InventoryTransaction;
 import com.mes.dashboard.service.BomService;
+import com.mes.dashboard.service.InventoryQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,26 @@ import java.util.Map;
 public class InventoryController {
 
     private final BomService bomService;
+    private final InventoryQueryService inventoryQueryService;
+
+    @GetMapping("/overview")
+    @Operation(summary = "库存中心总览")
+    public Result<Map<String, Object>> overview(@RequestParam(required = false) String keyword,
+                                                @RequestParam(required = false) String warehouse,
+                                                @RequestParam(required = false) Boolean lowStock) {
+        return Result.ok(inventoryQueryService.getOverview(keyword, warehouse, lowStock));
+    }
+
+    @GetMapping("/transaction/page")
+    @Operation(summary = "分页查询库存流水")
+    public Result<com.mes.common.result.PageResult<Map<String, Object>>> transactionPage(
+            @RequestParam(required = false) Long materialId,
+            @RequestParam(required = false) String transactionType,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") int current,
+            @RequestParam(defaultValue = "10") int size) {
+        return Result.ok(inventoryQueryService.pageTransactions(materialId, transactionType, keyword, current, size));
+    }
 
     @GetMapping("/list")
     @Operation(summary = "获取库存列表")

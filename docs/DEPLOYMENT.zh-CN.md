@@ -108,13 +108,13 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose
 
 ### 3.5 初始化数据库
 
-**全新部署**：只需导入 `sql/init.sql`（已含全部 31 张表的最新结构，含 device_type 等所有修复）：
+**全新部署**：只需导入 `sql/init.sql`（已含全部 32 张表的最新结构，含 device_type 等所有修复）：
 
 ```bash
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V19，幂等可重复执行；全新安装只导 init.sql）：
+**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V20，幂等可重复执行；全新安装只导 init.sql）：
 
 ```bash
 # 示例：仅执行 V14（其余 V*.sql 同理，按版本号升序）
@@ -308,7 +308,7 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 ## 11. 数据库迁移说明
 
-- `sql/init.sql`：全量最新 schema（31 张表），**全新部署只导这一个**
-- `sql/V2__*.sql` ~ `sql/V19__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
+- `sql/init.sql`：全量最新 schema（32 张表），**全新部署只导这一个**
+- `sql/V2__*.sql` ~ `sql/V20__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
 - 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
 

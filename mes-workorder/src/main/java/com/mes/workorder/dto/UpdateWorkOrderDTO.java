@@ -11,6 +11,8 @@ public class UpdateWorkOrderDTO {
     private String remark;
     private String productName;
     private String productModel;
+    private Long productId;
+    private Long bomId;
     private Integer planQuantity;
     private Long workstationId;
     private Long processTemplateId;
