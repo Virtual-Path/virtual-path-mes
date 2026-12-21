@@ -4,7 +4,7 @@
 -- 重要说明
 -- --------
 -- 本文件人工维护并与迁移链保持同步，已在 MySQL 8.0.33 上对比验证：
--- 全新导入本文件，与「旧版 init.sql + V2 ~ V19 全量迁移链」两条路径
+-- 全新导入本文件，与「旧版 init.sql + V2 ~ V20 全量迁移链」两条路径
 -- 最终得到的表结构、列定义与索引（information_schema.COLUMNS / STATISTICS /
 -- TABLES）**完全一致**。
 --
@@ -22,7 +22,7 @@
 -- --------
 --   mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 --
--- 升级既有数据库请勿重跑本文件，改按 V2 ~ V19 顺序执行迁移。
+-- 升级既有数据库请勿重跑本文件，改按 V2 ~ V20 顺序执行迁移。
 -- 注意：本文件仅用于全新部署，包含 DROP TABLE IF EXISTS，重复执行会清空全部业务数据。
 -- ============================================================
 
@@ -647,6 +647,9 @@ CREATE TABLE `wo_work_order` (
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '状态: CREATED/ISSUED/IN_PRODUCTION/PENDING_QC/COMPLETED/CLOSED',
   `workstation_id` bigint DEFAULT NULL COMMENT '工位ID',
   `process_template_id` bigint DEFAULT NULL COMMENT '工艺模板ID',
+  `product_id` bigint DEFAULT NULL COMMENT '产品物料ID',
+  `bom_id` bigint DEFAULT NULL COMMENT 'BOM ID',
+  `finished_stock_posted` tinyint NOT NULL DEFAULT '0' COMMENT '完工成品是否已入库: 1是 0否',
   `priority` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT 'MEDIUM' COMMENT '优先级: LOW/MEDIUM/HIGH',
   `sort_order` int NOT NULL DEFAULT '0' COMMENT '排产顺序(同设备内,0表示未排产)',
   `planned_start_time` datetime DEFAULT NULL COMMENT '计划开始时间',
@@ -665,8 +668,28 @@ CREATE TABLE `wo_work_order` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_order_no` (`order_no`,`deleted`),
   KEY `idx_status` (`status`),
-  KEY `idx_create_time` (`create_time`)
+  KEY `idx_create_time` (`create_time`),
+  KEY `idx_wo_product_id` (`product_id`),
+  KEY `idx_wo_bom_id` (`bom_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工单表';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `wo_material_issue`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `wo_material_issue` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `work_order_id` bigint NOT NULL COMMENT '工单ID',
+  `material_id` bigint NOT NULL COMMENT '物料ID',
+  `required_quantity` decimal(14,4) NOT NULL DEFAULT '0.0000' COMMENT 'BOM需求数量(含损耗)',
+  `issued_quantity` decimal(14,4) NOT NULL DEFAULT '0.0000' COMMENT '累计领料数量',
+  `returned_quantity` decimal(14,4) NOT NULL DEFAULT '0.0000' COMMENT '累计退料数量',
+  `unit` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT '' COMMENT '单位',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wo_material` (`work_order_id`,`material_id`),
+  KEY `idx_wo_material_material` (`material_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='工单物料领用汇总表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `wo_work_report`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -715,7 +738,7 @@ CREATE TABLE `schema_migration_marker` (
   PRIMARY KEY (`migration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='数据库迁移标记表';
 
-INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1');
+INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20');
 
 INSERT INTO `bom` (`id`, `bom_code`, `bom_name`, `product_id`, `product_quantity`, `version`, `status`, `description`, `deleted`, `create_time`, `update_time`, `create_by`, `update_by`) VALUES (1,'BOM-2026-001','智能手机外壳A款 BOM V1.0',8,1.00,'V1.0','PUBLISHED',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
 INSERT INTO `bom_item` (`id`, `bom_id`, `material_id`, `quantity`, `unit`, `scrap_rate`, `sequence`, `remark`, `deleted`, `create_time`) VALUES (1,1,1,0.5000,'张',3.00,10,NULL,0,'2026-10-10 07:24:42'),(2,1,4,0.3000,'m',1.00,20,NULL,0,'2026-10-10 07:24:42'),(3,1,5,2.0000,'个',0.50,30,NULL,0,'2026-10-10 07:24:42'),(4,1,10,0.0200,'桶',0.00,40,NULL,0,'2026-10-10 07:24:42'),(5,1,11,2.0000,'张',5.00,50,NULL,0,'2026-10-10 07:24:42');

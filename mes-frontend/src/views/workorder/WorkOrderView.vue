@@ -153,7 +153,7 @@
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="600px" :close-on-click-modal="false" @closed="resetFormValidation">
+    <el-dialog v-model="dialogVisible" :title="$t(dialogTitle)" width="680px" :close-on-click-modal="false" @closed="resetFormValidation">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="88px">
         <el-form-item v-if="form.id" :label="$t('工单编号')">
           <el-input v-model="form.orderNo" disabled />
@@ -161,12 +161,36 @@
         <el-form-item v-if="!settings.autoOrderNo && !form.id" :label="$t('工单编号')" prop="orderNo">
           <el-input v-model="form.orderNo" :placeholder="$t('请输入手动工单编号，如 WO-2026-001')" maxlength="50" clearable />
         </el-form-item>
-        <el-form-item :label="$t('产品名称')" prop="productName">
-          <el-input v-model="form.productName" :placeholder="$t('请输入产品名称')" maxlength="100" clearable />
-        </el-form-item>
-        <el-form-item :label="$t('产品型号')" prop="productModel">
-          <el-input v-model="form.productModel" :placeholder="$t('请输入产品型号')" maxlength="100" clearable />
-        </el-form-item>
+        <div class="form-row-2">
+          <el-form-item :label="$t('产品物料')" prop="productId">
+            <el-select v-model="form.productId" filterable clearable :placeholder="$t('可选，选择后自动带入产品信息')" style="width: 100%" @change="onProductChange">
+              <el-option v-for="m in productOptions" :key="m.id" :label="`${m.materialCode} - ${m.materialName}`" :value="String(m.id)">
+                <span>{{ m.materialCode }} - {{ m.materialName }}</span>
+                <span class="option-tail">{{ materialTypeLabel(m.materialType) }}</span>
+              </el-option>
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="$t('关联 BOM')" prop="bomId">
+            <el-select v-model="form.bomId" filterable clearable :placeholder="$t('选择产品后自动匹配')" style="width: 100%" @change="onBomChange">
+              <el-option v-for="b in filteredBomOptions" :key="b.id" :label="`${b.bomCode} · ${b.bomName} (${b.version})`" :value="String(b.id)">
+                <span>{{ b.bomCode }} · {{ b.bomName }}</span>
+                <span class="option-tail">{{ b.status }}</span>
+              </el-option>
+            </el-select>
+          </el-form-item>
+        </div>
+        <div v-if="form.productId || form.bomId" class="link-hint">
+          <el-icon><Box /></el-icon>
+          <span>{{ $t('已关联产品与 BOM，工单下发后可按 BOM 需求领料，完工时自动办理成品入库') }}</span>
+        </div>
+        <div class="form-row-2">
+          <el-form-item :label="$t('产品名称')" prop="productName">
+            <el-input v-model="form.productName" :placeholder="$t('请输入产品名称')" maxlength="100" clearable />
+          </el-form-item>
+          <el-form-item :label="$t('产品型号')" prop="productModel">
+            <el-input v-model="form.productModel" :placeholder="$t('请输入产品型号')" maxlength="100" clearable />
+          </el-form-item>
+        </div>
         <div class="form-row-2">
           <el-form-item :label="$t('计划数量')" prop="planQuantity">
             <el-input-number v-model="form.planQuantity" :min="1" :step="1" controls-position="right" style="width: 100%" />
@@ -222,7 +246,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" :title="$t('工单详情')" width="720px">
+    <el-dialog v-model="detailVisible" :title="$t('工单详情')" width="860px" :close-on-click-modal="false">
       <el-descriptions :column="2" border>
         <el-descriptions-item :label="$t('工单编号')">{{ detailData.orderNo }}</el-descriptions-item>
         <el-descriptions-item :label="$t('状态')">
@@ -241,6 +265,8 @@
         <el-descriptions-item :label="$t('工艺模板')">
           {{ templateName(detailData.processTemplateId) }}
         </el-descriptions-item>
+        <el-descriptions-item :label="$t('产品物料')">{{ productLabel(detailData.productId) }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('关联 BOM')">{{ bomLabel(detailData.bomId) }}</el-descriptions-item>
         <el-descriptions-item :label="$t('排产顺序')">{{ detailData.sortOrder ?? 0 }}</el-descriptions-item>
         <el-descriptions-item :label="$t('计划开始')">{{ fmtDateTime(detailData.plannedStartTime) }}</el-descriptions-item>
         <el-descriptions-item :label="$t('计划结束')">{{ fmtDateTime(detailData.plannedEndTime) }}</el-descriptions-item>
@@ -250,6 +276,96 @@
         <el-descriptions-item :label="$t('更新时间')">{{ fmtDateTime(detailData.updateTime) }}</el-descriptions-item>
         <el-descriptions-item :label="$t('备注')" :span="2">{{ detailData.remark || '-' }}</el-descriptions-item>
       </el-descriptions>
+
+      <div class="detail-materials">
+        <div class="detail-reports-head">
+          <span class="detail-reports-title">
+            <el-icon><Box /></el-icon>
+            {{ $t('物料需求与领料') }}
+          </span>
+          <div class="detail-material-head-right">
+            <el-tag v-if="materialsData.bomCode" size="small" effect="plain">{{ materialsData.bomCode }} · {{ materialsData.bomName }}</el-tag>
+            <el-tag v-if="materialsData.finishedStockPosted" size="small" type="success" effect="plain">{{ $t('成品已入库') }}</el-tag>
+            <span class="detail-reports-count">{{ $t('{n} 项物料', { n: materialsData.items?.length || 0 }) }}</span>
+          </div>
+        </div>
+        <div v-if="materialsLoading" class="reports-empty">{{ $t('正在加载物料需求…') }}</div>
+        <div v-else-if="!materialsData.hasBom" class="reports-empty">
+          {{ $t('该工单尚未关联 BOM。编辑已创建的工单并选择产品与 BOM 后，即可查看物料需求与领料。') }}
+        </div>
+        <template v-else>
+          <div class="material-summary-chips">
+            <span class="mat-chip">{{ $t('物料项 {n}', { n: materialsData.summary?.totalItems || 0 }) }}</span>
+            <span class="mat-chip warning">{{ $t('待领料 {n}', { n: materialsData.summary?.pendingItems || 0 }) }}</span>
+            <span class="mat-chip" :class="{ danger: Number(materialsData.summary?.shortageItems || 0) > 0 }">
+              {{ $t('库存不足 {n}', { n: materialsData.summary?.shortageItems || 0 }) }}
+            </span>
+          </div>
+          <el-table :data="materialsData.items || []" size="small" stripe class="material-req-table" :empty-text="$t('BOM 暂无物料行项')">
+            <el-table-column :label="$t('物料')" min-width="180">
+              <template #default="{ row }">
+                <div class="material-req-cell">
+                  <span class="cell-code">{{ row.materialCode || row.materialId }}</span>
+                  <span class="material-req-name">{{ row.materialName || $t('未知物料') }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('BOM 需求')" width="110" align="right">
+              <template #default="{ row }">
+                <span class="qty-num">{{ formatQty(row.requiredQuantity) }}</span>
+                <span class="qty-unit">{{ row.unit }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('已领 / 已退')" width="120" align="right">
+              <template #default="{ row }">
+                <span class="qty-num">{{ formatQty(row.issuedQuantity) }}</span>
+                <span class="qty-unit">/ {{ formatQty(row.returnedQuantity) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('剩余需求')" width="105" align="right">
+              <template #default="{ row }">
+                <span class="qty-num" :class="{ 'is-muted': Number(row.remainingQuantity || 0) <= 0 }">{{ formatQty(row.remainingQuantity) }}</span>
+                <span class="qty-unit">{{ row.unit }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('可用库存')" width="105" align="right">
+              <template #default="{ row }">
+                <span class="qty-num" :class="{ 'is-danger': Number(row.remainingQuantity || 0) > 0 && !row.sufficient }">{{ formatQty(row.availableQuantity) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="$t('状态')" width="100" align="center">
+              <template #default="{ row }">
+                <el-tag :type="materialStatusTag(row)" size="small" effect="plain">{{ materialStatusText(row) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="canEditOrder" :label="$t('操作')" width="150" align="center" fixed="right">
+              <template #default="{ row }">
+                <div class="material-actions">
+                  <el-button
+                    v-if="materialsData.canIssue && Number(row.remainingQuantity || 0) > 0 && row.inBom"
+                    size="small"
+                    link
+                    type="primary"
+                    @click="openMaterialMovement(row, 'issue')"
+                  >
+                    {{ $t('领料') }}
+                  </el-button>
+                  <el-button
+                    v-if="materialsData.canReturn && Number(row.issuedQuantity || 0) > 0"
+                    size="small"
+                    link
+                    type="warning"
+                    @click="openMaterialMovement(row, 'return')"
+                  >
+                    {{ $t('退料') }}
+                  </el-button>
+                  <span v-if="!materialsData.canIssue && !materialsData.canReturn" class="muted-dash">-</span>
+                </div>
+              </template>
+            </el-table-column>
+          </el-table>
+        </template>
+      </div>
 
       <div class="detail-reports">
         <div class="detail-reports-head">
@@ -276,6 +392,57 @@
       </div>
       <template #footer>
         <el-button @click="detailVisible = false">{{ $t('关闭') }}</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      v-model="materialDialogVisible"
+      :title="materialDialogMode === 'issue' ? $t('工单领料') : $t('工单退料')"
+      width="500px"
+      append-to-body
+      :close-on-click-modal="false"
+      @closed="resetMaterialDialog"
+    >
+      <div v-if="materialDialogItem" class="material-movement-dialog">
+        <div class="movement-summary">
+          <div class="movement-row"><span>{{ $t('工单') }}</span><b>{{ detailData.orderNo }}</b></div>
+          <div class="movement-row"><span>{{ $t('物料') }}</span><b>{{ materialDialogItem.materialCode }} · {{ materialDialogItem.materialName }}</b></div>
+          <template v-if="materialDialogMode === 'issue'">
+            <div class="movement-row"><span>{{ $t('剩余需求') }}</span><b>{{ formatQty(materialDialogItem.remainingQuantity) }} {{ materialDialogItem.unit }}</b></div>
+            <div class="movement-row"><span>{{ $t('当前可用库存') }}</span><b>{{ formatQty(materialDialogItem.availableQuantity) }} {{ materialDialogItem.unit }}</b></div>
+          </template>
+          <template v-else>
+            <div class="movement-row"><span>{{ $t('净领料数量') }}</span><b>{{ formatQty(materialDialogItem.issuedQuantity) }} {{ materialDialogItem.unit }}</b></div>
+            <div class="movement-row"><span>{{ $t('已退数量') }}</span><b>{{ formatQty(materialDialogItem.returnedQuantity) }} {{ materialDialogItem.unit }}</b></div>
+          </template>
+        </div>
+        <el-form :model="materialForm" label-position="top">
+          <el-form-item :label="materialDialogMode === 'issue' ? $t('领料数量') : $t('退料数量')">
+            <el-input-number
+              v-model="materialForm.quantity"
+              :min="0.0001"
+              :max="Math.max(0.0001, maxMovementQuantity)"
+              :precision="4"
+              :step="1"
+              controls-position="right"
+              style="width: 100%"
+            />
+            <div class="field-tip">
+              {{ materialDialogMode === 'issue'
+                ? $t('最多可领 {n} {unit}，实际出库量不能超过可用库存', { n: formatQty(maxMovementQuantity), unit: materialDialogItem.unit })
+                : $t('最多可退 {n} {unit}，退回数量不能超过净领料数量', { n: formatQty(maxMovementQuantity), unit: materialDialogItem.unit }) }}
+            </div>
+          </el-form-item>
+          <el-form-item :label="$t('备注')">
+            <el-input v-model="materialForm.remark" type="textarea" :rows="2" maxlength="500" show-word-limit :placeholder="$t('可选，填写领料 / 退料说明')" />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <el-button :disabled="materialSubmitting" @click="materialDialogVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="materialSubmitting" @click="submitMaterialMovement">
+          {{ materialDialogMode === 'issue' ? $t('确认领料') : $t('确认退料') }}
+        </el-button>
       </template>
     </el-dialog>
 
@@ -379,19 +546,22 @@
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport } from '@/api/services'
+import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport, getWorkOrderMaterials, issueWorkOrderMaterial, returnWorkOrderMaterial, getBomList, getMaterialList } from '@/api/services'
 import { createQualityRecord } from '@/api/services'
 import { getWorkstationList } from '@/api/dashboard'
-import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts, Loading } from '@element-plus/icons-vue'
+import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts, Loading, Box } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { onDataChanged } from '@/utils/events'
 import { useSettingsStore } from '@/stores/settings'
 import { useNotificationStore } from '@/stores/notification'
+import { usePermissionStore } from '@/stores/permission'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 
 const settingsStore = useSettingsStore()
 const settings = settingsStore.settings
 const noticeStore = useNotificationStore()
+const permissionStore = usePermissionStore()
+const canEditOrder = computed(() => permissionStore.hasPermission('workorder:edit'))
 const { t } = useI18n()
 
 const loading = ref(false)
@@ -406,6 +576,10 @@ const reportsLoading = ref(false)
 const tableData = ref<any[]>([])
 const workstationOptions = ref<any[]>([])
 const templateOptions = ref<any[]>([])
+const productOptions = ref<any[]>([])
+const bomOptions = ref<any[]>([])
+const materialsData = ref<any>({ hasBom: false, items: [], summary: {} })
+const materialsLoading = ref(false)
 
 /* ===== 页面级 AI 助手（工单管理） ===== */
 const aiVisible = ref(false)
@@ -440,13 +614,15 @@ const pagination = reactive({ page: 1, size: 12, total: 0 })
 const formRef = ref()
 
 const form = reactive({
-  id: null as number | null,
+  id: null as number | string | null,
   orderNo: '',
+  productId: null as string | null,
+  bomId: null as string | null,
   productName: '',
   productModel: '',
   planQuantity: 100,
-  workstationId: null as number | null,
-  processTemplateId: null as number | null,
+  workstationId: null as number | string | null,
+  processTemplateId: null as number | string | null,
   priority: 'MEDIUM',
   plannedStartTime: '',
   plannedEndTime: '',
@@ -496,7 +672,16 @@ const rules = computed(() => ({
     trigger: 'blur'
   }],
   productName: [{ required: true, message: t('请输入产品名称'), trigger: 'blur' }],
-  productModel: [{ required: true, message: t('请输入产品型号'), trigger: 'blur' }],
+  productModel: [{
+    validator: (_rule: any, value: string, callback: any) => {
+      if (!form.productId && !String(value || '').trim()) {
+        callback(new Error(t('请输入产品型号')))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'blur'
+  }],
   planQuantity: [{ required: true, message: t('请输入计划数量'), trigger: 'blur' }],
   workstationId: [{ required: true, message: t('请选择工位'), trigger: 'change' }],
   processTemplateId: [{ required: true, message: t('请选择工艺模板'), trigger: 'change' }],
@@ -543,8 +728,67 @@ const workstationName = (id: any) => {
 }
 const templateName = (id: any) => {
   if (!id) return '-'
-  const tpl = templateOptions.value.find((item: any) => item.id === id)
+  const tpl = templateOptions.value.find((item: any) => String(item.id) === String(id))
   return tpl ? tpl.templateName : t('模板#{id}', { id })
+}
+const productOptionsById = computed(() => new Map(productOptions.value.map((m: any) => [String(m.id), m])))
+const bomOptionsById = computed(() => new Map(bomOptions.value.map((b: any) => [String(b.id), b])))
+const filteredBomOptions = computed(() => {
+  const pid = form.productId ? String(form.productId) : ''
+  if (!pid) return bomOptions.value
+  return bomOptions.value.filter((b: any) => String(b.productId) === pid)
+})
+const materialTypeLabel = (v: string) => {
+  const map: Record<string, string> = { RAW: t('原材料'), SEMI: t('半成品'), FINISHED: t('成品'), SUPPLY: t('辅助材料') }
+  return map[String(v || '').toUpperCase()] || v || ''
+}
+const productLabel = (id: any) => {
+  if (!id) return '-'
+  const m = productOptionsById.value.get(String(id))
+  return m ? `${m.materialCode} · ${m.materialName}` : t('物料#{id}', { id })
+}
+const bomLabel = (id: any) => {
+  if (!id) return '-'
+  const b = bomOptionsById.value.get(String(id))
+  return b ? `${b.bomCode} · ${b.bomName} (${b.version})` : t('BOM #{id}', { id })
+}
+const formatQty = (value: any) => {
+  const n = Number(value)
+  return Number.isFinite(n) ? String(Number(n.toFixed(4))) : '0'
+}
+
+const bomStatusScore = (status: any) => {
+  const map: Record<string, number> = { PUBLISHED: 4, RELEASED: 3, VALIDATED: 2, DRAFT: 1 }
+  return map[String(status || '').toUpperCase()] || 0
+}
+const fillProductFields = (productId: any) => {
+  const material = productOptionsById.value.get(String(productId))
+  if (material) {
+    form.productName = material.materialName || ''
+    form.productModel = material.spec || ''
+  }
+}
+const onProductChange = (value: any) => {
+  if (!value) {
+    form.bomId = null
+    return
+  }
+  fillProductFields(value)
+  const candidates = bomOptions.value
+    .filter((b: any) => String(b.productId) === String(value))
+    .slice()
+    .sort((a: any, b: any) => bomStatusScore(b.status) - bomStatusScore(a.status)
+      || String(b.updateTime || '').localeCompare(String(a.updateTime || '')))
+  form.bomId = candidates.length ? String(candidates[0].id) : null
+}
+const onBomChange = (value: any) => {
+  if (!value) return
+  const bom = bomOptionsById.value.get(String(value))
+  if (!bom) return
+  if (!form.productId || String(form.productId) !== String(bom.productId)) {
+    form.productId = bom.productId != null ? String(bom.productId) : null
+    if (form.productId) fillProductFields(form.productId)
+  }
 }
 
 const loadOptions = async () => {
@@ -556,6 +800,16 @@ const loadOptions = async () => {
     const tpl = await getTemplatePage({ current: 1, size: 200 })
     // Long 类型 id 经后端序列化为字符串，这里统一为数字以匹配表单/设置中的模板 id
     templateOptions.value = (tpl?.data?.records || []).map((t: any) => ({ ...t, id: Number(t.id) }))
+  } catch { /* 静默 */ }
+  try {
+    const res: any = await getMaterialList({ page: 1, size: 200 })
+    const data = res?.data || res || {}
+    productOptions.value = Array.isArray(data.records) ? data.records : Array.isArray(data) ? data : []
+  } catch { /* 静默 */ }
+  try {
+    const res: any = await getBomList({})
+    const data = res?.data || res
+    bomOptions.value = Array.isArray(data) ? data : []
   } catch { /* 静默 */ }
 }
 
@@ -601,6 +855,8 @@ const handleCreate = () => {
   form.id = null
   Object.assign(form, {
     orderNo: '',
+    productId: null,
+    bomId: null,
     productName: '',
     productModel: '',
     planQuantity: 100,
@@ -620,6 +876,8 @@ const handleEdit = (row: any) => {
   form.id = row.id
   Object.assign(form, {
     orderNo: row.orderNo || '',
+    productId: row.productId != null ? String(row.productId) : null,
+    bomId: row.bomId != null ? String(row.bomId) : null,
     productName: row.productName,
     productModel: row.productModel,
     planQuantity: row.planQuantity,
@@ -641,8 +899,13 @@ const handleSubmit = async () => {
   if (valid === false) return
   formSubmitting.value = true
   try {
+    const linkedPayload = {
+      productId: form.productId || null,
+      bomId: form.bomId || null,
+    }
     if (form.id) {
       await updateWorkOrder(form.id, {
+        ...linkedPayload,
         productName: form.productName.trim(),
         productModel: form.productModel.trim(),
         planQuantity: form.planQuantity,
@@ -657,6 +920,7 @@ const handleSubmit = async () => {
     } else {
       await createWorkOrder({
         ...form,
+        ...linkedPayload,
         productName: form.productName.trim(),
         productModel: form.productModel.trim(),
         orderNo: settings.autoOrderNo ? undefined : form.orderNo.trim(),
@@ -675,11 +939,29 @@ const handleSubmit = async () => {
   finally { formSubmitting.value = false }
 }
 
+const loadMaterials = async (workOrderId: any) => {
+  if (workOrderId === null || workOrderId === undefined) return
+  materialsLoading.value = true
+  try {
+    const res: any = await getWorkOrderMaterials(workOrderId)
+    const data = res?.data || res
+    materialsData.value = data && typeof data === 'object' && Array.isArray(data.items)
+      ? data
+      : { hasBom: false, items: [], summary: {} }
+  } catch {
+    materialsData.value = { hasBom: false, items: [], summary: {} }
+  } finally {
+    materialsLoading.value = false
+  }
+}
+
 const handleDetail = async (row: any) => {
   detailData.value = row
   reportList.value = []
+  materialsData.value = { hasBom: false, items: [], summary: {} }
   detailVisible.value = true
   reportsLoading.value = true
+  loadMaterials(row.id)
   try {
     const [detailRes, reportsRes] = await Promise.allSettled([
       getWorkOrderDetail(row.id),
@@ -696,6 +978,79 @@ const handleDetail = async (row: any) => {
     detailData.value = row
   } finally {
     reportsLoading.value = false
+  }
+}
+
+/* ===== 工单领料 / 退料 ===== */
+const materialDialogVisible = ref(false)
+const materialDialogMode = ref<'issue' | 'return'>('issue')
+const materialDialogItem = ref<any>(null)
+const materialSubmitting = ref(false)
+const materialForm = reactive({ quantity: 1, remark: '' })
+const maxMovementQuantity = computed(() => {
+  const item = materialDialogItem.value
+  if (!item) return 0
+  return materialDialogMode.value === 'issue'
+    ? Number(item.remainingQuantity || 0)
+    : Number(item.issuedQuantity || 0)
+})
+const openMaterialMovement = (item: any, mode: 'issue' | 'return') => {
+  materialDialogItem.value = item
+  materialDialogMode.value = mode
+  const max = mode === 'issue' ? Number(item.remainingQuantity || 0) : Number(item.issuedQuantity || 0)
+  materialForm.quantity = max > 0 ? Number(max.toFixed(4)) : 1
+  materialForm.remark = ''
+  materialDialogVisible.value = true
+}
+const resetMaterialDialog = () => {
+  materialSubmitting.value = false
+}
+const materialStatusTag = (item: any): 'success' | 'warning' | 'danger' | 'info' => {
+  if (!item.inBom && Number(item.requiredQuantity || 0) <= 0) return 'info'
+  if (Number(item.remainingQuantity || 0) <= 0) return 'success'
+  if (!item.sufficient) return 'danger'
+  return 'warning'
+}
+const materialStatusText = (item: any) => {
+  if (!item.inBom && Number(item.requiredQuantity || 0) <= 0) return t('已移出 BOM')
+  if (Number(item.remainingQuantity || 0) <= 0) return t('已领齐')
+  if (!item.sufficient) return t('库存不足')
+  return t('待领料')
+}
+const submitMaterialMovement = async () => {
+  if (materialSubmitting.value || !materialDialogItem.value) return
+  const qty = Number(materialForm.quantity || 0)
+  if (!Number.isFinite(qty) || qty <= 0) {
+    ElMessage.warning(t('请输入大于 0 的数量'))
+    return
+  }
+  if (qty > maxMovementQuantity.value) {
+    ElMessage.warning(t('数量不能超过可操作上限 {max}', { max: formatQty(maxMovementQuantity.value) }))
+    return
+  }
+  materialSubmitting.value = true
+  try {
+    const id = detailData.value?.id
+    const payload = {
+      materialId: materialDialogItem.value.materialId,
+      quantity: qty,
+      remark: materialForm.remark.trim() || undefined,
+    }
+    const res: any = materialDialogMode.value === 'issue'
+      ? await issueWorkOrderMaterial(id, payload)
+      : await returnWorkOrderMaterial(id, payload)
+    const data = res?.data || res
+    if (data && Array.isArray(data.items)) {
+      materialsData.value = data
+    } else {
+      await loadMaterials(id)
+    }
+    ElMessage.success(materialDialogMode.value === 'issue' ? t('领料成功') : t('退料成功'))
+    materialDialogVisible.value = false
+  } catch (e: any) {
+    ElMessage.error(e?.message || (materialDialogMode.value === 'issue' ? t('领料失败') : t('退料失败')))
+  } finally {
+    materialSubmitting.value = false
   }
 }
 
@@ -1284,6 +1639,23 @@ onUnmounted(() => {
   grid-template-columns: 1fr 1fr;
   gap: 0 12px;
 }
+.detail-materials {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+.detail-material-head-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.detail-reports-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .detail-reports {
   margin-top: 16px;
   padding-top: 14px;
@@ -1370,8 +1742,69 @@ onUnmounted(() => {
 .report-qty-row { display: flex; align-items: center; gap: 8px; width: 100%; }
 .report-hint-box { margin-left: 84px; }
 
+.option-tail {
+  float: right;
+  margin-left: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.link-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 14px 88px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.material-summary-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+}
+.mat-chip.warning { color: var(--warning); background: var(--warning-light); border-color: transparent; }
+.mat-chip.danger { color: var(--danger); background: var(--danger-light); border-color: transparent; }
+.material-req-table { border-radius: 10px; overflow: hidden; }
+.material-req-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.material-req-name { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qty-num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text-primary); }
+.qty-num.is-muted { color: var(--text-muted); font-weight: 500; }
+.qty-num.is-danger { color: var(--danger); }
+.qty-unit { margin-left: 3px; font-size: 11px; color: var(--text-muted); }
+.material-actions { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.muted-dash { color: var(--text-muted); }
+.material-movement-dialog { display: flex; flex-direction: column; gap: 12px; }
+.movement-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-light);
+}
+.movement-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--text-muted); }
+.movement-row b { color: var(--text-primary); font-weight: 600; text-align: right; }
+.field-tip { margin-top: 4px; font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+
 @media (max-width: 640px) {
   .form-row-2 { grid-template-columns: 1fr; }
   .report-hint-box { margin-left: 0; }
+  .link-hint { margin-left: 0; }
 }
 </style>

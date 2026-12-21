@@ -17,6 +17,9 @@
           <button :class="{ on: viewMode === 'list' }" @click="viewMode = 'list'"><el-icon size="14"><View /></el-icon> {{ $t('设备列表') }}</button>
         </div>
         <div v-if="viewMode === 'list'" class="dt-topbar-actions">
+          <el-button v-if="canManageDevice" size="small" type="primary" class="dt-btn-add" @click="openDeviceForm()">
+            <el-icon><Plus /></el-icon> {{ $t('新增设备') }}
+          </el-button>
           <el-input v-model="searchKeyword" size="small" :placeholder="$t('搜索...')" clearable :prefix-icon="Search" style="width:150px" />
           <span v-for="f in filterChips" :key="f.key" class="dt-fchip" :class="{ on: statusFilter === f.key }" @click="statusFilter = f.key">{{ f.label }}</span>
         </div>
@@ -154,6 +157,14 @@
                 <el-button size="small" circle plain @click="handleCardAI(d, 'llm')"><el-icon><ChatLineRound /></el-icon></el-button>
               </el-tooltip>
               <div class="dc-foot-spacer"></div>
+              <template v-if="canManageDevice">
+                <el-tooltip :content="$t('编辑设备')" placement="top">
+                  <el-button size="small" circle plain @click="openDeviceForm(d)"><el-icon><Edit /></el-icon></el-button>
+                </el-tooltip>
+                <el-tooltip :content="$t('删除设备')" placement="top">
+                  <el-button size="small" circle type="danger" plain @click="handleDeleteDevice(d)"><el-icon><Delete /></el-icon></el-button>
+                </el-tooltip>
+              </template>
               <el-tooltip :content="$t('查看详情')" placement="top">
                 <el-button size="small" circle plain @click="handleDetail(d)"><el-icon><View /></el-icon></el-button>
               </el-tooltip>
@@ -483,6 +494,62 @@
       <template #footer><el-button @click="aiAnalysisVisible=false">{{ $t('关闭') }}</el-button></template>
     </el-dialog>
 
+    <el-dialog v-model="deviceFormVisible" :title="deviceForm.id ? $t('编辑设备') : $t('新增设备')" width="620px" append-to-body class="theme-dialog entity-dialog" :close-on-click-modal="false" @closed="resetDeviceForm">
+      <el-form ref="deviceFormRef" :model="deviceForm" :rules="deviceFormRules" label-position="top" class="entity-form" @submit.prevent>
+        <EntitySummaryBar :icon="Monitor" :title="deviceForm.id ? $t('编辑设备') : $t('新增设备')" :description="$t('维护设备主数据、所属工位与生产线，以及设备初始状态')" />
+        <EntityFormSection :icon="Monitor" :title="$t('设备基础信息')" :description="$t('设备编码用于遥测与历史数据查询，保存后不可修改')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('设备编码')" prop="deviceCode">
+              <el-input v-model="deviceForm.deviceCode" :disabled="!!deviceForm.id" maxlength="50" clearable :placeholder="$t('如 DEV-013')" />
+            </el-form-item>
+            <el-form-item :label="$t('设备名称')" prop="deviceName">
+              <el-input v-model="deviceForm.deviceName" maxlength="100" clearable :placeholder="$t('请输入设备名称')" />
+            </el-form-item>
+            <el-form-item :label="$t('设备类型')" prop="deviceType">
+              <el-select v-model="deviceForm.deviceType" filterable allow-create clearable :placeholder="$t('请选择或输入设备类型')" style="width: 100%">
+                <el-option :label="$t('CNC加工中心')" value="CNC" />
+                <el-option :label="$t('组装设备')" value="ASSEMBLY" />
+                <el-option :label="$t('检测设备')" value="INSPECTION" />
+                <el-option :label="$t('包装设备')" value="PACKAGING" />
+                <el-option :label="$t('其他设备')" value="OTHER" />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="$t('设备状态')" prop="status">
+              <el-select v-model="deviceForm.status" style="width: 100%">
+                <el-option :label="$t('在线')" value="ONLINE" />
+                <el-option :label="$t('离线')" value="OFFLINE" />
+                <el-option :label="$t('告警')" value="ALARM" />
+                <el-option :label="$t('维护中')" value="MAINTENANCE" />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="$t('所属工位')" prop="workstationId">
+              <el-select v-model="deviceForm.workstationId" filterable clearable :placeholder="$t('可选，选择所属工位')" style="width: 100%">
+                <el-option v-for="ws in deviceWorkstations" :key="ws.id" :label="`${ws.workstationCode || ''} ${ws.workstationName || ''}`.trim()" :value="String(ws.id)" />
+              </el-select>
+            </el-form-item>
+            <el-form-item :label="$t('所属生产线')" prop="productionLineId">
+              <el-select v-model="deviceForm.productionLineId" filterable clearable :placeholder="$t('可选，选择所属生产线')" style="width: 100%">
+                <el-option v-for="line in deviceLines" :key="line.id" :label="`${line.lineCode || ''} ${line.lineName || ''}`.trim()" :value="String(line.id)" />
+              </el-select>
+            </el-form-item>
+          </div>
+        </EntityFormSection>
+        <EntityFormSection :icon="Cpu" :title="$t('初始运行参数')" :description="$t('可选，用于新接入设备或手动维护时的初始状态展示')">
+          <div class="entity-grid">
+            <el-form-item :label="$t('温度 (°C)')" prop="temperature">
+              <el-input-number v-model="deviceForm.temperature" :min="-100" :max="500" :precision="1" controls-position="right" style="width: 100%" />
+            </el-form-item>
+            <el-form-item :label="$t('转速 (rpm)')" prop="speed">
+              <el-input-number v-model="deviceForm.speed" :min="0" :max="100000" :precision="0" controls-position="right" style="width: 100%" />
+            </el-form-item>
+          </div>
+        </EntityFormSection>
+      </el-form>
+      <template #footer>
+        <EntityDialogFooter :tip="$t('保存后设备列表将立即刷新')" :loading="deviceFormSaving" @cancel="deviceFormVisible = false" @confirm="submitDeviceForm" />
+      </template>
+    </el-dialog>
+
     <AiAssistant
       v-if="aiVisible"
       :visible="true"
@@ -499,17 +566,21 @@
 import { ref, computed, onMounted, watch, onUnmounted, reactive, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { getDeviceStatus, getDeviceHistory, toList } from '@/api/dashboard'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getDeviceStatus, getDeviceHistory, toList, getWorkstationList, getProductionLineList, createDevice, updateDevice, deleteDevice } from '@/api/dashboard'
 import { getAlarmDevices, predictDeviceFault, predictCapacity, analyzeSPC, llmChat, optimizeEnergy, startDevice, stopDevice } from '@/api/services'
 import { listAnalyses, saveAnalysis, deleteAnalysis } from '@/api/agent'
 import { useThemeStore } from '@/stores/theme'
+import { usePermissionStore } from '@/stores/permission'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import { Monitor, Refresh, Search, TrendCharts, Warning, Grid, View, Cpu,
- VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis, Lock } from '@element-plus/icons-vue'
+ VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis, Lock, Plus, Edit, Delete } from '@element-plus/icons-vue'
 import DigitalTwinScene from '@/components/device/DigitalTwinScene.vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
+import EntitySummaryBar from '@/components/common/EntitySummaryBar.vue'
+import EntityFormSection from '@/components/common/EntityFormSection.vue'
+import EntityDialogFooter from '@/components/common/EntityDialogFooter.vue'
 import { renderSafeMarkdown } from '@/utils/markdown'
 import { useUserStore } from '@/stores/user'
 import { useSettingsStore } from '@/stores/settings'
@@ -518,8 +589,10 @@ import { withAiLanguage, pickPrompt } from '@/i18n'
 const { t, locale } = useI18n()
 const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
+const permissionStore = usePermissionStore()
 const settings = settingsStore.settings
 const chartTheme = useChartTheme()
+const canManageDevice = computed(() => permissionStore.hasPermission('device:control'))
 const deviceList = ref<any[]>([])
 const alarmList = ref<any[]>([])
 const searchKeyword = ref('')
@@ -762,6 +835,10 @@ const mapDeviceItem = (item: any, i: number) => ({
   speed: item.speed ?? 0, power: item.speed && item.speed > 0 ? Math.round(item.speed * 0.02 + 5) : 0,
   efficiency: item.efficiency ?? 0,
   heartbeatRaw: item.lastHeartbeat,
+  rawStatus: item.status || 'OFFLINE',
+  deviceType: item.deviceType || '',
+  workstationId: item.workstationId != null ? String(item.workstationId) : '',
+  productionLineId: item.productionLineId != null ? String(item.productionLineId) : '',
 })
 
 const applyDevicePayload = (items: any[]) => {
@@ -1002,6 +1079,142 @@ const handleStart = async (d: any) => {
 const handleStop = async (d: any) => {
   if (!settings.deviceControl) { ElMessage.warning(t('远程设备控制已在系统设置中关闭')); return }
   try { await stopDevice(d.id || d.code); ElMessage.success(t('停止成功')); fetchDeviceData() } catch { ElMessage.error(t('停止失败')) }
+}
+
+/* ===== 设备主数据维护 ===== */
+const deviceWorkstations = ref<any[]>([])
+const deviceLines = ref<any[]>([])
+const deviceFormVisible = ref(false)
+const deviceFormSaving = ref(false)
+const deviceFormRef = ref()
+const deviceForm = reactive<{
+  id: string | null
+  deviceCode: string
+  deviceName: string
+  deviceType: string
+  status: string
+  workstationId: string
+  productionLineId: string
+  temperature: number | null
+  speed: number | null
+}>({
+  id: null,
+  deviceCode: '',
+  deviceName: '',
+  deviceType: '',
+  status: 'OFFLINE',
+  workstationId: '',
+  productionLineId: '',
+  temperature: null,
+  speed: null,
+})
+const deviceFormRules = computed(() => ({
+  deviceCode: [
+    { required: true, message: t('请输入设备编码'), trigger: 'blur' },
+    { pattern: /^[A-Za-z0-9_-]+$/, message: t('设备编码仅允许字母、数字、下划线与连字符'), trigger: 'blur' },
+  ],
+  deviceName: [{ required: true, message: t('请输入设备名称'), trigger: 'blur' }],
+  status: [{ required: true, message: t('请选择设备状态'), trigger: 'change' }],
+}))
+
+const loadDeviceFormOptions = async () => {
+  const [wsRes, lineRes] = await Promise.allSettled([getWorkstationList(), getProductionLineList()])
+  if (wsRes.status === 'fulfilled') {
+    const d: any = wsRes.value?.data ?? wsRes.value
+    deviceWorkstations.value = Array.isArray(d) ? d : Array.isArray(d?.records) ? d.records : []
+  }
+  if (lineRes.status === 'fulfilled') {
+    const d: any = lineRes.value?.data ?? lineRes.value
+    deviceLines.value = Array.isArray(d) ? d : Array.isArray(d?.records) ? d.records : []
+  }
+}
+
+const openDeviceForm = (d?: any) => {
+  if (d) {
+    const raw = String(d.rawStatus || '').toUpperCase()
+    const status = ['ONLINE', 'OFFLINE', 'ALARM', 'MAINTENANCE'].includes(raw)
+      ? raw
+      : d.status === 'running' ? 'ONLINE' : d.status === 'fault' ? 'ALARM' : d.status === 'maintenance' ? 'MAINTENANCE' : 'OFFLINE'
+    Object.assign(deviceForm, {
+      id: d.id != null ? String(d.id) : null,
+      deviceCode: d.code || '',
+      deviceName: d.name || '',
+      deviceType: d.deviceType || '',
+      status,
+      workstationId: d.workstationId || '',
+      productionLineId: d.productionLineId || '',
+      temperature: typeof d.temperature === 'number' ? d.temperature : null,
+      speed: typeof d.speed === 'number' ? d.speed : null,
+    })
+  } else {
+    Object.assign(deviceForm, {
+      id: null,
+      deviceCode: '',
+      deviceName: '',
+      deviceType: '',
+      status: 'OFFLINE',
+      workstationId: '',
+      productionLineId: '',
+      temperature: 25,
+      speed: 0,
+    })
+  }
+  deviceFormVisible.value = true
+  loadDeviceFormOptions()
+}
+
+const resetDeviceForm = () => {
+  deviceFormRef.value?.clearValidate?.()
+  deviceFormSaving.value = false
+}
+
+const submitDeviceForm = async () => {
+  if (deviceFormSaving.value) return
+  const valid = await deviceFormRef.value?.validate().catch(() => false)
+  if (valid === false) return
+  deviceFormSaving.value = true
+  try {
+    const payload: Record<string, any> = {
+      deviceCode: deviceForm.deviceCode.trim(),
+      deviceName: deviceForm.deviceName.trim(),
+      deviceType: deviceForm.deviceType?.trim() || null,
+      status: deviceForm.status,
+      workstationId: deviceForm.workstationId || null,
+      productionLineId: deviceForm.productionLineId || null,
+      temperature: deviceForm.temperature,
+      speed: deviceForm.speed,
+    }
+    if (deviceForm.id) {
+      payload.id = deviceForm.id
+      await updateDevice(payload)
+      ElMessage.success(t('设备已更新'))
+    } else {
+      await createDevice(payload)
+      ElMessage.success(t('设备已创建'))
+    }
+    deviceFormVisible.value = false
+    await fetchDeviceData()
+  } catch (e: any) {
+    ElMessage.error(e?.message || t('保存失败'))
+  } finally {
+    deviceFormSaving.value = false
+  }
+}
+
+const handleDeleteDevice = (d: any) => {
+  ElMessageBox.confirm(
+    t('确定删除设备“{name}”（{code}）吗？删除后其设备状态将不再显示。', { name: d.name || d.code, code: d.code }),
+    t('确认删除'),
+    { type: 'warning', confirmButtonText: t('删除'), cancelButtonText: t('取消') },
+  ).then(async () => {
+    try {
+      await deleteDevice(d.code)
+      ElMessage.success(t('设备已删除'))
+      await fetchDeviceData()
+    } catch (e: any) {
+      ElMessage.error(e?.message || t('删除失败'))
+    }
+  }).catch(() => {})
 }
 
 const handleCardPredict = (d: any) => { detailData.value = d; handlePredict(d) }
@@ -1245,6 +1458,7 @@ watch(
 
 onMounted(() => {
   fetchDeviceData()
+  loadDeviceFormOptions()
   loadAnalysisHistory()
   if (route.query.device) {
     const stopWatch = watch(deviceList, (list) => {

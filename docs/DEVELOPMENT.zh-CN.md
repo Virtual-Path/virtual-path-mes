@@ -24,7 +24,7 @@ virtual-path-mes/
 ├── mes-ai-service/          # Python AI 服务 (8087)
 ├── mes-device-simulator-wpf/ # WPF 设备模拟器
 ├── mes-frontend/            # Vue 3 前端 (3000)
-├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V19）
+├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V20）
 ├── scripts/                 # 跨平台开发启动器、CI 冒烟脚本与文档检查器
 ├── .github/                 # CI、CodeQL、Dependabot、Issue / PR 模板
 ├── docker-compose.yml       # 基础设施配置
@@ -319,7 +319,7 @@ npm run dev
 | dash_production_stats | 生产统计 |
 | dash_oee_data | OEE数据 |
 
-> 全部 31 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
+> 全部 32 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
 
 ---
 

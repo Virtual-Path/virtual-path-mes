@@ -22,7 +22,7 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 
 | 举措 | Issue | 重点 |
 | --- | --- | --- |
-| 车间体验与分析 | [#74](https://github.com/Virtual-Path/virtual-path-mes/issues/74) | 平板 / PWA 操作员模式、条码报工、OEE 下钻分析、报表导出、班次日历 |
+| 车间体验与分析 | [#74](https://github.com/Virtual-Path/virtual-path-mes/issues/74) | 平板 / PWA 操作员模式、条码报工、OEE 下钻分析、报表导出 |
 | 开发者平台与生态 | [#77](https://github.com/Virtual-Path/virtual-path-mes/issues/77) | 设备适配器接口、统一 OpenAPI 文档、API 令牌、Helm Chart、Demo 重置工具 |
 
 **预期成果**
@@ -30,7 +30,6 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 - 触控友好的操作员流程，以及用于报工与追溯的条码 / 二维码操作
 - 按班次、工位、工单和产品型号进行 OEE 分析
 - 生产报表支持保存筛选器与 CSV / Excel / PDF 导出
-- 基于 `mes_shift` 的班次日历管理
 - 通过网关提供统一 API 文档，并为集成场景提供限定范围的令牌
 - Kubernetes / Helm 部署参考与一键重置 Demo 数据
 
