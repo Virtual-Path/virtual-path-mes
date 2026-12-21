@@ -119,6 +119,16 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/bom/MaterialView.vue')
       },
       {
+        path: 'inventory',
+        name: 'Inventory',
+        component: () => import('@/views/inventory/InventoryView.vue')
+      },
+      {
+        path: 'work-calendar',
+        name: 'WorkCalendar',
+        component: () => import('@/views/schedule/WorkCalendarView.vue')
+      },
+      {
         path: 'bom',
         name: 'Bom',
         component: () => import('@/views/bom/BomView.vue')

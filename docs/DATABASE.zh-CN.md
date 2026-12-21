@@ -138,6 +138,9 @@
 | status | varchar(20) | 状态 | NOT NULL |
 | workstation_id | bigint | 工位ID | |
 | process_template_id | bigint | 工艺模板ID | |
+| product_id | bigint | 关联产品物料ID（引用 `material.id`） | |
+| bom_id | bigint | 关联 BOM ID（引用 `bom.id`），物料需求按该 BOM 计算 | |
+| finished_stock_posted | tinyint | 完工成品是否已入库: 1是 0否 | NOT NULL, DEFAULT 0 |
 | priority | varchar(20) | 优先级 | DEFAULT 'MEDIUM' |
 | sort_order | int | 同设备内排产顺序（0 表示未排产） | NOT NULL, DEFAULT 0 |
 | planned_start_time | datetime | 计划开始时间 | |
@@ -155,6 +158,8 @@
 | version | int | 乐观锁 | DEFAULT 0 |
 
 **状态枚举**: CREATED / ISSUED / IN_PRODUCTION / PENDING_QC / COMPLETED / CLOSED
+
+**索引**: `uk_order_no` (order_no, deleted)、`idx_status` (status)、`idx_create_time` (create_time)、`idx_wo_product_id` (product_id，V20 新增)、`idx_wo_bom_id` (bom_id，V20 新增)
 
 ---
 
@@ -738,7 +743,32 @@ BOM 明细行，关联物料主数据。
 | migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
 | applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` 记录，使全新安装与旧库升级最终都包含相同的 31 张表。
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` 记录，使全新安装与旧库升级最终都包含相同的 32 张表。
+
+---
+
+### 32. 工单物料领用汇总表 wo_material_issue
+
+按工单 + 物料记录累计领料 / 退料数量，由 `V20__work_order_material.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| work_order_id | bigint | 工单ID | NOT NULL |
+| material_id | bigint | 物料ID | NOT NULL |
+| required_quantity | decimal(14,4) | BOM 需求数量（含损耗率） | NOT NULL, DEFAULT 0.0000 |
+| issued_quantity | decimal(14,4) | 累计领料数量 | NOT NULL, DEFAULT 0.0000 |
+| returned_quantity | decimal(14,4) | 累计退料数量 | NOT NULL, DEFAULT 0.0000 |
+| unit | varchar(20) | 单位 | DEFAULT '' |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `uk_wo_material` (work_order_id, material_id)、`idx_wo_material_material` (material_id)
+
+**说明**:
+- 净领料数量 = `issued_quantity - returned_quantity`；剩余需求 = `max(required_quantity - 净领料, 0)`
+- 领料时按可用库存扣减（保留锁定库存），写入 `ISSUE` 流水，`reference_type = 'WORK_ORDER'`、`reference_id = work_order_id`
+- 退料时回补库存并写入 `RETURN` 流水；关联了 `product_id` 的工单完工时按 `completed_quantity` 将成品入库到 `主仓库` / `FINISHED` 批次并写入 `RECEIVE` 流水（由 `wo_work_order.finished_stock_posted` 保证只入库一次）
 
 ---
 
@@ -754,6 +784,10 @@ erDiagram
     proc_template ||--o{ proc_step : "template_id"
     proc_step ||--o{ wo_schedule : "step_id"
     wo_work_order ||--o{ wo_work_report : "work_order_id"
+    wo_work_order ||--o{ wo_material_issue : "work_order_id"
+    material ||--o{ wo_material_issue : "material_id"
+    material ||--o{ wo_work_order : "product_id"
+    bom ||--o{ wo_work_order : "bom_id"
     wo_work_order ||--o{ wo_schedule : "work_order_id"
     wo_work_order ||--o{ wo_schedule_log : "work_order_id"
     wo_work_order ||--o{ qms_quality_record : "work_order_id"
@@ -782,6 +816,9 @@ erDiagram
         varchar status
         bigint create_by FK
         bigint process_template_id FK
+        bigint product_id FK
+        bigint bom_id FK
+        tinyint finished_stock_posted
     }
     wo_work_report {
         bigint id PK
@@ -789,6 +826,15 @@ erDiagram
         bigint operator_id FK
         int report_quantity
         varchar audit_status
+    }
+    wo_material_issue {
+        bigint id PK
+        bigint work_order_id FK
+        bigint material_id FK
+        decimal required_quantity
+        decimal issued_quantity
+        decimal returned_quantity
+        varchar unit
     }
     proc_template {
         bigint id PK
@@ -930,6 +976,8 @@ erDiagram
 | sys_user | idx_role_id | role_id |
 | sys_user | uk_employee_no | employee_no |
 | sys_user | uk_username | username, deleted |
+| wo_material_issue | idx_wo_material_material | material_id |
+| wo_material_issue | uk_wo_material | work_order_id, material_id |
 | wo_schedule | idx_plan_time | planned_start, planned_end |
 | wo_schedule | idx_work_order | work_order_id |
 | wo_schedule | idx_workstation | workstation_id |
@@ -937,6 +985,8 @@ erDiagram
 | wo_schedule_log | idx_work_order | work_order_id |
 | wo_work_order | idx_create_time | create_time |
 | wo_work_order | idx_status | status |
+| wo_work_order | idx_wo_bom_id | bom_id |
+| wo_work_order | idx_wo_product_id | product_id |
 | wo_work_order | uk_order_no | order_no, deleted |
 | wo_work_report | idx_report_time | report_time |
 | wo_work_report | idx_work_order_id | work_order_id |
@@ -948,7 +998,7 @@ erDiagram
 
 ### 表记录数统计
 
-全新导入 `sql/init.sql` 后（31 张表）：
+全新导入 `sql/init.sql` 后（32 张表）：
 
 | 表名 | 记录数 |
 |-----|-------|
@@ -973,12 +1023,13 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 1 |
+| schema_migration_marker | 2 |
 | sys_menu | 0 |
 | sys_permission | 28 |
 | sys_role | 5 |
 | sys_role_permission | 63 |
 | sys_user | 5 |
+| wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
 | wo_work_order | 8 |
@@ -1011,15 +1062,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 示例种子数据
 
-`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
+`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue` 初始为空；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
 
 ---
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V19`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V20`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1045,7 +1096,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V17 | 2026-12-18 | 修复旧版 V5 建表后漏掉的 `dash_alarm_event.level` 列（幂等） |
 | V18 | 2026-12-18 | `wo_work_report` 新增 `audit_status` / `audit_remark` / `audit_by` / `audit_time` 报工审核字段，历史记录默认标记为 `APPROVED`（幂等） |
 | V19 | 2026-12-20 | 新增 `bom_item.update_time`；将旧中文 `material_type` 规范为 `RAW/SEMI/FINISHED/SUPPLY`；对齐 `bom` / `mes_production_line` / `mes_workstation` 状态与 `inventory_transaction.reference_type` 注释；确保升级路径存在 `schema_migration_marker`（幂等） |
+| V20 | 2026-12-21 | 为 `wo_work_order` 新增 `product_id` / `bom_id` / `finished_stock_posted` 及索引；创建 `wo_material_issue` 记录工单领料 / 退料汇总（幂等） |
 
 ---
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-21*

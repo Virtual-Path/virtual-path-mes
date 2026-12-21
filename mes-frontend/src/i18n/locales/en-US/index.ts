@@ -16,6 +16,7 @@ import planning from './planning'
 import basic from './basic'
 import admin from './admin'
 import formCheck from './formCheck'
+import operations from './operations'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -36,6 +37,7 @@ const enUS: Record<string, string> = {
   ...basic,
   ...admin,
   ...formCheck,
+  ...operations,
 }
 
 export default enUS
