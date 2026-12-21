@@ -4,6 +4,7 @@ import com.mes.common.result.PageResult;
 import com.mes.common.result.Result;
 import com.mes.common.security.RequirePermission;
 import com.mes.workorder.dto.CreateWorkOrderDTO;
+import com.mes.workorder.dto.MaterialMovementDTO;
 import com.mes.workorder.dto.SubmitReportDTO;
 import com.mes.workorder.dto.UpdateWorkOrderDTO;
 import com.mes.workorder.entity.WorkOrder;
@@ -100,6 +101,29 @@ public class WorkOrderController {
     @RequirePermission("workorder:view")
     public Result<List<WorkReport>> reports(@PathVariable Long id) {
         return Result.ok(workOrderService.listReports(id));
+    }
+
+    @GetMapping("/{id}/materials")
+    @Operation(summary = "查询工单物料需求与领料进度")
+    @RequirePermission("workorder:view")
+    public Result<Map<String, Object>> materials(@PathVariable Long id) {
+        return Result.ok(workOrderService.getMaterialRequirements(id));
+    }
+
+    @PostMapping("/{id}/materials/issue")
+    @Operation(summary = "工单领料")
+    @RequirePermission("workorder:edit")
+    public Result<Map<String, Object>> issueMaterial(@PathVariable Long id,
+                                                     @Valid @RequestBody MaterialMovementDTO dto) {
+        return Result.ok(workOrderService.issueMaterial(id, dto));
+    }
+
+    @PostMapping("/{id}/materials/return")
+    @Operation(summary = "工单退料")
+    @RequirePermission("workorder:edit")
+    public Result<Map<String, Object>> returnMaterial(@PathVariable Long id,
+                                                      @Valid @RequestBody MaterialMovementDTO dto) {
+        return Result.ok(workOrderService.returnMaterial(id, dto));
     }
 
     @GetMapping("/report/pending")

@@ -138,6 +138,9 @@
 | status | varchar(20) | Status | NOT NULL |
 | workstation_id | bigint | Workstation ID | |
 | process_template_id | bigint | Process template ID | |
+| product_id | bigint | Linked product material ID (references `material.id`) | |
+| bom_id | bigint | Linked BOM ID (references `bom.id`); material issue requirements are calculated from this BOM | |
+| finished_stock_posted | tinyint | Whether finished goods were posted to stock on completion: 1 yes, 0 no | NOT NULL, DEFAULT 0 |
 | priority | varchar(20) | Priority | DEFAULT 'MEDIUM' |
 | sort_order | int | Scheduling order within the same device (0 = unscheduled) | NOT NULL, DEFAULT 0 |
 | planned_start_time | datetime | Planned start time | |
@@ -155,6 +158,8 @@
 | version | int | Optimistic lock | DEFAULT 0 |
 
 **Status enum**: CREATED / ISSUED / IN_PRODUCTION / PENDING_QC / COMPLETED / CLOSED
+
+**Indexes**: `uk_order_no` (order_no, deleted), `idx_status` (status), `idx_create_time` (create_time), `idx_wo_product_id` (product_id, added in V20), `idx_wo_bom_id` (bom_id, added in V20)
 
 ---
 
@@ -738,7 +743,32 @@ One-time migration marker used by `V10_1`; a marker row is inserted for each mig
 | migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
 | applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
 
-**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1`), so fresh installs contain the same 31 tables as upgraded databases.
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20`), so fresh installs contain the same 32 tables as upgraded databases.
+
+---
+
+### 32. Work Order Material Issue Table wo_material_issue
+
+Stores cumulative material issue and return totals for each work order + material pair; added by `V20__work_order_material.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| work_order_id | bigint | Work order ID | NOT NULL |
+| material_id | bigint | Material ID | NOT NULL |
+| required_quantity | decimal(14,4) | BOM requirement quantity including scrap rate | NOT NULL, DEFAULT 0.0000 |
+| issued_quantity | decimal(14,4) | Cumulative issued quantity | NOT NULL, DEFAULT 0.0000 |
+| returned_quantity | decimal(14,4) | Cumulative returned quantity | NOT NULL, DEFAULT 0.0000 |
+| unit | varchar(20) | Unit | DEFAULT '' |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_wo_material` (work_order_id, material_id), `idx_wo_material_material` (material_id)
+
+**Description**:
+- Net issued quantity = `issued_quantity - returned_quantity`; remaining requirement = `max(required_quantity - net issued, 0)`
+- Issuing deducts available stock across inventory records (respecting locked stock), writes an `ISSUE` transaction with `reference_type = 'WORK_ORDER'` and `reference_id = work_order_id`
+- Returning adds stock back and writes a `RETURN` transaction; completing a work order with a linked `product_id` posts `completed_quantity` finished goods into warehouse `主仓库` / batch `FINISHED` with a `RECEIVE` transaction (guarded by `wo_work_order.finished_stock_posted`)
 
 ---
 
@@ -754,6 +784,10 @@ erDiagram
     proc_template ||--o{ proc_step : "template_id"
     proc_step ||--o{ wo_schedule : "step_id"
     wo_work_order ||--o{ wo_work_report : "work_order_id"
+    wo_work_order ||--o{ wo_material_issue : "work_order_id"
+    material ||--o{ wo_material_issue : "material_id"
+    material ||--o{ wo_work_order : "product_id"
+    bom ||--o{ wo_work_order : "bom_id"
     wo_work_order ||--o{ wo_schedule : "work_order_id"
     wo_work_order ||--o{ wo_schedule_log : "work_order_id"
     wo_work_order ||--o{ qms_quality_record : "work_order_id"
@@ -782,6 +816,9 @@ erDiagram
         varchar status
         bigint create_by FK
         bigint process_template_id FK
+        bigint product_id FK
+        bigint bom_id FK
+        tinyint finished_stock_posted
     }
     wo_work_report {
         bigint id PK
@@ -789,6 +826,15 @@ erDiagram
         bigint operator_id FK
         int report_quantity
         varchar audit_status
+    }
+    wo_material_issue {
+        bigint id PK
+        bigint work_order_id FK
+        bigint material_id FK
+        decimal required_quantity
+        decimal issued_quantity
+        decimal returned_quantity
+        varchar unit
     }
     proc_template {
         bigint id PK
@@ -930,6 +976,8 @@ erDiagram
 | sys_user | idx_role_id | role_id |
 | sys_user | uk_employee_no | employee_no |
 | sys_user | uk_username | username, deleted |
+| wo_material_issue | idx_wo_material_material | material_id |
+| wo_material_issue | uk_wo_material | work_order_id, material_id |
 | wo_schedule | idx_plan_time | planned_start, planned_end |
 | wo_schedule | idx_work_order | work_order_id |
 | wo_schedule | idx_workstation | workstation_id |
@@ -937,6 +985,8 @@ erDiagram
 | wo_schedule_log | idx_work_order | work_order_id |
 | wo_work_order | idx_create_time | create_time |
 | wo_work_order | idx_status | status |
+| wo_work_order | idx_wo_bom_id | bom_id |
+| wo_work_order | idx_wo_product_id | product_id |
 | wo_work_order | uk_order_no | order_no, deleted |
 | wo_work_report | idx_report_time | report_time |
 | wo_work_report | idx_work_order_id | work_order_id |
@@ -948,7 +998,7 @@ erDiagram
 
 ### Table Record Count Statistics
 
-Fresh `sql/init.sql` import (31 tables):
+Fresh `sql/init.sql` import (32 tables):
 
 | Table | Record Count |
 |-----|-------|
@@ -973,12 +1023,13 @@ Fresh `sql/init.sql` import (31 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 1 |
+| schema_migration_marker | 2 |
 | sys_menu | 0 |
 | sys_permission | 28 |
 | sys_role | 5 |
 | sys_role_permission | 63 |
 | sys_user | 5 |
+| wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
 | wo_work_order | 8 |
@@ -1011,15 +1062,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Demo Seed Data
 
-`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. Use the common queries above or inspect `sql/init.sql` for exact rows.
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` starts empty; work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V19`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V20`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag.
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1045,7 +1096,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V17 | 2026-12-18 | Fix the `dash_alarm_event.level` column missed by older V5 table creation (idempotent) |
 | V18 | 2026-12-18 | Add report audit columns `audit_status` / `audit_remark` / `audit_by` / `audit_time` to `wo_work_report`; legacy reports default to `APPROVED` (idempotent) |
 | V19 | 2026-12-20 | Add `bom_item.update_time`; normalize legacy Chinese `material_type` values to `RAW/SEMI/FINISHED/SUPPLY`; align `bom` / `mes_production_line` / `mes_workstation` status and `inventory_transaction.reference_type` comments; ensure `schema_migration_marker` exists on the upgrade path (idempotent) |
+| V20 | 2026-12-21 | Add `wo_work_order.product_id` / `bom_id` / `finished_stock_posted` with indexes; create `wo_material_issue` for material issue / return totals (idempotent) |
 
 ---
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-21*
