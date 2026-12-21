@@ -13,7 +13,7 @@ export function createWorkOrder(data: any) {
   return request({ url: '/workorder', method: 'post', data })
 }
 
-export function updateWorkOrder(id: number, data: any) {
+export function updateWorkOrder(id: string | number, data: any) {
   return request({ url: `/workorder/${id}`, method: 'put', data })
 }
 
@@ -55,6 +55,56 @@ export function getWorkOrderReports(id: string | number) {
 
 export function deleteWorkOrder(id: string | number) {
   return request({ url: `/workorder/${id}`, method: 'delete' })
+}
+
+// ==================== 工单物料 / 领料 / 退料 ====================
+export function getWorkOrderMaterials(id: string | number) {
+  return request({ url: `/workorder/${id}/materials`, method: 'get' })
+}
+
+export function issueWorkOrderMaterial(id: string | number, data: any) {
+  return request({ url: `/workorder/${id}/materials/issue`, method: 'post', data })
+}
+
+export function returnWorkOrderMaterial(id: string | number, data: any) {
+  return request({ url: `/workorder/${id}/materials/return`, method: 'post', data })
+}
+
+// ==================== 班次与工作日历 ====================
+export function getShiftList() {
+  return request({ url: '/workorder/shift/list', method: 'get' })
+}
+
+export function createShift(data: any) {
+  return request({ url: '/workorder/shift', method: 'post', data })
+}
+
+export function updateShift(id: string | number, data: any) {
+  return request({ url: `/workorder/shift/${id}`, method: 'put', data })
+}
+
+export function deleteShift(id: string | number) {
+  return request({ url: `/workorder/shift/${id}`, method: 'delete' })
+}
+
+export function getWorkCalendarList(params?: { startDate?: string; endDate?: string }) {
+  return request({ url: '/workorder/calendar/list', method: 'get', params })
+}
+
+export function createWorkCalendarDay(data: any) {
+  return request({ url: '/workorder/calendar', method: 'post', data })
+}
+
+export function updateWorkCalendarDay(id: string | number, data: any) {
+  return request({ url: `/workorder/calendar/${id}`, method: 'put', data })
+}
+
+export function deleteWorkCalendarDay(id: string | number) {
+  return request({ url: `/workorder/calendar/${id}`, method: 'delete' })
+}
+
+export function getMaterialList(params?: any) {
+  return request({ url: '/dashboard/material/list', method: 'get', params })
 }
 
 export function getTemplatePage(params: any) {

@@ -24,7 +24,7 @@ virtual-path-mes/
 ├── mes-ai-service/          # Python AI service (8087)
 ├── mes-device-simulator-wpf/ # WPF device simulator
 ├── mes-frontend/            # Vue 3 frontend (3000)
-├── sql/                     # init.sql + idempotent V*.sql migrations (through V19)
+├── sql/                     # init.sql + idempotent V*.sql migrations (through V20)
 ├── scripts/                 # Cross-platform dev launcher, CI smoke test and docs checker
 ├── .github/                 # CI, CodeQL, Dependabot, issue / PR templates
 ├── docker-compose.yml       # Infrastructure configuration
@@ -319,7 +319,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | dash_production_stats | Production statistics |
 | dash_oee_data | OEE data |
 
-> The complete schema of all 31 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
+> The complete schema of all 32 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
 
 ---
 
