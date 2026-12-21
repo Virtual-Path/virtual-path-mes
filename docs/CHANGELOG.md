@@ -12,6 +12,20 @@ Virtual Path MES - The Virtual Path MES System
 
 ---
 
+## Unreleased (2026-12-21)
+
+### Basic MES Functional Completeness
+
+- **Shift & work calendar management**: added shift and work-calendar CRUD APIs under `/workorder/shift` and `/workorder/calendar` with validation (unique codes/dates, non-identical start/end times, guard requiring at least one active scheduling shift) plus a bilingual "Shifts & Work Calendar" page with monthly calendar view and dialogs; the planning board consumes the maintained data directly
+- **Inventory center**: added `GET /dashboard/inventory/overview` (all materials including unstocked ones, per-warehouse/batch quantities, locked/available stock, value, low-stock and out-of-stock flags, warehouse list) and paged `GET /dashboard/inventory/transaction/page` enriched with material code/name/unit; added a bilingual Inventory Center page with stat cards, low-stock banner, filters, stock initialization/adjustment dialogs and transaction ledger
+- **Device master data UI & validation**: added device create/edit/delete actions in the device list, a master-data dialog with type/status/workstation/production-line/initial telemetry fields, and backend validation for device code uniqueness, allowed status values, immutable device code and clearing workstation/line assignments
+- **Work order BOM linkage, material issue/return and finished-goods posting**: work orders can link `product_id` / `bom_id` (auto-matching the preferred published/released/validated BOM for a product and filling product name/model), show BOM requirements including scrap rate, net issued / returned quantities, remaining requirement and available stock; issuing deducts available stock (preserving locked quantities) and writes `ISSUE` transactions, returning restores stock with `RETURN` transactions, and completing a linked work order posts finished goods with a `RECEIVE` transaction guarded by `finished_stock_posted`
+- **Schema migration V20**: added `sql/V20__work_order_material.sql` (idempotent columns/indexes on `wo_work_order` + new `wo_material_issue` table), synced `sql/init.sql` (32 tables) and documentation
+- **Live production report source**: `GET /dashboard/report/production` now aggregates approved work reports (`wo_work_report` + `wo_work_order`) for output / qualified / defective / quality and combines daily OEE availability/performance from `dash_oee_data`, with date-range normalization and `dataSource: WORK_REPORT`
+- **Tests**: added backend unit tests for shift/calendar CRUD, work-order material planning/issue/return/finished-goods posting, inventory overview/transactions, device validation and work-report production report; verified API end-to-end flows and new pages in a headless browser
+
+---
+
 ## Unreleased (2026-12-20)
 
 ### Dependency Modernization and Compatibility Optimization

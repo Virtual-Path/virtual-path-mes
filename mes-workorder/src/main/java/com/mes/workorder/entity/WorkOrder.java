@@ -47,6 +47,18 @@ public class WorkOrder extends BaseEntity {
     @TableField("process_template_id")
     private Long processTemplateId;
 
+    /** 关联产品物料ID */
+    @TableField("product_id")
+    private Long productId;
+
+    /** 关联 BOM ID */
+    @TableField("bom_id")
+    private Long bomId;
+
+    /** 完工成品是否已入库: 1是 0否 */
+    @TableField("finished_stock_posted")
+    private Integer finishedStockPosted;
+
     /** 优先级：LOW/MEDIUM/HIGH */
     private String priority;
 

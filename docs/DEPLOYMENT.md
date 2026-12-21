@@ -108,13 +108,13 @@ The first run pulls base images and builds them (see [§5](#5-image-and-build-ac
 
 ### 3.5 Initialize the Database
 
-**Fresh deployment**: Import only `sql/init.sql` (it already contains the latest structure for all 31 tables, including all fixes such as device_type):
+**Fresh deployment**: Import only `sql/init.sql` (it already contains the latest structure for all 32 tables, including all fixes such as device_type):
 
 ```bash
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V19, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
+**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V20, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
 
 ```bash
 # Example: run only V14 (the same applies to the other V*.sql files, in ascending version order)
@@ -308,6 +308,6 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 ## 11. Database Migration Notes
 
-- `sql/init.sql`: full latest schema (31 tables); **fresh deployments import only this file**
-- `sql/V2__*.sql` ~ `sql/V19__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
+- `sql/init.sql`: full latest schema (32 tables); **fresh deployments import only this file**
+- `sql/V2__*.sql` ~ `sql/V20__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
 - For fresh deployments, you can run `npm run dev:db -- migrate` directly to verify migration idempotency; `npm run dev:db -- init --yes` rebuilds business tables (use with caution)

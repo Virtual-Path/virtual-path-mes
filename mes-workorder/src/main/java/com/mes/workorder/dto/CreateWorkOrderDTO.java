@@ -16,12 +16,17 @@ public class CreateWorkOrderDTO {
     @Size(max = 50, message = "工单号过长")
     private String orderNo;
 
-    @NotBlank(message = "产品名称不能为空")
     @Size(max = 100, message = "产品名称过长")
     private String productName;
 
     @Size(max = 100, message = "产品型号过长")
     private String productModel;
+
+    /** 可选：关联产品物料ID；选择后自动关联 BOM 并带入产品名称/型号 */
+    private Long productId;
+
+    /** 可选：关联 BOM ID；不传时按产品自动匹配最新 BOM */
+    private Long bomId;
 
     @NotNull(message = "计划数量不能为空")
     @Min(value = 1, message = "计划数量必须大于 0")
