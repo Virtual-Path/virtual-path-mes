@@ -4,7 +4,7 @@
 #   模型推理 = LightGBM / XGBoost / ONNX Runtime（CPU）
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
-lightgbm==4.5.0
+lightgbm==4.6.0
 xgboost==2.1.1
 onnxruntime==1.19.2
 # pydantic：router/agent.py 使用 v2 专属语法（Field(pattern=...)），
