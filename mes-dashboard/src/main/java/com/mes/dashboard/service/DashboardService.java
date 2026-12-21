@@ -53,7 +53,7 @@ public interface DashboardService {
      */
     void saveDeviceData(DeviceStatus data);
 
-    void createDevice(DeviceStatus device);
+    DeviceStatus createDevice(DeviceStatus device);
 
     void deleteDevice(Long deviceId);
 
@@ -61,7 +61,7 @@ public interface DashboardService {
 
     void deleteAllDevices();
 
-    void updateDevice(DeviceStatus device);
+    DeviceStatus updateDevice(DeviceStatus device);
 
     /**
      * 获取告警设备列表

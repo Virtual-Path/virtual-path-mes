@@ -22,7 +22,7 @@ Dates are targets, not guarantees. Priorities may shift based on community feedb
 
 | Initiative | Issue | Focus |
 | --- | --- | --- |
-| Shop-floor Experience & Analytics | [#74](https://github.com/Virtual-Path/virtual-path-mes/issues/74) | Tablet / PWA operator mode, barcode reporting, OEE drill-down, report exports, shift calendar |
+| Shop-floor Experience & Analytics | [#74](https://github.com/Virtual-Path/virtual-path-mes/issues/74) | Tablet / PWA operator mode, barcode reporting, OEE drill-down, report exports |
 | Developer Platform & Ecosystem | [#77](https://github.com/Virtual-Path/virtual-path-mes/issues/77) | Device adapter interface, unified OpenAPI docs, API tokens, Helm chart, demo reset tooling |
 
 **Planned outcomes**
@@ -30,7 +30,6 @@ Dates are targets, not guarantees. Priorities may shift based on community feedb
 - Touch-friendly operator flows and barcode / QR actions for reporting and traceability
 - OEE analysis by shift, workstation, work order and product model
 - Saved filters and CSV / Excel / PDF export in Production Reports
-- Shift calendar management backed by `mes_shift`
 - Unified API documentation through the gateway and scoped tokens for integrations
 - Kubernetes / Helm deployment reference and one-command demo data reset
 

@@ -65,3 +65,29 @@ export function updateWorkstation(data: any) {
 export function deleteWorkstation(id: number | string) {
   return request({ url: `/dashboard/workstation/${id}`, method: 'delete' })
 }
+
+// ==================== Device master data ====================
+export function createDevice(data: any) {
+  return request({ url: '/dashboard/device', method: 'post', data })
+}
+
+export function updateDevice(data: any) {
+  return request({ url: '/dashboard/device', method: 'put', data })
+}
+
+export function deleteDevice(deviceCode: string) {
+  return request({ url: `/dashboard/device/${encodeURIComponent(deviceCode)}`, method: 'delete' })
+}
+
+// ==================== Inventory center ====================
+export function getInventoryOverview(params?: {
+  keyword?: string
+  warehouse?: string
+  lowStock?: boolean
+}) {
+  return request({ url: '/dashboard/inventory/overview', method: 'get', params })
+}
+
+export function getInventoryTransactionPage(params?: any) {
+  return request({ url: '/dashboard/inventory/transaction/page', method: 'get', params })
+}

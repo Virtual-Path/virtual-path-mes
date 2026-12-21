@@ -38,8 +38,7 @@ public class DashboardController {
     @PostMapping("/device")
     @RequirePermission("device:control")
     public Result<DeviceStatus> createDevice(@RequestBody DeviceStatus device) {
-        dashboardService.createDevice(device);
-        return Result.ok(device);
+        return Result.ok(dashboardService.createDevice(device));
     }
 
     @Operation(summary = "批量创建设备")
@@ -96,8 +95,7 @@ public class DashboardController {
     @PutMapping("/device")
     @RequirePermission("device:control")
     public Result<DeviceStatus> updateDevice(@RequestBody DeviceStatus device) {
-        dashboardService.updateDevice(device);
-        return Result.ok(device);
+        return Result.ok(dashboardService.updateDevice(device));
     }
 
     @Operation(summary = "生产总览")

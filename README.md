@@ -65,7 +65,8 @@ The platform ships with a complete bilingual experience (**English / 简体中�
 
 | Capability | What it delivers |
 | --- | --- |
-| **Production Management** | Full work-order lifecycle — create, release, start, report, approve/reject, complete and close — with auto-numbering, auto-completion rules, report approval workflow and APS planning board (drag / resize / freeze / release / conflict detection / change log) |
+| **Production Management** | Full work-order lifecycle — create, release, start, report, approve/reject, complete and close — with auto-numbering, report approval workflow, product/BOM linkage, material issue & return against BOM requirements with inventory postings, automatic finished-goods receipt, and an APS planning board (drag / resize / freeze / release / conflict detection / change log) |
+| **Inventory & Master Data** | Material / BOM master data, multi-warehouse batch stock with locked quantities, inventory center with overview, low-stock alerts and transaction ledger, production lines / workstations, scheduling shifts & work calendar, and device master CRUD |
 | **Process & Routing** | Process templates with versioning, operation steps, parameter definitions and server-side parameter validation; publish / copy / edit history |
 | **Quality & Traceability** | Inspection records (IPQC / FQC / OQC plus legacy types), pending / pass / fail / rework flows, automatic defect records from reports, forward traceability by SN, and SPC with Western Electric rules and process capability indices |
 | **Industrial IoT & 3D Twin** | MQTT (EMQX) + Kafka ingestion through a .NET 8 gateway, WebSocket push, InfluxDB time-series history, Three.js 3D factory and equipment digital twin, live status / speed / temperature / utilization |
@@ -74,7 +75,7 @@ The platform ships with a complete bilingual experience (**English / 简体中�
 | **Insightful Dashboard** | Executive overview with system health strip, live KPI cards, AI production insights, interactive 3D factory overview, device speed comparison, status distribution and a horizontal device strip |
 | **Enterprise Security** | JWT authentication with shared Redis token blacklist, RBAC menu + button permissions, gateway rate limiting and CORS whitelist, password policy and BCrypt, explicit confirmation for AI write actions |
 | **System Settings** | Per-user preferences synced to `/auth/settings`: language, dark / light theme, compact density, motion, work-order & report rules, device thresholds, quality defaults, notification switches, auto-refresh, data retention and log level |
-| **Internationalization** | Complete English / Simplified Chinese UI built on `vue-i18n` with 1,400+ translation keys; instant language switching from the login page or system settings; Element Plus locale, page title and AI prompts follow the active language |
+| **Internationalization** | Complete English / Simplified Chinese UI built on `vue-i18n` with 1,700+ translation keys; instant language switching from the login page or system settings; Element Plus locale, page title and AI prompts follow the active language |
 | **Developer Experience** | Zero-dependency cross-platform launcher (`npm run dev`), automatic `.env` secret generation, Docker infrastructure orchestration, one-click database bootstrap with idempotent `V*.sql` migrations, CI build + smoke tests |
 
 ---
@@ -261,7 +262,7 @@ virtual-path-mes/
 ├── mes-device-simulator-wpf/       # WPF device simulator
 ├── mes-frontend/                   # Vue 3 + TypeScript frontend (3000)
 │   └── src/i18n/                   # vue-i18n setup and EN dictionaries
-├── sql/                            # init.sql + idempotent V*.sql migrations (through V18)
+├── sql/                            # init.sql + idempotent V*.sql migrations (through V20)
 ├── scripts/                        # Cross-platform dev launcher & CI smoke test
 ├── .github/                        # CI, CodeQL, issue / PR templates
 ├── docker-compose.yml              # Infrastructure: MySQL, Redis, InfluxDB, Kafka, EMQX

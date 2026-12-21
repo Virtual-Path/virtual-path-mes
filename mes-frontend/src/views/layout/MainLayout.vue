@@ -386,7 +386,9 @@ const menuGroups = computed<MG[]>(() => [
   { title: '基础数据', icon: 'Grid', items: [
     { path: '/production-line', title: '生产线', icon: 'Connection' },
     { path: '/workstation', title: '工位管理', icon: 'Location' },
+    { path: '/work-calendar', title: '班次与日历', icon: 'Calendar' },
     { path: '/material', title: '物料管理', icon: 'Box' },
+    { path: '/inventory', title: '库存中心', icon: 'Goods' },
     { path: '/bom', title: 'BOM管理', icon: 'List' },
   ]},
   { title: '系统管理', icon: 'Setting', items: [
