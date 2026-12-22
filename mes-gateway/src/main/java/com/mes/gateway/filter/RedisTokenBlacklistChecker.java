@@ -2,6 +2,8 @@ package com.mes.gateway.filter;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -17,9 +19,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * {@code com.mes.common.security.RedisTokenBlacklistChecker} 保持一致：
  * {@code auth:blacklist:<sha256(token)>}，TTL = Token 剩余有效期。</p>
  *
- * <p><b>Redis 不可用时的行为（显式约定）</b>：降级为「未拉黑」，放行请求并输出 WARN。
- * 与项目内既有降级口径（登录失败计数、黑名单写入）一致，同时通过
- * {@link #WARN_INTERVAL_MILLIS} 节流避免 Redis 宕机时刷屏——降级绝不静默。</p>
+ * <p><b>Redis 不可用时的行为（显式约定）</b>：默认 fail-closed，返回错误由网关拒绝请求
+ * （避免登出黑名单失效被绕过）；可通过 {@code mes.security.blacklist.fail-closed=false}
+ * 显式降级为放行并输出节流 WARN。降级绝不静默。</p>
  */
 @Slf4j
 @Component
@@ -32,11 +34,20 @@ public class RedisTokenBlacklistChecker implements TokenBlacklistChecker {
     private static final long WARN_INTERVAL_MILLIS = 10_000L;
 
     private final ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider;
+    private final boolean failClosed;
 
     private final AtomicLong lastWarnAt = new AtomicLong(0);
 
-    public RedisTokenBlacklistChecker(ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider) {
+    @Autowired
+    public RedisTokenBlacklistChecker(ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider,
+                                      @Value("${mes.security.blacklist.fail-closed:true}") boolean failClosed) {
         this.redisTemplateProvider = redisTemplateProvider;
+        this.failClosed = failClosed;
+    }
+
+    /** 兼容测试与默认装配：fail-closed */
+    RedisTokenBlacklistChecker(ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider) {
+        this(redisTemplateProvider, true);
     }
 
     @Override
@@ -46,12 +57,20 @@ public class RedisTokenBlacklistChecker implements TokenBlacklistChecker {
         }
         ReactiveStringRedisTemplate redisTemplate = redisTemplateProvider.getIfAvailable();
         if (redisTemplate == null) {
-            warnThrottled("网关未装配 ReactiveStringRedisTemplate，跳过 Token 黑名单检查");
+            if (failClosed) {
+                warnThrottled("网关未装配 ReactiveStringRedisTemplate，fail-closed 拒绝请求");
+                return Mono.error(new IllegalStateException("Token 黑名单检查不可用"));
+            }
+            warnThrottled("网关未装配 ReactiveStringRedisTemplate，已显式配置降级放行");
             return Mono.just(Boolean.FALSE);
         }
         return redisTemplate.hasKey(TOKEN_BLACKLIST_KEY + sha256(token))
                 .onErrorResume(e -> {
-                    warnThrottled("查询 Token 黑名单失败（Redis 不可用，降级为不阻断请求）: " + e.getMessage());
+                    if (failClosed) {
+                        warnThrottled("查询 Token 黑名单失败（Redis 不可用，fail-closed 拒绝请求）: " + e.getMessage());
+                        return Mono.error(e);
+                    }
+                    warnThrottled("查询 Token 黑名单失败（Redis 不可用，已显式配置降级放行）: " + e.getMessage());
                     return Mono.just(Boolean.FALSE);
                 })
                 .defaultIfEmpty(Boolean.FALSE);

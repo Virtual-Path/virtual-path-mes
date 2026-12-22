@@ -12,6 +12,20 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
+## 未发布（2026-12-22）
+
+### 安全加固
+
+- **MQTT/EMQX 认证与 ACL**：EMQX 启用用户名口令认证（`mes-gateway` 订阅账号、`mes-device` 发布账号），由容器入口脚本根据环境变量密钥渲染启动 CSV；默认拒绝 ACL 仅允许订阅/发布 `mes/device/+/data`、`mes/device/+/status`，禁止匿名访问；MQTT 1883 默认仅绑定 `127.0.0.1`（局域网设备需显式设置 `MQTT_BIND_ADDRESS` 并启用 TLS/防火墙）；设备网关与 WPF 模拟器均携带凭据
+- **注册与 RBAC**：公开 `/auth/register` 默认关闭（`AUTH_REGISTRATION_ENABLED=false`）；为看板、告警、基础数据、物料、BOM、库存与班次日历接口增加显式读权限（`dashboard`、`device:view`、`report:view`、`basic:view`、`inventory:view`），同步前端路由/菜单权限与角色分配
+- **Token 吊销与账号状态**：新增 `sys_user.token_version`（`sql/V21__security_hardening.sql`，同步 `sql/init.sql`）；JWT 携带 `tokenVersion`；网关/Java 服务/AI 拒绝旧 Token 并实时校验账号状态、删除标记与 Token 版本；改密、管理员重置密码、角色变更、禁用账号会立即吊销此前全部 Token；Redis 黑名单校验默认 fail-closed
+- **管理员用户管理加固**：使用校验 DTO 替代直接绑定实体，创建/更新/重置密码均执行 `PasswordPolicy`，校验角色存在性，限制可修改字段，密码/角色/状态变更递增 Token 版本，并禁止删除当前登录账号
+- **AI 服务加固**：AI 全部接口实时校验账号状态/Token 版本/RBAC 权限码；AI 分析改为通过用户 JWT 调用后端 API 读取设备/工艺数据，不再直连 MySQL 绕过权限；确认令牌绑定用户+工具+参数+有效期且一次性消费（防重放）；Pickle 模型回退默认禁用并从仓库移除 `.pkl` 文件；错误/异常信息脱敏；默认监听地址改为 `127.0.0.1`（容器内显式设置 `AI_HOST=0.0.0.0`）
+- **前端/基础设施**：nginx 下发 CSP、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy` 安全响应头；`.env.example`、`scripts/dev.mjs`、Docker Compose 与 CI 同步新增必填 MQTT 密钥
+- **测试与文档**：新增后端 Token 版本/状态校验、注册开关、管理员用户安全与 fail-closed 黑名单测试；新增 AI 确认令牌绑定/过期/重放、RBAC、后端 API 取数、错误脱敏与 Pickle 开关测试；同步更新双语安全/开发/部署/数据库/模块文档
+
+---
+
 ## 未发布（2026-12-21）
 
 ### MES 基础功能补齐

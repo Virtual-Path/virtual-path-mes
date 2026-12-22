@@ -47,4 +47,7 @@ public class User extends BaseEntity {
     /** 角色ID（关联 sys_role.id），权限码按 role_id 解析 */
     @com.fasterxml.jackson.annotation.JsonIgnore
     private Long roleId;
+    /** Token 版本号：改密/管理员重置密码/角色或状态变更后递增，旧 Token 立即失效 */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Integer tokenVersion;
 }

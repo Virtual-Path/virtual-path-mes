@@ -106,15 +106,24 @@ class RedisTokenBlacklistCheckerTest {
     }
 
     @Test
-    void redisDown_degradesGracefullyWithoutThrowing() throws Exception {
+    void redisDown_failsClosedByDefault() throws Exception {
         String token = newToken(60_000L);
         when(redisTemplate.hasKey(anyString()))
                 .thenThrow(new RedisConnectionFailureException("redis down"));
-        // 降级语义：放行（返回 false）且不抛异常，保证业务可用
-        assertFalse(checker.isTokenBlacklisted(token));
+        // 默认 fail-closed：Redis 不可用时拒绝（返回 true），避免登出黑名单被绕过
+        assertTrue(checker.isTokenBlacklisted(token));
 
         when(redisTemplate.opsForValue()).thenThrow(new RedisConnectionFailureException("redis down"));
         assertFalse(checker.blacklist(token));
+    }
+
+    @Test
+    void redisDown_degradesOnlyWhenExplicitlyConfigured() throws Exception {
+        org.springframework.test.util.ReflectionTestUtils.setField(checker, "failClosed", false);
+        String token = newToken(60_000L);
+        when(redisTemplate.hasKey(anyString()))
+                .thenThrow(new RedisConnectionFailureException("redis down"));
+        assertFalse(checker.isTokenBlacklisted(token));
     }
 
     @Test

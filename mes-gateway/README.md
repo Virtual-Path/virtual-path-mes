@@ -7,7 +7,7 @@ Unified entry point built on Spring Cloud Gateway, with end-to-end JWT authentic
 ## Features
 
 - **Unified Routing**: `/api/**` prefix routes to 6 backend services (StripPrefix=1; StripPrefix=2 for the AI service)
-- **Global JWT Authentication** (`JwtAuthGlobalFilter`): except for login/registration/health check, all requests must carry `Authorization: Bearer <JWT>`; missing/invalid tokens return 401
+- **Global JWT Authentication** (`JwtAuthGlobalFilter`): except for login/registration/health check, all requests must carry `Authorization: Bearer <JWT>` with a numeric `tokenVersion` claim; missing/invalid tokens return 401; the shared Redis blacklist check fails closed by default when Redis is unavailable
 - **User Identity Propagation**: after successful verification, injects `X-User-Id` / `X-User-Name` / `X-User-Role` request headers into the backend
 - **CORS Whitelist**: `CORS_ALLOWED_ORIGINS` (default `http://localhost:3000,http://localhost:5173`) + credentials
 - **Auth Rate Limiting**: Redis-backed `RequestRateLimiter` on `/api/auth/login` (5 req/min, burst 5) and `/api/auth/register` (3 req/min, burst 3); `X-Forwarded-For` is ignored unless `RATE_LIMIT_TRUST_FORWARDED_FOR=true`
@@ -71,4 +71,4 @@ src/main/java/com/mes/gateway/
 - [Development Guide](../docs/DEVELOPMENT.md)
 - [Security Policy](../SECURITY.md)
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

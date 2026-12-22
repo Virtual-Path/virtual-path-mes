@@ -318,12 +318,20 @@ public partial class MainWindow : Window
             int port = int.TryParse(mqttPortInput.Text.Trim(), out var p) ? p : 1883;
             string deviceCode = devIdInput.Text.Trim();
 
-            var options = new MqttClientOptionsBuilder()
+            var optionsBuilder = new MqttClientOptionsBuilder()
                 .WithTcpServer(host, port)
                 .WithClientId($"mes-simulator-{deviceCode}-{Guid.NewGuid().ToString("N")[..8]}")
                 .WithCleanSession()
-                .WithTimeout(TimeSpan.FromSeconds(10))
-                .Build();
+                .WithTimeout(TimeSpan.FromSeconds(10));
+
+            // EMQX 已启用认证/ACL：使用 mes-device 账号发布遥测主题
+            string mqttUsername = mqttUsernameInput.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(mqttUsername))
+            {
+                optionsBuilder = optionsBuilder.WithCredentials(mqttUsername, mqttPasswordInput.Password);
+            }
+
+            var options = optionsBuilder.Build();
 
             _mqttClient.ConnectedAsync += args =>
             {
@@ -1196,6 +1204,7 @@ public partial class MainWindow : Window
                 ApiServer = apiServerInput.Text,
                 MqttServer = mqttServerInput.Text,
                 MqttPort = mqttPortInput.Text,
+                MqttUsername = mqttUsernameInput.Text,
                 BatchCount = batchCountInput.Text,
                 Scenario = cmbScenario.SelectedItem is ComboBoxItem si ? si.Tag?.ToString() : "正常运行",
                 SendIntervalMs = cmbSendInterval.SelectedItem is ComboBoxItem ii ? ii.Tag?.ToString() : "2000",
@@ -1224,6 +1233,7 @@ public partial class MainWindow : Window
             if (cfg.TryGetValue("ApiServer", out var api) && !string.IsNullOrWhiteSpace(api)) apiServerInput.Text = api;
             if (cfg.TryGetValue("MqttServer", out var mqtt) && !string.IsNullOrWhiteSpace(mqtt)) mqttServerInput.Text = mqtt;
             if (cfg.TryGetValue("MqttPort", out var port) && !string.IsNullOrWhiteSpace(port)) mqttPortInput.Text = port;
+            if (cfg.TryGetValue("MqttUsername", out var mqttUser) && !string.IsNullOrWhiteSpace(mqttUser)) mqttUsernameInput.Text = mqttUser;
             if (cfg.TryGetValue("BatchCount", out var bc) && !string.IsNullOrWhiteSpace(bc)) batchCountInput.Text = bc;
             if (cfg.TryGetValue("SendIntervalMs", out var si))
             {

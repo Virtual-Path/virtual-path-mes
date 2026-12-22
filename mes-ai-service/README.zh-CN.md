@@ -73,7 +73,7 @@ docker run -p 127.0.0.1:8087:8087 \
 
 > 说明：镜像默认官方 PyPI 源，国内构建可用 `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`。
 > 容器内建表自动完成（`CREATE TABLE IF NOT EXISTS`），无需手工导入 SQL。
-> 模型文件位于 `src/models/saved_models/`：优先加载 ONNX，缺失时回退到已修复的 pickle 推理实现。
+> 模型文件位于 `src/models/saved_models/`：优先加载 ONNX；旧版 Pickle 回退默认禁用，仅可通过 `AI_ALLOW_PICKLE_MODEL=true` 显式开启（不推荐，仓库不再提交 `.pkl` 文件）。
 
 ### 本地开发
 ```bash
@@ -211,12 +211,12 @@ curl -X POST http://localhost:8087/api/v1/llm/analyze \
 
 ```yaml
 server:
-  host: "0.0.0.0"          # 可用环境变量 AI_HOST / AI_PORT 覆盖
+  host: "127.0.0.1"        # 默认仅回环监听；容器镜像内通过 AI_HOST=0.0.0.0 开放
   port: 8087
 
 model:
   quality:
-    onnx_path: "src/models/saved_models/quality_predict.onnx"    # onnx 缺失时自动回退 .pkl
+    onnx_path: "src/models/saved_models/quality_predict.onnx"    # 默认禁用 Pickle 回退，仅 AI_ALLOW_PICKLE_MODEL=true 时启用
     version: "1.0.0"
   production:
     onnx_path: "src/models/saved_models/output_predict.onnx"
@@ -264,7 +264,7 @@ mes-ai-service/
 │   ├── models/             # 模型加载与推理
 │   │   ├── prediction_model.py   # 质量预测模型（优先 ONNX，缺失自动回退 pkl）
 │   │   ├── regression_model.py   # 产量预测模型
-│   │   └── saved_models/         # 模型文件（.pkl 与 .onnx 均已入库，开箱即用）
+│   │   └── saved_models/         # ONNX 模型文件（默认禁用 Pickle 回退）
 │   ├── services/            # 业务逻辑
 │   │   ├── quality_predictor.py   # 质量预测服务
 │   │   ├── inference_service.py   # 推理服务

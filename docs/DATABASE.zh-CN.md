@@ -33,6 +33,7 @@
 | status | int | 状态: 1在职 0离职 | DEFAULT 1 |
 | role | varchar(20) | 角色字符串 | DEFAULT 'USER' |
 | role_id | bigint | 角色ID(关联sys_role) | INDEX |
+| token_version | int | Token 版本号：改密/重置密码/角色或状态变更时递增，使旧 Token 全部失效 | NOT NULL, DEFAULT 0 |
 | create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
 | update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
 | deleted | int | 逻辑删除 | DEFAULT 0 |
@@ -84,6 +85,8 @@
 | deleted_time | datetime | 删除时间 | |
 | deleted_by | bigint | 删除人ID | |
 | version | int | 乐观锁 | DEFAULT 0 |
+
+> **V21 读权限**：`basic:view` 保护生产线 / 工位 / 物料 / BOM / 班次与日历读接口，`inventory:view` 保护库存读接口；内置角色默认分配为 ADMIN（全部）、MANAGER（两项）、ENGINEER（两项）、USER（`basic:view`）、QC（`basic:view`）。
 
 ---
 
@@ -743,7 +746,7 @@ BOM 明细行，关联物料主数据。
 | migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
 | applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` 记录，使全新安装与旧库升级最终都包含相同的 32 张表。
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` 记录，使全新安装与旧库升级最终都包含相同的 32 张表。
 
 ---
 
@@ -807,6 +810,7 @@ erDiagram
         varchar username
         varchar real_name
         varchar role
+        int token_version
     }
     wo_work_order {
         bigint id PK
@@ -1023,11 +1027,11 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 2 |
+| schema_migration_marker | 3 |
 | sys_menu | 0 |
-| sys_permission | 28 |
+| sys_permission | 30 |
 | sys_role | 5 |
-| sys_role_permission | 63 |
+| sys_role_permission | 71 |
 | sys_user | 5 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
@@ -1068,9 +1072,9 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V20`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V21`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1097,7 +1101,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V18 | 2026-12-18 | `wo_work_report` 新增 `audit_status` / `audit_remark` / `audit_by` / `audit_time` 报工审核字段，历史记录默认标记为 `APPROVED`（幂等） |
 | V19 | 2026-12-20 | 新增 `bom_item.update_time`；将旧中文 `material_type` 规范为 `RAW/SEMI/FINISHED/SUPPLY`；对齐 `bom` / `mes_production_line` / `mes_workstation` 状态与 `inventory_transaction.reference_type` 注释；确保升级路径存在 `schema_migration_marker`（幂等） |
 | V20 | 2026-12-21 | 为 `wo_work_order` 新增 `product_id` / `bom_id` / `finished_stock_posted` 及索引；创建 `wo_material_issue` 记录工单领料 / 退料汇总（幂等） |
+| V21 | 2026-12-22 | 新增 `sys_user.token_version` 实现旧 Token 立即吊销；新增 `basic:view` / `inventory:view` 读权限及内置角色分配（幂等） |
 
 ---
 
-*最后更新: 2026-12-21*
+*最后更新: 2026-12-22*

@@ -3,6 +3,7 @@ package com.mes.dashboard.controller;
 import com.mes.dashboard.entity.AlarmEvent;
 import com.mes.dashboard.service.AlarmService;
 import com.mes.common.result.Result;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -18,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/alarm")
 @RequiredArgsConstructor
+@RequirePermission("device:view")
 public class AlarmController {
 
     private final AlarmService alarmService;

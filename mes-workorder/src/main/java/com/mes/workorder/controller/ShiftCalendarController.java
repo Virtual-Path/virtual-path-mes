@@ -1,6 +1,7 @@
 package com.mes.workorder.controller;
 
 import com.mes.common.result.Result;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import com.mes.workorder.dto.ShiftDTO;
 import com.mes.workorder.dto.WorkCalendarDayDTO;
@@ -31,6 +32,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/workorder")
 @RequiredArgsConstructor
+@RequirePermission("basic:view")
 @Tag(name = "班次与日历", description = "排产班次与工作日历维护")
 public class ShiftCalendarController {
 

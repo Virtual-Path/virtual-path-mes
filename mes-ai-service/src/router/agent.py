@@ -8,7 +8,7 @@ import logging
 import yaml
 import os
 
-from src.security import current_user, verify_token
+from src.security import current_user, require_permission, verify_token
 from src.services.llm_service import get_llm_service
 from src.services.knowledge_base import KnowledgeBase
 from src.services.agent_service import AgentService
@@ -37,7 +37,11 @@ llm_service = get_llm_service(config)
 kb = KnowledgeBase()
 agent_service = AgentService(llm_service, knowledge_base=kb)
 
-router = APIRouter(prefix="/api/v1/agent", tags=["AI 生产助理"])
+router = APIRouter(
+    prefix="/api/v1/agent",
+    tags=["AI 生产助理"],
+    dependencies=[Depends(require_permission("dashboard"))],
+)
 
 def get_user_id(payload: Dict[str, Any] = Depends(verify_token)) -> str:
     """从已校验的 JWT 提取调用者身份。

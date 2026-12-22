@@ -12,7 +12,7 @@ import yaml
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
 
-from src.security import current_user, verify_token
+from src.security import current_user, require_permission, verify_token
 from src.services.form_check import ENTITY_TYPES, build_llm_prompt, check_form
 from src.services.llm_service import get_llm_service
 
@@ -26,7 +26,11 @@ except Exception:
     config = {"llm": {"model": "glm-4-flash"}}
 
 llm_service = get_llm_service(config)
-router = APIRouter(prefix="/api/v1/form-check", tags=["AI 表单检查"])
+router = APIRouter(
+    prefix="/api/v1/form-check",
+    tags=["AI 表单检查"],
+    dependencies=[Depends(require_permission("basic:view"))],
+)
 
 MAX_PAYLOAD_CHARS = 6000
 

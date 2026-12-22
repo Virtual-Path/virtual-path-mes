@@ -6,9 +6,9 @@
 
 ## 功能
 
-- **登录/注册**：BCrypt 密码校验，签发 JWT（HS256/384/512 由密钥长度决定）
-- **登录保护**：Redis 失败计数 + Token 黑名单（15 分钟窗口内连续失败 5 次锁定 15 分钟，Redis 异常时本地内存兜底）；登出/改密后 Token 立即加入黑名单
-- **用户管理**：创建/更新（密码 BCrypt 加密）/列表/角色分配
+- **登录/注册**：BCrypt 密码校验，签发携带 `tokenVersion` 声明的 JWT（HS256/384/512 由密钥长度决定）；公开自助注册默认关闭（`AUTH_REGISTRATION_ENABLED=false`）
+- **登录保护**：Redis 失败计数 + Token 黑名单（15 分钟窗口内连续失败 5 次锁定 15 分钟，Redis 异常时本地内存兜底）；登出将当前 Token 加入黑名单，改密/重置密码、角色变更、禁用账号会递增 `token_version` 并立即使全部旧 Token 失效
+- **用户管理**：创建/更新/重置密码/列表/角色分配均使用校验 DTO、服务端 `PasswordPolicy`、角色存在性校验与 BCrypt 加密
 - **角色权限**：角色 CRUD、权限分配（分配后即时清除权限缓存）
 - **菜单管理**：按当前用户权限码过滤菜单（ADMIN 全量），管理员 CRUD
 - **权限码查询**：`/auth/user/permissions`（前端 v-permission 指令数据源）
@@ -26,7 +26,7 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · jjwt · Knife4j
 | 方法 | 路径 | 说明 | 鉴权 |
 |------|------|------|------|
 | POST | `/auth/login` | 登录（返回 token + 用户信息） | 白名单 |
-| POST | `/auth/register` | 注册 | 白名单 |
+| POST | `/auth/register` | 注册（默认关闭，需 `AUTH_REGISTRATION_ENABLED=true` 开启） | 白名单 |
 | POST | `/auth/logout` | 登出（当前 Token 加入黑名单） | Bearer |
 | GET | `/auth/info` | 当前用户信息 | Bearer |
 | PUT | `/auth/profile` | 更新个人资料 | Bearer |
@@ -66,4 +66,4 @@ src/main/java/com/mes/auth/
 - [数据库设计（sys_user/sys_role/sys_permission/sys_menu）](../docs/DATABASE.zh-CN.md)
 - [安全设计](../SECURITY.zh-CN.md)
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-22*

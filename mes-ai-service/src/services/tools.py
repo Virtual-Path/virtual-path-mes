@@ -3,9 +3,13 @@
 import asyncio
 import hashlib
 import hmac
+import json
 import logging
 import os
-from typing import Dict, Any, List, Optional
+import secrets
+import threading
+import time
+from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime
 
 import httpx
@@ -63,26 +67,106 @@ READ_ONLY_TOOLS = frozenset(name for name, m in TOOL_META.items() if not m.get("
 #: 真正执行仍需调用方显式确认）
 _CONFIRM_SECRET = os.environ.get("JWT_SECRET", "").encode() or os.urandom(32)
 
+#: 确认令牌有效期（秒）与一次性消费记录（防重放）
+_CONFIRM_TTL_SECONDS = max(30, int(os.getenv("AI_CONFIRM_TTL_SECONDS", "300") or 300))
+_USED_CONFIRM_TOKENS: Dict[str, float] = {}
+_USED_CONFIRM_LOCK = threading.Lock()
+_MAX_USED_CONFIRM_TOKENS = 5000
+
 
 def is_mutating_tool(func_name: str) -> bool:
     return func_name in MUTATING_TOOLS
 
 
-def build_confirmation_token(func_name: str, args: Dict[str, Any]) -> str:
-    """为待确认的变更操作生成确定性令牌 —— 客户端批准时需原样回传。
+def _confirm_payload(func_name: str, args: Dict[str, Any], user_id: str,
+                     exp: int, nonce: str) -> str:
+    clean_args = {k: v for k, v in (args or {}).items() if k != "confirmation_token"}
+    args_json = json.dumps(clean_args, sort_keys=True, ensure_ascii=False, default=str)
+    return f"{user_id}|{func_name}|{exp}|{nonce}|{args_json}"
 
+
+def build_confirmation_token(
+    func_name: str,
+    args: Dict[str, Any],
+    user_id: str = "",
+    ttl_seconds: Optional[int] = None,
+    now: Optional[float] = None,
+) -> str:
+    """为待确认的变更操作生成令牌：绑定用户 + 工具 + 参数 + 过期时间 + 随机 nonce。
+
+    格式 ``<hmac>.<exp>.<nonce>``（不透明字符串，前端原样回传即可）。
     计算时排除 confirmation_token 本身，否则确认调用会因 args 变化导致令牌永远无法匹配。
     """
-    import json
+    exp = int((time.time() if now is None else now) + (
+        _CONFIRM_TTL_SECONDS if ttl_seconds is None else ttl_seconds
+    ))
+    nonce = secrets.token_hex(8)
+    payload = _confirm_payload(func_name, args, str(user_id or ""), exp, nonce)
+    mac = hmac.new(_CONFIRM_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    return f"{mac}.{exp}.{nonce}"
 
-    clean_args = {k: v for k, v in (args or {}).items() if k != "confirmation_token"}
-    payload = f"{func_name}|{json.dumps(clean_args, sort_keys=True, ensure_ascii=False, default=str)}"
-    return hmac.new(_CONFIRM_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+
+def _verify_confirmation_token(
+    func_name: str,
+    args: Dict[str, Any],
+    token: Any,
+    user_id: str,
+    now: Optional[float] = None,
+) -> Optional[Tuple[int, str]]:
+    """校验令牌签名、用户绑定与有效期；通过返回 (exp, nonce)，否则返回 None。"""
+    if not isinstance(token, str):
+        return None
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None
+    mac, exp_text, nonce = parts
+    if not mac or not nonce:
+        return None
+    try:
+        exp = int(exp_text)
+    except (TypeError, ValueError):
+        return None
+    current = time.time() if now is None else now
+    if exp <= current:
+        return None
+    payload = _confirm_payload(func_name, args, str(user_id or ""), exp, nonce)
+    expected = hmac.new(_CONFIRM_SECRET, payload.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(expected, mac):
+        return None
+    return exp, nonce
+
+
+def _consume_confirmation_nonce(nonce: str, exp: int, now: Optional[float] = None) -> bool:
+    """一次性消费 nonce：优先 Redis（多实例），不可用时降级为进程内有界去重表。"""
+    current = time.time() if now is None else now
+    ttl = max(1, int(exp - current))
+    try:
+        from src.services.redis_store import redis_store
+        if redis_store.enabled and redis_store.client is not None:
+            key = "ai:confirm:used:" + hashlib.sha256(nonce.encode("utf-8")).hexdigest()
+            if redis_store.client.set(key, "1", nx=True, ex=ttl):
+                return True
+            return False
+    except Exception as e:
+        logger.warning("Redis 确认令牌防重放检查失败，降级为进程内去重: %s", e)
+
+    with _USED_CONFIRM_LOCK:
+        expired = [k for k, v in _USED_CONFIRM_TOKENS.items() if v <= current]
+        for k in expired:
+            _USED_CONFIRM_TOKENS.pop(k, None)
+        if nonce in _USED_CONFIRM_TOKENS:
+            return False
+        if len(_USED_CONFIRM_TOKENS) >= _MAX_USED_CONFIRM_TOKENS:
+            oldest = min(_USED_CONFIRM_TOKENS, key=_USED_CONFIRM_TOKENS.get)
+            _USED_CONFIRM_TOKENS.pop(oldest, None)
+        _USED_CONFIRM_TOKENS[nonce] = exp
+        return True
 
 
 def _safe_request(method: str, url: str, **kwargs) -> Dict[str, Any]:
     """统一 HTTP 调用 — 超时与错误规范化，绝不抛异常到编排层。
-    透传当前用户 JWT，保证调用后端接口时通过鉴权。"""
+    透传当前用户 JWT，保证调用后端接口时通过鉴权。
+    对外错误信息脱敏，不暴露内部地址、异常栈或上游响应细节。"""
     kwargs.setdefault("timeout", _HTTP_TIMEOUT)
     _attach_auth(kwargs)
     try:
@@ -90,9 +174,19 @@ def _safe_request(method: str, url: str, **kwargs) -> Dict[str, Any]:
             resp = client.request(method, url, **kwargs)
             resp.raise_for_status()
             return {"success": True, "data": resp.json()}
+    except httpx.HTTPStatusError as e:
+        status = e.response.status_code if e.response is not None else 0
+        logger.warning("工具请求失败 %s %s: HTTP %s", method, url, status)
+        if status == 403:
+            message = "无权限访问该资源"
+        elif status == 404:
+            message = "请求的资源不存在"
+        else:
+            message = "后端服务响应异常"
+        return {"success": False, "error": message, "data": None}
     except Exception as e:
-        logger.warning(f"工具请求失败 {method} {url}: {e}")
-        return {"success": False, "error": f"后端服务不可用或响应异常: {e}", "data": None}
+        logger.warning("工具请求失败 %s %s: %s", method, url, e)
+        return {"success": False, "error": "后端服务不可用", "data": None}
 
 
 async def _safe_request_async(method: str, url: str, **kwargs) -> Dict[str, Any]:
@@ -103,9 +197,19 @@ async def _safe_request_async(method: str, url: str, **kwargs) -> Dict[str, Any]
             resp = await client.request(method, url, **kwargs)
             resp.raise_for_status()
             return {"success": True, "data": resp.json()}
+    except httpx.HTTPStatusError as e:
+        status = e.response.status_code if e.response is not None else 0
+        logger.warning("工具请求失败 %s %s: HTTP %s", method, url, status)
+        if status == 403:
+            message = "无权限访问该资源"
+        elif status == 404:
+            message = "请求的资源不存在"
+        else:
+            message = "后端服务响应异常"
+        return {"success": False, "error": message, "data": None}
     except Exception as e:
-        logger.warning(f"工具请求失败 {method} {url}: {e}")
-        return {"success": False, "error": f"后端服务不可用或响应异常: {e}", "data": None}
+        logger.warning("工具请求失败 %s %s: %s", method, url, e)
+        return {"success": False, "error": "后端服务不可用", "data": None}
 
 
 def _attach_auth(kwargs: Dict[str, Any]) -> None:
@@ -688,7 +792,7 @@ async def call_get_all_device_health(headers: Optional[Dict] = None) -> Dict:
 
 
 async def call_get_device_alarms(device_code: str, headers: Optional[Dict] = None) -> Dict:
-    result = await _safe_request_async("GET", f"{MES_BASE_URL}/dashboard/alarm/list", headers=headers or {})
+    result = await _safe_request_async("GET", f"{MES_BASE_URL}/alarm", headers=headers or {})
     if not result["success"]:
         return result
     all_alarms = result["data"].get("data", [])
@@ -755,6 +859,7 @@ async def execute_tool(
     args: Dict[str, Any],
     headers: Optional[Dict] = None,
     confirmed: bool = False,
+    user_id: str = "",
 ) -> Dict[str, Any]:
     """统一工具执行器 — 变更需确认 + 超时保护 + 参数校验 + 错误规范化
 
@@ -763,7 +868,7 @@ async def execute_tool(
     变更类工具（MUTATING_TOOLS，如 create_work_order）在 ``confirmed=False`` 时
     **不会执行**，而是返回 ``pending_confirmation`` + ``confirmation_token``，
     必须由客户端显式批准并回传令牌后才会真正调用后端写接口。
-    这防止被提示注入的设备告警/名称/知识库内容诱导 Agent 静默创建工单。
+    令牌绑定调用者 user_id、工具名、参数与过期时间，且只能消费一次（防重放）。
     """
     if func_name == "query_device_docs":
         # 知识库工具由调用方（AgentService）注入 KnowledgeBase 实例执行
@@ -775,24 +880,33 @@ async def execute_tool(
 
     # ---- 变更类工具：强制人工确认闸门 ----
     if is_mutating_tool(func_name):
-        token = build_confirmation_token(func_name, args)
         if not confirmed:
+            token = build_confirmation_token(func_name, args, user_id=user_id)
             return {
                 "success": False,
                 "pending_confirmation": True,
                 "tool": func_name,
                 "args": args,
                 "confirmation_token": token,
+                "expires_in": _CONFIRM_TTL_SECONDS,
                 "error": (
                     f"工具 {func_name} 会修改 MES 数据，已暂停执行，"
                     "需操作人确认后才会生效。"
                 ),
             }
         supplied = args.get("confirmation_token")
-        if not supplied or supplied != token:
+        verified = _verify_confirmation_token(func_name, args, supplied, user_id)
+        if verified is None:
             return {
                 "success": False,
-                "error": "确认令牌无效或参数已变更，请重新发起该操作",
+                "error": "确认令牌无效、已过期或参数已变更，请重新发起该操作",
+                "tool": func_name,
+            }
+        exp, nonce = verified
+        if not _consume_confirmation_nonce(nonce, exp):
+            return {
+                "success": False,
+                "error": "确认令牌已使用，请勿重复提交",
                 "tool": func_name,
             }
 
@@ -811,5 +925,5 @@ async def execute_tool(
         logger.error("工具 %s 上游不可用: %s", func_name, e)
         return {"success": False, "upstream_error": True, "error": str(e), "detail": e.detail}
     except Exception as e:
-        logger.error(f"工具 {func_name} 执行失败: {e}")
-        return {"success": False, "error": f"工具 {func_name} 执行失败: {e}"}
+        logger.error("工具 %s 执行失败: %s", func_name, e)
+        return {"success": False, "error": f"工具 {func_name} 执行失败，请稍后重试"}

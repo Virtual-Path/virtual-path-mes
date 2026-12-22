@@ -3,6 +3,7 @@ package com.mes.dashboard.controller;
 import com.mes.common.entity.Bom;
 import com.mes.common.entity.BomItem;
 import com.mes.common.result.Result;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import com.mes.dashboard.service.BomService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,6 +24,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/dashboard/bom")
 @RequiredArgsConstructor
+@RequirePermission("basic:view")
 @Tag(name = "BOM管理", description = "物料清单与BOM行项管理")
 public class BomController {
 

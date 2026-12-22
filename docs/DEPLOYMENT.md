@@ -114,7 +114,7 @@ The first run pulls base images and builds them (see [§5](#5-image-and-build-ac
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V20, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
+**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V21, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
 
 ```bash
 # Example: run only V14 (the same applies to the other V*.sql files, in ascending version order)
@@ -145,10 +145,16 @@ Open `http://<SERVER_IP>:3000` or your tunnel domain in a browser, log in, and v
 | `REDIS_PASSWORD` | Yes | - | Redis password (compose enables `--requirepass`, shared by the Java gateway/services and AI) |
 | `INFLUXDB_ADMIN_PASSWORD` | Yes | - | InfluxDB administrator password (used for container initialization) |
 | `INFLUXDB_TOKEN` | Yes | - | InfluxDB API token (the dashboard service reads/writes time-series data; compose refuses to start if missing) |
-| `EMQX_DEFAULT_PASSWORD` | Yes | - | EMQX console / device access password |
+| `EMQX_DEFAULT_PASSWORD` | Yes | - | EMQX dashboard console password |
+| `MQTT_GATEWAY_PASSWORD` | Yes | - | MQTT password for the `mes-gateway` subscriber account (EMQX built-in database auth + ACL) |
+| `MQTT_DEVICE_PASSWORD` | Yes | - | MQTT password for the `mes-device` publisher account (devices / simulators) |
 | `ZHIPU_API_KEY` | Recommended | - | Zhipu AI key; if left empty, LLM chat/insights degrade (predictions and analytics are unaffected) |
 | `CORS_ALLOWED_ORIGINS` | - | See `mes-gateway` configuration | Gateway CORS whitelist (comma-separated, wildcards supported; override it with your own domain in production) |
-| `AI_HOST` / `AI_PORT` | - | `0.0.0.0` / `8087` | AI service listen overrides |
+| `AUTH_REGISTRATION_ENABLED` | - | `false` | Enable public self-registration; keep disabled unless self-service signup is explicitly required |
+| `AI_HOST` / `AI_PORT` | - | `127.0.0.1` / `8087` | AI service listen overrides (containers set `AI_HOST=0.0.0.0` explicitly) |
+| `AI_CONFIRM_TTL_SECONDS` | - | `300` | AI mutating-tool confirmation token lifetime in seconds |
+| `AI_ALLOW_PICKLE_MODEL` | - | `false` | Allow legacy Pickle model fallback when ONNX is missing (not recommended) |
+| `MQTT_BIND_ADDRESS` | - | `127.0.0.1` | Host bind address for EMQX MQTT 1883; set `0.0.0.0` only for LAN devices behind TLS/firewall controls |
 
 > Container-to-container variables (`MYSQL_HOST`/`REDIS_HOST`/`KAFKA_BOOTSTRAP_SERVERS`/`MES_*_URI`, etc.) are injected centrally through the compose `x-common-env` anchor; **there is no need to set them in `.env`, and you should not**. For local development, you can use `npm run dev` to automatically generate random secrets in `.env` and orchestrate the infrastructure (see the [Development Guide](DEVELOPMENT.md)).
 
@@ -199,6 +205,7 @@ Build-time variables are injected through compose `build.args` (`.env.production
 - `/api/` reverse proxy to the gateway (standard WebSocket upgrade configuration, path `/api/ws/dashboard`)
 - `X-Forwarded-Proto` pass-through for Cloudflare Flexible SSL (so the backend correctly detects https)
 - `client_max_body_size 20m`, `server_tokens off`, `/health` liveness probe
+- Security response headers: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (also applied to static asset responses)
 
 ### 6.2 nginx Already Installed on the Host
 
@@ -283,9 +290,9 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 | 3000 | Frontend (nginx) | Public (via Tunnel) |
 | 9090 | Gateway | Optional direct access; intranet only recommended |
 | 8081-8085, 8087 | Backend/AI microservices | Container network only |
-| 3306/6379/9092/2181/1883/18083/8086 | Middleware | Container network only; **never allow public access in the security group** |
+| 3306/6379/9092/2181/1883/18083/8086 | Middleware | Container network / loopback only; **never allow public access in the security group** |
 
-> Ports are mapped to 0.0.0.0 in compose for convenient troubleshooting on the host; in production, restrict ports such as 3306 with security groups.
+> MySQL/Redis/Kafka/InfluxDB/EMQX console and MQTT 1883 are bound to `127.0.0.1` by default in compose. To connect LAN devices via MQTT, explicitly set `MQTT_BIND_ADDRESS=0.0.0.0` only after enabling TLS (port 8883 with certificates) and network firewall rules; EMQX enforces username/password authentication and default-deny ACL, so anonymous MQTT clients are rejected. AI binds to `127.0.0.1` by default; only the container explicitly listens on `0.0.0.0` behind the host loopback port mapping.
 
 ---
 
@@ -303,11 +310,14 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 | Redirect issues / http warning after login | Protocol overwritten under Flexible SSL | `X-Forwarded-Proto` pass-through is built in |
 | Site-wide 521/522 | Tunnel points to the wrong port | Point `cloudflared` to 3000; `curl http://localhost:3000/health` |
 | AI service fails to restart | Unreachable database blocks startup | Fixed: init_db logs a warning and degrades instead of blocking |
+| MQTT client cannot connect after upgrade | Anonymous access is now disabled | Use username `mes-gateway` / `mes-device` and the passwords from `MQTT_GATEWAY_PASSWORD` / `MQTT_DEVICE_PASSWORD`; after rotating passwords or changing the CSV, recreate EMQX with fresh anonymous volumes (`docker compose up -d --force-recreate --renew-anon-volumes emqx`) so the bootstrap CSV is re-imported (existing built-in database users are not overwritten) |
+| Registration returns 403 | Public registration is disabled by default | Create accounts from the admin user management page/API, or explicitly set `AUTH_REGISTRATION_ENABLED=true` |
+| Existing sessions are logged out after upgrade | Tokens without `tokenVersion` are rejected by design | Log in again; password/role/status changes revoke all previous tokens immediately |
 
 ---
 
 ## 11. Database Migration Notes
 
 - `sql/init.sql`: full latest schema (32 tables); **fresh deployments import only this file**
-- `sql/V2__*.sql` ~ `sql/V20__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
+- `sql/V2__*.sql` ~ `sql/V21__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
 - For fresh deployments, you can run `npm run dev:db -- migrate` directly to verify migration idempotency; `npm run dev:db -- init --yes` rebuilds business tables (use with caution)

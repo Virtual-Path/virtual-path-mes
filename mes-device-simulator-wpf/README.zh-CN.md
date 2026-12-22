@@ -28,7 +28,7 @@ dotnet run
 ## 使用
 
 1. 启动模拟器（自动探测 API 网关与 EMQX 地址，失败回退默认 localhost）
-2. 点击"连接"——自动连接后端 API 与 MQTT Broker，状态栏显示"已连接 API + MQTT"即双链路就绪
+2. 点击"连接"——自动连接后端 API 与 MQTT Broker，状态栏显示"已连接 API + MQTT"即双链路就绪。EMQX 已强制认证：请输入用户名 `mes-device` 与 `MQTT_DEVICE_PASSWORD` 中的口令（密码仅保存在内存；MQTT 连接失败时遥测仍自动降级 HTTP）
 3. 在设备列表中勾选要参与模拟的设备（或新建/批量创建）
 4. 选择生产场景（可选），调整推送频率
 5. 点击"开始模拟"启动数据推送，实时列表与曲线面板同步刷新

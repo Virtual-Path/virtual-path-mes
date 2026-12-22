@@ -278,6 +278,24 @@
                                 </StackPanel>
                             </Grid>
 
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,4,0">
+                                    <TextBlock Text="MQTT 用户名" Style="{StaticResource Lbl}"/>
+                                    <TextBox x:Name="mqttUsernameInput" Text="mes-device" Style="{StaticResource Input}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="4,0,0,0">
+                                    <TextBlock Text="MQTT 密码（不落盘）" Style="{StaticResource Lbl}"/>
+                                    <PasswordBox x:Name="mqttPasswordInput" Height="30"
+                                                 Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}"
+                                                 BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1"
+                                                 Padding="8,5" FontSize="12"/>
+                                </StackPanel>
+                            </Grid>
+
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>

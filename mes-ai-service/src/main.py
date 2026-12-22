@@ -23,6 +23,6 @@ if __name__ == "__main__":
     except OSError:
         pass
     _server = _config.get("server", {}) or {}
-    host = os.environ.get("AI_HOST", _server.get("host", "0.0.0.0"))
+    host = os.environ.get("AI_HOST", _server.get("host", "127.0.0.1"))
     port = int(os.environ.get("AI_PORT", _server.get("port", 8087)))
     uvicorn.run(app, host=host, port=port)

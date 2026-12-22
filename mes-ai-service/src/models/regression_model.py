@@ -76,16 +76,22 @@ class ProductionPredictor:
                 logger.exception("ONNX 模型加载失败: %s", resolved)
         else:
             logger.warning("ONNX 模型文件不存在: %s，尝试 Pickle", resolved)
-        pkl_path = resolved.replace(".onnx", ".pkl")
-        if os.path.exists(pkl_path):
-            try:
-                with open(pkl_path, "rb") as f:
-                    self.model = pickle.load(f)
-                logger.info("Pickle 模型加载成功(onnx 缺失 fallback): %s", pkl_path)
-                return
-            except Exception as e:  # noqa: BLE001
-                self.load_error = f"Pickle 模型加载失败({pkl_path}): {e}"
-                logger.exception("Pickle 模型加载失败: %s", pkl_path)
+        if os.environ.get("AI_ALLOW_PICKLE_MODEL", "").strip().lower() in ("1", "true", "yes", "on"):
+            pkl_path = resolved.replace(".onnx", ".pkl")
+            if os.path.exists(pkl_path):
+                try:
+                    with open(pkl_path, "rb") as f:
+                        self.model = pickle.load(f)
+                    logger.warning("已按 AI_ALLOW_PICKLE_MODEL 显式配置加载 Pickle 模型: %s", pkl_path)
+                    return
+                except Exception as e:  # noqa: BLE001
+                    self.load_error = f"Pickle 模型加载失败({pkl_path}): {e}"
+                    logger.exception("Pickle 模型加载失败: %s", pkl_path)
+        else:
+            logger.warning(
+                "ONNX 模型不可用，已禁用 Pickle 回退: %s（如需启用请显式设置 AI_ALLOW_PICKLE_MODEL=true）",
+                resolved,
+            )
         if not self.load_error:
             self.load_error = f"模型文件不存在: {resolved}"
         logger.error("%s 模型加载失败: %s（预测接口将返回 503，不会返回任何编造结果）",

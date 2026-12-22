@@ -1,5 +1,6 @@
 server:
-  host: "0.0.0.0"
+  # 默认仅监听回环地址；容器部署通过 AI_HOST=0.0.0.0 显式开放（见 docker-compose.prod.yml）
+  host: "127.0.0.1"
   port: 8087
 
 database:

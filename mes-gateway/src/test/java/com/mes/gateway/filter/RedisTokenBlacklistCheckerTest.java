@@ -10,6 +10,7 @@ import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -17,7 +18,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * {@link RedisTokenBlacklistChecker} 回归测试：
- * 键名必须与 mes-common 侧一致，Redis 不可用时降级为「未拉黑」且不抛异常。
+ * 键名必须与 mes-common 侧一致；默认 Redis 不可用时 fail-closed（返回错误），
+ * 显式配置 fail-closed=false 时降级为「未拉黑」。
  */
 class RedisTokenBlacklistCheckerTest {
 
@@ -46,18 +48,32 @@ class RedisTokenBlacklistCheckerTest {
     }
 
     @Test
-    void redisErrorDegradesToNotBlacklisted() {
+    void redisErrorFailsClosedByDefault() {
         ReactiveStringRedisTemplate template = redisReturning(
                 Mono.error(new RuntimeException("redis down")));
         RedisTokenBlacklistChecker checker = new RedisTokenBlacklistChecker(provider(template));
 
-        // 降级语义：返回 false（放行）而不是让整个鉴权链路 500
+        assertThrows(RuntimeException.class, () -> checker.isTokenBlacklisted(TOKEN).block());
+    }
+
+    @Test
+    void redisErrorDegradesOnlyWhenExplicitlyConfigured() {
+        ReactiveStringRedisTemplate template = redisReturning(
+                Mono.error(new RuntimeException("redis down")));
+        RedisTokenBlacklistChecker checker = new RedisTokenBlacklistChecker(provider(template), false);
+
         assertFalse(checker.isTokenBlacklisted(TOKEN).block());
     }
 
     @Test
-    void missingRedisTemplateDegradesGracefully() {
+    void missingRedisTemplateFailsClosedByDefault() {
         RedisTokenBlacklistChecker checker = new RedisTokenBlacklistChecker(provider(null));
+        assertThrows(RuntimeException.class, () -> checker.isTokenBlacklisted(TOKEN).block());
+    }
+
+    @Test
+    void missingRedisTemplateDegradesWhenExplicitlyConfigured() {
+        RedisTokenBlacklistChecker checker = new RedisTokenBlacklistChecker(provider(null), false);
         assertFalse(checker.isTokenBlacklisted(TOKEN).block());
     }
 

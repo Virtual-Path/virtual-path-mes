@@ -8,6 +8,8 @@
   * 摘要算法必须来自服务端白名单并与 header 声明**一致** ——
     不能让攻击者用 header 里的 alg 决定我们用哪种 HMAC
   * ``nbf`` / ``iss`` / ``aud`` 存在时必须校验
+  * 账号状态 / token_version 实时校验 —— 禁用账号、改密/重置密码后的旧 Token 立即失效
+  * AI 接口按后端 RBAC 权限码二次鉴权（ADMIN 放行）
 """
 import base64
 import hashlib
@@ -17,9 +19,9 @@ import logging
 import os
 import time
 from contextvars import ContextVar
-from typing import Any, Dict
+from typing import Any, Callable, Dict, Optional
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +34,7 @@ ALLOWED_ALGORITHMS: Dict[str, Any] = {
     "HS384": hashlib.sha384,
     "HS512": hashlib.sha512,
 }
+
 
 def _expected_issuer() -> str:
     """动态读取预期签发者（支持测试用 monkeypatch.setenv 在运行时切换）"""
@@ -139,13 +142,88 @@ def decode_jwt(token: str) -> dict:
     return payload
 
 
+def _user_id_from_payload(payload: Dict[str, Any]) -> int:
+    """JWT sub 必须是数字用户 ID（与 Java 端 subject=userId 对齐）"""
+    sub = payload.get("sub")
+    if isinstance(sub, bool) or not isinstance(sub, (str, int)):
+        raise HTTPException(status_code=401, detail="Token 缺少用户身份声明 (sub)")
+    try:
+        return int(str(sub).strip())
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=401, detail="Token 用户身份无效")
+
+
+def _token_version_from_payload(payload: Dict[str, Any]) -> int:
+    """读取 tokenVersion 声明；旧版本 Token 没有该声明，一律拒绝"""
+    if "tokenVersion" not in payload:
+        raise HTTPException(status_code=401, detail="Token版本无效，请重新登录")
+    value = payload["tokenVersion"]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or int(value) != value:
+        raise HTTPException(status_code=401, detail="Token版本声明类型无效")
+    return int(value)
+
+
+def load_user_auth(user_id: int) -> Optional[Dict[str, Any]]:
+    """实时读取用户状态、Token 版本与 RBAC 权限码。
+
+    数据库不可用时 fail-closed（503），绝不跳过账号状态/权限校验。
+    测试可通过 monkeypatch 替换本函数。
+    """
+    try:
+        import pymysql
+        from src.services.conversation_store import DB_CONFIG
+
+        conn = pymysql.connect(**DB_CONFIG)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, status, deleted, token_version, role, role_id "
+                    "FROM sys_user WHERE id = %s AND deleted = 0 LIMIT 1",
+                    (user_id,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return None
+                permissions: set[str] = set()
+                role = str(row.get("role") or "")
+                role_id = row.get("role_id")
+                if role.upper() != "ADMIN" and role_id is not None:
+                    cur.execute(
+                        "SELECT p.permission_code FROM sys_role_permission rp "
+                        "JOIN sys_permission p ON p.id = rp.permission_id "
+                        "WHERE rp.role_id = %s AND p.deleted = 0",
+                        (role_id,),
+                    )
+                    for perm_row in cur.fetchall() or []:
+                        code = perm_row.get("permission_code")
+                        if code:
+                            permissions.add(str(code))
+                return {
+                    "user_id": int(row["id"]),
+                    "status": row.get("status"),
+                    "deleted": row.get("deleted") or 0,
+                    "token_version": int(row.get("token_version") or 0),
+                    "role": role,
+                    "role_id": role_id,
+                    "permissions": permissions,
+                }
+        finally:
+            conn.close()
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("加载用户鉴权信息失败（fail-closed）: %s", e)
+        raise HTTPException(status_code=503, detail="鉴权服务暂不可用，请稍后重试")
+
+
 def verify_token(request: Request) -> dict:
-    """FastAPI 依赖：校验 Authorization: Bearer <JWT>（并校验 Redis 登出黑名单）"""
-    auth = request.headers.get("Authorization", "")
-    if not auth.startswith("Bearer "):
+    """FastAPI 依赖：校验 Authorization: Bearer <JWT>、黑名单、账号状态与 token_version。"""
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="未登录或Token缺失")
-    token = auth[len("Bearer "):].strip()
+    token = auth_header[len("Bearer "):].strip()
     payload = decode_jwt(token)
+
     # 与 Java 网关/服务共享同一 Redis 黑名单 key：auth:blacklist:<sha256(token)>（DB 0）
     try:
         from src.services.redis_store import redis_store
@@ -155,9 +233,45 @@ def verify_token(request: Request) -> dict:
                 raise HTTPException(status_code=401, detail="Token已失效，请重新登录")
     except HTTPException:
         raise
-    except Exception as e:  # Redis 故障时保持可用性（与网关降级口径一致）
-        logger.warning("查询 Token 黑名单失败（Redis 不可用，降级放行）: %s", e)
+    except Exception as e:
+        # fail-closed：Redis 黑名单查询失败时拒绝请求，避免已登出 Token 被继续使用
+        logger.error("查询 Token 黑名单失败（Redis 不可用，fail-closed 拒绝请求）: %s", e)
+        raise HTTPException(status_code=503, detail="鉴权服务暂不可用，请稍后重试")
+
+    user_id = _user_id_from_payload(payload)
+    token_version = _token_version_from_payload(payload)
+    auth = load_user_auth(user_id)
+    if not auth or auth.get("status") != 1 or auth.get("deleted") not in (0, None):
+        raise HTTPException(status_code=401, detail="账号已禁用或不存在，请重新登录")
+    if int(auth.get("token_version") or 0) != token_version:
+        raise HTTPException(status_code=401, detail="登录状态已失效，请重新登录")
+
+    try:
+        request.state.mes_user_auth = auth
+    except Exception:
+        pass
     return payload
+
+
+def require_permission(permission_code: str) -> Callable[..., dict]:
+    """生成 FastAPI 依赖：校验当前用户是否拥有指定权限码（ADMIN 放行）。"""
+
+    def _dependency(
+        request: Request,
+        payload: Dict[str, Any] = Depends(verify_token),
+    ) -> dict:
+        auth = getattr(request.state, "mes_user_auth", None)
+        if not auth:
+            auth = load_user_auth(_user_id_from_payload(payload))
+            if not auth or auth.get("status") != 1 or auth.get("deleted") not in (0, None):
+                raise HTTPException(status_code=401, detail="账号已禁用或不存在，请重新登录")
+        if str(auth.get("role") or "").upper() == "ADMIN":
+            return payload
+        if permission_code in (auth.get("permissions") or set()):
+            return payload
+        raise HTTPException(status_code=403, detail="无权限访问该资源")
+
+    return _dependency
 
 
 def current_user(payload: Dict[str, Any]) -> str:

@@ -1,14 +1,22 @@
 package com.mes.auth.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.mes.auth.dto.AssignRoleDTO;
+import com.mes.auth.dto.UserCreateDTO;
+import com.mes.auth.dto.UserUpdateDTO;
 import com.mes.auth.entity.User;
 import com.mes.auth.mapper.UserMapper;
+import com.mes.auth.security.PasswordPolicy;
 import com.mes.common.result.Result;
 import com.mes.common.security.PermissionService;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
+import com.mes.common.security.UserContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -18,15 +26,18 @@ import java.util.List;
 /**
  * 用户管理接口（仅管理员）
  */
+@Slf4j
 @RestController
 @RequestMapping("/auth/user")
 @RequiredArgsConstructor
 @Tag(name = "用户管理", description = "用户CRUD接口")
 @RequireRole("ADMIN")
+@RequirePermission("user:manage")
 public class UserController {
 
     private final UserMapper userMapper;
     private final PermissionService permissionService;
+    private final PasswordPolicy passwordPolicy;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     /**
@@ -40,11 +51,11 @@ public class UserController {
                 .eq(User::getStatus, 1)
                 .orderByDesc(User::getCreateTime)
         );
-        
+
         for (User user : users) {
             user.setPassword(null);
         }
-        
+
         return Result.ok(users);
     }
 
@@ -67,16 +78,39 @@ public class UserController {
      */
     @PostMapping
     @Operation(summary = "创建用户")
-    public Result<Void> create(@RequestBody User user) {
-        if (!StringUtils.hasText(user.getPassword())) {
-            return Result.fail(400, "密码不能为空");
+    public Result<Void> create(@Valid @RequestBody UserCreateDTO dto) {
+        if (userMapper.selectByUsername(dto.getUsername()) != null) {
+            return Result.fail(400, "用户名已存在");
         }
-        if (!StringUtils.hasText(user.getRole())) {
-            user.setRole("USER");
+        String violation = passwordPolicy.violationReason(dto.getPassword());
+        if (violation != null) {
+            return Result.fail(400, violation);
         }
-        user.setRoleId(userMapper.selectRoleIdByCode(user.getRole()));
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        String roleCode = StringUtils.hasText(dto.getRole()) ? dto.getRole().trim() : "USER";
+        Long roleId = userMapper.selectRoleIdByCode(roleCode);
+        if (roleId == null) {
+            return Result.fail(400, "角色不存在: " + roleCode);
+        }
+
+        User user = new User();
+        user.setUsername(dto.getUsername().trim());
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setRealName(dto.getRealName());
+        user.setNickname(dto.getNickname());
+        user.setPhone(dto.getPhone());
+        user.setEmail(dto.getEmail());
+        user.setAvatar(dto.getAvatar());
+        user.setEmployeeNo(dto.getEmployeeNo());
+        user.setDepartment(dto.getDepartment());
+        user.setPosition(dto.getPosition());
+        user.setManagerId(dto.getManagerId());
+        user.setHireDate(dto.getHireDate());
+        user.setStatus(dto.getStatus() == null ? 1 : dto.getStatus());
+        user.setRole(roleCode);
+        user.setRoleId(roleId);
+        user.setTokenVersion(0);
         userMapper.insert(user);
+        log.info("管理员 {} 创建用户 {} (role={})", UserContext.getUserId(), user.getUsername(), roleCode);
         return Result.ok();
     }
 
@@ -85,19 +119,60 @@ public class UserController {
      */
     @PutMapping("/{id}")
     @Operation(summary = "更新用户")
-    public Result<Void> update(@PathVariable Long id, @RequestBody User user) {
-        user.setId(id);
-        if (StringUtils.hasText(user.getRole())) {
-            user.setRoleId(userMapper.selectRoleIdByCode(user.getRole()));
+    public Result<Void> update(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
+        User existing = userMapper.selectById(id);
+        if (existing == null) {
+            return Result.fail(404, "用户不存在");
         }
-        if (StringUtils.hasText(user.getPassword())) {
-            user.setPassword(passwordEncoder.encode(user.getPassword()));
-        } else {
-            // 未传密码时保持原密码不变
-            user.setPassword(null);
+
+        boolean revokeTokens = false;
+        if (dto.getRealName() != null) existing.setRealName(dto.getRealName());
+        if (dto.getNickname() != null) existing.setNickname(dto.getNickname());
+        if (dto.getPhone() != null) existing.setPhone(dto.getPhone());
+        if (dto.getEmail() != null) existing.setEmail(dto.getEmail());
+        if (dto.getAvatar() != null) existing.setAvatar(dto.getAvatar());
+        if (dto.getEmployeeNo() != null) existing.setEmployeeNo(dto.getEmployeeNo());
+        if (dto.getDepartment() != null) existing.setDepartment(dto.getDepartment());
+        if (dto.getPosition() != null) existing.setPosition(dto.getPosition());
+        if (dto.getManagerId() != null) existing.setManagerId(dto.getManagerId());
+        if (dto.getHireDate() != null) existing.setHireDate(dto.getHireDate());
+
+        if (dto.getStatus() != null && !dto.getStatus().equals(existing.getStatus())) {
+            existing.setStatus(dto.getStatus());
+            if (dto.getStatus() != 1) {
+                revokeTokens = true;
+            }
         }
-        userMapper.updateById(user);
+
+        if (StringUtils.hasText(dto.getRole())) {
+            String roleCode = dto.getRole().trim();
+            if (!roleCode.equals(existing.getRole())) {
+                Long roleId = userMapper.selectRoleIdByCode(roleCode);
+                if (roleId == null) {
+                    return Result.fail(400, "角色不存在: " + roleCode);
+                }
+                existing.setRole(roleCode);
+                existing.setRoleId(roleId);
+                revokeTokens = true;
+            }
+        }
+
+        if (StringUtils.hasText(dto.getPassword())) {
+            String violation = passwordPolicy.violationReason(dto.getPassword());
+            if (violation != null) {
+                return Result.fail(400, violation);
+            }
+            existing.setPassword(passwordEncoder.encode(dto.getPassword()));
+            revokeTokens = true;
+        }
+
+        if (revokeTokens) {
+            existing.setTokenVersion((existing.getTokenVersion() == null ? 0 : existing.getTokenVersion()) + 1);
+        }
+        userMapper.updateById(existing);
         permissionService.evict(id);
+        log.info("管理员 {} 更新用户 {}（角色/状态/密码变更时已吊销旧 Token={}）",
+                UserContext.getUserId(), id, revokeTokens);
         return Result.ok();
     }
 
@@ -107,8 +182,12 @@ public class UserController {
     @DeleteMapping("/{id}")
     @Operation(summary = "删除用户")
     public Result<Void> delete(@PathVariable Long id) {
+        if (id.equals(UserContext.getUserId())) {
+            return Result.fail(400, "不能删除当前登录账号");
+        }
         userMapper.deleteById(id);
         permissionService.evict(id);
+        log.info("管理员 {} 删除用户 {}", UserContext.getUserId(), id);
         return Result.ok();
     }
 
@@ -117,15 +196,23 @@ public class UserController {
      */
     @PutMapping("/{id}/role")
     @Operation(summary = "分配角色")
-    public Result<Void> assignRole(@PathVariable Long id, @RequestBody User user) {
+    public Result<Void> assignRole(@PathVariable Long id, @Valid @RequestBody AssignRoleDTO dto) {
         User existingUser = userMapper.selectById(id);
-        if (existingUser != null) {
-            existingUser.setRole(user.getRole());
-            existingUser.setRoleId(userMapper.selectRoleIdByCode(user.getRole()));
-            userMapper.updateById(existingUser);
-            // 角色变更后立即清除该用户的权限缓存
-            permissionService.evict(id);
+        if (existingUser == null) {
+            return Result.fail(404, "用户不存在");
         }
+        String roleCode = dto.getRole().trim();
+        Long roleId = userMapper.selectRoleIdByCode(roleCode);
+        if (roleId == null) {
+            return Result.fail(400, "角色不存在: " + roleCode);
+        }
+        existingUser.setRole(roleCode);
+        existingUser.setRoleId(roleId);
+        existingUser.setTokenVersion((existingUser.getTokenVersion() == null ? 0 : existingUser.getTokenVersion()) + 1);
+        userMapper.updateById(existingUser);
+        // 角色变更后立即清除该用户的权限缓存并吊销旧 Token
+        permissionService.evict(id);
+        log.info("管理员 {} 将用户 {} 角色变更为 {}", UserContext.getUserId(), id, roleCode);
         return Result.ok();
     }
 }

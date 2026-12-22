@@ -8,7 +8,7 @@ import logging
 import yaml
 import os
 
-from src.security import current_user, verify_token
+from src.security import current_user, require_permission, verify_token
 from src.services.llm_service import get_llm_service
 
 logger = logging.getLogger(__name__)
@@ -105,7 +105,8 @@ class ModelInfoResponse(BaseModel):
     capabilities: List[str] = Field(..., description="支持的能力")
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat", response_model=ChatResponse,
+             dependencies=[Depends(require_permission("dashboard"))])
 async def chat(request: ChatRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """通用对话接口
 
@@ -136,7 +137,8 @@ async def chat(request: ChatRequest, payload: Dict[str, Any] = Depends(verify_to
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/analyze", response_model=AnalyzeResponse)
+@router.post("/analyze", response_model=AnalyzeResponse,
+             dependencies=[Depends(require_permission("dashboard"))])
 async def analyze(request: AnalyzeRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """智能分析接口
 
@@ -186,7 +188,8 @@ async def analyze(request: AnalyzeRequest, payload: Dict[str, Any] = Depends(ver
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/recommend", response_model=RecommendResponse)
+@router.post("/recommend", response_model=RecommendResponse,
+             dependencies=[Depends(require_permission("process:view"))])
 async def recommend(request: RecommendRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """工艺参数推荐接口
 

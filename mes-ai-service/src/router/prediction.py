@@ -1,6 +1,6 @@
 """预测路由模块"""
 import asyncio
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from datetime import datetime, timezone
 from typing import List
 import logging
@@ -8,6 +8,7 @@ import yaml
 import os
 
 from src.models.errors import ModelNotAvailableError
+from src.security import require_permission
 from src.schemas.prediction import (
     QualityPredictionRequest,
     QualityPredictionResponse,
@@ -49,7 +50,8 @@ def _require_model() -> None:
         )
 
 
-@router.post("/quality", response_model=QualityPredictionResponse)
+@router.post("/quality", response_model=QualityPredictionResponse,
+             dependencies=[Depends(require_permission("quality:view"))])
 async def predict_quality(request: QualityPredictionRequest):
     """质量预测接口
 
@@ -89,7 +91,8 @@ async def predict_quality(request: QualityPredictionRequest):
         raise HTTPException(status_code=500, detail="预测失败，请稍后重试")
 
 
-@router.post("/batch", response_model=BatchPredictionResponse)
+@router.post("/batch", response_model=BatchPredictionResponse,
+             dependencies=[Depends(require_permission("quality:view"))])
 async def batch_predict(request: BatchPredictionRequest):
     """批量预测接口
 
@@ -159,7 +162,8 @@ async def get_model_info():
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/device/fault", response_model=DeviceFaultPredictionResponse)
+@router.post("/device/fault", response_model=DeviceFaultPredictionResponse,
+             dependencies=[Depends(require_permission("device:view"))])
 async def predict_device_fault(request: DeviceFaultPredictionRequest):
     """设备故障预测接口
     
@@ -242,7 +246,8 @@ async def predict_device_fault(request: DeviceFaultPredictionRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/process/recommend", response_model=ProcessParamRecommendationResponse)
+@router.post("/process/recommend", response_model=ProcessParamRecommendationResponse,
+             dependencies=[Depends(require_permission("process:view"))])
 async def recommend_process_params(request: ProcessParamRecommendationRequest):
     """工艺参数推荐接口
     
@@ -296,7 +301,8 @@ async def recommend_process_params(request: ProcessParamRecommendationRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/anomaly", response_model=AnomalyDetectionResponse)
+@router.post("/anomaly", response_model=AnomalyDetectionResponse,
+             dependencies=[Depends(require_permission("device:view"))])
 async def detect_anomaly(request: AnomalyDetectionRequest):
     """异常检测接口
     

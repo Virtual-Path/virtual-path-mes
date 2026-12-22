@@ -28,7 +28,7 @@ dotnet run
 ## Usage
 
 1. Launch the simulator (it automatically detects the API gateway and EMQX addresses, falling back to localhost on failure)
-2. Click "Connect" — the simulator connects to the backend API and MQTT broker; when the status bar shows "Connected API + MQTT", both channels are ready
+2. Click "Connect" — the simulator connects to the backend API and MQTT broker; when the status bar shows "Connected API + MQTT", both channels are ready. EMQX requires authentication: enter username `mes-device` and the password from `MQTT_DEVICE_PASSWORD` (the password is kept in memory only; if MQTT fails, telemetry still falls back to HTTP)
 3. Check the devices to include in the simulation in the device list (or create / batch-create new devices)
 4. Select a production scenario (optional) and adjust the push interval
 5. Click "Start Simulation" to start pushing data; the live list and curve panel refresh in sync

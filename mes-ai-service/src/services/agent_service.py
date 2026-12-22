@@ -191,6 +191,7 @@ class AgentService:
             }
 
         # ============ 用户已确认操作：直接校验确认令牌并执行，不再经过 LLM ============
+        effective_user = user_id or "anonymous"
         if confirmed_actions:
             steps: List[Dict] = []
             all_ok = True
@@ -205,7 +206,7 @@ class AgentService:
                     result = {"success": False, "error": f"工具 {tool} 不需要/不允许人工确认执行"}
                 else:
                     call_args = {**args, "confirmation_token": action_token}
-                    result = await execute_tool(tool, call_args, confirmed=True)
+                    result = await execute_tool(tool, call_args, confirmed=True, user_id=effective_user)
                 if not result.get("success"):
                     all_ok = False
                 steps.append({"tool": tool, "args": args, "result": result})
@@ -271,7 +272,7 @@ class AgentService:
             # 整体执行超时保护（LLM 多轮往返 + 工具调用），避免无限卡住
             final_content = await asyncio.wait_for(
                 self._execute_plan(message, device_code, plan, messages,
-                                   steps, executed, approved, user_id or "anonymous"),
+                                   steps, executed, approved, effective_user),
                 timeout=100.0,
             )
         except asyncio.TimeoutError:
@@ -285,10 +286,10 @@ class AgentService:
             if final_content is None:
                 final_content = "任务执行超时，请稍后重试或缩小问题范围。"
         except Exception as e:
-            logger.error(f"Agent 执行失败（LLM 或工具异常）: {e}")
+            logger.exception("Agent 执行失败（LLM 或工具异常）: %s", e)
             return {
                 "success": False,
-                "content": f"AI 服务执行失败：{e}。请检查大模型服务配置（ZHIPU_API_KEY）后重试。",
+                "content": "AI 服务执行失败，请稍后重试；若持续失败请联系管理员检查服务配置。",
                 "steps": steps,
                 "plan": plan,
                 "report": None,
@@ -430,7 +431,7 @@ class AgentService:
                             # 变更类工具本轮一律不直接执行（即使旧客户端伪造 confirmed_tools）；
                             # 只能通过 confirmed_actions 携带有效 HMAC 令牌执行。
                             result = await execute_tool(
-                                func_name, args, confirmed=False
+                                func_name, args, confirmed=False, user_id=user_id
                             )
 
                         if result.get("success"):

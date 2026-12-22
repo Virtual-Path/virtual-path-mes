@@ -29,6 +29,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 未设置，请在 .env 中配置（长度 >= 32）}
       ZHIPU_API_KEY: ${ZHIPU_API_KEY:-}
       REDIS_DB: "0"
+      # 容器内需要监听 0.0.0.0 供网关容器访问；宿主机端口仍仅绑定 127.0.0.1
+      AI_HOST: "0.0.0.0"
+      AI_PORT: "8087"
       # AI Agent 工具调用的内部服务地址（容器内不能使用 localhost）
       MES_DASHBOARD_URL: http://mes-dashboard:8085
       MES_WORKORDER_URL: http://mes-workorder:8082

@@ -262,7 +262,7 @@ virtual-path-mes/
 ├── mes-device-simulator-wpf/       # WPF device simulator
 ├── mes-frontend/                   # Vue 3 + TypeScript frontend (3000)
 │   └── src/i18n/                   # vue-i18n setup and EN dictionaries
-├── sql/                            # init.sql + idempotent V*.sql migrations (through V20)
+├── sql/                            # init.sql + idempotent V*.sql migrations (through V21)
 ├── scripts/                        # Cross-platform dev launcher & CI smoke test
 ├── .github/                        # CI, CodeQL, issue / PR templates
 ├── docker-compose.yml              # Infrastructure: MySQL, Redis, InfluxDB, Kafka, EMQX
@@ -291,8 +291,8 @@ virtual-path-mes/
 
 > **Security first:** no default secrets are shipped. Copy `.env.example` to `.env` and provide
 > `JWT_SECRET` (≥ 32 chars), `MYSQL_ROOT_PASSWORD`, `REDIS_PASSWORD`, `INFLUXDB_ADMIN_PASSWORD`,
-> `INFLUXDB_TOKEN` and `EMQX_DEFAULT_PASSWORD`. `npm run dev:init` generates strong local secrets automatically.
-> For production, inject secrets through environment variables / secret manager.
+> `INFLUXDB_TOKEN`, `EMQX_DEFAULT_PASSWORD`, `MQTT_GATEWAY_PASSWORD` and `MQTT_DEVICE_PASSWORD`. `npm run dev:init` generates strong local secrets automatically.
+> For production, inject secrets through environment variables / secret manager. Public self-registration is disabled by default (`AUTH_REGISTRATION_ENABLED=false`).
 
 ### One-Command Launch (Recommended)
 

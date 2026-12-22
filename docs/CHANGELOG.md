@@ -12,6 +12,20 @@ Virtual Path MES - The Virtual Path MES System
 
 ---
 
+## Unreleased (2026-12-22)
+
+### Security Hardening
+
+- **MQTT/EMQX authentication and ACL**: EMQX now requires username/password authentication (`mes-gateway` subscriber, `mes-device` publisher) seeded from environment secrets through a container entrypoint wrapper, with default-deny topic ACL (`mes/device/+/data` / `mes/device/+/status` only), no anonymous access; MQTT 1883 binds to `127.0.0.1` by default (`MQTT_BIND_ADDRESS` opt-in for LAN devices with TLS/firewall guidance); device gateway and WPF simulator send credentials
+- **Registration and RBAC**: public `/auth/register` is disabled by default (`AUTH_REGISTRATION_ENABLED=false`); added explicit read permissions (`dashboard`, `device:view`, `report:view`, `basic:view`, `inventory:view`) on dashboard, alarm, base-data, material, BOM, inventory and shift-calendar endpoints with matching frontend route/menu guards and role assignments
+- **Token revocation and account state**: added `sys_user.token_version` (`sql/V21__security_hardening.sql`, synced `sql/init.sql`); JWTs carry `tokenVersion`; gateway/services/AI reject legacy tokens and validate live account status, deletion flag and token version; password change, admin password reset, role change and disabling revoke all previous tokens; Redis blacklist checks fail closed by default
+- **Admin user management hardening**: replaced raw entity binding with validated DTOs, enforced `PasswordPolicy` on create/update/reset, validated role existence, restricted mutable fields, incremented token version on password/role/status changes, and blocked deleting the current account
+- **AI service hardening**: live user status/token-version/RBAC permission checks on all AI endpoints; AI analysis reads device/process data through backend APIs with the user's token instead of direct MySQL queries; confirmation tokens are HMAC-bound to user + tool + args + expiry and single-use (replay protected); Pickle model fallback disabled by default and `.pkl` files removed from the repository; raw error/exception details sanitized; default bind address changed to `127.0.0.1` (containers explicitly set `AI_HOST=0.0.0.0`)
+- **Frontend/infra**: nginx now sends CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` headers; `.env.example`, `scripts/dev.mjs`, Docker Compose and CI updated for the new required MQTT secrets
+- **Tests and docs**: added backend tests for token-version/status validation, registration gate, admin user security and fail-closed blacklist; added AI tests for confirmation token binding/expiry/replay, RBAC, backend API data access, error sanitization and Pickle opt-in; updated bilingual security/development/deployment/database/module documentation
+
+---
+
 ## Unreleased (2026-12-21)
 
 ### Basic MES Functional Completeness

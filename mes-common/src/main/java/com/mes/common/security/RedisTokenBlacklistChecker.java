@@ -3,6 +3,7 @@ package com.mes.common.security;
 import com.mes.common.utils.JwtUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.stereotype.Component;
@@ -39,6 +40,10 @@ public class RedisTokenBlacklistChecker implements TokenBlacklistChecker {
 
     private final StringRedisTemplate redisTemplate;
     private final JwtUtils jwtUtils;
+
+    /** Redis 不可用时是否 fail-closed（默认 true：拒绝请求，避免黑名单失效被绕过） */
+    @Value("${mes.security.blacklist.fail-closed:true}")
+    private boolean failClosed = true;
 
     /**
      * 将 Token 加入黑名单，TTL 取 Token 的剩余有效期。
@@ -77,7 +82,8 @@ public class RedisTokenBlacklistChecker implements TokenBlacklistChecker {
 
     /**
      * Token 是否已被拉黑。
-     * Redis 不可用时降级返回 false，并记录 WARN（与登录失败计数相同的降级口径）。
+     * Redis 不可用时默认 fail-closed（返回 true 拒绝请求，避免登出黑名单失效），
+     * 可通过 {@code mes.security.blacklist.fail-closed=false} 显式降级为放行。
      */
     @Override
     public boolean isTokenBlacklisted(String token) {
@@ -87,7 +93,11 @@ public class RedisTokenBlacklistChecker implements TokenBlacklistChecker {
         try {
             return Boolean.TRUE.equals(redisTemplate.hasKey(TOKEN_BLACKLIST_KEY + sha256(token)));
         } catch (Exception e) {
-            log.warn("查询 Token 黑名单失败（Redis 不可用，降级为不阻断请求）: {}", e.getMessage());
+            if (failClosed) {
+                log.error("查询 Token 黑名单失败（Redis 不可用，fail-closed 拒绝请求）: {}", e.getMessage());
+                return true;
+            }
+            log.warn("查询 Token 黑名单失败（Redis 不可用，已显式配置降级放行）: {}", e.getMessage());
             return false;
         }
     }

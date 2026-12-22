@@ -109,3 +109,6 @@ var/
 
 # ==================== OpenChamber ====================
 .openchamber/
+
+# AI pickle model artifacts (disabled by default; ONNX is the production format)
+*.pkl

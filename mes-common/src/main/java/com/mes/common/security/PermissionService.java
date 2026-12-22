@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -65,24 +66,48 @@ public class PermissionService {
         if (entry != null && entry.expireAt > now) {
             return entry.codes;
         }
-        Set<String> codes = loadFromDb(userId);
-        putBounded(userId, new CacheEntry(codes, now + ttlMs(), SEQ.incrementAndGet()));
+        SysUserAuth user = safeSelectUser(userId);
+        Set<String> codes = permissionsForUser(user);
+        putBounded(userId, new CacheEntry(codes, now + ttlMs(), SEQ.incrementAndGet(),
+                user == null ? null : user.getRoleId()));
         return codes;
     }
 
     /**
-     * 当前登录用户是否拥有指定权限码；ADMIN 默认放行
+     * 当前登录用户是否拥有指定权限码；ADMIN 默认放行。
+     * 每次实时读取数据库当前角色/角色ID：角色变更后即使其它服务本地缓存尚未过期也不会继续使用旧权限。
      */
     public boolean hasPermission(String permissionCode) {
         CurrentUser user = UserContext.get();
         if (user == null) {
             return false;
         }
-        // 以数据库当前角色为准，避免被降级的 ADMIN 继续凭旧 JWT 的 role claim 拥有全部权限
-        if ("ADMIN".equalsIgnoreCase(currentRole(user))) {
+        SysUserAuth dbUser = safeSelectUser(user.getUserId());
+        String role = dbUser != null && dbUser.getRole() != null ? dbUser.getRole() : user.getRole();
+        if ("ADMIN".equalsIgnoreCase(role)) {
             return true;
         }
-        return permissionsOf(user.getUserId()).contains(permissionCode);
+        if (dbUser == null) {
+            return false;
+        }
+        Long roleId = dbUser.getRoleId();
+        long now = System.currentTimeMillis();
+        CacheEntry entry = cache.get(user.getUserId());
+        if (entry != null && entry.expireAt > now && Objects.equals(entry.roleId, roleId)) {
+            return entry.codes.contains(permissionCode);
+        }
+        Set<String> codes = permissionsForUser(dbUser);
+        putBounded(user.getUserId(), new CacheEntry(codes, now + ttlMs(), SEQ.incrementAndGet(), roleId));
+        return codes.contains(permissionCode);
+    }
+
+    private SysUserAuth safeSelectUser(Long userId) {
+        try {
+            return sysUserAuthMapper.selectById(userId);
+        } catch (Exception e) {
+            log.warn("查询用户[{}]权限失败: {}", userId, e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -131,8 +156,11 @@ public class PermissionService {
     }
 
     private Set<String> loadFromDb(Long userId) {
+        return permissionsForUser(safeSelectUser(userId));
+    }
+
+    private Set<String> permissionsForUser(SysUserAuth user) {
         try {
-            SysUserAuth user = sysUserAuthMapper.selectById(userId);
             if (user == null) {
                 return Collections.emptySet();
             }
@@ -158,12 +186,12 @@ public class PermissionService {
                     .filter(c -> c != null && !c.isBlank())
                     .collect(Collectors.toSet());
         } catch (Exception e) {
-            log.warn("查询用户[{}]权限失败: {}", userId, e.getMessage());
+            log.warn("查询用户[{}]权限失败: {}", user == null ? null : user.getId(), e.getMessage());
             return Collections.emptySet();
         }
     }
 
-    private record CacheEntry(Set<String> codes, long expireAt, long seq) {
+    private record CacheEntry(Set<String> codes, long expireAt, long seq, Long roleId) {
     }
 
     private long ttlMs() {

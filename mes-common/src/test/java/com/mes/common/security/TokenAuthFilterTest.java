@@ -1,5 +1,7 @@
 package com.mes.common.security;
 
+import com.mes.common.entity.SysUserAuth;
+import com.mes.common.mapper.SysUserAuthMapper;
 import com.mes.common.utils.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,7 @@ class TokenAuthFilterTest {
     private String validToken() throws Exception {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", "OPERATOR");
+        claims.put("tokenVersion", 0);
         return jwtUtils.generateToken(42L, "alice", claims);
     }
 
@@ -208,5 +211,63 @@ class TokenAuthFilterTest {
         request.addHeader("Authorization", "Bearer " + validToken());
         run(request);
         assertNull(UserContext.get());
+    }
+
+    // ---------- Token 版本 / 账号状态实时校验 ----------
+
+    private SysUserAuth dbUser(int status, int tokenVersion) {
+        SysUserAuth user = new SysUserAuth();
+        user.setId(42L);
+        user.setStatus(status);
+        user.setDeleted(0);
+        user.setTokenVersion(tokenVersion);
+        return user;
+    }
+
+    @Test
+    void missingTokenVersionClaim_isRejected() throws Exception {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("role", "OPERATOR");
+        String legacy = jwtUtils.generateToken(42L, "alice", claims);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/workorder/list");
+        request.addHeader("Authorization", "Bearer " + legacy);
+
+        assertEquals(401, run(request).getStatus());
+    }
+
+    @Test
+    void mismatchedTokenVersion_isRejected() throws Exception {
+        SysUserAuthMapper mapper = mock(SysUserAuthMapper.class);
+        when(mapper.selectById(42L)).thenReturn(dbUser(1, 2));
+        ReflectionTestUtils.setField(filter, "sysUserAuthMapper", mapper);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/workorder/list");
+        request.addHeader("Authorization", "Bearer " + validToken());
+
+        assertEquals(401, run(request).getStatus());
+    }
+
+    @Test
+    void disabledUserWithValidToken_isRejected() throws Exception {
+        SysUserAuthMapper mapper = mock(SysUserAuthMapper.class);
+        when(mapper.selectById(42L)).thenReturn(dbUser(0, 0));
+        ReflectionTestUtils.setField(filter, "sysUserAuthMapper", mapper);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/workorder/list");
+        request.addHeader("Authorization", "Bearer " + validToken());
+
+        assertEquals(401, run(request).getStatus());
+    }
+
+    @Test
+    void matchingTokenVersionAndActiveUser_isAccepted() throws Exception {
+        SysUserAuthMapper mapper = mock(SysUserAuthMapper.class);
+        when(mapper.selectById(42L)).thenReturn(dbUser(1, 0));
+        ReflectionTestUtils.setField(filter, "sysUserAuthMapper", mapper);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/workorder/list");
+        request.addHeader("Authorization", "Bearer " + validToken());
+
+        assertEquals(200, run(request).getStatus());
     }
 }

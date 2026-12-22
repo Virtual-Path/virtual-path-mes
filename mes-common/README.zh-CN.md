@@ -11,12 +11,12 @@
 | 类 | 说明 |
 |-----|------|
 | `JwtUtils` | JWT 签发/解析（HS256/384/512 按密钥长度）；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动 |
-| `TokenAuthFilter` | 全局认证过滤器：白名单由 `mes.security.whitelist` 配置（默认 `/auth/login,/auth/register,/actuator/health`），解析 Bearer → `UserContext`；仅 `mes.security.websocket-path`（默认 `/ws/**`）额外接受 `Sec-WebSocket-Protocol` / `?token=` |
+| `TokenAuthFilter` | 全局认证过滤器：白名单由 `mes.security.whitelist` 配置（默认 `/auth/login,/auth/register,/actuator/health`），解析 Bearer → `UserContext`；要求 `tokenVersion` 声明并实时校验账号状态/Token 版本；仅 `mes.security.websocket-path`（默认 `/ws/**`）额外接受 `Sec-WebSocket-Protocol` / `?token=` |
 | `WebSocketTokenSupport` | WebSocket 握手取 Token 工具：子协议头 `bearer, <token>` / `bearer.<token>` 与 `?token=`，**仅**在 WS 路径生效 |
 | `TokenBlacklistChecker` | Token 黑名单检查接口（登出/改密后失效） |
-| `RedisTokenBlacklistChecker` | Redis 黑名单实现（`auth:blacklist:<sha256>`，TTL = Token 剩余有效期），Redis 不可用时降级放行并告警 |
+| `RedisTokenBlacklistChecker` | Redis 黑名单实现（`auth:blacklist:<sha256>`，TTL = Token 剩余有效期），Redis 不可用时默认 fail-closed 拒绝请求（`mes.security.blacklist.fail-closed=false` 可显式降级放行并告警） |
 | `SecurityInterceptor` | 权限拦截器：读取 `@RequireRole` / `@RequirePermission`（方法级优先于类级），ADMIN 全量放行 |
-| `PermissionService` | 权限码查询（sys_role_permission → sys_permission），有界本地缓存（默认 5 分钟 TTL + 1000 条上限）+ `evict`/`evictAll` 即时失效 |
+| `PermissionService` | 权限码查询（sys_role_permission → sys_permission），有界本地缓存（默认 5 分钟 TTL + 1000 条上限），按实时 `role_id` 校验缓存使角色变更跨服务立即生效 |
 | `UserContext` | ThreadLocal 用户上下文（userId/username/role） |
 | `@RequireRole` / `@RequirePermission` | 权限注解 |
 
@@ -48,6 +48,7 @@
 | `mes.security.websocket-path` | 网关 `/api/ws/**`；业务服务 `/ws/**` | 允许从子协议头 / `?token=` 读取 Token 的路径 |
 | `mes.security.permission-cache.ttl-ms` | `300000` | 权限缓存 TTL |
 | `mes.security.permission-cache.max-size` | `1000` | 权限缓存条目上限 |
+| `mes.security.blacklist.fail-closed` | `true` | Redis 黑名单查询失败时拒绝请求；设为 `false` 可显式降级放行并告警 |
 
 ## 单元测试
 
@@ -55,7 +56,7 @@
 mvn test -pl mes-common
 ```
 
-共 46 个单元测试，覆盖 `JwtUtilsTest`、`JwtUtilsExpiryTest`、`ResultTest`、`TokenAuthFilterTest`、`WebSocketTokenSupportTest`、`RedisTokenBlacklistCheckerTest` 与 `PermissionServiceCacheTest`（Token 签发/解析/过期/防篡改/跨密钥拒绝、认证过滤器、WebSocket Token 提取、黑名单降级与权限缓存行为）。
+共 52 个单元测试，覆盖 `JwtUtilsTest`、`JwtUtilsExpiryTest`、`ResultTest`、`TokenAuthFilterTest`、`WebSocketTokenSupportTest`、`RedisTokenBlacklistCheckerTest` 与 `PermissionServiceCacheTest`（Token 签发/解析/过期/防篡改/跨密钥拒绝、`tokenVersion`/账号状态校验、认证过滤器、WebSocket Token 提取、黑名单 fail-closed 与按角色校验的权限缓存行为）。
 
 ## 使用
 
@@ -73,4 +74,4 @@ mvn test -pl mes-common
 - [安全设计](../SECURITY.zh-CN.md)
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-22*

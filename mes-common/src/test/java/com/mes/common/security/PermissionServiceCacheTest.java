@@ -90,6 +90,29 @@ class PermissionServiceCacheTest {
     }
 
     @Test
+    void roleChangeInvalidatesCachedPermissionsEvenWithoutEvict() {
+        UserContext.set(new CurrentUser(1L, "alice", "USER"));
+        try {
+            assertTrue(service.hasPermission("workorder:list"));
+
+            SysUserAuth changed = new SysUserAuth();
+            changed.setId(1L);
+            changed.setRole("USER");
+            changed.setRoleId(6L);
+            when(userMapper.selectById(1L)).thenReturn(changed);
+            when(rolePermissionMapper.selectPermissionIdsByRoleId(6L)).thenReturn(List.of(2L));
+            Permission other = permission("basic:view");
+            other.setId(2L);
+            when(permissionMapper.selectBatchIds(List.of(2L))).thenReturn(List.of(other));
+
+            assertTrue(service.hasPermission("basic:view"), "角色ID变化后必须立即使用新权限，不能命中旧缓存");
+            org.junit.jupiter.api.Assertions.assertFalse(service.hasPermission("workorder:list"));
+        } finally {
+            UserContext.clear();
+        }
+    }
+
+    @Test
     void expiredEntriesAreRecycled() {
         ReflectionTestUtils.setField(service, "cacheTtlMs", -1L);
         service.permissionsOf(1L);

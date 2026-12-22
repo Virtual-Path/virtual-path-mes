@@ -35,16 +35,19 @@
 
 ## 已知安全设计
 
-- 密码统一 BCrypt 加密存储（`$2a$10$`），禁止明文落库；登录/改密/管理员建号均 BCrypt 校验
-- 登录失败日志仅记录用户名，不记录任何密码信息
+- 密码统一 BCrypt 加密存储（`$2a$10$`），禁止明文落库；自助注册、改密与管理员建号/重置密码均执行服务端密码强度策略；登录失败日志仅记录用户名，不记录任何密码信息
+- 公开自助注册默认关闭（`AUTH_REGISTRATION_ENABLED=false`）；账号由管理员通过受校验的用户管理接口创建（DTO 字段白名单、角色存在性校验、密码策略，避免批量赋值）
 - `JWT_SECRET` 强制环境变量注入（长度 ≥ 32，缺失启动失败），禁止硬编码于配置文件或使用公开默认值
-- API 网关全局 JWT 鉴权（白名单仅登录/注册/健康检查）+ CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）
-- 业务接口按 `@RequirePermission` / `@RequireRole` 细粒度鉴权，ADMIN 角色全量放行
+- JWT 携带 `tokenVersion` 声明；网关、Java 服务与 AI 服务均实时校验账号状态、删除标记与 `token_version`，改密、管理员重置密码、角色变更、禁用账号会立即使该用户全部旧 Token 失效（缺少 `tokenVersion` 的旧 Token 一律拒绝）
+- API 网关全局 JWT 鉴权（白名单仅登录/注册/健康检查）+ CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）；网关剥离客户端伪造的身份头
+- 业务接口按 `@RequirePermission` / `@RequireRole` 细粒度鉴权，看板、设备/告警、报表、基础数据与库存读接口均要求显式权限（`dashboard`、`device:view`、`report:view`、`basic:view`、`inventory:view`），ADMIN 角色全量放行
 - WebSocket 握手校验 JWT（推荐 `Sec-WebSocket-Protocol: mes-token, <jwt>`，兼容 `/api/ws/**?token=`），未授权连接拒绝
-- 网关与服务共用 Redis DB 0 登出黑名单；AI 服务同样校验黑名单且不再直接暴露公网端口（默认仅绑定 127.0.0.1）
+- 网关与服务共用 Redis DB 0 登出黑名单；Redis 不可用时黑名单校验默认 fail-closed（`mes.security.blacklist.fail-closed=true`，可按可用性权衡显式放宽），AI 服务同样校验黑名单
+- AI 服务默认仅绑定 127.0.0.1（容器通过 `AI_HOST=0.0.0.0` 显式开放），全部接口要求有效 JWT 且实时校验账号状态与后端 RBAC 权限码；AI 分析通过用户 JWT 调用后端 API 读取设备/工艺数据，不再直连业务库绕过权限
+- AI 变更操作必须经人工确认令牌（HMAC 绑定调用用户、工具名、参数与有效期，一次性 nonce 防重放），且服务端校验用户 JWT 权限；模型推理使用 ONNX，Pickle 回退默认禁用（仅 `AI_ALLOW_PICKLE_MODEL=true` 显式开启）
 - 个人设置独立存 `sys_user.settings`，不再复用 `avatar`；用户密码哈希不随 `/auth/info` 返回
-- AI 变更操作必须经人工确认令牌（HMAC 绑定工具名与参数）且服务端校验用户 JWT 权限
-- 基础设施默认凭据已移除：MySQL/Redis/InfluxDB/EMQX 密码必须在 `.env` 中显式配置（缺失 compose 启动失败）
+- MQTT 接入启用认证与授权：EMQX 内置数据库认证（`mes-gateway` 订阅账号、`mes-device` 发布账号）+ 默认拒绝 ACL，禁止匿名访问；1883 端口默认仅绑定 127.0.0.1（局域网设备接入需显式设置 `MQTT_BIND_ADDRESS=0.0.0.0`，并启用 TLS 与防火墙控制）
+- 基础设施默认凭据已移除：MySQL/Redis/InfluxDB/EMQX/MQTT 密码必须在 `.env` 中显式配置（缺失 compose 启动失败）；前端 nginx 下发安全响应头（CSP、X-Frame-Options、nosniff、Referrer-Policy、Permissions-Policy），AI 错误响应不暴露原始异常或内部细节
 
 ## 修复流程
 

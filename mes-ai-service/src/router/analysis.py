@@ -1,5 +1,5 @@
 """智能分析路由模块"""
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
@@ -8,6 +8,7 @@ import logging
 import yaml
 import os
 
+from src.security import require_permission
 from src.services.analysis_service import create_analysis_services, AnalysisDataUnavailableError
 from src.services.llm_service import get_llm_service
 
@@ -105,7 +106,7 @@ def _cap_series(d: Optional[Dict[str, Any]], limit: int) -> Dict[str, List[float
     return {str(k)[:64]: list(v)[:limit] for k, v in d.items() if isinstance(v, (list, tuple))}
 
 
-@router.post("/energy/optimize")
+@router.post("/energy/optimize", dependencies=[Depends(require_permission("device:view"))])
 async def optimize_energy(request: EnergyOptimizationRequest):
     """能耗优化接口 — 企业级多维策略（真实遥测+参数/削峰填谷/待机/维护）"""
     try:
@@ -124,7 +125,7 @@ async def optimize_energy(request: EnergyOptimizationRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/spc/analyze")
+@router.post("/spc/analyze", dependencies=[Depends(require_permission("process:view"))])
 async def analyze_spc(request: SPCAnalysisRequest):
     """SPC统计过程控制分析"""
     try:
@@ -145,7 +146,7 @@ async def analyze_spc(request: SPCAnalysisRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/capacity/predict")
+@router.post("/capacity/predict", dependencies=[Depends(require_permission("planning:view"))])
 async def predict_capacity(request: CapacityPredictionRequest):
     """产能预测"""
     try:
@@ -167,7 +168,7 @@ async def predict_capacity(request: CapacityPredictionRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/root-cause/analyze")
+@router.post("/root-cause/analyze", dependencies=[Depends(require_permission("quality:view"))])
 async def analyze_root_cause(request: RootCauseAnalysisRequest):
     """质量根因分析"""
     try:
@@ -185,7 +186,7 @@ async def analyze_root_cause(request: RootCauseAnalysisRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/delivery/predict")
+@router.post("/delivery/predict", dependencies=[Depends(require_permission("workorder:view"))])
 async def predict_delivery(request: DeliveryPredictionRequest):
     """交期预测"""
     try:

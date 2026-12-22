@@ -98,6 +98,14 @@ public class TokenAuthFilter extends OncePerRequestFilter {
                 return;
             }
 
+            // Token 版本实时校验：改密/重置密码/角色或状态变更后旧 Token 立即失效
+            Object tokenVersionClaim = claims.get("tokenVersion");
+            if (!(tokenVersionClaim instanceof Number)) {
+                reject(response, "Token版本无效，请重新登录");
+                return;
+            }
+            int tokenVersion = ((Number) tokenVersionClaim).intValue();
+
             // 账号状态实时校验：禁用/删除账号的旧 Token 立即失效（而非等 24h 过期）
             if (sysUserAuthMapper != null) {
                 SysUserAuth dbUser = sysUserAuthMapper.selectById(userId);
@@ -105,6 +113,11 @@ public class TokenAuthFilter extends OncePerRequestFilter {
                         || (dbUser.getStatus() != null && dbUser.getStatus() != 1)
                         || (dbUser.getDeleted() != null && dbUser.getDeleted() != 0)) {
                     reject(response, "账号已禁用或不存在，请重新登录");
+                    return;
+                }
+                int dbVersion = dbUser.getTokenVersion() == null ? 0 : dbUser.getTokenVersion();
+                if (dbVersion != tokenVersion) {
+                    reject(response, "登录状态已失效，请重新登录");
                     return;
                 }
             }

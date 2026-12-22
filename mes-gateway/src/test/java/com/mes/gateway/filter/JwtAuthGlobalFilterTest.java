@@ -59,12 +59,26 @@ class JwtAuthGlobalFilterTest {
     private String token(long expiresAtMillis) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", "OPERATOR");
+        claims.put("tokenVersion", 0);
         return Jwts.builder()
                 .subject("42")
                 .claim("username", "alice")
                 .claims(claims)
                 .issuedAt(new Date(System.currentTimeMillis() - 5_000))
                 .expiration(new Date(expiresAtMillis))
+                .signWith(key)
+                .compact();
+    }
+
+    private String tokenWithoutVersion() {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("role", "OPERATOR");
+        return Jwts.builder()
+                .subject("42")
+                .claim("username", "alice")
+                .claims(claims)
+                .issuedAt(new Date(System.currentTimeMillis() - 5_000))
+                .expiration(new Date(System.currentTimeMillis() + 3_600_000L))
                 .signWith(key)
                 .compact();
     }
@@ -138,6 +152,16 @@ class JwtAuthGlobalFilterTest {
                         .header("Authorization", "Bearer " + expired).build());
         filter.filter(exchange, ex -> Mono.empty()).block();
         assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+    }
+
+    @Test
+    void legacyTokenWithoutTokenVersion_isRejected() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("http://gw/api/workorder/list")
+                        .header("Authorization", "Bearer " + tokenWithoutVersion()).build());
+        filter.filter(exchange, ex -> Mono.empty()).block();
+        assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+        assertTrue(body(exchange).contains("Token版本无效"), body(exchange));
     }
 
     @Test

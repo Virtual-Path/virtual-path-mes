@@ -122,6 +122,11 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
             return reject(sanitizedExchange, "登录已过期，请重新登录");
         }
 
+        // 要求 Token 携带版本声明（旧版本 Token 一律拒绝，需重新登录）
+        if (!(claims.get("tokenVersion") instanceof Number)) {
+            return reject(sanitizedExchange, "Token版本无效，请重新登录");
+        }
+
         TokenBlacklistChecker checker = blacklistChecker;
         if (checker == null) {
             log.warn("网关未装配 TokenBlacklistChecker 实现，本次请求跳过 Token 黑名单检查");

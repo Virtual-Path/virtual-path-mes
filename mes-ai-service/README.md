@@ -73,7 +73,7 @@ docker run -p 127.0.0.1:8087:8087 \
 
 > Notes: The image uses the official PyPI source by default; builds in mainland China can use `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`.
 > Tables are created automatically inside the container (`CREATE TABLE IF NOT EXISTS`); no manual SQL import is required.
-> Model files are located in `src/models/saved_models/`: ONNX is loaded first, falling back to the fixed pickle inference implementation when missing.
+> Model files are located in `src/models/saved_models/`: ONNX is loaded first; the legacy Pickle fallback is disabled by default and can only be enabled explicitly with `AI_ALLOW_PICKLE_MODEL=true` (not recommended; Pickle files are no longer committed).
 
 ### Local Development
 ```bash
@@ -211,12 +211,12 @@ The `config.yaml` configuration file provides defaults such as model paths, MySQ
 
 ```yaml
 server:
-  host: "0.0.0.0"          # Overridable with environment variables AI_HOST / AI_PORT
+  host: "127.0.0.1"        # Loopback by default; container image sets AI_HOST=0.0.0.0
   port: 8087
 
 model:
   quality:
-    onnx_path: "src/models/saved_models/quality_predict.onnx"    # Automatically falls back to .pkl when onnx is missing
+    onnx_path: "src/models/saved_models/quality_predict.onnx"    # Pickle fallback disabled unless AI_ALLOW_PICKLE_MODEL=true
     version: "1.0.0"
   production:
     onnx_path: "src/models/saved_models/output_predict.onnx"
@@ -264,7 +264,7 @@ mes-ai-service/
 │   ├── models/             # Model loading and inference
 │   │   ├── prediction_model.py   # Quality prediction model (prefers ONNX, automatically falls back to pkl when missing)
 │   │   ├── regression_model.py   # Output prediction model
-│   │   └── saved_models/         # Model files (.pkl and .onnx are both committed, ready to use out of the box)
+│   │   └── saved_models/         # ONNX model files (Pickle fallback disabled by default)
 │   ├── services/            # Business logic
 │   │   ├── quality_predictor.py   # Quality prediction service
 │   │   ├── inference_service.py   # Inference service

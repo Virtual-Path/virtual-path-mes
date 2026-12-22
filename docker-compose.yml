@@ -156,13 +156,34 @@ services:
     image: emqx/emqx:5.8.3
     container_name: mes-emqx
     restart: always
+    # 启动时从环境变量渲染 built-in database 认证用户 CSV（不把口令写进镜像/仓库）
+    entrypoint: ["/bin/sh", "/opt/emqx-entrypoint.sh"]
+    command: ["/opt/emqx/bin/emqx", "foreground"]
     ports:
-      # MQTT 需要被局域网设备/模拟器访问，保持对外；控制台仅本机
-      - "1883:1883"          # MQTT
+      # MQTT 默认仅绑定回环；局域网设备接入需显式设置 MQTT_BIND_ADDRESS=0.0.0.0，
+      # 并建议在边界启用 TLS（8883）与网络访问控制
+      - "${MQTT_BIND_ADDRESS:-127.0.0.1}:1883:1883"          # MQTT
       - "127.0.0.1:18083:18083"   # Dashboard 控制台
     environment:
       EMQX_NODE_NAME: mes-emqx@127.0.0.1
       EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DEFAULT_PASSWORD:?EMQX_DEFAULT_PASSWORD 未设置，请在 .env 中配置}
+      MQTT_GATEWAY_PASSWORD: ${MQTT_GATEWAY_PASSWORD:?MQTT_GATEWAY_PASSWORD 未设置，请在 .env 中配置}
+      MQTT_DEVICE_PASSWORD: ${MQTT_DEVICE_PASSWORD:?MQTT_DEVICE_PASSWORD 未设置，请在 .env 中配置}
+      # 密码认证（built_in_database）+ 启动时从 CSV 导入用户
+      EMQX_AUTHENTICATION__1__MECHANISM: password_based
+      EMQX_AUTHENTICATION__1__BACKEND: built_in_database
+      EMQX_AUTHENTICATION__1__USER_ID_TYPE: username
+      EMQX_AUTHENTICATION__1__PASSWORD_HASH_ALGORITHM__NAME: sha256
+      EMQX_AUTHENTICATION__1__PASSWORD_HASH_ALGORITHM__SALT_POSITION: suffix
+      EMQX_AUTHENTICATION__1__BOOTSTRAP_TYPE: plain
+      # 授权：文件 ACL + 默认拒绝（未匹配规则一律 deny）
+      EMQX_AUTHORIZATION__NO_MATCH: deny
+      EMQX_AUTHORIZATION__SOURCES__1__TYPE: file
+      EMQX_AUTHORIZATION__SOURCES__1__ENABLE: "true"
+      EMQX_AUTHORIZATION__SOURCES__1__PATH: /opt/emqx/etc/acl.conf
+    volumes:
+      - ./infra/emqx/entrypoint.sh:/opt/emqx-entrypoint.sh:ro
+      - ./infra/emqx/acl.conf:/opt/emqx/etc/acl.conf:ro
     healthcheck:
       test: ["CMD-SHELL", "emqx ctl status | grep -qE 'is (started|running)'"]
       interval: 10s

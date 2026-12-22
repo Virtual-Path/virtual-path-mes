@@ -27,4 +27,9 @@ public class SysUserAuth extends BaseEntity {
     @TableField("status")
     @JsonIgnore
     private Integer status;
+
+    /** Token 版本号（改密/禁用后递增，旧 Token 立即失效） */
+    @TableField("token_version")
+    @JsonIgnore
+    private Integer tokenVersion;
 }

@@ -373,8 +373,8 @@ const menuGroups = computed<MG[]>(() => [
   { title: '生产监控', icon: 'Odometer', items: [
     { path: '/dashboard', title: '工作台', icon: 'Odometer' },
     { path: '/device', title: '设备监控', icon: 'Monitor', perm: 'device:view' },
-    { path: '/alarm', title: '报警中心', icon: 'Warning' },
-    { path: '/ai-assistant', title: 'AI 生产助理', icon: 'MagicStick' },
+    { path: '/alarm', title: '报警中心', icon: 'Warning', perm: 'device:view' },
+    { path: '/ai-assistant', title: 'AI 生产助理', icon: 'MagicStick', perm: 'dashboard' },
   ]},
   { title: '生产管理', icon: 'Document', items: [
     { path: '/workorder', title: '工单管理', icon: 'Document', perm: 'workorder:view' },
@@ -384,12 +384,12 @@ const menuGroups = computed<MG[]>(() => [
     { path: '/report', title: '生产报表', icon: 'DataAnalysis', perm: 'report:view' },
   ]},
   { title: '基础数据', icon: 'Grid', items: [
-    { path: '/production-line', title: '生产线', icon: 'Connection' },
-    { path: '/workstation', title: '工位管理', icon: 'Location' },
-    { path: '/work-calendar', title: '班次与日历', icon: 'Calendar' },
-    { path: '/material', title: '物料管理', icon: 'Box' },
-    { path: '/inventory', title: '库存中心', icon: 'Goods' },
-    { path: '/bom', title: 'BOM管理', icon: 'List' },
+    { path: '/production-line', title: '生产线', icon: 'Connection', perm: 'basic:view' },
+    { path: '/workstation', title: '工位管理', icon: 'Location', perm: 'basic:view' },
+    { path: '/work-calendar', title: '班次与日历', icon: 'Calendar', perm: 'basic:view' },
+    { path: '/material', title: '物料管理', icon: 'Box', perm: 'basic:view' },
+    { path: '/inventory', title: '库存中心', icon: 'Goods', perm: 'inventory:view' },
+    { path: '/bom', title: 'BOM管理', icon: 'List', perm: 'basic:view' },
   ]},
   { title: '系统管理', icon: 'Setting', items: [
     { path: '/role', title: '角色管理', icon: 'Key', perm: 'role:manage' },

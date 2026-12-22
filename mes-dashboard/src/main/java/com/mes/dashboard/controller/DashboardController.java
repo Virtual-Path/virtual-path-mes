@@ -22,6 +22,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/dashboard")
 @RequiredArgsConstructor
+@RequirePermission("dashboard")
 public class DashboardController {
 
     private final DashboardService dashboardService;
@@ -168,6 +169,7 @@ public class DashboardController {
 
     @Operation(summary = "设备历史遥测")
     @GetMapping("/device/{deviceCode}/history")
+    @RequirePermission("device:view")
     public Result<Map<String, Object>> getDeviceHistory(
             @PathVariable String deviceCode,
             @RequestParam(defaultValue = "24") int hours,
@@ -179,6 +181,7 @@ public class DashboardController {
 
     @Operation(summary = "生产报表")
     @GetMapping("/report/production")
+    @RequirePermission("report:view")
     public Result<Map<String, Object>> getProductionReport(
             @RequestParam(required = false) String startDate,
             @RequestParam(required = false) String endDate,

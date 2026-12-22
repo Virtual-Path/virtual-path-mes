@@ -262,7 +262,7 @@ virtual-path-mes/
 ├── mes-device-simulator-wpf/       # WPF 设备模拟器
 ├── mes-frontend/                   # Vue 3 + TypeScript 前端 (3000)
 │   └── src/i18n/                   # vue-i18n 初始化与英文词典
-├── sql/                            # init.sql + 幂等 V*.sql 迁移脚本（至 V20）
+├── sql/                            # init.sql + 幂等 V*.sql 迁移脚本（至 V21）
 ├── scripts/                        # 跨平台开发启动器与 CI 冒烟测试
 ├── .github/                        # CI、CodeQL、Issue / PR 模板
 ├── docker-compose.yml              # 基础设施：MySQL、Redis、InfluxDB、Kafka、EMQX
@@ -291,8 +291,8 @@ virtual-path-mes/
 
 > **安全优先**：项目不内置任何默认密钥。请将 `.env.example` 复制为 `.env`，并提供
 > `JWT_SECRET`（至少 32 位）、`MYSQL_ROOT_PASSWORD`、`REDIS_PASSWORD`、`INFLUXDB_ADMIN_PASSWORD`、
-> `INFLUXDB_TOKEN` 与 `EMQX_DEFAULT_PASSWORD`。`npm run dev:init` 会自动生成强随机本地密钥。
-> 生产环境请通过环境变量或密钥管理服务注入。
+> `INFLUXDB_TOKEN`、`EMQX_DEFAULT_PASSWORD`、`MQTT_GATEWAY_PASSWORD` 与 `MQTT_DEVICE_PASSWORD`。`npm run dev:init` 会自动生成强随机本地密钥。
+> 生产环境请通过环境变量或密钥管理服务注入。公开自助注册默认关闭（`AUTH_REGISTRATION_ENABLED=false`）。
 
 ### 一键启动（推荐）
 

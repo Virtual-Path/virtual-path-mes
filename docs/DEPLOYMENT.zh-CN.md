@@ -114,7 +114,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V20，幂等可重复执行；全新安装只导 init.sql）：
+**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V21，幂等可重复执行；全新安装只导 init.sql）：
 
 ```bash
 # 示例：仅执行 V14（其余 V*.sql 同理，按版本号升序）
@@ -145,10 +145,16 @@ curl http://localhost:8087/api/v1/health         # AI 服务 → {"status":"heal
 | `REDIS_PASSWORD` | 必填 | - | Redis 口令（compose 开启 `--requirepass`，Java 网关/服务与 AI 共用） |
 | `INFLUXDB_ADMIN_PASSWORD` | 必填 | - | InfluxDB 管理员密码（容器初始化用） |
 | `INFLUXDB_TOKEN` | 必填 | - | InfluxDB API token（看板服务读写时序数据；缺失 compose 拒绝启动） |
-| `EMQX_DEFAULT_PASSWORD` | 必填 | - | EMQX 控制台 / 设备接入口令 |
+| `EMQX_DEFAULT_PASSWORD` | 必填 | - | EMQX 控制台密码 |
+| `MQTT_GATEWAY_PASSWORD` | 必填 | - | `mes-gateway` 订阅账号的 MQTT 口令（EMQX 内置数据库认证 + ACL） |
+| `MQTT_DEVICE_PASSWORD` | 必填 | - | `mes-device` 发布账号的 MQTT 口令（设备/模拟器） |
 | `ZHIPU_API_KEY` | 建议 | - | 智谱 AI Key；不填则大模型对话/洞察降级（预测与分析不受影响） |
 | `CORS_ALLOWED_ORIGINS` | - | 见 `mes-gateway` 配置 | 网关跨域白名单（逗号分隔，支持通配符；生产环境请覆盖为自有域名） |
-| `AI_HOST` / `AI_PORT` | - | `0.0.0.0` / `8087` | AI 服务监听覆盖 |
+| `AUTH_REGISTRATION_ENABLED` | - | `false` | 是否开放公开自助注册；除非明确需要自助注册，否则保持关闭 |
+| `AI_HOST` / `AI_PORT` | - | `127.0.0.1` / `8087` | AI 服务监听覆盖（容器内显式设置 `AI_HOST=0.0.0.0`） |
+| `AI_CONFIRM_TTL_SECONDS` | - | `300` | AI 变更操作确认令牌有效期（秒） |
+| `AI_ALLOW_PICKLE_MODEL` | - | `false` | ONNX 缺失时是否允许回退 Pickle 模型（不推荐） |
+| `MQTT_BIND_ADDRESS` | - | `127.0.0.1` | EMQX MQTT 1883 宿主机绑定地址；仅局域网设备接入且启用 TLS/防火墙控制时设为 `0.0.0.0` |
 
 > 容器内互连变量（`MYSQL_HOST`/`REDIS_HOST`/`KAFKA_BOOTSTRAP_SERVERS`/`MES_*_URI` 等）已由 compose 的 `x-common-env` 锚点统一注入，**无需也不要在 `.env` 中重复设置**。本地开发可使用 `npm run dev` 自动生成 `.env` 随机密钥并编排基础设施（详见 [开发指南](DEVELOPMENT.zh-CN.md)）。
 
@@ -199,6 +205,7 @@ curl http://localhost:8087/api/v1/health         # AI 服务 → {"status":"heal
 - `/api/` 反代网关（WebSocket 标准升级写法，路径 `/api/ws/dashboard`）
 - Cloudflare Flexible SSL 的 `X-Forwarded-Proto` 透传（后端正确识别 https）
 - `client_max_body_size 20m`、`server_tokens off`、`/health` 探活
+- 安全响应头：`Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy`、`Permissions-Policy`（静态资源响应同样下发）
 
 ### 6.2 宿主机已装的 nginx
 
@@ -283,9 +290,9 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 | 3000 | 前端 (nginx) | 对外（经 Tunnel） |
 | 9090 | 网关 | 可选直连，建议仅内网 |
 | 8081-8085, 8087 | 后端/AI 微服务 | 仅容器内网 |
-| 3306/6379/9092/2181/1883/18083/8086 | 中间件 | 仅容器内网，**务必安全组不放行公网** |
+| 3306/6379/9092/2181/1883/18083/8086 | 中间件 | 仅容器内网/回环，**务必安全组不放行公网** |
 
-> compose 中端口映射到 0.0.0.0 是为了宿主机排查方便；生产请用安全组限制 3306 等端口。
+> compose 中 MySQL/Redis/Kafka/InfluxDB、EMQX 控制台与 MQTT 1883 默认仅绑定 `127.0.0.1`。如需局域网设备通过 MQTT 接入，务必先启用 TLS（8883 端口与证书）和网络防火墙控制，再显式设置 `MQTT_BIND_ADDRESS=0.0.0.0`；EMQX 已强制用户名口令认证与默认拒绝 ACL，匿名 MQTT 客户端会被拒绝。AI 服务默认仅绑定 `127.0.0.1`，仅容器内显式监听 `0.0.0.0`，宿主机端口仍只映射到回环地址。
 
 ---
 
@@ -303,12 +310,15 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 | 登录后重定向异常/提示 http | Flexible SSL 下协议被覆盖 | 已内置 `X-Forwarded-Proto` 透传 |
 | 全站 521/522 | Tunnel 指错端口 | `cloudflared` 指向 3000；`curl http://localhost:3000/health` |
 | AI 服务重启失败 | 数据库不可达阻断启动 | 已修复：init_db 降级告警不阻断 |
+| 升级后 MQTT 客户端连接失败 | 匿名访问已禁用 | 使用用户名 `mes-gateway` / `mes-device` 与 `MQTT_GATEWAY_PASSWORD` / `MQTT_DEVICE_PASSWORD` 中的口令；轮换口令或修改 CSV 后需以全新匿名卷重建 EMQX（`docker compose up -d --force-recreate --renew-anon-volumes emqx`）重新导入启动 CSV（已存在的内置数据库用户不会被覆盖） |
+| 注册接口返回 403 | 公开注册默认关闭 | 通过管理员用户管理页面/接口创建账号，或显式设置 `AUTH_REGISTRATION_ENABLED=true` |
+| 升级后旧会话被登出 | 缺少 `tokenVersion` 的旧 Token 被设计拒绝 | 重新登录即可；改密/角色/状态变更会立即吊销此前所有 Token |
 
 ---
 
 ## 11. 数据库迁移说明
 
 - `sql/init.sql`：全量最新 schema（32 张表），**全新部署只导这一个**
-- `sql/V2__*.sql` ~ `sql/V20__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
+- `sql/V2__*.sql` ~ `sql/V21__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
 - 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
 

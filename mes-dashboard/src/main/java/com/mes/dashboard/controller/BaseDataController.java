@@ -3,6 +3,7 @@ package com.mes.dashboard.controller;
 import com.mes.common.entity.Workstation;
 import com.mes.common.entity.ProductionLine;
 import com.mes.common.result.Result;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import com.mes.dashboard.service.ProductionLineService;
 import com.mes.dashboard.service.WorkstationService;
@@ -16,6 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/dashboard")
 @RequiredArgsConstructor
+@RequirePermission("basic:view")
 @Tag(name = "基础数据管理", description = "工位和生产线管理")
 public class BaseDataController {
 

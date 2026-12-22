@@ -1,12 +1,10 @@
 """智能分析服务模块"""
-import contextlib
 import numpy as np
 from typing import Dict, List, Optional, Any
 from datetime import datetime, timedelta
 import logging
 
-import pymysql
-from src.services.conversation_store import DB_CONFIG
+from src.services.tools import MES_BASE_URL, PROCESS_BASE_URL, _safe_request
 
 logger = logging.getLogger(__name__)
 
@@ -196,22 +194,29 @@ class EnergyOptimizationService:
     # ---------- 私有方法 ----------
 
     def _load_device(self, device_code: str) -> Optional[dict]:
-        """从 dash_device_status 读取真实遥测"""
+        """通过后端 API 读取真实遥测（透传当前用户 JWT，遵循后端 RBAC，不直连数据库）"""
         try:
-            conn = pymysql.connect(**DB_CONFIG)
-            try:
-                cur = conn.cursor()
-                cur.execute(
-                    "SELECT device_code, device_name, device_type, status, temperature, speed "
-                    "FROM dash_device_status WHERE device_code = %s AND deleted = 0 LIMIT 1",
-                    (device_code,),
-                )
-                row = cur.fetchone()
-            finally:
-                conn.close()
-            return dict(row) if row else None
+            result = _safe_request("GET", f"{MES_BASE_URL}/dashboard/devices")
+            if not result.get("success"):
+                logger.warning("读取设备 %s 遥测失败: %s", device_code, result.get("error"))
+                return None
+            devices = (result.get("data") or {}).get("data") or []
+            if isinstance(devices, list):
+                for d in devices:
+                    if not isinstance(d, dict):
+                        continue
+                    if d.get("deviceCode") == device_code or d.get("deviceName") == device_code:
+                        return {
+                            "device_code": d.get("deviceCode", device_code),
+                            "device_name": d.get("deviceName", ""),
+                            "device_type": d.get("deviceType") or "",
+                            "status": d.get("status") or d.get("deviceStatus") or "",
+                            "temperature": d.get("temperature"),
+                            "speed": d.get("speed", d.get("rpm")),
+                        }
+            return None
         except Exception as e:
-            logger.warning(f"读取设备{device_code}遥测失败，使用请求参数: {e}")
+            logger.warning("读取设备 %s 遥测失败，使用请求参数: %s", device_code, e)
             return None
 
     def _param_bounds(self, device: Optional[dict], speed: float, temp: float) -> dict:
@@ -435,32 +440,49 @@ class SPCService:
     # ---------- 私有方法 ----------
 
     def _load_spec(self, parameter: str) -> dict:
-        """从 proc_parameter 读取真实工艺规格限"""
+        """通过后端工艺 API 读取真实规格限（透传当前用户 JWT，遵循后端 RBAC，不直连数据库）"""
         aliases = self.PARAM_ALIAS.get(parameter, [parameter])
-        conn = None
         try:
-            conn = pymysql.connect(**DB_CONFIG)
-            cur = conn.cursor()
-            for alias in aliases:
-                cur.execute(
-                    "SELECT param_name, param_value, min_value, max_value, unit "
-                    "FROM proc_parameter WHERE param_name LIKE %s AND min_value IS NOT NULL "
-                    "AND max_value IS NOT NULL LIMIT 1",
-                    (f"%{alias}%",),
-                )
-                row = cur.fetchone()
-                if row:
-                    return {
-                        "name": row["param_name"], "unit": row.get("unit", ""),
-                        "lsl": float(row["min_value"]), "usl": float(row["max_value"]),
-                        "target": float(row["param_value"]) if row.get("param_value") is not None else None,
-                        "source": "proc_parameter(工艺参数表)",
-                    }
+            page = _safe_request(
+                "GET", f"{PROCESS_BASE_URL}/process/template/page",
+                params={"current": 1, "size": 100},
+            )
+            if page.get("success"):
+                records = (((page.get("data") or {}).get("data") or {}).get("records") or [])
+                params: List[dict] = []
+                for tpl in records[:100]:
+                    if not isinstance(tpl, dict) or tpl.get("id") is None:
+                        continue
+                    res = _safe_request(
+                        "GET", f"{PROCESS_BASE_URL}/process/template/{tpl['id']}/parameters"
+                    )
+                    if res.get("success"):
+                        rows = (res.get("data") or {}).get("data") or []
+                        if isinstance(rows, list):
+                            params.extend(r for r in rows if isinstance(r, dict))
+                for alias in aliases:
+                    needle = str(alias).lower()
+                    for row in params:
+                        name = str(row.get("paramName") or "")
+                        if (
+                            needle in name.lower()
+                            and row.get("minValue") is not None
+                            and row.get("maxValue") is not None
+                        ):
+                            return {
+                                "name": name,
+                                "unit": row.get("unit", ""),
+                                "lsl": float(row["minValue"]),
+                                "usl": float(row["maxValue"]),
+                                "target": (
+                                    float(row["paramValue"])
+                                    if row.get("paramValue") is not None
+                                    else None
+                                ),
+                                "source": "proc_parameter(工艺参数表)",
+                            }
         except Exception as e:
-            logger.warning(f"读取工艺规格失败: {e}")
-        finally:
-            if conn is not None:
-                conn.close()
+            logger.warning("读取工艺规格失败: %s", e)
         return {"lsl": None, "usl": None, "target": None, "source": "estimated(6σ窗口估算)"}
 
     def _check_rule(self, rule: dict, z: np.ndarray, arr: np.ndarray) -> tuple:

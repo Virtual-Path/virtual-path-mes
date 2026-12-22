@@ -33,6 +33,7 @@
 | status | int | Status: 1 active, 0 inactive | DEFAULT 1 |
 | role | varchar(20) | Role string | DEFAULT 'USER' |
 | role_id | bigint | Role ID (references sys_role) | INDEX |
+| token_version | int | Token version: incremented on password reset/change, role or status change to revoke all existing tokens | NOT NULL, DEFAULT 0 |
 | create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
 | update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
 | deleted | int | Logical delete | DEFAULT 0 |
@@ -84,6 +85,8 @@
 | deleted_time | datetime | Deletion time | |
 | deleted_by | bigint | Deleted by ID | |
 | version | int | Optimistic lock | DEFAULT 0 |
+
+> **V21 read permissions**: `basic:view` protects production line / workstation / material / BOM / shift-calendar read APIs, and `inventory:view` protects inventory read APIs; built-in roles are seeded as ADMIN (all), MANAGER (both), ENGINEER (both), USER (`basic:view`), QC (`basic:view`).
 
 ---
 
@@ -743,7 +746,7 @@ One-time migration marker used by `V10_1`; a marker row is inserted for each mig
 | migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
 | applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
 
-**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20`), so fresh installs contain the same 32 tables as upgraded databases.
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21`), so fresh installs contain the same 32 tables as upgraded databases.
 
 ---
 
@@ -807,6 +810,7 @@ erDiagram
         varchar username
         varchar real_name
         varchar role
+        int token_version
     }
     wo_work_order {
         bigint id PK
@@ -1023,11 +1027,11 @@ Fresh `sql/init.sql` import (32 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 2 |
+| schema_migration_marker | 3 |
 | sys_menu | 0 |
-| sys_permission | 28 |
+| sys_permission | 30 |
 | sys_role | 5 |
-| sys_role_permission | 63 |
+| sys_role_permission | 71 |
 | sys_user | 5 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
@@ -1068,9 +1072,9 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V20`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V21`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions.
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1097,7 +1101,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V18 | 2026-12-18 | Add report audit columns `audit_status` / `audit_remark` / `audit_by` / `audit_time` to `wo_work_report`; legacy reports default to `APPROVED` (idempotent) |
 | V19 | 2026-12-20 | Add `bom_item.update_time`; normalize legacy Chinese `material_type` values to `RAW/SEMI/FINISHED/SUPPLY`; align `bom` / `mes_production_line` / `mes_workstation` status and `inventory_transaction.reference_type` comments; ensure `schema_migration_marker` exists on the upgrade path (idempotent) |
 | V20 | 2026-12-21 | Add `wo_work_order.product_id` / `bom_id` / `finished_stock_posted` with indexes; create `wo_material_issue` for material issue / return totals (idempotent) |
+| V21 | 2026-12-22 | Add `sys_user.token_version` for immediate token revocation; add `basic:view` / `inventory:view` read permissions and built-in role assignments (idempotent) |
 
 ---
 
-*Last updated: 2026-12-21*
+*Last updated: 2026-12-22*

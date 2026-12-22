@@ -1,6 +1,7 @@
 package com.mes.dashboard.controller;
 
 import com.mes.common.result.Result;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import com.mes.dashboard.entity.Inventory;
 import com.mes.dashboard.entity.InventoryTransaction;
@@ -23,6 +24,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/dashboard/inventory")
 @RequiredArgsConstructor
+@RequirePermission("inventory:view")
 @Tag(name = "库存管理", description = "库存查询与调整")
 public class InventoryController {
 

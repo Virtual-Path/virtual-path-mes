@@ -132,6 +132,8 @@ const REQUIRED_ENV = [
   { key: 'INFLUXDB_ADMIN_PASSWORD', hint: '非空', valid: (v) => Boolean(v) },
   { key: 'INFLUXDB_TOKEN', hint: '非空', valid: (v) => Boolean(v) },
   { key: 'EMQX_DEFAULT_PASSWORD', hint: '非空', valid: (v) => Boolean(v) },
+  { key: 'MQTT_GATEWAY_PASSWORD', hint: '非空', valid: (v) => Boolean(v) },
+  { key: 'MQTT_DEVICE_PASSWORD', hint: '非空', valid: (v) => Boolean(v) },
 ]
 
 function unquote(value) {
@@ -327,8 +329,8 @@ function buildRuntimeEnv() {
   d('Gateway__RedisPort', env.REDIS_PORT)
   d('Gateway__RedisPassword', env.REDIS_PASSWORD || '')
   d('Gateway__HealthPort', String(GATEWAY_HEALTH_PORT))
-  if (env.Gateway__MqttUsername === undefined) env.Gateway__MqttUsername = ''
-  if (env.Gateway__MqttPassword === undefined) env.Gateway__MqttPassword = ''
+  d('Gateway__MqttUsername', 'mes-gateway')
+  if (!env.Gateway__MqttPassword) env.Gateway__MqttPassword = env.MQTT_GATEWAY_PASSWORD || ''
   // 本地直跑不使用容器 profile；存在时会导致连接容器主机名
   delete env.SPRING_PROFILES_ACTIVE
   return env

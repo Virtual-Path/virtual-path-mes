@@ -24,7 +24,7 @@ virtual-path-mes/
 ├── mes-ai-service/          # Python AI 服务 (8087)
 ├── mes-device-simulator-wpf/ # WPF 设备模拟器
 ├── mes-frontend/            # Vue 3 前端 (3000)
-├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V20）
+├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V21）
 ├── scripts/                 # 跨平台开发启动器、CI 冒烟脚本与文档检查器
 ├── .github/                 # CI、CodeQL、Dependabot、Issue / PR 模板
 ├── docker-compose.yml       # 基础设施配置
@@ -70,8 +70,15 @@ cp .env.example .env
 | `INFLUXDB_ADMIN_PASSWORD` | InfluxDB 管理员密码 | 必填于 `.env` |
 | `INFLUXDB_TOKEN` | InfluxDB 访问 token（看板服务时序存储） | 必填于 `.env` |
 | `EMQX_DEFAULT_PASSWORD` | EMQX 控制台密码 | 必填于 `.env` |
+| `MQTT_GATEWAY_PASSWORD` | `mes-gateway` 订阅账号的 MQTT 口令（EMQX 内置数据库认证） | 必填于 `.env` |
+| `MQTT_DEVICE_PASSWORD` | `mes-device` 发布账号的 MQTT 口令（设备/模拟器） | 必填于 `.env` |
 | `ZHIPU_API_KEY` | 智谱 AI API Key（不填则大模型对话/洞察降级） | 空（可选） |
 | `CORS_ALLOWED_ORIGINS` | 网关跨域白名单（逗号分隔） | `http://localhost:3000,http://localhost:5173` |
+| `AUTH_REGISTRATION_ENABLED` | 是否开放公开自助注册（默认关闭，由管理员创建账号） | `false` |
+| `AI_HOST` / `AI_PORT` | AI 服务监听覆盖（容器内显式设置 `AI_HOST=0.0.0.0`） | `127.0.0.1` / `8087` |
+| `AI_CONFIRM_TTL_SECONDS` | AI 变更操作确认令牌有效期（秒） | `300` |
+| `AI_ALLOW_PICKLE_MODEL` | ONNX 缺失时是否允许回退 Pickle 模型（不推荐） | `false` |
+| `MQTT_BIND_ADDRESS` | EMQX MQTT 1883 宿主机绑定地址；仅局域网设备接入且启用 TLS/防火墙时设为 `0.0.0.0` | `127.0.0.1` |
 
 > **安全提醒**：所有密钥均无内置公开默认值；本地开发由 `npm run dev:init` / `npm run dev` 生成随机值并写入被忽略的 `.env`，生产环境必须通过独立的密钥管理或环境变量注入。
 > **旧容器升级**：若本地 MySQL 容器仍使用旧密码，执行 `ALTER USER 'root'@'%' IDENTIFIED BY '<.env 中 MYSQL_ROOT_PASSWORD 的值>';` 或重建容器，保持与 `.env` 一致。
@@ -103,7 +110,7 @@ pip install -r requirements.txt
 ```
 
 > **注意**: Python 3.12 需要 `numpy>=2.0`，`requirements.txt` 已放宽版本约束。首次安装需确保 `pymysql` 和 `sniffio` 正确安装。
-> **AI 服务鉴权**：AI 服务（FastAPI）除 `/api/v1/health` 外全部接口要求有效 JWT（`Authorization: Bearer <token>`），密钥与 Java 后端一致（`JWT_SECRET` 环境变量），Agent 工具调用后端 API 时会自动透传用户 token。
+> **AI 服务鉴权**：AI 服务（FastAPI）除 `/api/v1/health` 外全部接口要求有效 JWT（`Authorization: Bearer <token>`），密钥与 Java 后端一致（`JWT_SECRET` 环境变量）；同时实时校验账号状态、`tokenVersion` 与后端 RBAC 权限码，Agent 工具调用后端 API 时会自动透传用户 token。
 
 ### 2.3 启动所有服务（一键，跨平台）
 
@@ -252,10 +259,10 @@ npm run dev
 | BizException | 业务异常 |
 | ErrorCode | 错误码枚举 |
 | JwtUtils | JWT 工具类（按密钥长度选择 HS256/384/512；启动校验 `JWT_SECRET` ≥ 32 字符，缺失拒绝启动） |
-| TokenAuthFilter | 全局 Token 认证过滤器（白名单 `/auth/login,/auth/register`） |
+| TokenAuthFilter | 全局 Token 认证过滤器（白名单 `/auth/login,/auth/register`；校验 `tokenVersion` 与账号实时状态） |
 | SecurityInterceptor | 权限校验拦截器（读取 `@RequireRole` / `@RequirePermission`，ADMIN 全量放行） |
 | PermissionService | 权限码解析（role_id → sys_role_permission → sys_permission，5 分钟本地缓存） |
-| TokenBlacklistChecker / RedisTokenBlacklistChecker | Token 黑名单接口与 Redis 实现（`auth:blacklist:<sha256>`，Redis 不可用时降级放行） |
+| TokenBlacklistChecker / RedisTokenBlacklistChecker | Token 黑名单接口与 Redis 实现（`auth:blacklist:<sha256>`，Redis 不可用时默认 fail-closed，可通过 `mes.security.blacklist.fail-closed` 配置） |
 | WebSocketTokenSupport | WebSocket 握手 Token 提取（`Sec-WebSocket-Protocol` / `?token=`，仅 WS 路径生效） |
 | UserContext | 请求线程用户上下文（userId / username / role） |
 | GlobalExceptionHandler | 全局异常处理（业务异常 400、未认证 401、系统错误 500） |
@@ -266,7 +273,7 @@ npm run dev
 
 | 场景 | Key 设计 | TTL | 实现位置 | 降级策略 |
 |------|----------|-----|----------|----------|
-| Token 黑名单 | `auth:blacklist:{sha256(token)}` | 剩余有效期 | mes-auth AuthService/JwtAuthFilter | 跳过校验，放行 |
+| Token 黑名单 | `auth:blacklist:{sha256(token)}` | 剩余有效期 | mes-auth AuthService/JwtAuthFilter | 默认 fail-closed（`mes.security.blacklist.fail-closed=true`） |
 | 登录失败锁定 | `auth:fail:{username}` | 900s（5次锁定） | mes-auth AuthService | 跳过计数，不锁定 |
 | 工单号序号 | `wo:seq`（INCR） | 永久 | mes-workorder | 降级为毫秒时间戳 |
 | 设备在线心跳 | `device:online:{deviceId}` | 90s | .NET 网关 DeviceHeartbeatService | 跳过写入 |
@@ -335,7 +342,7 @@ npm run dev
 |------|------|------|
 | POST | /auth/login | 用户登录（15 分钟窗口内连续失败 5 次锁定账户 15 分钟） |
 | POST | /auth/logout | 用户登出（Token加入黑名单立即失效） |
-| POST | /auth/register | 用户注册 |
+| POST | /auth/register | 用户注册（默认关闭，仅当 `AUTH_REGISTRATION_ENABLED=true` 时可用） |
 | GET | /auth/info | 获取用户信息 |
 
 ### 7.2 工单服务
@@ -398,6 +405,7 @@ npm run dev
 | mes/device/+/control | 控制指令 |
 
 > **模拟器双通道**: WPF 模拟器同时走 HTTP（`POST /api/dashboard/device/simulate`，批量走 `/api/dashboard/device/batch`）与 MQTT（`mes/device/{deviceCode}/data`）。MQTT payload 采用网关协议结构 `{timestamp, dataType, status, data:{temperature, speed, ...}}`。
+> **MQTT 认证/ACL**：EMQX 强制用户名口令认证；`mes-gateway` 仅允许订阅 `mes/device/+/data`、`mes/device/+/status`，`mes-device` 仅允许向这两个主题发布，其余操作默认拒绝。1883 端口默认绑定 `127.0.0.1`，局域网设备接入需设置 `MQTT_BIND_ADDRESS=0.0.0.0` 并启用 TLS/防火墙控制。内置数据库用户仅在缺失时从启动 CSV 导入；轮换 MQTT 口令后需以全新匿名卷重建 EMQX（`docker compose up -d --force-recreate --renew-anon-volumes emqx`）。
 
 ---
 
@@ -412,7 +420,7 @@ npm run dev
 7. **Docker镜像拉取**：`docker-daemon.json` 已配置可用镜像加速源（daocloud/1panel/rat）；若直连 Docker Hub 超时可自建代理，注意 USTC/163/百度/docker-cn 等源均已停服
 8. **设备模拟器**：启动时自动探测 API 网关与 EMQX 地址（失败回退 localhost）；连接 API 后自动加载已有设备，勾选"参与模拟"的复选框可批量选控；数据推送频率、场景、参数自动持久化到 `%APPDATA%/MESDeviceSimulator/config.json`
 9. **JWT 密钥**：所有 Java 服务与 AI 服务必须配置一致的 `JWT_SECRET`（≥ 32 字符），缺失则启动失败；严禁使用默认/公开密钥部署生产
-10. **密码修改**：管理员在「用户管理」创建/更新用户时，密码自动 BCrypt 加密落库；登录不再支持明文兜底
+10. **密码修改**：管理员在「用户管理」创建/更新/重置用户密码时同样执行服务端密码强度策略并 BCrypt 加密落库；改密、角色或状态变更会递增 `token_version` 并吊销旧 Token；登录不再支持明文兜底
 11. **停服命令**：`npm run dev:stop` 依据 `var/dev/state.json` 中的 PID 终止应用进程树（Windows 使用 `taskkill /T /F`，类 Unix 使用进程组信号），保留基础设施；`npm run dev:down` 同时关闭 Docker 容器。仅当安装 `make` 时才可使用 `make stop`（仅处理 Java PID 文件）
 
 ---
@@ -436,5 +444,5 @@ npm run dev
 
 ---
 
-*最后更新：2026-12-20*
+*最后更新：2026-12-22*
 

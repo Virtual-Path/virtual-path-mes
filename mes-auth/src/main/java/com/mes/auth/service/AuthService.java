@@ -112,6 +112,7 @@ public class AuthService {
         // 生成Token
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", user.getRole());
+        claims.put("tokenVersion", user.getTokenVersion() == null ? 0 : user.getTokenVersion());
         String token = jwtUtils.generateToken(user.getId(), user.getUsername(), claims);
 
         // 返回结果
@@ -266,6 +267,7 @@ public class AuthService {
         user.setStatus(1);
         user.setRole("USER");
         user.setRoleId(userMapper.selectRoleIdByCode("USER"));
+        user.setTokenVersion(0);
         userMapper.insert(user);
         log.info("新用户注册成功: username={}", user.getUsername());
         return true;
@@ -364,12 +366,13 @@ public class AuthService {
         if (violation != null) {
             throw new BizException(ErrorCode.PARAM_ERROR.getCode(), violation);
         }
-        // 更新密码
+        // 更新密码并递增 Token 版本号，使该用户所有已签发 Token 立即失效
         user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        user.setTokenVersion((user.getTokenVersion() == null ? 0 : user.getTokenVersion()) + 1);
         userMapper.updateById(user);
-        // 将当前Token加入黑名单，使旧会话立即失效
+        // 同时将当前Token加入黑名单（双重保险）
         logout(token);
-        log.info("用户 {} 修改密码成功", user.getUsername());
+        log.info("用户 {} 修改密码成功，已吊销其全部旧 Token", user.getUsername());
     }
 
     public Map<String, Object> getSettings(String token) {

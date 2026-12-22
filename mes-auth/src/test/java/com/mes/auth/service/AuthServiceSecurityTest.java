@@ -2,6 +2,7 @@ package com.mes.auth.service;
 
 import com.mes.auth.dto.LoginDTO;
 import com.mes.auth.dto.RegisterDTO;
+import com.mes.auth.dto.UpdatePasswordDTO;
 import com.mes.auth.entity.User;
 import com.mes.auth.mapper.UserMapper;
 import com.mes.auth.security.PasswordPolicy;
@@ -15,6 +16,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -22,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -137,6 +141,44 @@ class AuthServiceSecurityTest {
         assertNotEquals("Str0ngPass!", saved.getPassword());
         assertTrue(saved.getPassword().startsWith("$2"));
         assertEquals("USER", saved.getRole());
+    }
+
+    @Test
+    void loginIncludesTokenVersionClaim() {
+        User u = user("alice", "Str0ngPass!");
+        u.setStatus(1);
+        u.setTokenVersion(3);
+        when(userMapper.selectByUsername("alice")).thenReturn(u);
+        when(jwtUtils.generateToken(any(), anyString(), any())).thenReturn("jwt-token");
+
+        authService.login(login("alice", "Str0ngPass!"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> claimsCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(jwtUtils).generateToken(eq(7L), eq("alice"), claimsCaptor.capture());
+        assertEquals(3, claimsCaptor.getValue().get("tokenVersion"));
+        assertEquals("USER", claimsCaptor.getValue().get("role"));
+    }
+
+    @Test
+    void changePasswordIncrementsTokenVersionAndRevokesAllTokens() {
+        User u = user("alice", "OldPass1!");
+        u.setStatus(1);
+        u.setTokenVersion(2);
+        when(jwtUtils.getUserId("old.token")).thenReturn(7L);
+        when(userMapper.selectById(7L)).thenReturn(u);
+
+        UpdatePasswordDTO dto = new UpdatePasswordDTO();
+        dto.setOldPassword("OldPass1!");
+        dto.setNewPassword("NewPass1!");
+        dto.setConfirmPassword("NewPass1!");
+
+        authService.changePassword("old.token", dto);
+
+        assertEquals(3, u.getTokenVersion(), "改密后必须递增 token_version 使全部旧 Token 失效");
+        assertTrue(encoder.matches("NewPass1!", u.getPassword()));
+        verify(userMapper).updateById(u);
+        verify(blacklist).blacklist("old.token");
     }
 
     private RegisterDTO registerDto(String username, String password) {

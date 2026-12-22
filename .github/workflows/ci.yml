@@ -64,6 +64,8 @@ jobs:
           INFLUXDB_ADMIN_PASSWORD: ci-placeholder
           INFLUXDB_TOKEN: ci-placeholder
           EMQX_DEFAULT_PASSWORD: ci-placeholder
+          MQTT_GATEWAY_PASSWORD: ci-placeholder
+          MQTT_DEVICE_PASSWORD: ci-placeholder
 
       - name: Build with Maven
         run: mvn clean package -q

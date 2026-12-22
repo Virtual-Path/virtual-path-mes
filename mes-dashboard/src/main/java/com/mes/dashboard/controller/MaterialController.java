@@ -2,6 +2,7 @@ package com.mes.dashboard.controller;
 
 import com.mes.common.entity.Material;
 import com.mes.common.result.Result;
+import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import com.mes.dashboard.service.BomService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,6 +23,7 @@ import com.mes.common.result.PageResult;
 @RestController
 @RequestMapping("/dashboard/material")
 @RequiredArgsConstructor
+@RequirePermission("basic:view")
 @Tag(name = "物料管理", description = "物料基础信息CRUD")
 public class MaterialController {
 

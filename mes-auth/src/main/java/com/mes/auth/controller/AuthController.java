@@ -27,6 +27,10 @@ public class AuthController {
     private final AuthService authService;
     private final PermissionService permissionService;
 
+    /** 公开注册开关：默认关闭，避免任意访客自助注册进入系统；需要时通过 AUTH_REGISTRATION_ENABLED=true 显式开启 */
+    @org.springframework.beans.factory.annotation.Value("${mes.security.registration.enabled:false}")
+    private boolean registrationEnabled;
+
     @PostMapping("/login")
     @Operation(summary = "用户登录")
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginDTO dto) {
@@ -44,6 +48,11 @@ public class AuthController {
     @PostMapping("/register")
     @Operation(summary = "用户注册")
     public Result<Void> register(@Valid @RequestBody RegisterDTO dto) {
+        if (!registrationEnabled) {
+            throw new com.mes.common.exception.BizException(
+                    com.mes.common.exception.ErrorCode.FORBIDDEN.getCode(),
+                    "公开注册已关闭，请联系管理员创建账号");
+        }
         // 用户名是否已占用不会体现在响应里，避免该接口被用于枚举系统内已有账号
         authService.register(dto);
         return Result.ok("注册成功", null);

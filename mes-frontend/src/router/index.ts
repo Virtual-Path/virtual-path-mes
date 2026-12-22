@@ -89,7 +89,8 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'alarm',
         name: 'Alarm',
-        component: () => import('@/views/alarm/AlarmView.vue')
+        component: () => import('@/views/alarm/AlarmView.vue'),
+        meta: { permission: 'device:view' }
       },
       {
         path: 'menu',
@@ -106,37 +107,44 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'production-line',
         name: 'ProductionLine',
-        component: () => import('@/views/production/ProductionLineView.vue')
+        component: () => import('@/views/production/ProductionLineView.vue'),
+        meta: { permission: 'basic:view' }
       },
       {
         path: 'workstation',
         name: 'Workstation',
-        component: () => import('@/views/workstation/WorkstationView.vue')
+        component: () => import('@/views/workstation/WorkstationView.vue'),
+        meta: { permission: 'basic:view' }
       },
       {
         path: 'material',
         name: 'Material',
-        component: () => import('@/views/bom/MaterialView.vue')
+        component: () => import('@/views/bom/MaterialView.vue'),
+        meta: { permission: 'basic:view' }
       },
       {
         path: 'inventory',
         name: 'Inventory',
-        component: () => import('@/views/inventory/InventoryView.vue')
+        component: () => import('@/views/inventory/InventoryView.vue'),
+        meta: { permission: 'inventory:view' }
       },
       {
         path: 'work-calendar',
         name: 'WorkCalendar',
-        component: () => import('@/views/schedule/WorkCalendarView.vue')
+        component: () => import('@/views/schedule/WorkCalendarView.vue'),
+        meta: { permission: 'basic:view' }
       },
       {
         path: 'bom',
         name: 'Bom',
-        component: () => import('@/views/bom/BomView.vue')
+        component: () => import('@/views/bom/BomView.vue'),
+        meta: { permission: 'basic:view' }
       },
       {
         path: 'ai-assistant',
         name: 'AiAssistant',
-        component: () => import('@/views/ai/AiAssistantView.vue')
+        component: () => import('@/views/ai/AiAssistantView.vue'),
+        meta: { permission: 'dashboard' }
       }
     ]
   },

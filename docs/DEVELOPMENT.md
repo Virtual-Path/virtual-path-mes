@@ -24,7 +24,7 @@ virtual-path-mes/
 ├── mes-ai-service/          # Python AI service (8087)
 ├── mes-device-simulator-wpf/ # WPF device simulator
 ├── mes-frontend/            # Vue 3 frontend (3000)
-├── sql/                     # init.sql + idempotent V*.sql migrations (through V20)
+├── sql/                     # init.sql + idempotent V*.sql migrations (through V21)
 ├── scripts/                 # Cross-platform dev launcher, CI smoke test and docs checker
 ├── .github/                 # CI, CodeQL, Dependabot, issue / PR templates
 ├── docker-compose.yml       # Infrastructure configuration
@@ -70,8 +70,15 @@ cp .env.example .env
 | `INFLUXDB_ADMIN_PASSWORD` | InfluxDB administrator password | Required in `.env` |
 | `INFLUXDB_TOKEN` | InfluxDB access token (time-series storage for the dashboard service) | Required in `.env` |
 | `EMQX_DEFAULT_PASSWORD` | EMQX console password | Required in `.env` |
+| `MQTT_GATEWAY_PASSWORD` | MQTT password for the `mes-gateway` subscriber account (EMQX built-in database auth) | Required in `.env` |
+| `MQTT_DEVICE_PASSWORD` | MQTT password for the `mes-device` publisher account (devices / simulators) | Required in `.env` |
 | `ZHIPU_API_KEY` | Zhipu AI API key (LLM chat/insights degrade if left empty) | Empty (optional) |
 | `CORS_ALLOWED_ORIGINS` | Gateway CORS whitelist (comma-separated) | `http://localhost:3000,http://localhost:5173` |
+| `AUTH_REGISTRATION_ENABLED` | Enable public self-registration (disabled by default; admins create users) | `false` |
+| `AI_HOST` / `AI_PORT` | AI service listen overrides (containers set `AI_HOST=0.0.0.0`) | `127.0.0.1` / `8087` |
+| `AI_CONFIRM_TTL_SECONDS` | AI mutating-tool confirmation token lifetime | `300` |
+| `AI_ALLOW_PICKLE_MODEL` | Allow legacy Pickle model fallback when ONNX is missing (not recommended) | `false` |
+| `MQTT_BIND_ADDRESS` | Host bind address for EMQX MQTT 1883; set `0.0.0.0` only for LAN devices with TLS/firewall | `127.0.0.1` |
 
 > **Security reminder:** No secrets have built-in public defaults. For local development, `npm run dev:init` / `npm run dev` generates random values and writes them to the ignored `.env`; in production, secrets must be injected through dedicated secret management or environment variables.
 > **Upgrading existing containers:** If the local MySQL container still uses an old password, run `ALTER USER 'root'@'%' IDENTIFIED BY '<value of MYSQL_ROOT_PASSWORD in .env>';` or recreate the container so it matches `.env`.
@@ -103,7 +110,7 @@ pip install -r requirements.txt
 ```
 
 > **Note**: Python 3.12 requires `numpy>=2.0`; `requirements.txt` has relaxed version constraints. During the first install, make sure `pymysql` and `sniffio` are installed correctly.
-> **AI service authentication**: All endpoints of the AI service (FastAPI) except `/api/v1/health` require a valid JWT (`Authorization: Bearer <token>`), using the same secret as the Java backend (`JWT_SECRET` environment variable). When the Agent calls backend APIs as tools, it automatically forwards the user's token.
+> **AI service authentication**: All endpoints of the AI service (FastAPI) except `/api/v1/health` require a valid JWT (`Authorization: Bearer <token>`), using the same secret as the Java backend (`JWT_SECRET` environment variable). The AI service also verifies live account status, `tokenVersion` and backend RBAC permission codes; when the Agent calls backend APIs as tools, it automatically forwards the user's token.
 
 ### 2.3 Starting All Services (One Command, Cross-Platform)
 
@@ -252,10 +259,10 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | BizException | Business exception |
 | ErrorCode | Error code enum |
 | JwtUtils | JWT utility class (HS256/384/512 selected by key length; validates at startup that `JWT_SECRET` is ≥ 32 characters; refuses to start if missing) |
-| TokenAuthFilter | Global token authentication filter (whitelist `/auth/login,/auth/register`) |
+| TokenAuthFilter | Global token authentication filter (whitelist `/auth/login,/auth/register`; validates `tokenVersion` and live account status) |
 | SecurityInterceptor | Authorization interceptor (reads `@RequireRole` / `@RequirePermission`; ADMIN is fully allowed) |
 | PermissionService | Permission code resolution (role_id → sys_role_permission → sys_permission, 5-minute local cache) |
-| TokenBlacklistChecker / RedisTokenBlacklistChecker | Token blacklist interface and Redis implementation (`auth:blacklist:<sha256>`; degrades to allow when Redis is unavailable) |
+| TokenBlacklistChecker / RedisTokenBlacklistChecker | Token blacklist interface and Redis implementation (`auth:blacklist:<sha256>`; fail-closed by default when Redis is unavailable, configurable via `mes.security.blacklist.fail-closed`) |
 | WebSocketTokenSupport | WebSocket handshake token extraction (`Sec-WebSocket-Protocol` / `?token=`, effective only on WS paths) |
 | UserContext | Request-thread user context (userId / username / role) |
 | GlobalExceptionHandler | Global exception handling (business exception 400, unauthenticated 401, system error 500) |
@@ -266,7 +273,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 
 | Scenario | Key Design | TTL | Implementation | Degradation Strategy |
 |------|----------|-----|----------|----------|
-| Token blacklist | `auth:blacklist:{sha256(token)}` | Remaining TTL | mes-auth AuthService/JwtAuthFilter | Skip validation and allow |
+| Token blacklist | `auth:blacklist:{sha256(token)}` | Remaining TTL | mes-auth AuthService/JwtAuthFilter | Fail-closed by default (`mes.security.blacklist.fail-closed=true`) |
 | Login failure lockout | `auth:fail:{username}` | 900s (locked after 5 failures) | mes-auth AuthService | Skip counting, no lockout |
 | Work order number sequence | `wo:seq` (INCR) | Permanent | mes-workorder | Fall back to millisecond timestamp |
 | Device online heartbeat | `device:online:{deviceId}` | 90s | .NET gateway DeviceHeartbeatService | Skip write |
@@ -335,7 +342,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 |------|------|------|
 | POST | /auth/login | User login (5 failures within a 15-minute window locks the account for 15 minutes) |
 | POST | /auth/logout | User logout (token is added to the blacklist and invalidated immediately) |
-| POST | /auth/register | User registration |
+| POST | /auth/register | User registration (disabled by default; only available when `AUTH_REGISTRATION_ENABLED=true`) |
 | GET | /auth/info | Get user information |
 
 ### 7.2 Work Order Service
@@ -398,6 +405,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | mes/device/+/control | Control commands |
 
 > **Simulator dual channel**: The WPF simulator uses both HTTP (`POST /api/dashboard/device/simulate`; batch uses `/api/dashboard/device/batch`) and MQTT (`mes/device/{deviceCode}/data`). MQTT payloads use the gateway protocol structure `{timestamp, dataType, status, data:{temperature, speed, ...}}`.
+> **MQTT authentication/ACL**: EMQX requires username/password authentication; `mes-gateway` may only subscribe to `mes/device/+/data` and `mes/device/+/status`, and `mes-device` may only publish to those topics. All other actions are denied by default. Port 1883 binds to `127.0.0.1` by default; for LAN devices set `MQTT_BIND_ADDRESS=0.0.0.0` and enable TLS/firewall controls. Built-in database users are imported from the bootstrap CSV only when missing; after rotating MQTT passwords, recreate EMQX with fresh anonymous volumes (`docker compose up -d --force-recreate --renew-anon-volumes emqx`).
 
 ---
 
@@ -412,7 +420,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 7. **Docker image pulls**: `docker-daemon.json` is preconfigured with working registry mirrors (daocloud/1panel/rat); if direct Docker Hub access times out, you can set up your own proxy. Note that mirrors such as USTC/163/Baidu/docker-cn have all been shut down
 8. **Device simulator**: On startup, it automatically probes the API gateway and EMQX addresses (falling back to localhost on failure); after connecting to the API it automatically loads existing devices, and checking the "Participate in simulation" checkbox enables batch selection and control; data push frequency, scenarios, and parameters are automatically persisted to `%APPDATA%/MESDeviceSimulator/config.json`
 9. **JWT secret**: All Java services and the AI service must be configured with the same `JWT_SECRET` (≥ 32 characters); startup fails if it is missing. Never deploy to production with a default or public key
-10. **Password changes**: When an administrator creates/updates a user in "User Management", the password is automatically BCrypt-hashed before being stored; login no longer supports plaintext fallback
+10. **Password changes**: When an administrator creates/updates/resets a user in "User Management", the server-side password policy is enforced and the password is BCrypt-hashed before storage; password/role/status changes increment `token_version` and revoke existing tokens; login no longer supports plaintext fallback
 11. **Stop commands**: `npm run dev:stop` terminates the application process tree based on the PIDs in `var/dev/state.json` (using `taskkill /T /F` on Windows and process-group signals on Unix-like systems), while keeping infrastructure running; `npm run dev:down` also shuts down the Docker containers. `make stop` can only be used when `make` is installed (and only handles Java PID files)
 
 ---
@@ -436,4 +444,4 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 
 ---
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

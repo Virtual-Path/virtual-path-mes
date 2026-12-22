@@ -35,16 +35,19 @@ We consider good-faith security research that follows this policy authorized. We
 
 ## Known Security Design
 
-- All passwords are stored with BCrypt hashing (`$2a$10$`); plaintext storage is prohibited; login / password change / admin account creation all verify with BCrypt
-- Login failure logs record only the username and never record any password information
+- All passwords are stored with BCrypt hashing (`$2a$10$`); plaintext storage is prohibited; the server-side password policy is enforced on self-registration, self-service password change and admin user creation/reset; login failure logs record only the username and never any password information
+- Public self-registration is disabled by default (`AUTH_REGISTRATION_ENABLED=false`); accounts are created by administrators through the validated admin user API (DTO field whitelist, role existence check, password policy, no mass assignment)
 - `JWT_SECRET` must be injected via environment variable (length ≥ 32; startup fails if missing); hardcoding it in configuration files or using public default values is prohibited
-- API gateway global JWT authentication (whitelist only covers login/registration/health check) + CORS whitelist (`CORS_ALLOWED_ORIGINS` configurable)
-- Business endpoints use fine-grained authorization via `@RequirePermission` / `@RequireRole`; the ADMIN role is allowed everything
+- JWT tokens carry a `tokenVersion` claim; the gateway, Java services and AI service validate the live account status, deletion flag and `token_version` against the database, so password changes, admin password resets, role changes and account disabling immediately revoke all existing tokens (legacy tokens without `tokenVersion` are rejected)
+- API gateway global JWT authentication (whitelist only covers login/registration/health check) + CORS whitelist (`CORS_ALLOWED_ORIGINS` configurable); the gateway strips client-forged identity headers
+- Business endpoints use fine-grained authorization via `@RequirePermission` / `@RequireRole`; explicit read permissions protect dashboard, device/alarm, report, base data and inventory endpoints (`dashboard`, `device:view`, `report:view`, `basic:view`, `inventory:view`); the ADMIN role is allowed everything
 - WebSocket handshake validates JWT (recommended `Sec-WebSocket-Protocol: mes-token, <jwt>`, compatible with `/api/ws/**?token=`); unauthorized connections are rejected
-- The gateway and services share the Redis DB 0 logout blacklist; the AI service also checks the blacklist and no longer exposes a public network port directly (binds to 127.0.0.1 by default)
+- The gateway and services share the Redis DB 0 logout blacklist; blacklist checks are fail-closed by default when Redis is unavailable (`mes.security.blacklist.fail-closed=true`, can be explicitly relaxed for availability), and the AI service also checks the blacklist
+- The AI service binds to 127.0.0.1 by default (containers explicitly set `AI_HOST=0.0.0.0`), requires a valid JWT plus live account/RBAC permission checks on every endpoint, and reads device/process data through backend APIs with the user's token instead of querying business tables directly
+- AI mutating operations require a human confirmation token (HMAC-bound to the caller user, tool name, parameters and expiry, single-use nonce to prevent replay), and the server verifies the user's JWT permissions; AI model inference uses ONNX and the Pickle fallback is disabled unless explicitly enabled with `AI_ALLOW_PICKLE_MODEL=true`
 - Personal settings are stored separately in `sys_user.settings` instead of reusing `avatar`; user password hashes are no longer returned by `/auth/info`
-- AI mutating operations require a human confirmation token (HMAC-bound to the tool name and parameters), and the server verifies the user's JWT permissions
-- Default infrastructure credentials have been removed: MySQL/Redis/InfluxDB/EMQX passwords must be explicitly configured in `.env` (missing values cause compose startup to fail)
+- MQTT access is authenticated and authorized: EMQX built-in database authentication (`mes-gateway` subscriber, `mes-device` publisher) with default-deny ACL, no anonymous access; port 1883 binds to 127.0.0.1 by default (`MQTT_BIND_ADDRESS` can be set to `0.0.0.0` for LAN devices after enabling TLS/firewall controls)
+- Default infrastructure credentials have been removed: MySQL/Redis/InfluxDB/EMQX/MQTT passwords must be explicitly configured in `.env` (missing values cause compose startup to fail); frontend nginx sends security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy) and AI error responses do not expose raw exceptions or internal details
 
 ## Remediation Process
 
