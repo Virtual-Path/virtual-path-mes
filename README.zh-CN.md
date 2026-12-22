@@ -376,7 +376,7 @@ curl "http://localhost:9090/api/workorder/page?current=1&size=10" \
 | 工艺服务 | http://localhost:8083/doc.html | Knife4j 接口文档 |
 | 质量服务 | http://localhost:8084/doc.html | Knife4j 接口文档 |
 | 看板服务 | http://localhost:8085/doc.html | Knife4j 接口文档 |
-| AI 服务 | http://localhost:8087/docs | FastAPI Swagger UI |
+| AI 服务 | http://localhost:8087/docs | FastAPI Swagger UI（默认关闭，需设置 `AI_ENABLE_DOCS=true` 并携带 JWT 访问） |
 | 设备网关 | http://localhost:5000 | ASP.NET Core |
 | MySQL | `127.0.0.1:3306` | root / `.env` 中 `MYSQL_ROOT_PASSWORD` |
 | Redis | `127.0.0.1:6379` | `.env` 中 `REDIS_PASSWORD` |
@@ -472,7 +472,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) | 适合新贡献者的小型任务，含清晰验收标准 |
 | [Help Wanted](https://github.com/Virtual-Path/virtual-path-mes/labels/help%20wanted) | 维护者欢迎社区参与的任务 |
 
-新手可以从测试、文档、无障碍、CSV 导出与 AI 服务 OpenAPI 示例等任务开始；每个 Issue 均包含背景、验收标准与参考文件。
+新手可以从 [`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 标签开始；每个 Issue 均包含背景、验收标准与参考文件。
 
 ---
 
@@ -483,6 +483,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [文档中心](docs/README.zh-CN.md) | 全部项目文档与模块 README 入口 |
 | [路线图](docs/ROADMAP.zh-CN.md) | 公开路线图、里程碑与新手任务 |
 | [开发指南](docs/DEVELOPMENT.zh-CN.md) | 本地环境、架构约定、接口调试与端口说明 |
+| [前端指南](docs/FRONTEND.zh-CN.md) | 前端架构、路由、权限、状态管理、主题与 i18n 流程 |
 | [部署文档](docs/DEPLOYMENT.zh-CN.md) | Docker Compose 部署、环境变量与生产检查清单 |
 | [数据库设计](docs/DATABASE.zh-CN.md) | 表结构、ER 关系、初始化与迁移脚本 |
 | [更新日志](docs/CHANGELOG.zh-CN.md) | 完整版本历史（当前版本 **v1.1.0**） |

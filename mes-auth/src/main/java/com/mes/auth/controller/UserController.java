@@ -48,7 +48,6 @@ public class UserController {
     public Result<List<User>> list() {
         List<User> users = userMapper.selectList(
             new LambdaQueryWrapper<User>()
-                .eq(User::getStatus, 1)
                 .orderByDesc(User::getCreateTime)
         );
 

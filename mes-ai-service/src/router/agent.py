@@ -63,6 +63,15 @@ MAX_CONTEXT_REQUEST_CHARS = 20000
 
 class AgentRequest(BaseModel):
     """Agent 请求模型"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "message": "Check the health of DEV-001 and summarize any alarms",
+                "history": [],
+                "context": {"page": "device"},
+            }
+        }
+    }
     message: str = Field(..., description="用户消息", min_length=1, max_length=2000)
     history: Optional[List[Dict[str, str]]] = Field(
         None, max_length=50, description="对话历史")
@@ -132,7 +141,19 @@ class AgentResponse(BaseModel):
         None, description="等待人工确认的变更操作")
 
 
-@router.post("/run", response_model=AgentResponse)
+@router.post(
+    "/run",
+    response_model=AgentResponse,
+    summary="Run the MES AI Agent",
+    description="Runs the four-stage Agent pipeline (task understanding, tool orchestration, knowledge augmentation, report delivery). Mutating tools pause for human confirmation and require `confirmed_actions` with a valid confirmation token. Requires `dashboard`.",
+    responses={200: {"description": "Agent execution result", "content": {"application/json": {"example": {
+        "success": True,
+        "content": "DEV-001 is online; temperature 45.2°C and no active alarms.",
+        "steps": [{"tool": "get_device_digital_twin", "args": {"device_code": "DEV-001"}, "result": {"success": True}}],
+        "plan": [], "report": None, "intent": "device_query", "intent_label": "设备查询",
+        "session_id": "sess-001", "timestamp": "2026-12-22T00:00:00Z", "pending_confirmation": None,
+    }}}}},
+)
 async def run_agent(request: AgentRequest, user_id: str = UserId):
     """执行 Agent 任务
 
@@ -205,7 +226,14 @@ async def run_agent(request: AgentRequest, user_id: str = UserId):
         raise HTTPException(status_code=500, detail="AI 服务内部错误，请稍后重试")
 
 
-@router.get("/kb/categories")
+@router.get(
+    "/kb/categories",
+    summary="Knowledge base categories",
+    description="Lists knowledge base categories and total document count. Requires `dashboard`.",
+    responses={200: {"description": "Categories", "content": {"application/json": {"example": {
+        "success": True, "categories": ["CNC", "Maintenance"], "total_docs": 1,
+    }}}}},
+)
 async def get_kb_categories():
     """获取知识库分类列表"""
     return {
@@ -215,7 +243,14 @@ async def get_kb_categories():
     }
 
 
-@router.post("/kb/search")
+@router.post(
+    "/kb/search",
+    summary="Search the knowledge base",
+    description="TF-IDF knowledge base search (1-200 character query). Requires `dashboard`.",
+    responses={200: {"description": "Search results", "content": {"application/json": {"example": {
+        "success": True, "results": [{"title": "CNC Maintenance", "content": "Check spindle temperature..."}],
+    }}}}},
+)
 async def search_kb(query: str, top_k: int = 3):
     """搜索知识库
 
@@ -232,7 +267,15 @@ async def search_kb(query: str, top_k: int = 3):
     return kb.search(query, top_k=top_k)
 
 
-@router.get("/tools")
+@router.get(
+    "/tools",
+    summary="List Agent tools",
+    description="Lists available MES tools and whether each requires human confirmation. Requires `dashboard`.",
+    responses={200: {"description": "Tool list", "content": {"application/json": {"example": {
+        "success": True,
+        "tools": [{"name": "list_devices", "description": "List devices", "requires_confirmation": False}],
+    }}}}},
+)
 async def list_tools():
     """获取所有可用工具列表（含是否需要人工确认）"""
     from src.services.tools import is_mutating_tool, TOOL_DEFINITIONS
@@ -252,7 +295,16 @@ async def list_tools():
 # ========== 对话历史 CRUD ==========
 # 所有 user_id 均来自已校验的 JWT；不再从查询参数读取。
 
-@router.post("/conversations", response_model=CreateConversationResponse)
+@router.post(
+    "/conversations",
+    response_model=CreateConversationResponse,
+    summary="Create conversation",
+    description="Creates an AI conversation owned by the JWT user. Requires `dashboard`.",
+    responses={200: {"description": "Created conversation", "content": {"application/json": {"example": {
+        "success": True,
+        "conversation": {"id": "conv-001", "title": "Production review", "created_at": "2026-12-22T00:00:00", "updated_at": "2026-12-22T00:00:00"},
+    }}}}},
+)
 async def create_conversation(req: CreateConversationRequest, user_id: str = UserId):
     conv = await conversation_store.create_conversation(user_id=user_id, title=req.title)
     return CreateConversationResponse(
@@ -263,7 +315,15 @@ async def create_conversation(req: CreateConversationRequest, user_id: str = Use
     )
 
 
-@router.get("/conversations", response_model=ConversationListResponse)
+@router.get(
+    "/conversations",
+    response_model=ConversationListResponse,
+    summary="List conversations",
+    description="Lists the JWT user's conversations. Requires `dashboard`.",
+    responses={200: {"description": "Conversation list", "content": {"application/json": {"example": {
+        "success": True, "conversations": [{"id": "conv-001", "title": "Production review", "created_at": "2026-12-22T00:00:00", "updated_at": "2026-12-22T00:00:00"}],
+    }}}}},
+)
 async def list_conversations(user_id: str = UserId):
     convs = await conversation_store.list_conversations(user_id=user_id)
     return ConversationListResponse(conversations=[
@@ -272,7 +332,16 @@ async def list_conversations(user_id: str = UserId):
     ])
 
 
-@router.get("/conversations/{conv_id}", response_model=ConversationDetailResponse)
+@router.get(
+    "/conversations/{conv_id}",
+    response_model=ConversationDetailResponse,
+    summary="Get conversation details",
+    description="Returns a conversation with messages; other users' conversations return 404. Requires `dashboard`.",
+    responses={200: {"description": "Conversation detail", "content": {"application/json": {"example": {
+        "success": True,
+        "conversation": {"id": "conv-001", "user_id": "1", "title": "Production review", "created_at": "2026-12-22T00:00:00", "updated_at": "2026-12-22T00:00:00", "messages": []},
+    }}}}},
+)
 async def get_conversation(conv_id: str, user_id: str = UserId):
     # 归属过滤在 SQL 里完成；他人对话一律 404（不泄露资源是否存在）
     conv = await conversation_store.get_conversation(conv_id, user_id=user_id)
@@ -288,7 +357,13 @@ async def get_conversation(conv_id: str, user_id: str = UserId):
     ))
 
 
-@router.post("/conversations/{conv_id}/messages", response_model=AddMessageResponse)
+@router.post(
+    "/conversations/{conv_id}/messages",
+    response_model=AddMessageResponse,
+    summary="Add conversation message",
+    description="Appends a message to an owned conversation and optionally auto-titles it. Requires `dashboard`.",
+    responses={200: {"description": "Message saved", "content": {"application/json": {"example": {"success": True}}}}},
+)
 async def add_message(conv_id: str, req: AddMessageRequest, user_id: str = UserId):
     conv = await conversation_store.get_conversation(conv_id, user_id=user_id)
     if not conv:
@@ -306,7 +381,13 @@ async def add_message(conv_id: str, req: AddMessageRequest, user_id: str = UserI
     return AddMessageResponse()
 
 
-@router.delete("/conversations/{conv_id}", response_model=DeleteResponse)
+@router.delete(
+    "/conversations/{conv_id}",
+    response_model=DeleteResponse,
+    summary="Delete conversation",
+    description="Logically deletes an owned conversation and its messages. Requires `dashboard`.",
+    responses={200: {"description": "Conversation deleted", "content": {"application/json": {"example": {"success": True}}}}},
+)
 async def delete_conversation(conv_id: str, user_id: str = UserId):
     deleted = await conversation_store.delete_conversation(conv_id, user_id=user_id)
     if not deleted:
@@ -317,6 +398,16 @@ async def delete_conversation(conv_id: str, user_id: str = UserId):
 # ========== 分析历史 ==========
 
 class SaveAnalysisRequest(BaseModel):
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "device_code": "DEV-001",
+                "device_name": "CNC A1",
+                "analysis_type": "spc",
+                "result_data": {"capability": {"cpk": 1.21}},
+            }
+        }
+    }
     device_code: str = Field("", max_length=64)
     device_name: str = Field("", max_length=128)
     analysis_type: str = Field(..., pattern="^(spc|energy|capacity|llm)$")
@@ -343,7 +434,12 @@ class AnalysisListResponse(BaseModel):
     analyses: list[AnalysisItem]
 
 
-@router.post("/analysis")
+@router.post(
+    "/analysis",
+    summary="Save analysis history",
+    description="Saves an analysis result for the JWT user. Requires `dashboard`.",
+    responses={200: {"description": "Saved record id", "content": {"application/json": {"example": {"success": True, "id": 1}}}}},
+)
 async def save_analysis(req: SaveAnalysisRequest, user_id: str = UserId):
     # user_id 一律取自 JWT —— 请求体里的 user_id 字段已移除
     analysis_id = await conversation_store.save_analysis(
@@ -354,13 +450,28 @@ async def save_analysis(req: SaveAnalysisRequest, user_id: str = UserId):
     return {"success": True, "id": analysis_id}
 
 
-@router.get("/analysis", response_model=AnalysisListResponse)
+@router.get(
+    "/analysis",
+    response_model=AnalysisListResponse,
+    summary="List analysis history",
+    description="Lists the JWT user's analysis history, optionally filtered by type and device. Requires `dashboard`.",
+    responses={200: {"description": "Analysis history", "content": {"application/json": {"example": {
+        "success": True,
+        "analyses": [{"id": 1, "device_code": "DEV-001", "device_name": "CNC A1", "analysis_type": "spc", "result_data": {}, "created_at": "2026-12-22T00:00:00"}],
+    }}}}},
+)
 async def list_analyses(user_id: str = UserId, type: Optional[str] = None, device_code: Optional[str] = None):
     rows = await conversation_store.list_analyses(user_id=user_id, analysis_type=type, device_code=device_code)
     return AnalysisListResponse(analyses=[AnalysisItem(**r) for r in rows])
 
 
-@router.delete("/analysis/{analysis_id}", response_model=DeleteResponse)
+@router.delete(
+    "/analysis/{analysis_id}",
+    response_model=DeleteResponse,
+    summary="Delete analysis history",
+    description="Deletes an owned analysis history record. Requires `dashboard`.",
+    responses={200: {"description": "Analysis deleted", "content": {"application/json": {"example": {"success": True}}}}},
+)
 async def delete_analysis(analysis_id: int, user_id: str = UserId):
     deleted = await conversation_store.delete_analysis(analysis_id=analysis_id, user_id=user_id)
     if not deleted:

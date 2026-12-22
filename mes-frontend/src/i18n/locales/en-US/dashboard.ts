@@ -117,4 +117,7 @@ export default {
   '开启自动旋转': 'Start auto-rotation',
   '重置视角': 'Reset view',
   '拖拽旋转 · 滚轮缩放 · 点击设备跳转': 'Drag to rotate · Scroll to zoom · Click a device to open',
+  '复制 AI 洞察': 'Copy AI insights',
+  '已复制 AI 洞察': 'AI insights copied',
+  '复制失败': 'Copy failed',
 } as Record<string, string>

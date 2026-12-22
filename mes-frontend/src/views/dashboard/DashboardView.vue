@@ -95,6 +95,16 @@
               <span class="ai-status-pill" :class="aiStatus" :title="aiMetaTitle"><i></i>{{ aiStatusLabel }}</span>
             </div>
             <div class="ai-insight-actions">
+              <button
+                type="button"
+                class="ai-copy-btn"
+                :disabled="aiLoading || typing || !insightItems.length"
+                :aria-label="$t('复制 AI 洞察')"
+                :title="$t('复制 AI 洞察')"
+                @click="copyInsight"
+              >
+                <el-icon :size="13"><CopyDocument /></el-icon>
+              </button>
               <span class="ai-auto-wrap" :title="$t('数据加载完成后自动生成 AI 洞察')">
                 <span class="ai-auto-label">{{ $t('自动') }}</span>
                 <el-switch v-model="autoInsight" size="small" :aria-label="$t('自动生成 AI 洞察')" />
@@ -318,8 +328,9 @@ import { useSettingsStore } from '@/stores/settings'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import FactoryTwin from '@/components/dashboard/FactoryTwin.vue'
-import { Refresh, Monitor, ArrowRight, ArrowLeft, MagicStick, Cpu, Timer, CircleCheck, VideoPause, Warning, WarningFilled, DataAnalysis, TrendCharts, ChatDotRound, Promotion } from '@element-plus/icons-vue'
+import { Refresh, Monitor, ArrowRight, ArrowLeft, MagicStick, Cpu, Timer, CircleCheck, VideoPause, Warning, WarningFilled, DataAnalysis, TrendCharts, ChatDotRound, Promotion, CopyDocument } from '@element-plus/icons-vue'
 import { renderSafeMarkdown } from '@/utils/markdown'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const { t, locale } = useI18n()
@@ -732,6 +743,19 @@ const DEFAULT_INSIGHT_PROMPT_EN = 'You are the AI production director for Virtua
 
 const generateInsight = (manual = false) =>
   askInsight(pickPrompt(DEFAULT_INSIGHT_PROMPT_ZH, DEFAULT_INSIGHT_PROMPT_EN), manual)
+
+const copyInsight = async () => {
+  if (aiLoading.value || typing.value || !insightItems.value.length) return
+  const plain = insightItems.value
+    .map((item) => (item.title ? `${item.title}: ${item.text}` : item.text))
+    .join('\n')
+  try {
+    await navigator.clipboard.writeText(plain)
+    ElMessage.success(t('已复制 AI 洞察'))
+  } catch {
+    ElMessage.error(t('复制失败'))
+  }
+}
 
 /** 快捷追问（基于当前实时数据动态生成） */
 const followUps = computed(() => {
@@ -1350,6 +1374,15 @@ watch(locale, () => {
 .ai-status-pill.loading i { animation: pulse-green 1s ease-in-out infinite; }
 .ai-status-pill.offline { color: var(--danger); background: var(--danger-light); border-color: rgba(239, 68, 68, 0.24); }
 .ai-insight-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ai-copy-btn {
+  width: 24px; height: 24px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; border: 1px solid var(--border-light);
+  background: transparent; color: var(--text-tertiary); cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.ai-copy-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); background: var(--bg-hover); }
+.ai-copy-btn:disabled { opacity: .4; cursor: not-allowed; }
 .ai-auto-wrap { display: inline-flex; align-items: center; gap: 5px; cursor: help; }
 .ai-auto-label { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
 

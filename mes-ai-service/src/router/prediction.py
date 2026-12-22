@@ -50,8 +50,18 @@ def _require_model() -> None:
         )
 
 
-@router.post("/quality", response_model=QualityPredictionResponse,
-             dependencies=[Depends(require_permission("quality:view"))])
+@router.post(
+    "/quality",
+    response_model=QualityPredictionResponse,
+    dependencies=[Depends(require_permission("quality:view"))],
+    summary="Quality prediction",
+    description="Predicts product pass/fail probability with an ONNX quality model. Returns HTTP 503 when no model is loaded. Requires `quality:view`.",
+    responses={200: {"description": "Quality prediction result", "content": {"application/json": {"example": {
+        "prediction_id": "pred-001", "probability": 0.93, "prediction": "PASS",
+        "confidence": 0.91, "factors": [{"factor": "temperature", "value": 80, "impact": 0.08}],
+        "model_version": "1.0.0", "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def predict_quality(request: QualityPredictionRequest):
     """质量预测接口
 
@@ -91,8 +101,17 @@ async def predict_quality(request: QualityPredictionRequest):
         raise HTTPException(status_code=500, detail="预测失败，请稍后重试")
 
 
-@router.post("/batch", response_model=BatchPredictionResponse,
-             dependencies=[Depends(require_permission("quality:view"))])
+@router.post(
+    "/batch",
+    response_model=BatchPredictionResponse,
+    dependencies=[Depends(require_permission("quality:view"))],
+    summary="Batch quality prediction",
+    description="Predicts quality for up to 200 work orders in one request. Requires `quality:view`.",
+    responses={200: {"description": "Batch prediction result", "content": {"application/json": {"example": {
+        "results": [{"prediction_id": "pred-001", "probability": 0.93, "prediction": "PASS", "confidence": 0.91, "factors": [], "model_version": "1.0.0", "timestamp": "2026-12-22T00:00:00Z"}],
+        "total_count": 1, "success_count": 1,
+    }}}}},
+)
 async def batch_predict(request: BatchPredictionRequest):
     """批量预测接口
 
@@ -139,7 +158,16 @@ async def batch_predict(request: BatchPredictionRequest):
         raise HTTPException(status_code=500, detail="批量预测失败，请稍后重试")
 
 
-@router.get("/model/info", response_model=ModelInfoResponse)
+@router.get(
+    "/model/info",
+    response_model=ModelInfoResponse,
+    summary="Quality model information",
+    description="Returns metadata for the loaded quality prediction model. Authentication required.",
+    responses={200: {"description": "Model metadata", "content": {"application/json": {"example": {
+        "model_name": "quality_predict", "model_type": "onnx", "version": "1.0.0",
+        "features": ["temperature", "pressure", "speed"], "accuracy": None, "last_trained": None, "status": "loaded",
+    }}}}},
+)
 async def get_model_info():
     """获取模型信息接口
 
@@ -162,8 +190,17 @@ async def get_model_info():
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/device/fault", response_model=DeviceFaultPredictionResponse,
-             dependencies=[Depends(require_permission("device:view"))])
+@router.post(
+    "/device/fault",
+    response_model=DeviceFaultPredictionResponse,
+    dependencies=[Depends(require_permission("device:view"))],
+    summary="Device fault risk prediction",
+    description="Threshold-based device fault risk assessment over recent telemetry history. Requires `device:view`.",
+    responses={200: {"description": "Fault prediction result", "content": {"application/json": {"example": {
+        "device_code": "DEV-001", "fault_probability": 0.25, "prediction": "NORMAL",
+        "confidence": 0.87, "risk_factors": [], "model_version": "1.0.0", "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def predict_device_fault(request: DeviceFaultPredictionRequest):
     """设备故障预测接口
     
@@ -246,8 +283,17 @@ async def predict_device_fault(request: DeviceFaultPredictionRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/process/recommend", response_model=ProcessParamRecommendationResponse,
-             dependencies=[Depends(require_permission("process:view"))])
+@router.post(
+    "/process/recommend",
+    response_model=ProcessParamRecommendationResponse,
+    dependencies=[Depends(require_permission("process:view"))],
+    summary="Process parameter recommendation",
+    description="Rule-based process parameter recommendation by product type and material properties. Requires `process:view`.",
+    responses={200: {"description": "Recommended parameters", "content": {"application/json": {"example": {
+        "product_type": "PET Bottle", "recommended_params": {"temperature": 75.0, "speed": 55.0, "pressure": 8.0},
+        "confidence": 0.85, "model_version": "1.0.0", "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def recommend_process_params(request: ProcessParamRecommendationRequest):
     """工艺参数推荐接口
     
@@ -301,8 +347,18 @@ async def recommend_process_params(request: ProcessParamRecommendationRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/anomaly", response_model=AnomalyDetectionResponse,
-             dependencies=[Depends(require_permission("device:view"))])
+@router.post(
+    "/anomaly",
+    response_model=AnomalyDetectionResponse,
+    dependencies=[Depends(require_permission("device:view"))],
+    summary="Sensor anomaly detection",
+    description="Threshold-based anomaly detection over sensor readings. Requires `device:view`.",
+    responses={200: {"description": "Anomaly detection result", "content": {"application/json": {"example": {
+        "is_anomaly": True, "anomaly_type": "temperature_abnormal", "anomaly_score": 0.8,
+        "details": [{"sensor": "temperature", "value": 110.0, "threshold": [60, 100], "deviation": 0.5}],
+        "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def detect_anomaly(request: AnomalyDetectionRequest):
     """异常检测接口
     

@@ -163,6 +163,8 @@ py -3.12 -m venv .venv
 | POST | `/api/v1/analysis/root-cause/analyze` | 质量根因分析（可选 `parameters`） |
 | POST | `/api/v1/analysis/delivery/predict` | 交期预测（可选 `historical_lead_times`） |
 
+> **OpenAPI 文档**：Swagger UI（`/docs`）、ReDoc（`/redoc`）与 `/openapi.json` 默认关闭；设置 `AI_ENABLE_DOCS=true` 后开放，且仍需 JWT 鉴权。各路由已补充请求/响应示例。
+
 ### 健康检查
 
 | 方法 | 路径 | 说明 |

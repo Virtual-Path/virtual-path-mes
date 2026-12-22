@@ -28,6 +28,15 @@ router = APIRouter(prefix="/api/v1/llm", tags=["大模型"])
 
 class ChatRequest(BaseModel):
     """对话请求模型"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "message": "Analyze this morning's production status",
+                "context": {"date": "2026-12-22"},
+                "history": [],
+            }
+        }
+    }
     message: str = Field(..., min_length=1, max_length=4000, description="用户消息")
     context: Optional[Dict[str, Any]] = Field(None, description="上下文数据")
     history: Optional[List[Dict[str, str]]] = Field(
@@ -68,6 +77,14 @@ class ChatResponse(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     """分析请求模型"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "device": {"device_code": "DEV-001", "status": "ONLINE", "temperature": 48.5},
+                "work_order": {"order_no": "WO-20260405001", "status": "IN_PRODUCTION"},
+            }
+        }
+    }
     device: Optional[Dict[str, Any]] = Field(None, description="设备信息")
     work_order: Optional[Dict[str, Any]] = Field(None, description="工单信息")
     quality: Optional[Dict[str, Any]] = Field(None, description="质量预测")
@@ -84,6 +101,15 @@ class AnalyzeResponse(BaseModel):
 
 class RecommendRequest(BaseModel):
     """推荐请求模型"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "product_type": "PET Bottle",
+                "target_yield": 0.95,
+                "material_properties": {"density": 1.2},
+            }
+        }
+    }
     product_type: str = Field(..., min_length=1, max_length=200, description="产品类型")
     target_yield: float = Field(0.95, gt=0, le=1, description="目标良率")
     material_properties: Optional[Dict[str, float]] = Field(None, description="材料特性")
@@ -105,8 +131,17 @@ class ModelInfoResponse(BaseModel):
     capabilities: List[str] = Field(..., description="支持的能力")
 
 
-@router.post("/chat", response_model=ChatResponse,
-             dependencies=[Depends(require_permission("dashboard"))])
+@router.post(
+    "/chat",
+    response_model=ChatResponse,
+    dependencies=[Depends(require_permission("dashboard"))],
+    summary="LLM chat",
+    description="General-purpose LLM chat with optional page context and history. Requires `dashboard`.",
+    responses={200: {"description": "Chat response", "content": {"application/json": {"example": {
+        "success": True, "content": "Production is running normally.", "message": None,
+        "model": "glm-4-flash", "usage": {"total_tokens": 128}, "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def chat(request: ChatRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """通用对话接口
 
@@ -137,8 +172,17 @@ async def chat(request: ChatRequest, payload: Dict[str, Any] = Depends(verify_to
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/analyze", response_model=AnalyzeResponse,
-             dependencies=[Depends(require_permission("dashboard"))])
+@router.post(
+    "/analyze",
+    response_model=AnalyzeResponse,
+    dependencies=[Depends(require_permission("dashboard"))],
+    summary="LLM production data analysis",
+    description="Analyzes supplied device/work-order/quality/fault data and returns recommendations. Requires `dashboard`.",
+    responses={200: {"description": "Analysis response", "content": {"application/json": {"example": {
+        "success": True, "analysis": "Temperature is within range; monitor spindle vibration.",
+        "message": None, "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def analyze(request: AnalyzeRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """智能分析接口
 
@@ -188,8 +232,17 @@ async def analyze(request: AnalyzeRequest, payload: Dict[str, Any] = Depends(ver
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/recommend", response_model=RecommendResponse,
-             dependencies=[Depends(require_permission("process:view"))])
+@router.post(
+    "/recommend",
+    response_model=RecommendResponse,
+    dependencies=[Depends(require_permission("process:view"))],
+    summary="LLM process parameter recommendation",
+    description="Recommends process parameters from product type, target yield and material properties. Requires `process:view`.",
+    responses={200: {"description": "Recommendation response", "content": {"application/json": {"example": {
+        "success": True, "recommendation": "Temperature 75°C, speed 55 m/min, pressure 8 MPa.",
+        "message": None, "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def recommend(request: RecommendRequest, payload: Dict[str, Any] = Depends(verify_token)):
     """工艺参数推荐接口
 
@@ -230,7 +283,16 @@ async def recommend(request: RecommendRequest, payload: Dict[str, Any] = Depends
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.get("/info", response_model=ModelInfoResponse)
+@router.get(
+    "/info",
+    response_model=ModelInfoResponse,
+    summary="LLM provider information",
+    description="Returns LLM availability, model name, provider and capabilities. Authentication required.",
+    responses={200: {"description": "LLM info", "content": {"application/json": {"example": {
+        "available": True, "model": "glm-4-flash", "provider": "ZhipuAI",
+        "capabilities": ["chat", "analysis", "recommendation"],
+    }}}}},
+)
 async def get_model_info():
     """获取大模型信息"""
     try:

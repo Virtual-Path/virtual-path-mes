@@ -176,4 +176,9 @@ export default {
   '前视图': 'Front view',
   '等待实时数据...': 'Waiting for real-time data...',
   'AI预测': 'AI Prediction',
+  '关闭图表面板': 'Close charts panel',
+  '告警面板': 'Alarm panel',
+  '图表面板': 'Charts panel',
+  '历史遥测数据不足，无法进行 SPC 分析': 'Insufficient historical telemetry for SPC analysis',
+  '历史产量数据不足，无法进行产能预测': 'Insufficient historical output data for capacity prediction',
 } as Record<string, string>

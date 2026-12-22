@@ -13,6 +13,10 @@
           <el-icon><MagicStick /></el-icon>
           {{ $t('AI 助手') }}
         </el-button>
+        <el-button @click="openReverseTrace">
+          <el-icon><Search /></el-icon>
+          {{ $t('反向追溯') }}
+        </el-button>
         <el-button type="primary" class="create-btn" @click="handleCreate">
           <el-icon><Plus /></el-icon>
           {{ $t('新建质检') }}
@@ -211,6 +215,50 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="reverseVisible" :title="$t('反向追溯')" width="780px" :close-on-click-modal="false">
+      <div class="reverse-trace-bar">
+        <el-select
+          v-model="reverseWorkOrderId"
+          filterable
+          clearable
+          :loading="workOrderLoading"
+          :placeholder="$t('请选择工单')"
+          style="flex: 1"
+        >
+          <el-option
+            v-for="wo in workOrderOptions"
+            :key="wo.id"
+            :label="`${wo.orderNo || wo.id} · ${wo.productName || ''}`"
+            :value="wo.id"
+          />
+        </el-select>
+        <el-button type="primary" :loading="reverseLoading" @click="submitReverseTrace">
+          {{ $t('查询') }}
+        </el-button>
+      </div>
+      <div class="reverse-trace-hint">{{ $t('按工单查询该工单下全部产品 SN 的追溯记录') }}</div>
+      <el-table v-loading="reverseLoading" :data="reverseRecords" size="small" max-height="420" :empty-text="$t('暂无反向追溯数据')">
+        <el-table-column prop="sn" :label="$t('产品SN')" min-width="140" />
+        <el-table-column prop="processStep" :label="$t('工序')" min-width="110" />
+        <el-table-column prop="materialBatchNo" :label="$t('物料批次')" min-width="120" />
+        <el-table-column prop="equipmentId" :label="$t('设备ID')" width="90" />
+        <el-table-column prop="operatorId" :label="$t('操作员ID')" width="90" />
+        <el-table-column :label="$t('质检结果')" width="100">
+          <template #default="{ row }">
+            <span :class="['status-tag', `status-tag--${resultOf(row.qualityResult).tag}`]">
+              {{ resultOf(row.qualityResult).text }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="$t('时间')" width="150">
+          <template #default="{ row }">{{ row.createTime?.replace('T', ' ').substring(0, 16) || '-' }}</template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="reverseVisible = false">{{ $t('关闭') }}</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="failVisible" :title="$t('质检不通过')" width="440px">
       <el-form label-width="80px">
         <el-form-item :label="$t('产品SN')">{{ failTarget?.sn }}</el-form-item>
@@ -240,7 +288,7 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getQualityPage, passQuality, failQuality, deleteQualityRecord, createQualityRecord, forwardTrace, getQualityWorkOrderOptions } from '@/api/services'
+import { getQualityPage, passQuality, failQuality, deleteQualityRecord, createQualityRecord, forwardTrace, reverseTrace, getQualityWorkOrderOptions } from '@/api/services'
 import { CircleCheck, Plus, Search, Document, Grid, Clock, MagicStick, Warning, DataAnalysis } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { useSettingsStore } from '@/stores/settings'
@@ -292,6 +340,10 @@ const createLoading = ref(false)
 const failLoading = ref(false)
 const createVisible = ref(false)
 const traceVisible = ref(false)
+const reverseVisible = ref(false)
+const reverseLoading = ref(false)
+const reverseWorkOrderId = ref<string | number>('')
+const reverseRecords = ref<any[]>([])
 const failVisible = ref(false)
 const failTarget = ref<any>(null)
 const failReason = ref('')
@@ -409,6 +461,33 @@ const submitCreate = async () => {
     loadData()
   } catch (e: any) { ElMessage.error(e?.message || t('创建失败')) }
   finally { createLoading.value = false }
+}
+
+const openReverseTrace = () => {
+  if (!settings.traceability) {
+    ElMessage.warning(t('质量追溯已在系统设置中关闭'))
+    return
+  }
+  reverseWorkOrderId.value = ''
+  reverseRecords.value = []
+  reverseVisible.value = true
+  loadWorkOrderOptions()
+}
+
+const submitReverseTrace = async () => {
+  if (!reverseWorkOrderId.value) {
+    ElMessage.warning(t('请选择工单'))
+    return
+  }
+  reverseLoading.value = true
+  try {
+    const res: any = await reverseTrace(reverseWorkOrderId.value)
+    reverseRecords.value = Array.isArray(res?.data) ? res.data : []
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('加载追溯信息失败'))
+  } finally {
+    reverseLoading.value = false
+  }
 }
 
 const handleDetail = async (row: any) => {
@@ -635,4 +714,6 @@ onMounted(() => { loadData() })
 .step-name { font-weight: 500; color: var(--text-primary); }
 .step-operator { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .step-param { font-size: 12px; color: var(--accent); font-family: monospace; margin-top: 2px; word-break: break-all; }
+.reverse-trace-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.reverse-trace-hint { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
 </style>

@@ -135,54 +135,62 @@ public class RoleController {
 
     private List<Object> buildPermissionTree() {
         List<Object> result = new ArrayList<>();
-        
+
         try {
-            List<Permission> menus = permissionMapper.selectList(
+            List<Permission> all = permissionMapper.selectList(
                 new LambdaQueryWrapper<Permission>()
-                    .eq(Permission::getPermissionType, "MENU")
                     .eq(Permission::getStatus, 1)
+                    .orderByAsc(Permission::getSort)
             );
-            
-            if (menus.isEmpty()) {
-                menus = createDefaultPermissions();
+
+            if (all.isEmpty()) {
+                return createDefaultPermissionTree();
             }
-            
-            for (Permission menu : menus) {
-                java.util.Map<String, Object> node = new java.util.HashMap<>();
-                node.put("id", menu.getId());
-                node.put("permissionName", menu.getPermissionName());
-                node.put("permissionCode", menu.getPermissionCode());
-                node.put("permissionType", menu.getPermissionType());
-                
-                try {
-                    List<Permission> children = permissionMapper.selectList(
-                        new LambdaQueryWrapper<Permission>()
-                            .eq(Permission::getParentId, menu.getId())
-                            .eq(Permission::getStatus, 1)
-                    );
-                    
-                    if (!children.isEmpty()) {
-                        List<Object> childNodes = new ArrayList<>();
-                        for (Permission child : children) {
-                            java.util.Map<String, Object> childNode = new java.util.HashMap<>();
-                            childNode.put("id", child.getId());
-                            childNode.put("permissionName", child.getPermissionName());
-                            childNode.put("permissionCode", child.getPermissionCode());
-                            childNode.put("permissionType", child.getPermissionType());
-                            childNodes.add(childNode);
-                        }
-                        node.put("children", childNodes);
-                    }
-                } catch (Exception e) {
-                    // ignore
+
+            java.util.Map<Long, Permission> byId = new java.util.HashMap<>();
+            for (Permission permission : all) {
+                if (permission.getId() != null) {
+                    byId.put(permission.getId(), permission);
                 }
-                
+            }
+
+            // Roots are permissions without a parent (or whose parent is disabled/missing).
+            // This intentionally includes top-level BUTTON permissions such as basic:view / inventory:view.
+            List<Permission> roots = new ArrayList<>();
+            for (Permission permission : all) {
+                Long parentId = permission.getParentId();
+                if (parentId == null || parentId == 0L || !byId.containsKey(parentId)) {
+                    roots.add(permission);
+                }
+            }
+
+            for (Permission root : roots) {
+                java.util.Map<String, Object> node = new java.util.HashMap<>();
+                node.put("id", root.getId());
+                node.put("permissionName", root.getPermissionName());
+                node.put("permissionCode", root.getPermissionCode());
+                node.put("permissionType", root.getPermissionType());
+
+                List<Object> childNodes = new ArrayList<>();
+                for (Permission child : all) {
+                    if (root.getId() != null && root.getId().equals(child.getParentId())) {
+                        java.util.Map<String, Object> childNode = new java.util.HashMap<>();
+                        childNode.put("id", child.getId());
+                        childNode.put("permissionName", child.getPermissionName());
+                        childNode.put("permissionCode", child.getPermissionCode());
+                        childNode.put("permissionType", child.getPermissionType());
+                        childNodes.add(childNode);
+                    }
+                }
+                if (!childNodes.isEmpty()) {
+                    node.put("children", childNodes);
+                }
                 result.add(node);
             }
         } catch (Exception e) {
             result = createDefaultPermissionTree();
         }
-        
+
         return result;
     }
     

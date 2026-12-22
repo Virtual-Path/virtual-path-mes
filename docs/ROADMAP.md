@@ -57,16 +57,7 @@ Dates are targets, not guarantees. Priorities may shift based on community feedb
 
 ## Good First Issues
 
-These tasks are intentionally small, well-scoped and ready for new contributors. Each issue includes context, acceptance criteria and file references.
-
-| Issue | Area | Summary |
-| --- | --- | --- |
-| [#67](https://github.com/Virtual-Path/virtual-path-mes/issues/67) | Frontend / Tests | Add unit tests for i18n helpers |
-| [#69](https://github.com/Virtual-Path/virtual-path-mes/issues/69) | Frontend / Feature | Add CSV export to Work Orders list |
-| [#70](https://github.com/Virtual-Path/virtual-path-mes/issues/70) | Frontend / Feature | Add copy button to dashboard AI insights |
-| [#71](https://github.com/Virtual-Path/virtual-path-mes/issues/71) | Frontend / Accessibility | Add accessibility labels to icon-only action buttons |
-| [#72](https://github.com/Virtual-Path/virtual-path-mes/issues/72) | AI Service / Docs | Add OpenAPI examples to AI service routes |
-| [#73](https://github.com/Virtual-Path/virtual-path-mes/issues/73) | Documentation | Write a frontend architecture and i18n contributor guide |
+The initial batch of starter tasks has been completed (#67, #69–#73). New well-scoped tasks are announced under the [`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) label with context, acceptance criteria and file references.
 
 Browse live labels: [`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) · [`help wanted`](https://github.com/Virtual-Path/virtual-path-mes/labels/help%20wanted) · [`roadmap`](https://github.com/Virtual-Path/virtual-path-mes/labels/roadmap)
 

@@ -57,16 +57,7 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 
 ## 新手任务（Good First Issues）
 
-这些任务特意保持规模小、范围清晰，适合新贡献者参与。每个 Issue 都包含背景说明、验收标准与文件引用。
-
-| Issue | 领域 | 摘要 |
-| --- | --- | --- |
-| [#67](https://github.com/Virtual-Path/virtual-path-mes/issues/67) | 前端 / 测试 | 为 i18n 辅助函数添加单元测试 |
-| [#69](https://github.com/Virtual-Path/virtual-path-mes/issues/69) | 前端 / 功能 | 为工单列表添加 CSV 导出 |
-| [#70](https://github.com/Virtual-Path/virtual-path-mes/issues/70) | 前端 / 功能 | 为看板 AI 洞察添加复制按钮 |
-| [#71](https://github.com/Virtual-Path/virtual-path-mes/issues/71) | 前端 / 无障碍 | 为纯图标操作按钮添加无障碍标签 |
-| [#72](https://github.com/Virtual-Path/virtual-path-mes/issues/72) | AI 服务 / 文档 | 为 AI 服务路由添加 OpenAPI 示例 |
-| [#73](https://github.com/Virtual-Path/virtual-path-mes/issues/73) | 文档 | 编写前端架构与 i18n 贡献者指南 |
+首批入门任务已全部完成（#67、#69–#73）。新的小规模任务会通过 [`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) 标签发布，并附带背景、验收标准与文件引用。
 
 浏览实时标签：[`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) · [`help wanted`](https://github.com/Virtual-Path/virtual-path-mes/labels/help%20wanted) · [`roadmap`](https://github.com/Virtual-Path/virtual-path-mes/labels/roadmap)
 

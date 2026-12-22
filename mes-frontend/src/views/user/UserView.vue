@@ -51,7 +51,7 @@
           </div>
           <div class="detail-item">
             <span class="label">{{ $t('角色') }}</span>
-            <span class="value">{{ user.roleName || $t('普通用户') }}</span>
+            <span class="value">{{ roleLabel(user) }}</span>
           </div>
         </div>
         <div class="user-footer">
@@ -73,6 +73,22 @@
       <el-form ref="userFormRef" :model="form" :rules="userRules" label-width="84px" @submit.prevent>
         <el-form-item :label="$t('用户名')" prop="username">
           <el-input v-model="form.username" :placeholder="$t('请输入用户名')" maxlength="50" :disabled="!!form.id" clearable @keyup.enter="handleSubmit" />
+        </el-form-item>
+        <el-form-item :label="$t('密码')" prop="password">
+          <el-input
+            v-model="form.password"
+            type="password"
+            show-password
+            :placeholder="form.id ? $t('留空则不修改密码') : $t('请输入密码')"
+            maxlength="32"
+            autocomplete="new-password"
+            clearable
+          />
+        </el-form-item>
+        <el-form-item :label="$t('角色')" prop="role">
+          <el-select v-model="form.role" :placeholder="$t('请选择角色')" style="width: 100%">
+            <el-option v-for="role in roles" :key="role.id" :label="role.roleName" :value="role.roleCode" />
+          </el-select>
         </el-form-item>
         <el-form-item :label="$t('昵称')" prop="nickname">
           <el-input v-model="form.nickname" :placeholder="$t('请输入昵称')" maxlength="50" clearable @keyup.enter="handleSubmit" />
@@ -161,6 +177,8 @@ const roleFormRef = ref()
 const form = reactive({
   id: null as number | null,
   username: '',
+  password: '',
+  role: 'USER',
   nickname: '',
   email: '',
   department: '',
@@ -171,7 +189,26 @@ const form = reactive({
 const roleForm = reactive({ roleId: null as number | null })
 
 const userRules = computed(() => ({
-  username: [{ required: true, message: t('请输入用户名'), trigger: 'blur' }],
+  username: [
+    { required: true, message: t('请输入用户名'), trigger: 'blur' },
+    { min: 3, max: 50, message: t('用户名长度必须在3-50位之间'), trigger: 'blur' },
+  ],
+  password: [{
+    validator: (_r: any, value: string, cb: any) => {
+      const pwd = String(value || '')
+      if (!form.id && !pwd) {
+        cb(new Error(t('请输入密码')))
+        return
+      }
+      if (pwd && (pwd.length < 8 || pwd.length > 32)) {
+        cb(new Error(t('密码长度必须在8-32位之间')))
+        return
+      }
+      cb()
+    },
+    trigger: 'blur'
+  }],
+  role: [{ required: true, message: t('请选择角色'), trigger: 'change' }],
   nickname: [{ required: true, message: t('请输入昵称'), trigger: 'blur' }],
   email: [{
     validator: (_r: any, value: string, cb: any) => {
@@ -235,8 +272,15 @@ const getAvatarClass = (username: string) => {
   return colors[index]
 }
 
+const roleLabel = (user: UserItem) => {
+  const code = user.role || ''
+  const matched = roles.value.find((r) => r.roleCode === code)
+  if (matched) return matched.roleName
+  return code || t('普通用户')
+}
+
 const handleCreate = () => {
-  Object.assign(form, { id: null, username: '', nickname: '', email: '', department: '', position: '', status: 1 })
+  Object.assign(form, { id: null, username: '', password: '', role: 'USER', nickname: '', email: '', department: '', position: '', status: 1 })
   dialogTitle.value = '新增用户'
   dialogVisible.value = true
   userFormRef.value?.clearValidate?.()
@@ -246,6 +290,8 @@ const handleEdit = (user: UserItem) => {
   Object.assign(form, {
     id: user.id ?? null,
     username: user.username || '',
+    password: '',
+    role: user.role || 'USER',
     nickname: user.nickname || '',
     email: user.email || '',
     department: user.department || '',
@@ -263,12 +309,16 @@ const handleSubmit = async () => {
   if (valid === false) return
   submitting.value = true
   try {
-    const payload = {
-      ...form,
+    const payload: Record<string, any> = {
       username: form.username.trim(),
+      role: form.role,
       nickname: form.nickname.trim(),
       email: form.email.trim(),
+      department: form.department,
+      position: form.position,
+      status: form.status,
     }
+    if (form.password) payload.password = form.password
     if (form.id) {
       await updateUser(form.id, payload)
       ElMessage.success(t('更新成功'))
@@ -288,7 +338,8 @@ const handleSubmit = async () => {
 const handleRole = (user: UserItem) => {
   currentUserId.value = user.id || null
   currentUserName.value = user.nickname || user.username || ''
-  roleForm.roleId = user.roleId ?? null
+  const matched = roles.value.find((r) => r.roleCode === user.role)
+  roleForm.roleId = user.roleId ?? matched?.id ?? null
   roleVisible.value = true
   roleFormRef.value?.clearValidate?.()
 }
@@ -297,9 +348,14 @@ const handleRoleSubmit = async () => {
   if (roleSubmitting.value) return
   const valid = await roleFormRef.value?.validate().catch(() => false)
   if (valid === false) return
+  const role = roles.value.find((r) => r.id === roleForm.roleId)
+  if (!role) {
+    ElMessage.error(t('请选择角色'))
+    return
+  }
   roleSubmitting.value = true
   try {
-    await assignUserRole(currentUserId.value!, { roleId: roleForm.roleId })
+    await assignUserRole(currentUserId.value!, { role: role.roleCode })
     ElMessage.success(t('角色分配成功'))
     roleVisible.value = false
     loadUsers()

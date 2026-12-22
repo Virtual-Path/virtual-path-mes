@@ -47,6 +47,16 @@ npm run docs:check
 
 该检查同样在 GitHub Actions CI 中运行。
 
+## device-simulator.py
+
+无头设备模拟器，仅依赖 Python 标准库。通过网关登录后加载已有设备（或使用 `--devices` 指定设备编码），定时 POST 遥测到 `POST /api/dashboard/device/simulate`。
+
+```bash
+python scripts/device-simulator.py --once
+python scripts/device-simulator.py --devices DEV-001,DEV-002 --interval 2
+MES_PASSWORD='<管理员密码>' python scripts/device-simulator.py --limit 10
+```
+
 ## ci-smoke.sh
 
 CI 冒烟测试：真实启动 auth/workorder/process/quality/gateway 五个服务，逐个等待健康检查就绪，再经网关验证「登录 → 带 token 访问 → 无 token 被 401 拦截」完整链路（依赖 MySQL/Redis services）。

@@ -92,6 +92,7 @@ src/
 ## 相关文档
 
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
+- [前端架构与 i18n 指南](../docs/FRONTEND.zh-CN.md)
 - [AI 服务](../mes-ai-service/README.zh-CN.md)
 
 *最后更新: 2026-12-22*

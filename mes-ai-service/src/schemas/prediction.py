@@ -6,7 +6,22 @@ from datetime import datetime
 
 class QualityPredictionRequest(BaseModel):
     """质量预测请求模型"""
-    model_config = {"extra": "allow"}
+    model_config = {
+        "extra": "allow",
+        "json_schema_extra": {
+            "example": {
+                "work_order_id": 12345,
+                "product_name": "Product A",
+                "device_code": "DEV-001",
+                "temperature": 80.0,
+                "speed": 50.0,
+                "pressure": 10.0,
+                "raw_material": "PET",
+                "humidity": 55.0,
+                "vibration": 0.3,
+            }
+        },
+    }
     
     work_order_id: int = Field(..., ge=0, le=2**63 - 1, description="工单ID")
     product_name: str = Field(..., min_length=1, max_length=200, description="产品名称")
@@ -34,7 +49,23 @@ class QualityPredictionResponse(BaseModel):
 
 class BatchPredictionRequest(BaseModel):
     """批量预测请求模型"""
-    model_config = {"extra": "allow"}
+    model_config = {
+        "extra": "allow",
+        "json_schema_extra": {
+            "example": {
+                "predictions": [
+                    {
+                        "work_order_id": 12345,
+                        "product_name": "Product A",
+                        "device_code": "DEV-001",
+                        "temperature": 80.0,
+                        "speed": 50.0,
+                        "pressure": 10.0,
+                    }
+                ]
+            }
+        },
+    }
     
     # 无上限时一次请求可以塞进任意多条预测，把 CPU/内存全部占满
     predictions: List[QualityPredictionRequest] = Field(
@@ -65,7 +96,20 @@ class ModelInfoResponse(BaseModel):
 
 class DeviceFaultPredictionRequest(BaseModel):
     """设备故障预测请求模型"""
-    model_config = {"extra": "allow"}
+    model_config = {
+        "extra": "allow",
+        "json_schema_extra": {
+            "example": {
+                "device_code": "DEV-001",
+                "history_data": [
+                    {"temperature": 80, "speed": 1200},
+                    {"temperature": 82, "speed": 1180},
+                    {"temperature": 85, "speed": 1150},
+                ],
+                "hours_ahead": 24,
+            }
+        },
+    }
     
     device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")
     # 之前无上限：历史数据可达任意长度，直接把服务内存打满
@@ -89,7 +133,15 @@ class DeviceFaultPredictionResponse(BaseModel):
 
 class ProcessParamRecommendationRequest(BaseModel):
     """工艺参数推荐请求模型"""
-    model_config = {"extra": "allow"}
+    model_config = {
+        "extra": "allow",
+        "json_schema_extra": {
+            "example": {
+                "product_type": "PET Bottle",
+                "material_properties": {"density": 1.2, "hardness": 75},
+            }
+        },
+    }
     
     product_type: str = Field(..., min_length=1, max_length=200, description="产品类型")
     material_properties: Optional[Dict[str, float]] = Field(
@@ -109,7 +161,15 @@ class ProcessParamRecommendationResponse(BaseModel):
 
 class AnomalyDetectionRequest(BaseModel):
     """异常检测请求模型"""
-    model_config = {"extra": "allow"}
+    model_config = {
+        "extra": "allow",
+        "json_schema_extra": {
+            "example": {
+                "device_code": "DEV-001",
+                "sensor_data": {"temperature": 92.5, "speed": 50, "pressure": 10.0},
+            }
+        },
+    }
     
     sensor_data: Dict[str, float] = Field(..., max_length=200, description="传感器数据")
     device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")

@@ -39,6 +39,7 @@ class ConversationDetailResponse(BaseModel):
 
 
 class CreateConversationRequest(BaseModel):
+    model_config = {"json_schema_extra": {"example": {"title": "Production review"}}}
     title: str = Field("新对话", min_length=1, max_length=100)
 
 
@@ -48,6 +49,11 @@ class CreateConversationResponse(BaseModel):
 
 
 class AddMessageRequest(BaseModel):
+    model_config = {
+        "json_schema_extra": {
+            "example": {"role": "user", "content": "Summarize today's production", "auto_title": True}
+        }
+    }
     role: str = Field(..., pattern="^(user|assistant)$")
     # 之前 content 无上限，一条 10MB 消息就能撑爆请求与存储
     content: str = Field(..., min_length=1, max_length=20_000)

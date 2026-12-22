@@ -29,7 +29,7 @@
         <el-tooltip v-if="!settings.deviceControl" :content="$t('远程启停已在系统设置 → 设备管理中关闭')" placement="bottom">
           <span class="dt-ctrl-lock"><el-icon><Lock /></el-icon>{{ $t('控制已禁用') }}</span>
         </el-tooltip>
-        <el-button text size="small" class="dt-btn-refresh" @click="refresh"><el-icon><Refresh /></el-icon></el-button>
+        <el-button text size="small" class="dt-btn-refresh" :aria-label="$t('刷新')" :title="$t('刷新')" @click="refresh"><el-icon><Refresh /></el-icon></el-button>
       </div>
     </header>
 
@@ -62,7 +62,7 @@
               <span class="dt-hud-title"><i class="dt-hud-live"></i>{{ $t('性能趋势') }}</span>
               <div class="dt-hud-head-right">
                 <span class="dt-hud-updated">{{ updatedText }}</span>
-                <el-button text size="small" @click="hudPanels.charts = false"><el-icon><Close /></el-icon></el-button>
+                <el-button text size="small" :aria-label="$t('关闭图表面板')" :title="$t('关闭图表面板')" @click="hudPanels.charts = false"><el-icon><Close /></el-icon></el-button>
               </div>
             </div>
             <div class="dt-chart-kpis">
@@ -80,10 +80,10 @@
 
         <!-- HUD control buttons -->
         <div class="dt-hud-btns">
-          <button :class="{ on: hudPanels.alarms }" @click="hudPanels.alarms = !hudPanels.alarms">
+          <button :class="{ on: hudPanels.alarms }" :aria-label="$t('告警面板')" :title="$t('告警面板')" @click="hudPanels.alarms = !hudPanels.alarms">
             <el-icon><Warning /></el-icon><span v-if="alarmList.length" class="dt-hud-dot-badge">{{ alarmList.length }}</span>
           </button>
-          <button :class="{ on: hudPanels.charts }" @click="hudPanels.charts = !hudPanels.charts">
+          <button :class="{ on: hudPanels.charts }" :aria-label="$t('图表面板')" :title="$t('图表面板')" @click="hudPanels.charts = !hudPanels.charts">
             <el-icon><TrendCharts /></el-icon>
           </button>
         </div>
@@ -139,34 +139,34 @@
             </div>
             <div class="dc-card-foot" @click.stop>
               <el-tooltip v-if="settings.deviceControl && d.status==='running'" :content="$t('停止设备')" placement="top">
-                <el-button size="small" circle type="danger" plain @click="handleStop(d)"><el-icon><VideoPause /></el-icon></el-button>
+                <el-button size="small" circle type="danger" plain :aria-label="$t('停止设备')" :title="$t('停止设备')" @click="handleStop(d)"><el-icon><VideoPause /></el-icon></el-button>
               </el-tooltip>
               <el-tooltip v-if="settings.deviceControl && d.status==='idle'" :content="$t('启动设备')" placement="top">
-                <el-button size="small" circle type="success" plain @click="handleStart(d)"><el-icon><VideoPlay /></el-icon></el-button>
+                <el-button size="small" circle type="success" plain :aria-label="$t('启动设备')" :title="$t('启动设备')" @click="handleStart(d)"><el-icon><VideoPlay /></el-icon></el-button>
               </el-tooltip>
               <el-tooltip :content="$t('故障预测')" placement="top">
-                <el-button size="small" circle type="primary" plain @click="handleCardPredict(d)"><el-icon><Cpu /></el-icon></el-button>
+                <el-button size="small" circle type="primary" plain :aria-label="$t('故障预测')" :title="$t('故障预测')" @click="handleCardPredict(d)"><el-icon><Cpu /></el-icon></el-button>
               </el-tooltip>
               <el-tooltip :content="$t('SPC 过程能力分析')" placement="top">
-                <el-button size="small" circle plain @click="handleCardAI(d, 'spc')"><el-icon><Histogram /></el-icon></el-button>
+                <el-button size="small" circle plain :aria-label="$t('SPC 过程能力分析')" :title="$t('SPC 过程能力分析')" @click="handleCardAI(d, 'spc')"><el-icon><Histogram /></el-icon></el-button>
               </el-tooltip>
               <el-tooltip :content="$t('能耗优化分析')" placement="top">
-                <el-button size="small" circle plain @click="handleCardAI(d, 'energy')"><el-icon><Lightning /></el-icon></el-button>
+                <el-button size="small" circle plain :aria-label="$t('能耗优化分析')" :title="$t('能耗优化分析')" @click="handleCardAI(d, 'energy')"><el-icon><Lightning /></el-icon></el-button>
               </el-tooltip>
               <el-tooltip :content="$t('AI 智能建议')" placement="top">
-                <el-button size="small" circle plain @click="handleCardAI(d, 'llm')"><el-icon><ChatLineRound /></el-icon></el-button>
+                <el-button size="small" circle plain :aria-label="$t('AI 智能建议')" :title="$t('AI 智能建议')" @click="handleCardAI(d, 'llm')"><el-icon><ChatLineRound /></el-icon></el-button>
               </el-tooltip>
               <div class="dc-foot-spacer"></div>
               <template v-if="canManageDevice">
                 <el-tooltip :content="$t('编辑设备')" placement="top">
-                  <el-button size="small" circle plain @click="openDeviceForm(d)"><el-icon><Edit /></el-icon></el-button>
+                  <el-button size="small" circle plain :aria-label="$t('编辑设备')" :title="$t('编辑设备')" @click="openDeviceForm(d)"><el-icon><Edit /></el-icon></el-button>
                 </el-tooltip>
                 <el-tooltip :content="$t('删除设备')" placement="top">
-                  <el-button size="small" circle type="danger" plain @click="handleDeleteDevice(d)"><el-icon><Delete /></el-icon></el-button>
+                  <el-button size="small" circle type="danger" plain :aria-label="$t('删除设备')" :title="$t('删除设备')" @click="handleDeleteDevice(d)"><el-icon><Delete /></el-icon></el-button>
                 </el-tooltip>
               </template>
               <el-tooltip :content="$t('查看详情')" placement="top">
-                <el-button size="small" circle plain @click="handleDetail(d)"><el-icon><View /></el-icon></el-button>
+                <el-button size="small" circle plain :aria-label="$t('查看详情')" :title="$t('查看详情')" @click="handleDetail(d)"><el-icon><View /></el-icon></el-button>
               </el-tooltip>
             </div>
           </div>
@@ -275,7 +275,7 @@
             <span class="ai-hi-tag" :class="h.type">{{ aiTypeLabel(String(h.type)) }}</span>
             <span class="ai-hi-name">{{ h.deviceName }}</span>
             <span class="ai-hi-time">{{ fmtTime(h.ts) }}</span>
-            <button class="ai-hi-del" :title="$t('删除记录')" @click="removeHistory(h, $event)"><el-icon :size="13"><Close /></el-icon></button>
+            <button class="ai-hi-del" :title="$t('删除记录')" :aria-label="$t('删除记录')" @click="removeHistory(h, $event)"><el-icon :size="13"><Close /></el-icon></button>
           </div>
         </div>
         <div class="ai-device-card">
@@ -568,7 +568,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getDeviceStatus, getDeviceHistory, toList, getWorkstationList, getProductionLineList, createDevice, updateDevice, deleteDevice } from '@/api/dashboard'
-import { getAlarmDevices, predictDeviceFault, predictCapacity, analyzeSPC, llmChat, optimizeEnergy, startDevice, stopDevice } from '@/api/services'
+import { getAlarmDevices, predictDeviceFault, predictCapacity, analyzeSPC, llmChat, optimizeEnergy, startDevice, stopDevice, getProductionReport } from '@/api/services'
 import { listAnalyses, saveAnalysis, deleteAnalysis } from '@/api/agent'
 import { useThemeStore } from '@/stores/theme'
 import { usePermissionStore } from '@/stores/permission'
@@ -1219,9 +1219,37 @@ const handleDeleteDevice = (d: any) => {
 
 const handleCardPredict = (d: any) => { detailData.value = d; handlePredict(d) }
 const handleCardAI = (d: any, type: string) => { detailData.value = d; openAiDialog(type) }
+const fetchHistorySeries = async (d: any) => {
+  const code = d?.code || d?.id
+  if (!code) return null
+  try {
+    const res: any = await getDeviceHistory(String(code), 24, 60)
+    const raw = res?.data?.data || res?.data || res
+    if (!raw || typeof raw !== 'object') return null
+    const toNumbers = (arr: any) => Array.isArray(arr)
+      ? arr.map((v: any) => Number(v)).filter((v: number) => Number.isFinite(v))
+      : []
+    return {
+      temperature: toNumbers(raw.temperature),
+      speed: toNumbers(raw.speed),
+    }
+  } catch {
+    return null
+  }
+}
+
 const handlePredict = async (d: any) => {
   try {
-    const payload = { device_code: d.code || d.id, history_data: [{ temperature: Number(d.temperature) || 80, speed: Number(d.speed) || 50 }], hours_ahead: 24 }
+    const series = await fetchHistorySeries(d)
+    const temps = series?.temperature || []
+    const speeds = series?.speed || []
+    const points = temps.length && speeds.length
+      ? temps.slice(-24).map((temperature, i) => ({
+          temperature,
+          speed: speeds[Math.min(i, speeds.length - 1)] ?? (Number(d.speed) || 0),
+        }))
+      : [{ temperature: Number(d.temperature) || 80, speed: Number(d.speed) || 50 }]
+    const payload = { device_code: d.code || d.id, history_data: points, hours_ahead: 24 }
     const res = await predictDeviceFault(payload)
     const raw = res?.data || res
     const inner = raw?.data || raw
@@ -1326,15 +1354,14 @@ const openAiDialog = (type?: string) => {
 const handleSPCAnalysis = async () => { aiAnalysisLoading.value = true; currentAnalysisType.value = 'spc'
   try {
     const d = detailData.value || {}
-    const realTemp = d.temperature
-    // 企业级采样：前10点受控波动，后段模拟工艺漂移+超限点（可检测异常模式）
-    const measurements = realTemp != null
-      ? Array.from({ length: 20 }, (_, i) => {
-          const drift = i >= 10 ? (i - 9) * 0.9 : 0
-          const spike = i === 19 ? 1.6 : 0
-          return Math.round((realTemp + drift + spike + (Math.random() - 0.5) * 1.6) * 10) / 10
-        })
-      : []
+    const series = await fetchHistorySeries(d)
+    const measurements = (series?.temperature || []).slice(-60)
+    if (measurements.length < 5) {
+      aiAnalysisVisible.value = false
+      aiAnalysisLoading.value = false
+      ElMessage.warning(t('历史遥测数据不足，无法进行 SPC 分析'))
+      return
+    }
     const res = await analyzeSPC({
       device_code: d.code || d.id,
       parameter: 'temperature',
@@ -1358,18 +1385,27 @@ const handleEnergyOptimization = async () => {
 const handleCapacityPrediction = async () => {
   aiAnalysisVisible.value = true; aiAnalysisLoading.value = true
   try {
-    const d = detailData.value || {}
-    const baseOutput = d.utilization ? parseInt(d.utilization) * 10 + 500 : 0
-    const dataPoints = baseOutput > 0
-      ? Array.from({ length: 7 }, () => Math.round(baseOutput * (0.9 + Math.random() * 0.2)))
-      : []
+    const report: any = await getProductionReport({ dimension: 'day' })
+    const reportData = report?.data?.data || report?.data || report || {}
+    const rows = Array.isArray(reportData.dailyData) ? reportData.dailyData : []
+    const dataPoints = rows
+      .slice()
+      .sort((a: any, b: any) => String(a.date || '').localeCompare(String(b.date || '')))
+      .map((r: any) => Number(r.output || 0))
+      .filter((v: number) => Number.isFinite(v))
+      .slice(-30)
+    if (dataPoints.length < 3) {
+      aiAnalysisVisible.value = false
+      aiAnalysisLoading.value = false
+      ElMessage.warning(t('历史产量数据不足，无法进行产能预测'))
+      return
+    }
     const res = await predictCapacity({
-      device_code: d.code || d.id,
       production_line_id: 'line-1',
       product_type: 'standard',
       start_date: new Date().toISOString().slice(0, 10),
       historical_outputs: dataPoints,
-      days_to_predict: 7
+      days_ahead: 7
     })
     showAIResult('capacity', res?.data || res)
   } catch { aiAnalysisLoading.value = false; ElMessage.error(t('产能预测失败')) }

@@ -40,7 +40,7 @@
           <kbd>{{ hotkeyLabel }}</kbd>
         </button>
         <el-tooltip v-else :content="$t('搜索功能')" placement="right" :show-after="150">
-          <button type="button" class="search-trigger search-trigger--icon" :aria-label="$t('搜索功能')" @click="openCommand">
+          <button type="button" class="search-trigger search-trigger--icon" :aria-label="$t('搜索功能')" :title="$t('搜索功能')" @click="openCommand">
             <el-icon><Search /></el-icon>
           </button>
         </el-tooltip>
@@ -148,7 +148,7 @@
             </div>
           </el-popover>
           <el-tooltip :content="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')" placement="bottom">
-            <button class="topbar-btn" :aria-label="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')" @click="themeStore.toggleTheme()">
+            <button class="topbar-btn" :aria-label="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')" :title="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')" @click="themeStore.toggleTheme()">
               <el-icon><Sunny v-if="themeStore.isDark" /><Moon v-else /></el-icon>
             </button>
           </el-tooltip>
@@ -191,7 +191,7 @@
         </div>
         <div class="tab-dropdown">
           <el-dropdown trigger="click" @command="handleTabCommand">
-            <button class="topbar-btn" style="width:28px;height:28px">
+            <button class="topbar-btn" style="width:28px;height:28px" :aria-label="$t('标签页操作')" :title="$t('标签页操作')">
               <el-icon><ArrowDown /></el-icon>
             </button>
             <template #dropdown>

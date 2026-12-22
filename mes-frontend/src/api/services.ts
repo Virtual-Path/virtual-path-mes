@@ -195,6 +195,10 @@ export function forwardTrace(sn: string) {
   return request({ url: '/quality/trace/forward', method: 'get', params: { sn } })
 }
 
+export function reverseTrace(workOrderId: string | number) {
+  return request({ url: '/quality/trace/reverse', method: 'get', params: { workOrderId } })
+}
+
 const AI_BASE_URL = import.meta.env.VITE_AI_SERVICE_URL || '/ai'
 
 /** AI 服务统一响应结构 */

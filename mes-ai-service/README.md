@@ -163,6 +163,8 @@ Except for `GET /api/v1/health`, every endpoint requires `Authorization: Bearer 
 | POST | `/api/v1/analysis/root-cause/analyze` | Quality root cause analysis (optional `parameters`) |
 | POST | `/api/v1/analysis/delivery/predict` | Delivery prediction (optional `historical_lead_times`) |
 
+> **OpenAPI docs**: Swagger UI (`/docs`), ReDoc (`/redoc`) and `/openapi.json` are disabled by default; set `AI_ENABLE_DOCS=true` to enable them behind JWT authentication. Routes include request/response examples.
+
 ### Health Check
 
 | Method | Path | Description |

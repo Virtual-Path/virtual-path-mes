@@ -2,7 +2,7 @@
 
 # Virtual Path MES Documentation Hub
 
-> Current version: **v1.1.0** · Last updated: 2026-12-20
+> Current version: **v1.1.0** · Last updated: 2026-12-22
 
 ## Project Entry Points
 
@@ -12,6 +12,7 @@
 | [ROADMAP.md](./ROADMAP.md) | [ROADMAP.zh-CN.md](./ROADMAP.zh-CN.md) | Public roadmap: v1.2.0 / v1.3.0 milestones and good first issues |
 | [CHANGELOG.md](./CHANGELOG.md) | [CHANGELOG.zh-CN.md](./CHANGELOG.zh-CN.md) | Version history (includes v1.1.0: i18n, System Settings, UI Refresh) |
 | [DEVELOPMENT.md](./DEVELOPMENT.md) | [DEVELOPMENT.zh-CN.md](./DEVELOPMENT.zh-CN.md) | Development guide: environment setup, architecture, API debugging, ports |
+| [FRONTEND.md](./FRONTEND.md) | [FRONTEND.zh-CN.md](./FRONTEND.zh-CN.md) | Frontend architecture and i18n contributor guide: routes, permissions, stores, theming and translations |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | Deployment guide: Docker Compose, environment variables, production configuration |
 | [DATABASE.md](./DATABASE.md) | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | Database design: schema, ER relationships, initialization and migrations |
 | [brand/README.md](./brand/README.md) | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | Brand identity: logo concept, colors, typography and SVG / PNG assets |

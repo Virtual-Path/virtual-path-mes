@@ -266,7 +266,13 @@ sudo nginx -t && sudo systemctl reload nginx
 - **HTTP 直调**（headless，服务器推荐）：定时 POST `/api/dashboard/device/simulate`
 - **MQTT 全链路**（生产级）：设备 → EMQX → Kafka → dashboard（.NET 网关需自行容器化）
 
-> headless 模拟器脚本 `scripts/device-simulator.py` 尚未实现；需要"设备自动动起来"时再开发。
+> **Headless 模拟器**：`scripts/device-simulator.py` 仅使用 Python 标准库，通过网关登录后定时 POST 模拟遥测到 `/api/dashboard/device/simulate`：
+>
+> ```bash
+> python scripts/device-simulator.py --once
+> python scripts/device-simulator.py --devices DEV-001,DEV-002 --interval 2
+> MES_PASSWORD='<管理员密码>' python scripts/device-simulator.py --limit 10
+> ```
 
 ---
 

@@ -67,4 +67,5 @@ export default {
   '检测到 {n} 条设备异常，请在右上角通知中心查看详情': '{n} device alerts detected. Check the notification center at the top right for details.',
   'Virtual Path MES v{version} 已就绪，系统与设备消息可在右上角通知中心查看。': 'Virtual Path MES v{version} is ready. System and device messages are available in the notification center at the top right.',
   '确定退出登录?': 'Sign out now?',
+  '标签页操作': 'Tab actions',
 } as Record<string, string>

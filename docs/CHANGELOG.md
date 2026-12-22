@@ -24,6 +24,10 @@ Virtual Path MES - The Virtual Path MES System
 - **Frontend/infra**: nginx now sends CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` headers; `.env.example`, `scripts/dev.mjs`, Docker Compose and CI updated for the new required MQTT secrets
 - **Tests and docs**: added backend tests for token-version/status validation, registration gate, admin user security and fail-closed blacklist; added AI tests for confirmation token binding/expiry/replay, RBAC, backend API data access, error sanitization and Pickle opt-in; updated bilingual security/development/deployment/database/module documentation
 
+- **Frontend/UI completeness**: fixed admin user management (password create/reset, role assignment by role code, inactive user listing, role display), role permission tree now exposes top-level button permissions such as `basic:view` / `inventory:view`, added reverse traceability dialog to Quality Management, and device SPC/fault/capacity analysis now uses real telemetry/production history instead of generated sample data
+- **Contributor and workflow features**: added Work Order CSV export with localized headers and 1000-row safety cap, Dashboard AI insight copy button, accessible labels/tooltips for icon-only action buttons, OpenAPI summaries and request/response examples across AI routes, bilingual `docs/FRONTEND.md` architecture/i18n contributor guide, and a standard-library headless device simulator `scripts/device-simulator.py`
+- **Local development pipeline**: Kafka compose listeners now advertise `kafka:9092` for containers and `localhost:9092` for host-run services via dual listeners, fixing host-side Kafka resolution errors in the MQTT -> Kafka -> dashboard flow
+
 ---
 
 ## Unreleased (2026-12-21)

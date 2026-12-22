@@ -34,6 +34,16 @@ MAX_ORDER_IDS = 500
 
 class EnergyOptimizationRequest(BaseModel):
     """能耗优化请求"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "device_code": "DEV-001",
+                "current_params": {"speed": 1200, "temperature": 48, "power": 12},
+                "target_output": 5000,
+                "time_period": "DAILY",
+            }
+        }
+    }
     device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")
     current_params: Dict[str, float] = Field(..., description="当前参数")
     target_output: float = Field(..., gt=0, le=1e7, description="目标产量")
@@ -49,6 +59,15 @@ class EnergyOptimizationRequest(BaseModel):
 
 class SPCAnalysisRequest(BaseModel):
     """SPC分析请求"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "device_code": "DEV-001",
+                "parameter": "temperature",
+                "measurements": [79.8, 80.2, 80.1, 80.4, 79.9, 80.3, 80.0],
+            }
+        }
+    }
     device_code: str = Field(..., min_length=1, max_length=64, description="设备编码")
     parameter: str = Field(..., min_length=1, max_length=64, description="参数名")
     # 无上限时 1e8 个测量点会直接把进程内存打满
@@ -58,6 +77,17 @@ class SPCAnalysisRequest(BaseModel):
 
 class CapacityPredictionRequest(BaseModel):
     """产能预测请求"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "production_line_id": "LINE-001",
+                "product_type": "standard",
+                "start_date": "2026-12-22",
+                "days_ahead": 7,
+                "historical_outputs": [480, 495, 500, 420, 490, 505, 350],
+            }
+        }
+    }
     production_line_id: str = Field(..., min_length=1, max_length=64, description="生产线ID")
     product_type: str = Field(..., min_length=1, max_length=64, description="产品类型")
     start_date: str = Field(..., min_length=1, max_length=32, description="开始日期")
@@ -71,6 +101,15 @@ class CapacityPredictionRequest(BaseModel):
 
 class RootCauseAnalysisRequest(BaseModel):
     """根因分析请求"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "quality_record_id": 1,
+                "include_similar_cases": True,
+                "parameters": {"temperature": [79.5, 80.1, 80.0, 84.8, 91.2]},
+            }
+        }
+    }
     quality_record_id: int = Field(..., ge=1, le=2**63 - 1, description="质量记录ID")
     include_similar_cases: Optional[bool] = Field(True, description="包含相似案例")
     #: 真实工艺参数历史序列。缺省时服务返回 data_source="unavailable"。
@@ -93,6 +132,14 @@ class RootCauseAnalysisRequest(BaseModel):
 
 class DeliveryPredictionRequest(BaseModel):
     """交期预测请求"""
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "order_ids": [1, 2],
+                "historical_lead_times": [5, 6, 5.5, 7, 6.5],
+            }
+        }
+    }
     order_ids: List[int] = Field(..., min_length=1, max_length=MAX_ORDER_IDS, description="工单ID列表")
     #: 真实历史交期（天）。缺省时服务返回 data_source="unavailable"，不再按 ID 编偏移。
     historical_lead_times: Optional[List[float]] = Field(
@@ -106,7 +153,17 @@ def _cap_series(d: Optional[Dict[str, Any]], limit: int) -> Dict[str, List[float
     return {str(k)[:64]: list(v)[:limit] for k, v in d.items() if isinstance(v, (list, tuple))}
 
 
-@router.post("/energy/optimize", dependencies=[Depends(require_permission("device:view"))])
+@router.post(
+    "/energy/optimize",
+    dependencies=[Depends(require_permission("device:view"))],
+    summary="Energy optimization analysis",
+    description="Multi-dimensional energy-saving analysis using live device telemetry (or request parameters as fallback). Requires `device:view`.",
+    responses={200: {"description": "Energy optimization result", "content": {"application/json": {"example": {
+        "success": True,
+        "data": {"device_code": "DEV-001", "kpis": {"savings_pct": 12.5, "monthly_savings_cost": 860.0}},
+        "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def optimize_energy(request: EnergyOptimizationRequest):
     """能耗优化接口 — 企业级多维策略（真实遥测+参数/削峰填谷/待机/维护）"""
     try:
@@ -125,7 +182,17 @@ async def optimize_energy(request: EnergyOptimizationRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/spc/analyze", dependencies=[Depends(require_permission("process:view"))])
+@router.post(
+    "/spc/analyze",
+    dependencies=[Depends(require_permission("process:view"))],
+    summary="SPC process capability analysis",
+    description="Statistical process control analysis with control limits, Cpk and Western Electric rules. Returns HTTP 422 when fewer than 5 measurements are supplied. Requires `process:view`.",
+    responses={200: {"description": "SPC analysis result", "content": {"application/json": {"example": {
+        "success": True,
+        "data": {"device_code": "DEV-001", "parameter": "temperature", "capability": {"cpk": 1.21, "level": "GOOD"}},
+        "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def analyze_spc(request: SPCAnalysisRequest):
     """SPC统计过程控制分析"""
     try:
@@ -146,7 +213,17 @@ async def analyze_spc(request: SPCAnalysisRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/capacity/predict", dependencies=[Depends(require_permission("planning:view"))])
+@router.post(
+    "/capacity/predict",
+    dependencies=[Depends(require_permission("planning:view"))],
+    summary="Capacity prediction",
+    description="Predicts future output from caller-supplied historical outputs. Returns `data_source: unavailable` when fewer than 3 history points are provided. Requires `planning:view`.",
+    responses={200: {"description": "Capacity prediction result", "content": {"application/json": {"example": {
+        "success": True,
+        "data": {"production_line_id": "LINE-001", "data_source": "historical_outputs", "summary": {"total": 3450, "daily_avg": 493}},
+        "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def predict_capacity(request: CapacityPredictionRequest):
     """产能预测"""
     try:
@@ -168,7 +245,17 @@ async def predict_capacity(request: CapacityPredictionRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/root-cause/analyze", dependencies=[Depends(require_permission("quality:view"))])
+@router.post(
+    "/root-cause/analyze",
+    dependencies=[Depends(require_permission("quality:view"))],
+    summary="Quality root cause analysis",
+    description="Z-score based root cause analysis over caller-supplied process parameter series. Returns `data_source: unavailable` when no series is supplied. Requires `quality:view`.",
+    responses={200: {"description": "Root cause analysis result", "content": {"application/json": {"example": {
+        "success": True,
+        "data": {"quality_record_id": 1, "data_source": "process_parameters", "primary_causes": [{"cause": "temperature偏高", "z_score": 2.1}]},
+        "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def analyze_root_cause(request: RootCauseAnalysisRequest):
     """质量根因分析"""
     try:
@@ -186,7 +273,17 @@ async def analyze_root_cause(request: RootCauseAnalysisRequest):
         raise HTTPException(status_code=500, detail="服务内部错误，请稍后重试")
 
 
-@router.post("/delivery/predict", dependencies=[Depends(require_permission("workorder:view"))])
+@router.post(
+    "/delivery/predict",
+    dependencies=[Depends(require_permission("workorder:view"))],
+    summary="Delivery date prediction",
+    description="Estimates order completion dates from caller-supplied historical lead times. Returns `data_source: unavailable` when fewer than 3 history points are provided. Requires `workorder:view`.",
+    responses={200: {"description": "Delivery prediction result", "content": {"application/json": {"example": {
+        "success": True,
+        "data": {"data_source": "historical_lead_times", "orders": [{"order_id": 1, "completion_date": "2026-12-29", "delay_risk": "LOW"}]},
+        "timestamp": "2026-12-22T00:00:00Z",
+    }}}}},
+)
 async def predict_delivery(request: DeliveryPredictionRequest):
     """交期预测"""
     try:

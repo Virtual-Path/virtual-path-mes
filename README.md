@@ -376,7 +376,7 @@ curl "http://localhost:9090/api/workorder/page?current=1&size=10" \
 | Process Service | http://localhost:8083/doc.html | Knife4j API docs |
 | Quality Service | http://localhost:8084/doc.html | Knife4j API docs |
 | Dashboard Service | http://localhost:8085/doc.html | Knife4j API docs |
-| AI Service | http://localhost:8087/docs | FastAPI Swagger UI |
+| AI Service | http://localhost:8087/docs | FastAPI Swagger UI (disabled by default; set `AI_ENABLE_DOCS=true` and authenticate with JWT) |
 | Device Gateway | http://localhost:5000 | ASP.NET Core |
 | MySQL | `127.0.0.1:3306` | root / `MYSQL_ROOT_PASSWORD` in `.env` |
 | Redis | `127.0.0.1:6379` | `REDIS_PASSWORD` in `.env` |
@@ -472,7 +472,7 @@ The Virtual Path identity is a 45°-cut corner plate carrying three nested chevr
 | [Good First Issues](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) | Small, well-scoped tasks with clear acceptance criteria |
 | [Help Wanted](https://github.com/Virtual-Path/virtual-path-mes/labels/help%20wanted) | Broader tasks where maintainers welcome contributions |
 
-New contributors can start with tests, documentation, accessibility, CSV export, or AI service OpenAPI examples. Each issue lists context, acceptance criteria and reference files.
+New contributors can browse the [`good first issue`](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue) label. Each issue lists context, acceptance criteria and reference files.
 
 ---
 
@@ -483,6 +483,7 @@ New contributors can start with tests, documentation, accessibility, CSV export,
 | [Documentation Hub](docs/README.md) | Entry point for all project docs and module READMEs |
 | [Roadmap](docs/ROADMAP.md) | Public roadmap, milestones and good first issues |
 | [Development Guide](docs/DEVELOPMENT.md) | Local setup, architecture conventions, API debugging, ports |
+| [Frontend Guide](docs/FRONTEND.md) | Frontend architecture, routing, permissions, stores, theming and i18n workflow |
 | [Deployment Guide](docs/DEPLOYMENT.md) | Docker Compose deployment, environment variables, production checklist |
 | [Database Design](docs/DATABASE.md) | Schema, ER relationships, initialization and migrations |
 | [Changelog](docs/CHANGELOG.md) | Full version history (current release **v1.1.0**) |

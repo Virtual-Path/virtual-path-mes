@@ -99,6 +99,7 @@ scripts/*
 !scripts/ci-smoke.sh
 !scripts/dev.mjs
 !scripts/check-docs.mjs
+!scripts/device-simulator.py
 mqtt-broker.js
 *.exe
 *.pdb

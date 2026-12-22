@@ -34,7 +34,7 @@
           <el-icon><Download /></el-icon>
           {{ $t('导出') }}
         </el-button>
-        <el-button circle :title="$t('刷新')" @click="loadAlarms">
+        <el-button circle :title="$t('刷新')" :aria-label="$t('刷新')" @click="loadAlarms">
           <el-icon><Refresh /></el-icon>
         </el-button>
       </div>
@@ -221,7 +221,7 @@
                 <el-icon><View /></el-icon>
                 {{ $t('详情') }}
               </el-button>
-              <el-button v-if="row.status !== 'RESOLVED'" type="danger" link size="small" @click="handleDelete(row)">
+              <el-button v-if="row.status !== 'RESOLVED'" type="danger" link size="small" :aria-label="$t('删除告警')" :title="$t('删除告警')" @click="handleDelete(row)">
                 <el-icon><Delete /></el-icon>
               </el-button>
             </div>

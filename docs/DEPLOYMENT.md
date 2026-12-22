@@ -266,7 +266,13 @@ The 3D twin relies on the `mes-dashboard` WebSocket broadcasting device status e
 - **Direct HTTP calls** (headless, recommended for servers): periodically POST to `/api/dashboard/device/simulate`
 - **Full MQTT pipeline** (production-grade): device → EMQX → Kafka → dashboard (the .NET gateway must be containerized separately)
 
-> The headless simulator script `scripts/device-simulator.py` is not implemented yet; develop it when you need devices to "come alive" automatically.
+> **Headless simulator**: `scripts/device-simulator.py` uses only the Python standard library to log in through the gateway and periodically POST simulated telemetry to `/api/dashboard/device/simulate`:
+>
+> ```bash
+> python scripts/device-simulator.py --once
+> python scripts/device-simulator.py --devices DEV-001,DEV-002 --interval 2
+> MES_PASSWORD='<admin password>' python scripts/device-simulator.py --limit 10
+> ```
 
 ---
 

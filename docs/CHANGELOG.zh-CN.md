@@ -24,6 +24,10 @@ Virtual Path MES - 虚拟路径MES系统
 - **前端/基础设施**：nginx 下发 CSP、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy` 安全响应头；`.env.example`、`scripts/dev.mjs`、Docker Compose 与 CI 同步新增必填 MQTT 密钥
 - **测试与文档**：新增后端 Token 版本/状态校验、注册开关、管理员用户安全与 fail-closed 黑名单测试；新增 AI 确认令牌绑定/过期/重放、RBAC、后端 API 取数、错误脱敏与 Pickle 开关测试；同步更新双语安全/开发/部署/数据库/模块文档
 
+- **前端/UI 功能补齐**：修复管理员用户管理（创建/重置密码、按角色编码分配角色、显示禁用用户、角色名称展示）；角色权限树现在包含 `basic:view` / `inventory:view` 等顶级按钮权限；质量管理新增反向追溯弹窗；设备 SPC/故障/产能分析改为使用真实遥测与产量历史，不再生成随机示例数据
+- **贡献者与工作流功能**：工单列表新增 CSV 导出（本地化表头、1000 条安全上限）、看板 AI 洞察新增复制按钮、纯图标操作按钮补齐无障碍标签/提示、AI 路由补充 OpenAPI 摘要与请求/响应示例、新增双语 `docs/FRONTEND.md` 前端架构与 i18n 贡献者指南，以及仅依赖标准库的无头设备模拟器 `scripts/device-simulator.py`
+- **本地开发链路**：Kafka compose 监听改为双 listener，容器内广播 `kafka:9092`、宿主机直跑广播 `localhost:9092`，修复 MQTT → Kafka → 看板链路在宿主机上的 Kafka 地址解析错误
+
 ---
 
 ## 未发布（2026-12-21）

@@ -14,6 +14,10 @@
           {{ $t('报工审核') }}
           <span v-if="pendingReports.length" class="audit-count">{{ pendingReports.length }}</span>
         </el-button>
+        <el-button :loading="exporting" :disabled="exporting" @click="handleExportCsv">
+          <el-icon><Download /></el-icon>
+          {{ $t('导出 CSV') }}
+        </el-button>
         <el-button class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>
           {{ $t('AI 助手') }}
@@ -116,7 +120,7 @@
           <div class="card-actions" @click.stop>
             <el-button size="small" link @click="handleDetail(row)">{{ $t('详情') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd: string) => handleCommand(cmd, row)">
-              <el-button size="small" link>
+              <el-button size="small" link :aria-label="$t('更多操作')" :title="$t('更多操作')">
                 <el-icon><MoreFilled /></el-icon>
               </el-button>
               <template #dropdown>
@@ -549,7 +553,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport, getWorkOrderMaterials, issueWorkOrderMaterial, returnWorkOrderMaterial, getBomList, getMaterialList } from '@/api/services'
 import { createQualityRecord } from '@/api/services'
 import { getWorkstationList } from '@/api/dashboard'
-import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts, Loading, Box } from '@element-plus/icons-vue'
+import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts, Loading, Box, Download } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import { onDataChanged } from '@/utils/events'
 import { useSettingsStore } from '@/stores/settings'
@@ -565,6 +569,7 @@ const canEditOrder = computed(() => permissionStore.hasPermission('workorder:edi
 const { t } = useI18n()
 
 const loading = ref(false)
+const exporting = ref(false)
 const formSubmitting = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新建工单')
@@ -833,6 +838,76 @@ const handleReset = () => {
   searchForm.status = ''
   pagination.page = 1
   loadData()
+}
+
+// CSV export follows the current keyword/status filters. The backend caps page size,
+// so pages of 100 are fetched until the 1000-row safety cap or the filtered total is reached.
+const EXPORT_PAGE_SIZE = 100
+const EXPORT_LIMIT = 1000
+const csvCell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
+
+const handleExportCsv = async () => {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    const all: any[] = []
+    let current = 1
+    let total = 0
+    while (all.length < EXPORT_LIMIT) {
+      const res: any = await getWorkOrderPage({
+        current,
+        size: EXPORT_PAGE_SIZE,
+        status: searchForm.status || undefined,
+        keyword: searchForm.keyword || undefined,
+      })
+      const page = res?.data || {}
+      const records = Array.isArray(page.records) ? page.records : []
+      total = Number(page.total || 0)
+      all.push(...records)
+      if (records.length < EXPORT_PAGE_SIZE || all.length >= total) break
+      current += 1
+    }
+    const rows = all.slice(0, EXPORT_LIMIT)
+    if (!rows.length) {
+      ElMessage.warning(t('暂无工单数据'))
+      return
+    }
+    const header = [
+      t('工单编号'), t('产品名称'), t('产品型号'), t('计划数量'), t('完成数量'),
+      t('进度'), t('状态'), t('优先级'), t('计划开始'), t('计划结束'),
+    ]
+    const body = rows.map((row: any) => [
+      row.orderNo || '',
+      row.productName || '',
+      row.productModel || '',
+      row.planQuantity ?? '',
+      row.completedQuantity ?? 0,
+      `${getProgress(row)}%`,
+      statusConfig.value[row.status]?.text || row.status || '',
+      priorityText(row.priority),
+      fmtDateTime(row.plannedStartTime),
+      fmtDateTime(row.plannedEndTime),
+    ])
+    const csv = '\uFEFF' + [header, ...body].map((line) => line.map(csvCell).join(',')).join('\r\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const now = new Date()
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+    link.href = url
+    link.download = `work-orders-${stamp}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    if (total > EXPORT_LIMIT) {
+      ElMessage.warning(t('数据超过 {n} 条，仅导出前 {n} 条', { n: EXPORT_LIMIT }))
+    } else {
+      ElMessage.success(t('已导出 {n} 条工单', { n: rows.length }))
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.message || t('导出失败，请稍后重试'))
+  } finally {
+    exporting.value = false
+  }
 }
 
 const resetFormValidation = () => {

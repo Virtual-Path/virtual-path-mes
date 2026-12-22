@@ -47,6 +47,16 @@ npm run docs:check
 
 The same check runs in GitHub Actions CI.
 
+## device-simulator.py
+
+Headless device simulator using only the Python standard library. It logs in through the gateway, loads existing devices (or uses `--devices`), and periodically posts telemetry to `POST /api/dashboard/device/simulate`.
+
+```bash
+python scripts/device-simulator.py --once
+python scripts/device-simulator.py --devices DEV-001,DEV-002 --interval 2
+MES_PASSWORD='<admin password>' python scripts/device-simulator.py --limit 10
+```
+
 ## ci-smoke.sh
 
 CI smoke test: actually starts the five services auth/workorder/process/quality/gateway, waits for each health check to become ready, then verifies the complete chain through the gateway: "login → access with token → request without token rejected with 401" (requires MySQL/Redis services).

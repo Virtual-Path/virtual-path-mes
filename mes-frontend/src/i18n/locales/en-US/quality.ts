@@ -73,4 +73,13 @@ export default {
   '首检': 'First Article Inspection',
   '全检': 'Full Inspection',
   '抽检': 'Sampling Inspection',
+  '反向追溯': 'Reverse Trace',
+  '请选择工单': 'Please select a work order',
+  '按工单查询该工单下全部产品 SN 的追溯记录': 'Query traceability records for all product SNs under the selected work order',
+  '暂无反向追溯数据': 'No reverse traceability data',
+  '工序': 'Process Step',
+  '物料批次': 'Material Batch',
+  '设备ID': 'Equipment ID',
+  '操作员ID': 'Operator ID',
+  '时间': 'Time',
 } as Record<string, string>

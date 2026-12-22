@@ -76,4 +76,5 @@ export default {
   '刚刚': 'Just now',
   '{n} 分钟前': '{n} min ago',
   '{n} 小时前': '{n}h ago',
+  '删除告警': 'Delete alarm',
 } as Record<string, string>

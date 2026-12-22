@@ -92,6 +92,7 @@ src/
 ## Related Documentation
 
 - [Development Guide](../docs/DEVELOPMENT.md)
+- [Frontend Architecture and i18n Guide](../docs/FRONTEND.md)
 - [AI Service](../mes-ai-service/README.md)
 
 *Last updated: 2026-12-22*
