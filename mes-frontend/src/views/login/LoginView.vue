@@ -1,26 +1,30 @@
 <template>
   <div class="login-page">
-    <!-- ===== 左侧品牌展示区 ===== -->
-    <div class="login-left">
-      <div class="left-bg">
-        <div class="bg-grid"></div>
+    <!-- ===== Brand hero ===== -->
+    <section class="login-hero" aria-hidden="true">
+      <div class="hero-bg">
+        <span class="hero-grid"></span>
+        <span class="hero-glow hero-glow--a"></span>
+        <span class="hero-glow hero-glow--b"></span>
       </div>
 
-      <div class="brand-content">
-        <div class="brand-lockup">
-          <img
-            v-if="logoOk"
-            class="brand-lockup-img"
-            src="/brand-wordmark-dark.svg"
-            alt="Virtual Path MES"
-            @error="logoOk = false"
-          />
-          <div v-else class="brand-fallback">
-            <span class="brand-kicker"><i></i>VIRTUAL PATH</span>
-            <h1>MES</h1>
+      <div class="hero-inner">
+        <div class="hero-brand">
+          <div class="brand-lockup">
+            <img
+              v-if="logoOk"
+              class="brand-lockup-img"
+              src="/brand-wordmark-dark.svg"
+              alt="Virtual Path MES"
+              @error="logoOk = false"
+            />
+            <div v-else class="brand-fallback">
+              <span class="brand-kicker"><i></i>VIRTUAL PATH</span>
+              <h1>MES</h1>
+            </div>
           </div>
+          <p class="brand-slogan">{{ $t('虚拟路径MES系统') }}</p>
         </div>
-        <p class="brand-slogan">{{ $t('虚拟路径MES系统') }}</p>
 
         <div class="feature-list">
           <div class="feature-item">
@@ -54,114 +58,150 @@
         </div>
       </div>
 
-      <div class="brand-footer">
-        <p>© 2026 {{ APP_NAME }} · MES v{{ APP_VERSION }}</p>
+      <div class="hero-footer">
+        <p>© 2026 {{ APP_NAME }}</p>
+        <span class="hero-version">MES v{{ APP_VERSION }}</span>
       </div>
-    </div>
+    </section>
 
-    <!-- ===== 右侧登录区 ===== -->
-    <div class="login-right">
-      <div class="login-lang" role="group" :aria-label="$t('界面语言')">
-        <button type="button" :class="{ on: locale === 'zh-CN' }" @click="changeLanguage('zh-CN')">中文</button>
-        <span class="lang-sep">/</span>
-        <button type="button" :class="{ on: locale === 'en-US' }" @click="changeLanguage('en-US')">EN</button>
-      </div>
-      <div class="login-box">
-        <div class="login-header">
-          <h2>{{ $t('系统登录') }}</h2>
-          <p>{{ $t('Virtual Path MES 制造执行系统') }}</p>
+    <!-- ===== Login panel ===== -->
+    <main class="login-main">
+      <div class="login-topbar">
+        <div class="login-lang" role="group" :aria-label="$t('界面语言')">
+          <button type="button" :class="{ on: locale === 'zh-CN' }" :aria-pressed="locale === 'zh-CN'" @click="changeLanguage('zh-CN')">中文</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button type="button" :class="{ on: locale === 'en-US' }" :aria-pressed="locale === 'en-US'" @click="changeLanguage('en-US')">EN</button>
         </div>
-
-        <!-- 系统状态提示 -->
-        <div class="sys-status" :class="sysOnline ? 'ok' : 'down'">
-          <i></i>
-          <span v-if="sysChecking">{{ $t('正在检测系统状态…') }}</span>
-          <span v-else-if="sysOnline">{{ $t('系统服务正常 · 响应 {ms}ms', { ms: sysLatency }) }}</span>
-          <span v-else>{{ $t('后端服务未启动或不可达，请先启动 mes-auth') }}</span>
-        </div>
-
-        <!-- 企业公告 -->
-        <div class="notice-bar">
-          <el-icon><Bell /></el-icon>
-          <div class="notice-scroll">
-            <span class="notice-text">{{ currentNotice }}</span>
-          </div>
-        </div>
-
-        <el-form
-          ref="loginFormRef"
-          :model="form"
-          :rules="rules"
-          class="login-form"
-          @keyup.enter="handleLogin"
+        <button
+          type="button"
+          class="theme-toggle"
+          :aria-label="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')"
+          :title="themeStore.isDark ? $t('切换亮色模式') : $t('切换暗色模式')"
+          @click="themeStore.toggleTheme()"
         >
-          <el-form-item prop="username">
-            <el-input v-model="form.username" :placeholder="$t('工号 / 用户名')" size="large" autocomplete="username">
-              <template #prefix><el-icon><User /></el-icon></template>
-            </el-input>
-          </el-form-item>
+          <el-icon><Sunny v-if="themeStore.isDark" /><Moon v-else /></el-icon>
+        </button>
+      </div>
 
-          <el-form-item prop="password">
-            <el-input
-              v-model="form.password"
-              type="password"
-              :placeholder="$t('密码')"
-              size="large"
-              show-password
-              autocomplete="current-password"
-            >
-              <template #prefix><el-icon><Lock /></el-icon></template>
-            </el-input>
-          </el-form-item>
+      <div class="login-shell">
+        <div class="login-card">
+          <header class="login-header">
+            <span class="login-eyebrow">{{ $t('企业级制造执行系统') }}</span>
+            <h2>{{ $t('欢迎回来') }}</h2>
+            <p>{{ $t('登录您的账户以继续访问 Virtual Path MES') }}</p>
+          </header>
 
-          <el-form-item prop="captcha">
-            <div class="captcha-row">
-              <el-input
-                v-model="form.captcha"
-                :placeholder="$t('验证码')"
-                size="large"
-                class="captcha-input"
-              >
-                <template #prefix><el-icon><Key /></el-icon></template>
-              </el-input>
-              <canvas
-                ref="captchaRef"
-                class="captcha-canvas"
-                width="112"
-                height="40"
-                :title="$t('点击刷新验证码')"
-                @click="drawCaptcha"
-              ></canvas>
+          <div class="status-row">
+            <span class="status-label">{{ $t('系统状态') }}</span>
+            <div class="sys-status" :class="sysOnline ? 'ok' : 'down'" role="status" aria-live="polite">
+              <i></i>
+              <span v-if="sysChecking">{{ $t('正在检测系统状态…') }}</span>
+              <span v-else-if="sysOnline">{{ $t('系统服务正常 · 响应 {ms}ms', { ms: sysLatency }) }}</span>
+              <span v-else>{{ $t('后端服务未启动或不可达，请先启动 mes-auth') }}</span>
             </div>
-          </el-form-item>
-
-          <div class="form-options">
-            <el-checkbox v-model="rememberMe">{{ $t('记住我') }}</el-checkbox>
-            <span class="admin-tip">{{ $t('账号由管理员统一开通') }}</span>
           </div>
 
-          <el-button
-            type="primary"
-            size="large"
-            :loading="loading"
-            class="login-btn"
-            @click="handleLogin"
-          >
-            {{ loading ? $t('登录中...') : $t('登 录') }}
-          </el-button>
-        </el-form>
+          <div class="notice-bar">
+            <el-icon><Bell /></el-icon>
+            <span class="notice-label">{{ $t('系统公告') }}</span>
+            <div class="notice-scroll">
+              <span :key="noticeIndex" class="notice-text">{{ currentNotice }}</span>
+            </div>
+          </div>
 
+          <el-form
+            ref="loginFormRef"
+            :model="form"
+            :rules="rules"
+            label-position="top"
+            class="login-form"
+            @keyup.enter="handleLogin"
+          >
+            <el-form-item :label="$t('工号 / 用户名')" prop="username">
+              <el-input
+                id="login-username"
+                v-model="form.username"
+                :placeholder="$t('请输入用户名')"
+                size="large"
+                autocomplete="username"
+                clearable
+              >
+                <template #prefix><el-icon><User /></el-icon></template>
+              </el-input>
+            </el-form-item>
+
+            <el-form-item :label="$t('密码')" prop="password">
+              <el-input
+                id="login-password"
+                v-model="form.password"
+                type="password"
+                :placeholder="$t('请输入密码')"
+                size="large"
+                show-password
+                autocomplete="current-password"
+              >
+                <template #prefix><el-icon><Lock /></el-icon></template>
+              </el-input>
+            </el-form-item>
+
+            <el-form-item :label="$t('验证码')" prop="captcha">
+              <div class="captcha-row">
+                <el-input
+                  id="login-captcha"
+                  v-model="form.captcha"
+                  :placeholder="$t('请输入验证码')"
+                  size="large"
+                  class="captcha-input"
+                  autocomplete="off"
+                >
+                  <template #prefix><el-icon><Key /></el-icon></template>
+                </el-input>
+                <button
+                  type="button"
+                  class="captcha-refresh"
+                  :aria-label="$t('点击刷新验证码')"
+                  :title="$t('点击刷新验证码')"
+                  @click="drawCaptcha"
+                >
+                  <canvas ref="captchaRef" class="captcha-canvas" width="112" height="40"></canvas>
+                  <span class="captcha-refresh-icon"><el-icon :size="12"><Refresh /></el-icon></span>
+                </button>
+              </div>
+            </el-form-item>
+
+            <div class="form-options">
+              <el-checkbox v-model="rememberMe">{{ $t('记住我') }}</el-checkbox>
+              <span class="admin-tip">{{ $t('账号由管理员统一开通') }}</span>
+            </div>
+
+            <el-button
+              type="primary"
+              size="large"
+              :loading="loading"
+              class="login-btn"
+              @click="handleLogin"
+            >
+              <span>{{ loading ? $t('登录中...') : $t('登 录') }}</span>
+              <el-icon v-if="!loading" class="login-btn-arrow"><ArrowRight /></el-icon>
+            </el-button>
+          </el-form>
+        </div>
+
+        <p class="mobile-footer">© 2026 {{ APP_NAME }} · MES v{{ APP_VERSION }}</p>
       </div>
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, FormInstance } from 'element-plus'
-import { Monitor, MagicStick, Connection, DataAnalysis, User, Lock, Key, Bell } from '@element-plus/icons-vue'
+import {
+  Monitor, MagicStick, Connection, DataAnalysis, User, Lock, Key, Bell,
+  ArrowRight, Moon, Sunny, Refresh,
+} from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
@@ -186,7 +226,7 @@ const captchaText = ref('')
 
 const form = reactive({ username: '', password: '', captcha: '' })
 
-/* ===== 企业公告（轮播） ===== */
+/* ===== Announcements (rotating) ===== */
 const notices = computed(() => [
   t('【通知】本周五 18:00 进行系统例行维护，请提前保存工作数据'),
   t('【安全】禁止将账号借予他人使用，账号操作全程留痕审计'),
@@ -197,7 +237,7 @@ const noticeIndex = ref(0)
 const currentNotice = computed(() => notices.value[noticeIndex.value % notices.value.length] || '')
 let noticeTimer: number | null = null
 
-/* ===== 图形验证码（canvas） ===== */
+/* ===== Canvas captcha ===== */
 const drawCaptcha = () => {
   const canvas = captchaRef.value
   if (!canvas) return
@@ -219,7 +259,6 @@ const drawCaptcha = () => {
   ctx.fillStyle = dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'
   ctx.fillRect(0, 0, w, h)
 
-  // 干扰线
   for (let i = 0; i < 4; i++) {
     ctx.strokeStyle = `rgba(${dark ? '10,132,255' : '59,130,246'}, ${0.25 + Math.random() * 0.3})`
     ctx.beginPath()
@@ -228,7 +267,6 @@ const drawCaptcha = () => {
     ctx.stroke()
   }
 
-  // 字符
   for (let i = 0; i < text.length; i++) {
     ctx.save()
     ctx.font = `bold ${22 + Math.random() * 4}px Consolas, monospace`
@@ -239,14 +277,17 @@ const drawCaptcha = () => {
     ctx.restore()
   }
 
-  // 噪点
   for (let i = 0; i < 24; i++) {
     ctx.fillStyle = `rgba(${dark ? '255,255,255' : '0,0,0'}, ${0.05 + Math.random() * 0.08})`
     ctx.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6)
   }
 }
 
-/* ===== 系统状态检测 ===== */
+watch(() => themeStore.isDark, () => {
+  nextTick(() => drawCaptcha())
+})
+
+/* ===== System status probe ===== */
 const sysOnline = ref(false)
 const sysChecking = ref(true)
 const sysLatency = ref(0)
@@ -273,7 +314,7 @@ const probeSystem = async () => {
   }
 }
 
-/* ===== 校验 ===== */
+/* ===== Validation and submit ===== */
 const rules = computed(() => ({
   username: [
     { required: true, message: t('请输入用户名'), trigger: 'blur' },
@@ -287,11 +328,10 @@ const rules = computed(() => ({
 }))
 
 const handleLogin = async () => {
-  if (!loginFormRef.value) return
+  if (!loginFormRef.value || loading.value) return
   await loginFormRef.value.validate(async (valid) => {
     if (!valid) return
 
-    // 验证码校验（忽略大小写）
     if (form.captcha.trim().toUpperCase() !== captchaText.value.toUpperCase()) {
       ElMessage.error(t('验证码错误'))
       form.captcha = ''
@@ -333,63 +373,79 @@ onUnmounted(() => {
 
 <style scoped>
 .login-page {
-  display: flex;
   min-height: 100vh;
+  display: flex;
   background: var(--bg-app);
+  color: var(--text-primary);
 }
 
-/* ===== 左侧品牌区（Ink 品牌画板） ===== */
-.login-left {
-  flex: 0 0 46%;
-  width: 46%;
-  background: #0A0B0D;
+/* ===== Left brand hero ===== */
+.login-hero {
+  position: relative;
+  flex: 0 0 48%;
+  width: 48%;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 48px 56px;
-  position: relative;
+  padding: 44px 52px 30px;
+  background: #0A0B0D;
   overflow: hidden;
+  isolation: isolate;
 }
-.left-bg { position: absolute; inset: 0; pointer-events: none; }
-.bg-grid {
+.hero-bg { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
+.hero-grid {
   position: absolute;
   inset: 0;
   background-image:
     linear-gradient(rgba(242, 240, 233, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(242, 240, 233, 0.045) 1px, transparent 1px);
   background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at 50% 46%, black 20%, transparent 82%);
-  -webkit-mask-image: radial-gradient(ellipse at 50% 46%, black 20%, transparent 82%);
+  mask-image: radial-gradient(ellipse at 50% 42%, black 15%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 42%, black 15%, transparent 78%);
+}
+.hero-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(8px);
+  opacity: 0.85;
+}
+.hero-glow--a {
+  width: 420px;
+  height: 420px;
+  top: -140px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(10, 132, 255, 0.22), transparent 68%);
+}
+.hero-glow--b {
+  width: 360px;
+  height: 360px;
+  right: -120px;
+  bottom: -140px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.14), transparent 70%);
 }
 
-.brand-content {
+.hero-inner {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  position: relative;
-  z-index: 1;
+  gap: 34px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
 }
+.hero-brand { display: flex; flex-direction: column; align-items: center; }
 .brand-lockup {
   width: 100%;
   max-width: 430px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
-.brand-lockup-img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.brand-fallback {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
+.brand-lockup-img { display: block; width: 100%; height: auto; }
+.brand-fallback { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .brand-kicker {
   display: flex;
   align-items: center;
@@ -411,58 +467,93 @@ onUnmounted(() => {
 }
 .brand-slogan {
   text-align: center;
-  color: rgba(242, 240, 233, 0.5);
+  color: rgba(242, 240, 233, 0.52);
   font-size: 14px;
   letter-spacing: 3px;
-  margin-top: 0;
-  margin-bottom: 34px;
+  margin: 0;
 }
 
 .feature-list {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
   width: 100%;
-  max-width: 400px;
-  padding: 0;
 }
 .feature-item {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(242, 240, 233, 0.08);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.feature-item:hover {
+  border-color: rgba(10, 132, 255, 0.35);
+  background: rgba(10, 132, 255, 0.06);
 }
 .fi-icon {
-  width: 40px; height: 40px;
-  display: flex; align-items: center; justify-content: center;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 10px;
-  background: rgba(10, 132, 255, 0.12);
+  background: rgba(10, 132, 255, 0.14);
   border: 1px solid rgba(10, 132, 255, 0.32);
   color: #4DA6FF;
   flex-shrink: 0;
-  font-size: 18px;
+  font-size: 17px;
 }
-.fi-text { display: flex; flex-direction: column; gap: 2px; }
-.fi-text b { color: rgba(242, 240, 233, 0.92); font-size: 14px; font-weight: 600; }
-.fi-text span { color: rgba(242, 240, 233, 0.45); font-size: 12px; }
+.fi-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fi-text b { color: rgba(242, 240, 233, 0.94); font-size: 13px; font-weight: 600; line-height: 1.35; }
+.fi-text span { color: rgba(242, 240, 233, 0.48); font-size: 11.5px; line-height: 1.55; }
 
-.brand-footer p {
-  color: rgba(242, 240, 233, 0.32);
+.hero-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: rgba(242, 240, 233, 0.34);
   font-size: 12px;
-  text-align: center;
   position: relative;
   z-index: 1;
 }
-
-/* ===== 右侧登录区（主题兼容） ===== */
-.login-right {
-  position: relative;
+.hero-footer p { margin: 0; }
+.hero-version {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(242, 240, 233, 0.12);
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.5px;
 }
 
-.login-lang {
+/* ===== Right login panel ===== */
+.login-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 76px 36px 36px;
+  background:
+    radial-gradient(600px 360px at 85% 8%, var(--accent-light), transparent 70%),
+    var(--bg-app);
+}
+.login-topbar {
   position: absolute;
-  top: 20px;
-  right: 24px;
+  top: 22px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   z-index: 5;
+}
+.login-lang {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -479,188 +570,255 @@ onUnmounted(() => {
   font: inherit;
   font-size: 12px;
   font-weight: 500;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease;
 }
 .login-lang button:hover { color: var(--text-primary); }
-.login-lang button.on {
-  background: var(--accent);
-  color: #fff;
-  font-weight: 600;
-}
+.login-lang button.on { background: var(--accent); color: #fff; font-weight: 600; }
 .login-lang .lang-sep { color: var(--text-muted); font-size: 11px; }
-
-.login-right {
-  flex: 1;
-  display: flex;
+.theme-toggle {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
-.login-box { width: 400px; }
+.theme-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--bg-hover); }
+.theme-toggle:focus-visible,
+.login-lang button:focus-visible,
+.captcha-refresh:focus-visible,
+.login-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
-.login-header { margin-bottom: 18px; }
-.login-header h2 {
-  font-size: 24px;
+.login-shell { width: min(430px, 100%); }
+.login-card {
+  padding: 30px 32px 28px;
+  border-radius: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-lg);
+}
+.login-header { margin-bottom: 20px; }
+.login-eyebrow {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 6px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
 }
-.login-header p { font-size: 13px; color: var(--text-muted); }
+.login-header h2 {
+  margin: 0 0 6px;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+  color: var(--text-primary);
+}
+.login-header p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
 
-.sys-status {
+.status-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  margin-bottom: 12px;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.status-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.4px; flex-shrink: 0; }
+.sys-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  min-width: 0;
+  line-height: 1.35;
 }
 .sys-status i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .sys-status.ok { background: var(--success-light); color: var(--success); }
 .sys-status.ok i { background: var(--success); box-shadow: 0 0 8px var(--success); animation: pulse-green 2s ease-in-out infinite; }
 .sys-status.down { background: var(--warning-light); color: var(--warning); }
 .sys-status.down i { background: var(--warning); }
+.sys-status span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes pulse-green {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
 
-/* 企业公告 */
 .notice-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
   background: var(--accent-light);
-  border: 1px dashed var(--accent);
-  margin-bottom: 18px;
+  border: 1px solid var(--border-light);
+  margin-bottom: 20px;
   overflow: hidden;
 }
 .notice-bar .el-icon { color: var(--accent); flex-shrink: 0; }
-.notice-scroll { flex: 1; overflow: hidden; }
+.notice-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+  padding-right: 7px;
+  border-right: 1px solid var(--border-color);
+}
+.notice-scroll { flex: 1; min-width: 0; overflow: hidden; }
 .notice-text {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-secondary);
   white-space: nowrap;
-  animation: notice-in 0.5s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  animation: notice-in 0.4s ease;
 }
 @keyframes notice-in {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.login-form :deep(.el-form-item) { margin-bottom: 18px; }
-.login-form :deep(.el-input__wrapper) {
-  border-radius: 9px;
-  padding: 3px 14px;
-  background: var(--bg-card);
+.login-form :deep(.el-form-item) { margin-bottom: 16px; }
+.login-form :deep(.el-form-item__label) {
+  margin-bottom: 6px;
+  padding: 0;
+  height: auto;
+  line-height: 1.4;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
+.login-form :deep(.el-input__wrapper) {
+  border-radius: 10px;
+  padding: 2px 13px;
+  background: var(--bg-input);
+  box-shadow: 0 0 0 1px var(--border-color) inset;
+  transition: box-shadow 0.16s ease, background 0.16s ease;
+}
+.login-form :deep(.el-input__wrapper:hover) { box-shadow: 0 0 0 1px var(--border-strong, var(--border-color)) inset; }
 .login-form :deep(.el-input__wrapper.is-focus) {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-light);
+  box-shadow: 0 0 0 1px var(--accent) inset, 0 0 0 3px var(--accent-light);
 }
 .login-form :deep(.el-input__inner) { height: 42px; color: var(--text-primary); }
+.login-form :deep(.el-form-item__error) { padding-top: 3px; font-size: 11.5px; }
 
-/* 验证码 */
 .captcha-row { display: flex; gap: 10px; width: 100%; }
-.captcha-input { flex: 1; }
-.captcha-canvas {
+.captcha-input { flex: 1; min-width: 0; }
+.captcha-refresh {
+  position: relative;
   width: 112px;
-  height: 40px;
-  border-radius: 9px;
-  border: 1px solid var(--border-light);
-  background: var(--bg-card);
+  height: 42px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
   cursor: pointer;
   flex-shrink: 0;
-  transition: border-color var(--transition-fast);
+  overflow: hidden;
+  transition: border-color 0.16s ease;
 }
-.captcha-canvas:hover { border-color: var(--accent); }
+.captcha-refresh:hover { border-color: var(--accent); }
+.captcha-canvas { width: 100%; height: 100%; display: block; }
+.captcha-refresh-icon {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: var(--bg-card);
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-light);
+  opacity: 0.85;
+}
 
 .form-options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin: 2px 0 18px;
 }
-.form-options :deep(.el-checkbox__label) { color: var(--text-muted); font-size: 13px; }
-.admin-tip { font-size: 12px; color: var(--text-muted); }
+.form-options :deep(.el-checkbox__label) { color: var(--text-muted); font-size: 12.5px; }
+.admin-tip { font-size: 11.5px; color: var(--text-muted); text-align: right; }
 
 .login-btn {
   width: 100%;
   height: 46px;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 6px;
-  border-radius: 9px;
-  background: var(--accent);
+  letter-spacing: 2px;
+  border-radius: 10px;
   border: none;
-  transition: filter var(--transition-normal);
+  background: linear-gradient(135deg, var(--accent), var(--accent-hover, var(--accent)));
+  box-shadow: 0 10px 22px -12px var(--accent);
+  transition: filter 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
-.login-btn:hover {
-  background: var(--accent-hover);
-}
+.login-btn:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 14px 24px -12px var(--accent); }
+.login-btn:active { transform: translateY(0); }
+.login-btn :deep(> span) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.login-btn-arrow { font-size: 15px; transition: transform 0.16s ease; }
+.login-btn:hover .login-btn-arrow { transform: translateX(3px); }
 
-/* 演示账号 */
-.demo-section { margin-top: 26px; }
-.demo-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-.demo-line { flex: 1; height: 1px; background: var(--border-light); }
-.demo-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-}
-.demo-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 11px;
-  border-radius: 16px;
+.mobile-footer {
+  display: none;
+  margin: 16px 0 0;
+  text-align: center;
   font-size: 11.5px;
-  color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  user-select: none;
-}
-.demo-chip em { font-style: normal; color: var(--text-muted); font-family: Consolas, monospace; }
-.demo-chip:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-light);
-  transform: translateY(-1px);
-}
-.demo-chip.active {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-light);
-  font-weight: 600;
+  color: var(--text-muted);
 }
 
 @media (max-width: 1024px) {
   .login-page { flex-direction: column; }
-  .login-left { flex: none; width: 100%; min-height: 240px; padding: 32px 24px; }
-  .feature-list { display: none; }
-  .brand-content { flex-direction: row; align-items: center; gap: 18px; justify-content: center; }
-  .brand-lockup { margin-bottom: 0; max-width: 320px; }
+  .login-hero { flex: none; width: 100%; min-height: 0; padding: 26px 24px 22px; }
+  .hero-inner { max-width: 640px; gap: 16px; }
+  .hero-brand { gap: 0; }
+  .brand-lockup { max-width: 300px; margin-bottom: 6px; }
   .brand-fallback h1 { font-size: 38px; letter-spacing: 3px; }
   .brand-kicker { font-size: 9px; letter-spacing: 2.2px; }
-  .brand-slogan { display: none; }
-  .brand-footer { display: none; }
-  .login-right { padding: 28px 20px; }
+  .brand-slogan { font-size: 12px; letter-spacing: 2px; }
+  .feature-list { display: none; }
+  .hero-footer { display: none; }
+  .login-main { min-height: 0; flex: 1; padding: 64px 20px 32px; }
+  .login-topbar { top: 16px; right: 18px; }
+  .login-card { padding: 26px 24px 24px; border-radius: 16px; }
+  .mobile-footer { display: block; }
+}
+
+@media (max-width: 480px) {
+  .login-main { padding: 58px 14px 24px; align-items: flex-start; }
+  .login-card { padding: 22px 18px 20px; }
+  .login-header h2 { font-size: 22px; }
+  .status-row { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .sys-status { width: 100%; border-radius: 9px; }
+  .sys-status span { white-space: normal; }
+  .notice-label { display: none; }
+  .form-options { flex-wrap: wrap; }
+  .admin-tip { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sys-status.ok i,
+  .notice-text,
+  .login-btn,
+  .login-btn-arrow { animation: none; transition: none; }
 }
 </style>
