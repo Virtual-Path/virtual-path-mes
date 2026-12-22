@@ -16,8 +16,9 @@ A WPF desktop device simulator for simulating MES device telemetry and pushing i
 - **Push Interval**: Adjustable data reporting interval (0.5s ~ 5s)
 - **Dual-Channel Push**: HTTP (`POST /api/dashboard/device/simulate`) + MQTT (`mes/device/{deviceCode}/data`); if MQTT fails, automatically falls back to HTTP only
 - **Protocol Simulation Endpoints** (new): start a local **Modbus TCP slave** (default port `1502`) and/or a **SECS/GEM HSMS-SS passive endpoint** (default port `5000`) that expose the selected simulated devices to the .NET device gateway's Modbus TCP / SECS-GEM adapters
+- **Bilingual UI**: Simplified Chinese / English switching from the top bar (`EN` / `中文` button), following the OS UI language on first launch; the selected language is persisted in `%APPDATA%/MESDeviceSimulator/config.json` and applies to the main window, login dialog, status messages and validation prompts
 - **Theme Switching**: Light (default) / dark SCADA-style dual themes
-- **Configuration Persistence**: API/MQTT addresses, MQTT username, parameters, interval, and scenario are automatically saved to `%APPDATA%/MESDeviceSimulator/config.json` and restored on restart (the MQTT password is kept in memory only and is not written to disk)
+- **Configuration Persistence**: API/MQTT addresses, MQTT username, parameters, interval, scenario and language are automatically saved to `%APPDATA%/MESDeviceSimulator/config.json` and restored on restart (the MQTT password is kept in memory only and is not written to disk)
 
 ## Running
 

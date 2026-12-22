@@ -16,8 +16,9 @@ WPF 桌面设备模拟器，用于模拟 MES 系统设备遥测并推送到后�
 - **推送频率**：可调上报周期（0.5s ~ 5s）
 - **双通道推送**：HTTP（`POST /api/dashboard/device/simulate`）+ MQTT（`mes/device/{deviceCode}/data`）；MQTT 失败时自动降级为仅 HTTP
 - **协议模拟端点**（新增）：可启动本地 **Modbus TCP 从站**（默认端口 `1502`）和/或 **SECS/GEM HSMS-SS 被动端**（默认端口 `5000`），把所选模拟设备暴露给 .NET 设备网关的 Modbus TCP / SECS-GEM 适配器
+- **中英文双语界面**：顶部栏 `EN` / `中文` 按钮即时切换简体中文 / English；首次启动跟随系统界面语言，所选语言持久化到 `%APPDATA%/MESDeviceSimulator/config.json`，覆盖主窗口、登录对话框、状态栏消息与校验提示
 - **主题切换**：亮色（默认）/ 暗色 SCADA 风格双主题
-- **配置持久化**：API/MQTT 地址、MQTT 用户名、参数、推送频率、场景自动保存到 `%APPDATA%/MESDeviceSimulator/config.json` 并在启动时恢复（MQTT 密码仅保存在内存，不写入磁盘）
+- **配置持久化**：API/MQTT 地址、MQTT 用户名、参数、推送频率、场景与语言自动保存到 `%APPDATA%/MESDeviceSimulator/config.json` 并在启动时恢复（MQTT 密码仅保存在内存，不写入磁盘）
 
 ## 运行
 

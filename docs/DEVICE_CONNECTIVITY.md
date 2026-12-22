@@ -248,7 +248,7 @@ All templates default to `"Enabled": false`. See [templates/README.md](../mes-de
 The WPF simulator hosts local protocol endpoints that expose simulated devices to the gateway adapters:
 
 1. Start the WPF simulator and connect it to the backend, select devices and start simulation.
-2. In the **Protocol Simulation (Edge Gateway Testing)** panel enable **Modbus TCP Slave** (default `1502`) and/or **SECS/GEM HSMS Passive** (default `5000`), then click **Apply Protocol Simulation**.
+2. In the **Protocol Simulation (Edge Gateway Testing)** panel enable **Modbus TCP Slave** (default `1502`) and/or **SECS/GEM HSMS Passive** (default `5000`), then click **Apply Protocol Simulation**. Use the top-bar `EN` / `中文` button to switch the simulator UI language at any time.
 3. Start the gateway with the local template:
 
    ```bash
