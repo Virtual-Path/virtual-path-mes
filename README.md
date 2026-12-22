@@ -499,24 +499,10 @@ Module-level READMEs live alongside each service: [`mes-common`](mes-common/READ
 
 ## Contributors
 
-<table>
-  <tr>
-    <td align="center" width="170">
-      <a href="https://github.com/xianshi3">
-        <img src="https://github.com/xianshi3.png?size=120" width="72" height="72" alt="xianshi3" /><br />
-        <b>xianshi3</b>
-      </a><br />
-      <sub>Creator &amp; maintainer</sub>
-    </td>
-    <td align="center" width="170">
-      <a href="https://github.com/NeonKern3l">
-        <img src="https://github.com/NeonKern3l.png?size=120" width="72" height="72" alt="NeonKern3l" /><br />
-        <b>NeonKern3l</b>
-      </a><br />
-      <sub>Frontend unit tests (#79, #94)</sub>
-    </td>
-  </tr>
-</table>
+Thanks to the people who have contributed code, tests, documentation and issue reports:
+
+- **xianshi3** — creator and maintainer
+- **NeonKern3l** — frontend unit tests for dashboard data normalizers ([#79](https://github.com/Virtual-Path/virtual-path-mes/pull/79)) and i18n helpers ([#94](https://github.com/Virtual-Path/virtual-path-mes/pull/94))
 
 Dependency updates were merged from Dependabot pull requests #80, #82, #83, #85, #87, #89, #90 and #91.
 
