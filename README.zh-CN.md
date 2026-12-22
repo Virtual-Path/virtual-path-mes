@@ -8,7 +8,7 @@
 
 **面向离散制造业的开源 MES —— 3D 数字孪生、AI Agent 与中英文双语运营，一个平台全部具备。**
 
-[![Download v1.1.0](https://img.shields.io/badge/Download-v1.1.0-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
+[![Download v1.1.1](https://img.shields.io/badge/Download-v1.1.1-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
 [![快速开始](https://img.shields.io/badge/%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B-5_%E5%88%86%E9%92%9F-161B22?style=for-the-badge&logo=readme&logoColor=white)](#快速开始)
 [![路线图](https://img.shields.io/badge/%E8%B7%AF%E7%BA%BF%E5%9B%BE-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.zh-CN.md)
 [![Good First Issues](https://img.shields.io/badge/Good_First_Issues-%E5%8F%82%E4%B8%8E%E8%B4%A1%E7%8C%AE-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
@@ -486,7 +486,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [前端指南](docs/FRONTEND.zh-CN.md) | 前端架构、路由、权限、状态管理、主题与 i18n 流程 |
 | [部署文档](docs/DEPLOYMENT.zh-CN.md) | Docker Compose 部署、环境变量与生产检查清单 |
 | [数据库设计](docs/DATABASE.zh-CN.md) | 表结构、ER 关系、初始化与迁移脚本 |
-| [更新日志](docs/CHANGELOG.zh-CN.md) | 完整版本历史（当前版本 **v1.1.0**） |
+| [更新日志](docs/CHANGELOG.zh-CN.md) | 完整版本历史（当前版本 **v1.1.1**） |
 | [品牌规范](docs/brand/README.zh-CN.md) | Logo 设计理念、色彩、字体、社交预览图与资产生成方式 |
 | [贡献指南](CONTRIBUTING.zh-CN.md) | 贡献流程、代码规范、本地检查与 PR 清单 |
 | [支持指南](SUPPORT.zh-CN.md) | 获取帮助、诊断命令、Bug 反馈内容与支持版本 |
@@ -494,6 +494,17 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [行为准则](CODE_OF_CONDUCT.zh-CN.md) | 社区协作规范 |
 
 各模块 README：[`mes-common`](mes-common/README.zh-CN.md)、[`mes-gateway`](mes-gateway/README.zh-CN.md)、[`mes-auth`](mes-auth/README.zh-CN.md)、[`mes-workorder`](mes-workorder/README.zh-CN.md)、[`mes-process`](mes-process/README.zh-CN.md)、[`mes-quality`](mes-quality/README.zh-CN.md)、[`mes-dashboard`](mes-dashboard/README.zh-CN.md)、[`mes-ai-service`](mes-ai-service/README.zh-CN.md)、[`mes-frontend`](mes-frontend/README.zh-CN.md)、[`mes-device-gateway`](mes-device-gateway/README.zh-CN.md)、[`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.zh-CN.md)、[`sql`](sql/README.zh-CN.md)、[`scripts`](scripts/README.zh-CN.md)。
+
+---
+
+## 贡献者
+
+感谢以下为项目贡献代码、测试、文档与问题反馈的开发者：
+
+- **xianshi3** —— 项目创建者与维护者
+- **NeonKern3l** —— 前端单元测试：看板数据规范化（[#79](https://github.com/Virtual-Path/virtual-path-mes/pull/79)）与 i18n 辅助函数（[#94](https://github.com/Virtual-Path/virtual-path-mes/pull/94)）
+
+依赖更新由 Dependabot Pull Request #80、#82、#83、#85、#87、#89、#90、#91 合并。
 
 ---
 

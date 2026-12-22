@@ -12,7 +12,17 @@ Virtual Path MES - The Virtual Path MES System
 
 ---
 
-## Unreleased (2026-12-22)
+## v1.1.1 (2026-12-22)
+
+> **Release theme: Security hardening, core MES operations and login refresh** — hardened MQTT / RBAC / token revocation and AI safeguards, completed core MES operations (shifts, inventory, work-order material flow), modernized dependencies and bilingual documentation, and redesigned the login page.
+
+### Release Highlights
+
+- **Security hardening**: EMQX authentication and default-deny ACL, MQTT loopback binding by default, public registration disabled, explicit read permissions, `token_version` revocation (`V21`), hardened admin user management, AI service live auth / RBAC / single-use confirmation tokens / error sanitization, and nginx security headers
+- **Core MES operations**: shift and work-calendar management, Inventory Center, device master data, work-order BOM linkage with material issue / return / finished-goods posting (`V20`), and live production reports from approved work reports
+- **UI and workflow completeness**: fixed admin user management and role permission tree, quality reverse traceability, real telemetry / report data for device AI analyses, Work Order CSV export (#69), Dashboard AI insight copy (#70), accessibility labels (#71), AI OpenAPI examples (#72), frontend contributor guide (#73), headless device simulator, Kafka dual-listener local fix, and redesigned login page
+- **Dependencies, documentation and repository hygiene**: compatible Spring Boot 3.3.13 / Spring Cloud 2023.0.6 and frontend upgrades, Dependabot grouping, bilingual documentation structure, documentation checker, issue / PR templates, CODEOWNERS, roadmap and brand assets
+- **Community**: Good First Issues #67 and #69–#73 completed; thanks to NeonKern3l for PRs #79 and #94, and Dependabot for PRs #80, #82, #83, #85, #87, #89, #90 and #91
 
 ### Security Hardening
 
@@ -24,15 +34,20 @@ Virtual Path MES - The Virtual Path MES System
 - **Frontend/infra**: nginx now sends CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` headers; `.env.example`, `scripts/dev.mjs`, Docker Compose and CI updated for the new required MQTT secrets
 - **Tests and docs**: added backend tests for token-version/status validation, registration gate, admin user security and fail-closed blacklist; added AI tests for confirmation token binding/expiry/replay, RBAC, backend API data access, error sanitization and Pickle opt-in; updated bilingual security/development/deployment/database/module documentation
 
+### Frontend, UI & Login Refresh
+
 - **Frontend/UI completeness**: fixed admin user management (password create/reset, role assignment by role code, inactive user listing, role display), role permission tree now exposes top-level button permissions such as `basic:view` / `inventory:view`, added reverse traceability dialog to Quality Management, and device SPC/fault/capacity analysis now uses real telemetry/production history instead of generated sample data
 - **Contributor and workflow features**: added Work Order CSV export with localized headers and 1000-row safety cap, Dashboard AI insight copy button, accessible labels/tooltips for icon-only action buttons, OpenAPI summaries and request/response examples across AI routes, bilingual `docs/FRONTEND.md` architecture/i18n contributor guide, and a standard-library headless device simulator `scripts/device-simulator.py`
 - **Local development pipeline**: Kafka compose listeners now advertise `kafka:9092` for containers and `localhost:9092` for host-run services via dual listeners, fixing host-side Kafka resolution errors in the MQTT -> Kafka -> dashboard flow
+- **Login page redesign**: rebuilt the sign-in experience with a split layout (dark brand hero with wordmark, feature grid and ambient background on the left; login card with language / theme controls, live system status, rotating announcements and restyled form / captcha on the right), responsive mobile layout, reduced-motion and accessibility support, and matching English translations
+
+### Contributors
+
+Thanks to **NeonKern3l** for the frontend unit test contributions in [#79](https://github.com/Virtual-Path/virtual-path-mes/pull/79) (dashboard `toList` normalizer tests, #68) and [#94](https://github.com/Virtual-Path/virtual-path-mes/pull/94) (i18n helper tests, #67), and to Dependabot for dependency pull requests #80, #82, #83, #85, #87, #89, #90 and #91. Maintained by **xianshi3** with all Virtual Path MES contributors.
 
 ---
 
-## Unreleased (2026-12-21)
-
-### Basic MES Functional Completeness
+### 2026-12-21 — Basic MES Functional Completeness
 
 - **Shift & work calendar management**: added shift and work-calendar CRUD APIs under `/workorder/shift` and `/workorder/calendar` with validation (unique codes/dates, non-identical start/end times, guard requiring at least one active scheduling shift) plus a bilingual "Shifts & Work Calendar" page with monthly calendar view and dialogs; the planning board consumes the maintained data directly
 - **Inventory center**: added `GET /dashboard/inventory/overview` (all materials including unstocked ones, per-warehouse/batch quantities, locked/available stock, value, low-stock and out-of-stock flags, warehouse list) and paged `GET /dashboard/inventory/transaction/page` enriched with material code/name/unit; added a bilingual Inventory Center page with stat cards, low-stock banner, filters, stock initialization/adjustment dialogs and transaction ledger
@@ -44,38 +59,38 @@ Virtual Path MES - The Virtual Path MES System
 
 ---
 
-## Unreleased (2026-12-20)
+### 2026-12-20 — Dependency Modernization, Documentation & Repository Hygiene
 
-### Dependency Modernization and Compatibility Optimization
+#### Dependency Modernization and Compatibility Optimization
 
 - **Dependabot backlog cleanup**: Cleared all 11 stale dependency PRs #55–#66 (compatible updates landed directly or were merged via aggregated PRs #80 / #82; incompatible major versions were closed with reasons recorded), leaving zero open PRs; `dependabot.yml` now enables minor / patch grouping per ecosystem, ignores automatic major-version upgrades for npm / Maven, and adds the `dependencies` label
 - **Backend compatibility upgrades**: Spring Boot 3.3.13, Spring Cloud 2023.0.6; MyBatis-Plus 3.5.19 (added the `mybatis-plus-jsqlparser` pagination dependency, migrated `IService` / `ServiceImpl` to the `mybatis-plus-spring` package, and manually initialized `TableInfo` in tests); MySQL Connector/J 8.4.0, Druid 1.2.28, fastjson2 2.0.66, Hutool 5.8.48, Kafka Clients 3.9.2, JJWT 0.13.0; fixed test method ambiguity caused by the `BaseMapper.insert` overload. Upgrading to Spring Boot 3.5+ requires switching to the Spring Cloud 2024/2025 release train accordingly, so it is ignored in the Dependabot configuration and deferred for manual evaluation
 - **Frontend compatibility upgrades**: Element Plus 2.14.10, Axios 1.22.0, Vue 3.5.48, Vue Router 4.6.5, Vue ECharts 8.4.0, Three.js 0.187.0, @types/three 0.187.0, TypeScript 5.9.3, Marked 18.4.2, Vite 6.4.6, Vitest 5.1.2, Vue-TSC 3.4.3, DOMPurify 3.5.1, Happy DOM 21.0.4, jsdom 30.1.3, Sass 1.109.0, etc. (the last 4 of which were merged via Dependabot aggregated PR #80); fixed unused references and numeric type issues exposed by vue-tsc 3 strict checks
 - **Security and CI**: frontend `npm audit` dropped from 10 vulnerabilities (2 critical / 2 high) to only 5 moderate in the ESLint dev chain, with 0 vulnerabilities in production dependencies; GitHub Actions upgraded `actions/setup-java@v6` and `github/codeql-action@v4`
 
-### Documentation Internationalization
+#### Documentation Internationalization
 
 - **Bilingual documentation structure**: every documentation file now ships an English default (`*.md`) and a Simplified Chinese mirror (`*.zh-CN.md`) with a language switcher at the top; covers `docs/`, root community guides (`CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`), all module READMEs, `sql/README` and `scripts/README`
 - **Documentation consistency check**: fixed stale schema documentation (added V14–V18 migration history, `sys_user.settings` and `wo_work_report` audit fields), closed an unclosed code fence and corrected anchors; added the missing `wo_work_report` audit columns to `sql/init.sql` so fresh installs match V18 migrations, and localized issue / PR templates
 
-### Documentation Cleanup and Accuracy Refresh
+#### Documentation Cleanup and Accuracy Refresh
 
 - **Removed obsolete portfolio documents**: deleted `docs/COMPETITION.md`, `docs/INTERVIEW.md` and `docs/PPT_OUTLINE.md` together with their Simplified Chinese mirrors (6 files), and cleaned their entries from the documentation hub
 - **Version and project metadata refresh**: updated supported versions to `v1.1.x`, contribution branch guidance to `master` (plus `mvn test` / `npm run lint:check` / bilingual documentation checks), Spring Boot 3.3.13 references, GitHub Pages stack chips, clone URL (`Virtual-Path/virtual-path-mes`), migration range (`V2 ~ V18`), Node.js `>= 18.18` requirements and removed the completed Good First Issue #68 from the roadmap
 - **Module and API documentation fixes**: corrected routes and permissions for work orders (report approval and planning board), process templates/parameters/steps, quality forward/reverse traceability, authentication lockout window and personal settings, gateway rate limiting/whitelist, dashboard alarm table names, AI Agent confirmation-token flow and `kb/categories`, common-module test count, frontend versions/routes and AI service dependency versions
 - **Database documentation rebuilt against the real schema**: documented all 30 tables with actual fields, types, defaults and indexes (added material, BOM, inventory, production line, workstation, device status, production stats and OEE tables; fixed `qms_traceability`, `wo_work_order`, `proc_template`, `proc_parameter` and `mes_workstation`), refreshed the ER diagram and index summary, and aligned demo seed counts with a fresh `sql/init.sql` import
 
-### Open-source Repository Hygiene
+#### Open-source Repository Hygiene
 
 - **Standards and metadata**: added `.gitattributes` (LF normalization plus binary asset rules), `.nvmrc` and `.python-version` toolchain pins, `.github/CODEOWNERS`, bilingual `SUPPORT.md` / `SUPPORT.zh-CN.md` support guide, issue template chooser contact links, private vulnerability reporting link with coordinated disclosure / safe harbor in the security policy, and repository metadata in `package.json` / `mes-frontend/package.json` / `pom.xml`
 - **CI and dependency automation**: CI now uses least-privilege `contents: read` permissions, run concurrency cancellation, manual `workflow_dispatch`, strict `npm run lint:check`, a new `scripts/check-docs.mjs` documentation check, and a dedicated AI service `pytest` job; Dependabot now also covers `pip`, Docker base images and NuGet dependencies with grouped minor / patch updates
 - **Contributor experience**: expanded the bilingual contributing guide with a repository map and shared frontend component guidance, documented the documentation checker in `scripts/README.md`, and aligned PR template checks with local / CI commands
 
-### UI Fixes
+#### UI Fixes
 
 - **Dropdown text alignment**: Fixed the `el-select` dropdown option box model and overridden line-height so option labels and the selected checkmark stay vertically centered and are no longer clipped or misaligned in dark and light themes
 
-### Basic Data and Database Hardening
+#### Basic Data and Database Hardening
 
 - **Basic data backend validation and integrity**: standardized material type codes (`RAW/SEMI/FINISHED/SUPPLY`), validated statuses / codes / stock ranges / scrap rates, trimmed and normalized fields, enforced unique codes, and blocked deletion while production lines, workstations, materials, BOM items, inventory or transactions still reference the record; BOM item endpoints now require and verify the `bomId` path, and BOM validation detects circular references
 - **Inventory and schema alignment**: material list responses now include stock aggregated across warehouses; inventory adjustments record valid `RECEIVE` / `ISSUE` transactions with reference type `ADJUST` and never write the generated `available_quantity` column; added `V19__basic_data_fixes.sql` (`bom_item.update_time`, legacy Chinese material type migration, status / reference comment alignment, `schema_migration_marker` normalization) and synced `sql/init.sql` with the full `V2 ~ V19` upgrade path (31 tables)
@@ -89,9 +104,7 @@ Virtual Path MES - The Virtual Path MES System
 
 ---
 
-## Unreleased (2026-12-19)
-
-### Community and Brand Presence
+### 2026-12-19 — Community and Brand Presence
 
 - **GitHub roadmap and starter tasks**: Added `docs/ROADMAP.md`, the `roadmap` label, the `v1.2.0` / `v1.3.0` milestones, and a pinned public roadmap Issue (#78); broke down 4 roadmap themes and created 7 `good first issue` items with acceptance criteria
 - **README hero upgrade**: Changed to a "Live Demo + One-Liner + Download" structure; added a 10-second real-usage GIF `docs/screenshots/demo.gif`, a Download badge button, and links to the roadmap and starter tasks

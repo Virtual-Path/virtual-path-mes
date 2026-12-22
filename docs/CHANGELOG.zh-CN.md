@@ -12,7 +12,17 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
-## 未发布（2026-12-22）
+## v1.1.1（2026-12-22）
+
+> **版本主题：安全加固、MES 核心业务与登录页焕新** — 完成 MQTT / RBAC / Token 吊销与 AI 安全加固，补齐班次、库存、工单物料流转等核心 MES 业务，现代化依赖与双语文档，并重构登录界面。
+
+### 版本亮点
+
+- **安全加固**：EMQX 认证与默认拒绝 ACL、MQTT 默认仅监听回环地址、默认关闭公开注册、显式读权限、基于 `token_version` 的 Token 吊销（`V21`）、管理员用户管理加固、AI 服务实时鉴权 / RBAC / 一次性确认令牌 / 错误脱敏，以及 nginx 安全响应头
+- **MES 核心业务**：班次与工作日历管理、库存中心、设备主数据、工单 BOM 关联与领退料 / 完工入库（`V20`），以及基于已审核报工记录的实时生产报表
+- **UI 与工作流补齐**：修复管理员用户管理与角色权限树、质量反向追溯、设备 AI 分析改用真实遥测 / 产量历史、工单 CSV 导出（#69）、看板 AI 洞察复制（#70）、无障碍标签（#71）、AI OpenAPI 示例（#72）、前端贡献者指南（#73）、无头设备模拟器、Kafka 双监听本地修复与登录界面重构
+- **依赖、文档与仓库规范化**：兼容升级 Spring Boot 3.3.13 / Spring Cloud 2023.0.6 与前端依赖、Dependabot 分组、双语文档结构、文档检查器、Issue / PR 模板、CODEOWNERS、路线图与品牌资产
+- **社区贡献**：完成 Good First Issues #67 与 #69–#73；感谢 NeonKern3l 提交 PR #79、#94，以及 Dependabot 提交依赖更新 PR #80、#82、#83、#85、#87、#89、#90、#91
 
 ### 安全加固
 
@@ -24,15 +34,20 @@ Virtual Path MES - 虚拟路径MES系统
 - **前端/基础设施**：nginx 下发 CSP、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy` 安全响应头；`.env.example`、`scripts/dev.mjs`、Docker Compose 与 CI 同步新增必填 MQTT 密钥
 - **测试与文档**：新增后端 Token 版本/状态校验、注册开关、管理员用户安全与 fail-closed 黑名单测试；新增 AI 确认令牌绑定/过期/重放、RBAC、后端 API 取数、错误脱敏与 Pickle 开关测试；同步更新双语安全/开发/部署/数据库/模块文档
 
+### 前端、UI 与登录页焕新
+
 - **前端/UI 功能补齐**：修复管理员用户管理（创建/重置密码、按角色编码分配角色、显示禁用用户、角色名称展示）；角色权限树现在包含 `basic:view` / `inventory:view` 等顶级按钮权限；质量管理新增反向追溯弹窗；设备 SPC/故障/产能分析改为使用真实遥测与产量历史，不再生成随机示例数据
 - **贡献者与工作流功能**：工单列表新增 CSV 导出（本地化表头、1000 条安全上限）、看板 AI 洞察新增复制按钮、纯图标操作按钮补齐无障碍标签/提示、AI 路由补充 OpenAPI 摘要与请求/响应示例、新增双语 `docs/FRONTEND.md` 前端架构与 i18n 贡献者指南，以及仅依赖标准库的无头设备模拟器 `scripts/device-simulator.py`
 - **本地开发链路**：Kafka compose 监听改为双 listener，容器内广播 `kafka:9092`、宿主机直跑广播 `localhost:9092`，修复 MQTT → Kafka → 看板链路在宿主机上的 Kafka 地址解析错误
+- **登录界面重构**：采用左右分栏布局，左侧为深色品牌展示区（品牌字标、核心能力介绍、网格与光晕背景），右侧为登录面板（语言与主题切换、系统状态实时检测、公告轮播、重构后的表单与验证码）；适配移动端与减少动态效果偏好，补充无障碍标签与英文翻译
+
+### 贡献者
+
+感谢 **NeonKern3l** 提交的前端单元测试贡献：[#79](https://github.com/Virtual-Path/virtual-path-mes/pull/79)（看板 `toList` 规范化测试，#68）与 [#94](https://github.com/Virtual-Path/virtual-path-mes/pull/94)（i18n 辅助函数测试，#67）；同时感谢 Dependabot 提交的依赖更新 PR #80、#82、#83、#85、#87、#89、#90、#91。项目由 **xianshi3** 维护，感谢所有 Virtual Path MES 贡献者。
 
 ---
 
-## 未发布（2026-12-21）
-
-### MES 基础功能补齐
+### 2026-12-21 — MES 基础功能补齐
 
 - **班次与工作日历管理**：新增 `/workorder/shift` 与 `/workorder/calendar` 的班次、工作日历 CRUD 接口，包含编码/日期唯一、开始结束时间不能相同、至少保留一个可用排产班次等校验，并新增中英文“班次与工作日历”页面（月度日历视图与维护弹窗）；排产看板直接使用维护后的班次与日历数据
 - **库存中心**：新增 `GET /dashboard/inventory/overview`（覆盖全部物料（含未建库存物料）、按仓库/批次数量、锁定/可用库存、库存金额、低库存与缺货标记、仓库列表）与分页 `GET /dashboard/inventory/transaction/page`（补充物料编码/名称/单位）；新增中英文库存中心页面，包含统计卡片、低库存横幅、筛选、库存初始化/调整弹窗与库存流水
@@ -44,38 +59,38 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
-## 未发布（2026-12-20）
+### 2026-12-20 — 依赖现代化、文档与仓库规范化
 
-### 依赖现代化与兼容性优化
+#### 依赖现代化与兼容性优化
 
 - **Dependabot 积压清理**：清理 #55–#66 共 11 个过期依赖 PR（兼容更新直接落地或经聚合 PR #80 / #82 合并，不兼容大版本关闭并记录原因），当前开放 PR 清零；`dependabot.yml` 按生态启用 minor / patch 分组、忽略 npm / Maven 大版本自动升级，并补齐 `dependencies` 标签
 - **后端兼容升级**：Spring Boot 3.3.13、Spring Cloud 2023.0.6；MyBatis-Plus 3.5.19（新增 `mybatis-plus-jsqlparser` 分页依赖，迁移 `IService` / `ServiceImpl` 至 `mybatis-plus-spring` 包，并在测试中手动初始化 `TableInfo`）；MySQL Connector/J 8.4.0、Druid 1.2.28、fastjson2 2.0.66、Hutool 5.8.48、Kafka Clients 3.9.2、JJWT 0.13.0；修复 `BaseMapper.insert` 重载导致的测试方法歧义。Spring Boot 3.5+ 升级需同步切换 Spring Cloud 2024/2025 版本列车，已在 Dependabot 配置中忽略并延后人工评估
 - **前端兼容升级**：Element Plus 2.14.10、Axios 1.22.0、Vue 3.5.48、Vue Router 4.6.5、Vue ECharts 8.4.0、Three.js 0.187.0、@types/three 0.187.0、TypeScript 5.9.3、Marked 18.4.2、Vite 6.4.6、Vitest 5.1.2、Vue-TSC 3.4.3、DOMPurify 3.5.1、Happy DOM 21.0.4、jsdom 30.1.3、Sass 1.109.0 等（其中后 4 项通过 Dependabot 聚合 PR #80 合并）；修复 vue-tsc 3 严格检查暴露的未使用引用与数值类型问题
 - **安全与 CI**：前端 `npm audit` 从 10 个漏洞（2 critical / 2 high）降至仅 ESLint 开发链 5 个 moderate，生产依赖 0 漏洞；GitHub Actions 升级 `actions/setup-java@v6` 与 `github/codeql-action@v4`
 
-### 文档国际化
+#### 文档国际化
 
 - **双语文档结构**：所有文档统一提供英文默认版（`*.md`）与简体中文镜像（`*.zh-CN.md`），顶部提供语言切换；覆盖 `docs/`、根目录社区规范（`CONTRIBUTING`、`SECURITY`、`CODE_OF_CONDUCT`）、全部模块 README、`sql/README` 与 `scripts/README`
 - **文档一致性检查**：修复过期的数据库结构文档（补齐 V14–V18 迁移历史、`sys_user.settings` 与 `wo_work_report` 审核字段），修复未闭合代码块与错误锚点；为 `sql/init.sql` 补齐 `wo_work_report` 审核列以与 V18 迁移一致，并完成 Issue / PR 模板中英双语化
 
-### 文档清理与内容更新
+#### 文档清理与内容更新
 
 - **清理过时作品集文档**：删除 `docs/COMPETITION.md`、`docs/INTERVIEW.md`、`docs/PPT_OUTLINE.md` 及对应简体中文镜像共 6 个文件，并同步清理文档中心入口
 - **版本与项目信息同步**：支持版本更新为 `v1.1.x`，贡献分支指南统一为 `master`（并同步 `mvn test` / `npm run lint:check` 与双语文档维护要求），更新 Spring Boot 3.3.13 引用、GitHub Pages 技术栈标签、克隆地址（`Virtual-Path/virtual-path-mes`）、迁移范围（`V2 ~ V18`）、Node.js `>= 18.18` 要求，并从路线图移除已完成的 Good First Issue #68
 - **模块与接口文档修正**：修正工单（报工审核与排产看板）、工艺模板/参数/工序、质量正反向追溯、认证锁定窗口与个人设置、网关限流/白名单、看板告警表名、AI Agent 确认令牌流程与 `kb/categories`、公共模块测试数量、前端版本/路由与 AI 服务依赖版本
 - **数据库文档按真实结构重建**：补齐全部 30 张表的实际字段、类型、默认值与索引（新增物料、BOM、库存、生产线、工位、设备状态、生产统计与 OEE 表；修复 `qms_traceability`、`wo_work_order`、`proc_template`、`proc_parameter` 与 `mes_workstation`），更新 ER 图与索引汇总，并按全新导入 `sql/init.sql` 后的记录数同步示例种子数据说明
 
-### 开源仓库规范化
+#### 开源仓库规范化
 
 - **规范与元数据**：新增 `.gitattributes`（统一 LF 换行与二进制资产规则）、`.nvmrc` 与 `.python-version` 工具链版本、`.github/CODEOWNERS`、中英文 `SUPPORT.md` / `SUPPORT.zh-CN.md` 支持指南、Issue 模板引导链接；安全政策补充 GitHub 私密漏洞报告链接、协同披露与善意研究保护；在 `package.json` / `mes-frontend/package.json` / `pom.xml` 补全仓库、缺陷与许可元数据
 - **CI 与依赖自动化**：CI 改为最小权限 `contents: read`、并发取消、支持手动 `workflow_dispatch`、严格使用 `npm run lint:check`，新增 `scripts/check-docs.mjs` 文档检查与独立的 AI 服务 `pytest` 任务；Dependabot 扩展覆盖 `pip`、Docker 基础镜像与 NuGet 依赖，并按 minor / patch 分组
 - **贡献者体验**：贡献指南补充仓库结构图与前端公共组件规范，`scripts/README.md` 记录文档检查器，PR 模板检查项与本地 / CI 命令保持一致
 
-### UI 修复
+#### UI 修复
 
 - **下拉框文字对齐**：修正 `el-select` 下拉选项的盒模型与被覆盖的行高，使选项文字和选中勾选图标在亮 / 暗主题下均垂直居中，不再偏移、裁切或倾斜
 
-### 基础数据与数据库加固
+#### 基础数据与数据库加固
 
 - **基础数据后端校验与完整性**：统一物料类型编码（`RAW/SEMI/FINISHED/SUPPLY`），校验状态 / 编码 / 库存上下限 / 损耗率，清理并规范字段，强制编码唯一；当生产线、工位、物料、BOM 明细、库存或流水仍被引用时阻止删除；BOM 明细接口要求并校验路径中的 `bomId`，BOM 验证支持循环引用检测
 - **库存与 schema 对齐**：物料列表返回跨仓库汇总库存；库存调整写入合法的 `RECEIVE` / `ISSUE` 流水且关联类型为 `ADJUST`，不再写入数据库生成列 `available_quantity`；新增 `V19__basic_data_fixes.sql`（`bom_item.update_time`、旧中文物料类型迁移、状态/关联类型注释对齐、`schema_migration_marker` 规范化），并同步 `sql/init.sql` 与完整 `V2 ~ V19` 升级路径（31 张表）
@@ -89,9 +104,7 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
-## 未发布（2026-12-19）
-
-### 社区与品牌展示
+### 2026-12-19 — 社区与品牌展示
 
 - **GitHub 路线图与新手任务**：新增 `docs/ROADMAP.md`、`roadmap` 标签、`v1.2.0` / `v1.3.0` 里程碑与置顶公开路线图 Issue（#78），拆解 4 个路线图主题并创建 7 个带验收标准的 `good first issue`
 - **README 首屏升级**：改为「动态演示 + 一句话 + Download」结构，新增 10 秒实机操作动图 `docs/screenshots/demo.gif`、Download 徽章按钮、路线图与新手任务入口

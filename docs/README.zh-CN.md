@@ -2,7 +2,7 @@
 
 # Virtual Path MES 文档中心
 
-> 当前版本：**v1.1.0** · 最后更新：2026-12-22
+> 当前版本：**v1.1.1** · 最后更新：2026-12-22
 
 ## 项目入口
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | [README.zh-CN.md](../README.zh-CN.md) | [README.md](../README.md) | 简体中文 README：项目简介、动态演示、核心能力、架构、快速开始与界面预览 |
 | [ROADMAP.zh-CN.md](./ROADMAP.zh-CN.md) | [ROADMAP.md](./ROADMAP.md) | 公开路线图：v1.2.0 / v1.3.0 里程碑与 Good First Issues |
-| [CHANGELOG.zh-CN.md](./CHANGELOG.zh-CN.md) | [CHANGELOG.md](./CHANGELOG.md) | 版本更新日志（含 v1.1.0：国际化、系统设置、UI Refresh） |
+| [CHANGELOG.zh-CN.md](./CHANGELOG.zh-CN.md) | [CHANGELOG.md](./CHANGELOG.md) | 版本更新日志（含 v1.1.1：安全加固、MES 核心业务、登录页焕新） |
 | [DEVELOPMENT.zh-CN.md](./DEVELOPMENT.zh-CN.md) | [DEVELOPMENT.md](./DEVELOPMENT.md) | 开发指南：环境搭建、技术栈、API 调试、端口说明 |
 | [FRONTEND.zh-CN.md](./FRONTEND.zh-CN.md) | [FRONTEND.md](./FRONTEND.md) | 前端架构与 i18n 贡献者指南：路由、权限、状态管理、主题与翻译流程 |
 | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | [DEPLOYMENT.md](./DEPLOYMENT.md) | 部署文档：Docker Compose、环境变量、生产配置 |

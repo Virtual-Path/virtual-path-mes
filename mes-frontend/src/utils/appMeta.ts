@@ -1,6 +1,6 @@
 /** 应用元信息（版本号、开源作者与仓库链接统一出口：侧栏 / 登录页 / 设置页共用） */
 export const APP_NAME = 'Virtual Path MES'
-export const APP_VERSION = '1.1.0'
+export const APP_VERSION = '1.1.1'
 
 /* ===== 开源信息 ===== */
 export const AUTHOR_NAME = 'xianshi3'
@@ -15,7 +15,7 @@ export const RELEASES_URL = `${REPO_URL}/releases`
 export const ISSUES_URL = `${REPO_URL}/issues`
 export const CONTRIBUTING_URL = `${REPO_URL}/blob/master/CONTRIBUTING.md`
 export const CHANGELOG_URL = `${REPO_URL}/blob/master/docs/CHANGELOG.md`
-export const CONTRIBUTORS_TEXT = 'xianshi3 与 Virtual Path MES contributors'
+export const CONTRIBUTORS_TEXT = 'xianshi3、NeonKern3l 与 Virtual Path MES 贡献者'
 export const DOCS_URL = `${REPO_URL}/tree/master/docs`
 
 export interface DocLink {

@@ -2,7 +2,7 @@
 
 # Virtual Path MES 路线图
 
-> 当前稳定版本：**v1.1.0**（2026 年 12 月）
+> 当前稳定版本：**v1.1.1**（2026 年 12 月）
 >
 > 公开路线图 Issue：[#78](https://github.com/Virtual-Path/virtual-path-mes/issues/78) · 里程碑：[v1.2.0](https://github.com/Virtual-Path/virtual-path-mes/milestone/1) · [v1.3.0](https://github.com/Virtual-Path/virtual-path-mes/milestone/2)
 
@@ -80,6 +80,16 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 ## 提出路线图条目建议
 
 提交[功能请求](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose)，描述所遇到的问题、预期成果以及哪些用户会受益。每个里程碑评审前，都会审阅用例清晰、影响力高的提案。对于安全问题，请遵循 [SECURITY.zh-CN.md](../SECURITY.zh-CN.md) 的流程，而不要公开提交 Issue。
+
+---
+
+## v1.1.1 已发布内容
+
+- 安全加固：EMQX 认证 / ACL、基于 `token_version` 的 Token 吊销（`V21`）、显式读权限、默认关闭公开注册与 AI 服务安全防护
+- MES 核心业务：班次与工作日历、库存中心、设备主数据、工单 BOM 关联与领退料 / 完工入库（`V20`）以及实时生产报表
+- 基础数据校验与 UI 优化、依赖现代化、双语文档与仓库 / CI 规范化
+- 完成 Good First Issues #67 与 #69–#73，新增无头设备模拟器 `scripts/device-simulator.py`、Kafka 双监听本地修复与登录页重构
+- 社区 PR 贡献：#79 与 #94（NeonKern3l）；依赖更新 PR #80、#82、#83、#85、#87、#89、#90、#91
 
 ---
 

@@ -8,7 +8,7 @@
 
 **Open-source MES for discrete manufacturing — 3D digital twin, AI Agent and bilingual operations in one platform.**
 
-[![Download v1.1.0](https://img.shields.io/badge/Download-v1.1.0-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
+[![Download v1.1.1](https://img.shields.io/badge/Download-v1.1.1-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
 [![Quick Start](https://img.shields.io/badge/Quick_Start-5_minutes-161B22?style=for-the-badge&logo=readme&logoColor=white)](#quick-start)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.md)
 [![Good First Issues](https://img.shields.io/badge/Good_First_Issues-Contribute-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
@@ -486,7 +486,7 @@ New contributors can browse the [`good first issue`](https://github.com/Virtual-
 | [Frontend Guide](docs/FRONTEND.md) | Frontend architecture, routing, permissions, stores, theming and i18n workflow |
 | [Deployment Guide](docs/DEPLOYMENT.md) | Docker Compose deployment, environment variables, production checklist |
 | [Database Design](docs/DATABASE.md) | Schema, ER relationships, initialization and migrations |
-| [Changelog](docs/CHANGELOG.md) | Full version history (current release **v1.1.0**) |
+| [Changelog](docs/CHANGELOG.md) | Full version history (current release **v1.1.1**) |
 | [Brand Kit](docs/brand/README.md) | Logo concept, colors, typography, social preview and asset regeneration |
 | [Contributing Guide](CONTRIBUTING.md) | Contribution workflow, coding standards, local checks and PR checklist |
 | [Support Guide](SUPPORT.md) | Getting help, diagnostics, bug report contents and supported versions |
@@ -494,6 +494,17 @@ New contributors can browse the [`good first issue`](https://github.com/Virtual-
 | [Code of Conduct](CODE_OF_CONDUCT.md) | Community expectations |
 
 Module-level READMEs live alongside each service: [`mes-common`](mes-common/README.md), [`mes-gateway`](mes-gateway/README.md), [`mes-auth`](mes-auth/README.md), [`mes-workorder`](mes-workorder/README.md), [`mes-process`](mes-process/README.md), [`mes-quality`](mes-quality/README.md), [`mes-dashboard`](mes-dashboard/README.md), [`mes-ai-service`](mes-ai-service/README.md), [`mes-frontend`](mes-frontend/README.md), [`mes-device-gateway`](mes-device-gateway/README.md), [`mes-device-simulator-wpf`](mes-device-simulator-wpf/README.md), [`sql`](sql/README.md), [`scripts`](scripts/README.md).
+
+---
+
+## Contributors
+
+Thanks to the people who have contributed code, tests, documentation and issue reports:
+
+- **xianshi3** — creator and maintainer
+- **NeonKern3l** — frontend unit tests for dashboard data normalizers ([#79](https://github.com/Virtual-Path/virtual-path-mes/pull/79)) and i18n helpers ([#94](https://github.com/Virtual-Path/virtual-path-mes/pull/94))
+
+Dependency updates were merged from Dependabot pull requests #80, #82, #83, #85, #87, #89, #90 and #91.
 
 ---
 

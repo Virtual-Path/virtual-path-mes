@@ -1,6 +1,6 @@
 {
   "name": "virtual-path-mes",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Virtual Path MES — open-source manufacturing execution system (local dev tooling)",
   "license": "MIT",

@@ -130,7 +130,7 @@ export default {
   '开源协议': 'License',
   '允许学习、商用与二次开发': 'Free for learning, commercial use and further development',
   '贡献者': 'Contributors',
-  'xianshi3 与 Virtual Path MES contributors': 'xianshi3 and Virtual Path MES contributors',
+  'xianshi3、NeonKern3l 与 Virtual Path MES 贡献者': 'xianshi3, NeonKern3l and Virtual Path MES contributors',
   '欢迎提交 Issue 与 Pull Request 参与共建': 'Issues and Pull Requests are welcome',
   'GitHub 仓库': 'GitHub Repository',
   '作者主页': 'Author Profile',

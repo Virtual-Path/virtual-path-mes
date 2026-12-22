@@ -2,7 +2,7 @@
 
 # Virtual Path MES Roadmap
 
-> Current stable release: **v1.1.0** (December 2026)
+> Current stable release: **v1.1.1** (December 2026)
 >
 > Public roadmap issue: [#78](https://github.com/Virtual-Path/virtual-path-mes/issues/78) · Milestones: [v1.2.0](https://github.com/Virtual-Path/virtual-path-mes/milestone/1) · [v1.3.0](https://github.com/Virtual-Path/virtual-path-mes/milestone/2)
 
@@ -80,6 +80,16 @@ Browse live labels: [`good first issue`](https://github.com/Virtual-Path/virtual
 ## Suggesting a Roadmap Item
 
 Open a [feature request](https://github.com/Virtual-Path/virtual-path-mes/issues/new/choose) describing the problem, the proposed outcome and which users benefit. High-impact proposals with clear use cases are reviewed before each milestone. For security issues, follow [SECURITY.md](../SECURITY.md) instead of opening a public issue.
+
+---
+
+## Shipped in v1.1.1
+
+- Security hardening: EMQX authentication / ACL, token revocation with `token_version` (`V21`), explicit read permissions, disabled public registration and AI service safeguards
+- Core MES operations: shift and work-calendar management, Inventory Center, device master data, work-order BOM linkage with material issue / return / finished-goods posting (`V20`) and live production reports
+- Basic-data validation and UI polish, dependency modernization, bilingual documentation and repository / CI hygiene
+- Completed Good First Issues #67 and #69–#73, headless device simulator `scripts/device-simulator.py`, Kafka dual-listener local fix and login page redesign
+- Community PR contributions: #79 and #94 by NeonKern3l; dependency PRs #80, #82, #83, #85, #87, #89, #90 and #91
 
 ---
 
