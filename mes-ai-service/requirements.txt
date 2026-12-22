@@ -9,7 +9,7 @@ xgboost==2.1.4
 onnxruntime==1.32.0
 # pydantic：router/agent.py 使用 v2 专属语法（Field(pattern=...)），
 # 必须锁 >=2；未固定时 pip 可能装到 v1，所有请求模型都会在启动时报错
-pydantic>=2.7,<3
+pydantic>=2.14.4,<3
 # scikit-learn：预测模型按 1.5 的 API 编写
 scikit-learn>=1.10.0,<2
 numpy>=2.5.5,<3.0
