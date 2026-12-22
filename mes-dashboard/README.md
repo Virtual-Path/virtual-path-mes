@@ -46,18 +46,22 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 
 | Method | Path | Description | Permission |
 |------|------|------|------|
-| GET | `/dashboard/devices` | All device statuses | Bearer |
+| GET | `/dashboard/devices` | All device statuses | dashboard |
 | POST | `/dashboard/device` | Create device | device:control |
 | PUT | `/dashboard/device` | Update device | device:control |
 | DELETE | `/dashboard/device/{code}` | Delete device | device:control |
 | POST | `/dashboard/device/{id}/start` | Start device | device:control |
 | POST | `/dashboard/device/simulate` | Simulate data | device:control |
-| GET | `/dashboard/overview` | Overview statistics | Bearer |
-| GET | `/dashboard/trend?days=7` | Trend data | Bearer |
-| GET/POST/DELETE | `/alarm*` | Alarm query/create/acknowledge/resolve | Query: Bearer; writes: ADMIN/MANAGER |
-| GET/POST/PUT/DELETE | `/dashboard/bom*` | BOM management | Query: Bearer; writes: ADMIN/MANAGER |
-| GET/POST/PUT/DELETE | `/dashboard/material*` | Material management | Same as above |
-| POST | `/dashboard/inventory/adjust` | Inventory adjustment | ADMIN/MANAGER |
+| GET | `/dashboard/overview` | Overview statistics | dashboard |
+| GET | `/dashboard/trend?days=7` | Trend data | dashboard |
+| GET | `/dashboard/device/{code}/history` | Historical device telemetry | device:view |
+| GET | `/dashboard/report/production` | Production report | report:view |
+| GET/POST/DELETE | `/alarm*` | Alarm query/create/acknowledge/resolve | Read: device:view; writes: ADMIN/MANAGER |
+| GET/POST/PUT/DELETE | `/dashboard/bom*` | BOM management | Read: basic:view; writes: ADMIN/MANAGER |
+| GET/POST/PUT/DELETE | `/dashboard/material*` | Material management | Read: basic:view; writes: ADMIN/MANAGER |
+| GET | `/dashboard/inventory/**` | Inventory overview/list/transactions | inventory:view |
+| POST | `/dashboard/inventory` / `/dashboard/inventory/adjust` | Inventory create/adjustment | ADMIN/MANAGER (plus inventory:view) |
+| GET/POST/PUT/DELETE | `/dashboard/production-line*` / `/dashboard/workstation*` | Production line / workstation master data | Read: basic:view; writes: ADMIN/MANAGER |
 | WS | `/ws/dashboard?token=` | Real-time broadcast | JWT |
 
 ## Related Tables
@@ -69,4 +73,4 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 - [Database Design](../docs/DATABASE.md)
 - [AI Assistant (device health/report interpretation tools)](../mes-ai-service/README.md)
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

@@ -57,6 +57,13 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 | POST | `/workorder/planning/unfreeze` | Unfreeze | planning:edit |
 | POST | `/workorder/planning/release` | Release schedule | planning:edit |
 | DELETE | `/workorder/planning/logs` | Clear change logs | planning:edit |
+| GET | `/workorder/{id}/materials` | BOM requirements, issued/returned and remaining quantities | workorder:view |
+| POST | `/workorder/{id}/materials/issue` | Issue materials (deduct stock) | workorder:edit |
+| POST | `/workorder/{id}/materials/return` | Return materials (restore stock) | workorder:edit |
+| GET | `/workorder/shift/list` | Shift list | basic:view |
+| POST/PUT/DELETE | `/workorder/shift*` | Shift CRUD | ADMIN/MANAGER |
+| GET | `/workorder/calendar/list` | Work calendar list | basic:view |
+| POST/PUT/DELETE | `/workorder/calendar*` | Work calendar CRUD | ADMIN/MANAGER |
 
 ## Related Tables
 
@@ -67,4 +74,4 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 - [Database Design](../docs/DATABASE.md)
 - [Frontend Pages](../mes-frontend/README.md)
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

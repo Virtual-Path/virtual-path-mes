@@ -381,32 +381,37 @@ curl "http://localhost:9090/api/workorder/page?current=1&size=10" \
 | MySQL | `127.0.0.1:3306` | root / `.env` 中 `MYSQL_ROOT_PASSWORD` |
 | Redis | `127.0.0.1:6379` | `.env` 中 `REDIS_PASSWORD` |
 | EMQX 控制台 | http://localhost:18083 | admin / `.env` 中 `EMQX_DEFAULT_PASSWORD` |
+| MQTT (EMQX) | `127.0.0.1:1883` | 已启用认证的 MQTT Broker（默认仅回环监听，局域网/TLS 接入见部署文档） |
 
 | 系统 | 账号 | 密码 | 说明 |
 | --- | --- | --- | --- |
 | Web 前端 | `admin` | `admin123` | 演示账号，首次部署请立即修改 |
 | EMQX | `admin` | `.env` 中 `EMQX_DEFAULT_PASSWORD` | MQTT Broker 控制台 |
+| MQTT 设备网关 | `mes-gateway` | `.env` 中 `MQTT_GATEWAY_PASSWORD` | 仅订阅账号（`mes/device/+/data`、`mes/device/+/status`） |
+| MQTT 设备/模拟器 | `mes-device` | `.env` 中 `MQTT_DEVICE_PASSWORD` | 仅发布账号（`mes/device/+/data`、`mes/device/+/status`） |
 
 **内置角色**（菜单与按钮权限由角色 / 权限码控制）：
 
 | 角色 | `role_code` | 权限范围 |
 | --- | --- | --- |
 | 超级管理员 | `ADMIN` | 全部菜单与操作权限 |
-| 生产主管 | `MANAGER` | 生产管理、排产与报表 |
-| 生产员工 | `USER` | 基础车间操作 |
-| 质检员 | `QC` | 质量检验与追溯 |
-| 设备工程师 | `ENGINEER` | 设备监控与维护 |
+| 生产主管 | `MANAGER` | 生产管理、排产、报表、基础数据、库存与告警 |
+| 生产员工 | `USER` | 基础车间操作与基础数据查看 |
+| 质检员 | `QC` | 质量检验、追溯与基础数据查看 |
+| 设备工程师 | `ENGINEER` | 设备监控、维护、基础数据与库存查看 |
 
 <details>
 <summary><b>安全说明</b></summary>
 
-- 所有业务接口统一由网关进行 JWT 鉴权；CORS 白名单可通过 `CORS_ALLOWED_ORIGINS` 配置
+- 所有业务接口统一由网关进行 JWT 鉴权（CORS 白名单可通过 `CORS_ALLOWED_ORIGINS` 配置）；JWT 携带 `tokenVersion`，网关、Java 服务与 AI 服务实时校验账号状态、删除标记与 Token 版本，改密、重置密码、角色变更与禁用会立即吊销此前全部 Token
+- 公开自助注册默认关闭（`AUTH_REGISTRATION_ENABLED=false`），由管理员通过受校验的用户管理接口创建账号
 - WebSocket 经网关 `/api/ws/**` 接入，支持 `Sec-WebSocket-Protocol` 传递 Token（兼容 `?token=`）
-- 登出 / 改密后的 Token 写入共享 Redis 黑名单，AI 服务同样校验
-- 写操作受 `@RequirePermission` / `@RequireRole` 保护；用户密码使用 BCrypt 加密
-- AI Agent 变更类工具要求服务端签发的确认令牌，并校验权限与数据来源
-- 登录接口限流与密码策略加固
-- 数据库与中间件口令、JWT 密钥均通过 `.env` / 环境变量注入
+- 登出 Token 写入共享 Redis 黑名单，AI 服务同样校验；Redis 不可用时黑名单校验默认 fail-closed
+- 看板、设备/告警、报表、基础数据与库存读接口要求显式权限（`dashboard`、`device:view`、`report:view`、`basic:view`、`inventory:view`）；写操作受 `@RequirePermission` / `@RequireRole` 保护；用户密码使用 BCrypt 加密，管理员建号/重置密码同样执行服务端密码强度策略
+- MQTT 强制认证并采用默认拒绝 ACL（禁止匿名访问）；1883 端口默认仅绑定 `127.0.0.1`，局域网接入需显式设置 `MQTT_BIND_ADDRESS=0.0.0.0` 并启用 TLS/防火墙控制
+- AI 服务默认仅绑定 `127.0.0.1`，全部接口实时校验账号状态与后端 RBAC 权限码，并通过用户 JWT 调用后端 API 读取业务数据
+- AI Agent 变更类工具要求一次性确认令牌，绑定用户、工具、参数与有效期；模型使用 ONNX 格式，Pickle 回退默认禁用
+- 登录接口限流、nginx 安全响应头（CSP、X-Frame-Options、nosniff、Referrer-Policy、Permissions-Policy），数据库与中间件口令、JWT 密钥均通过 `.env` / 环境变量注入
 
 </details>
 

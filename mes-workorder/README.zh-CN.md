@@ -57,6 +57,13 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 | POST | `/workorder/planning/unfreeze` | 解除冻结 | planning:edit |
 | POST | `/workorder/planning/release` | 下发排产 | planning:edit |
 | DELETE | `/workorder/planning/logs` | 清空变更日志 | planning:edit |
+| GET | `/workorder/{id}/materials` | BOM 需求、已领/已退与剩余数量 | workorder:view |
+| POST | `/workorder/{id}/materials/issue` | 领料（扣减库存） | workorder:edit |
+| POST | `/workorder/{id}/materials/return` | 退料（回补库存） | workorder:edit |
+| GET | `/workorder/shift/list` | 班次列表 | basic:view |
+| POST/PUT/DELETE | `/workorder/shift*` | 班次 CRUD | ADMIN/MANAGER |
+| GET | `/workorder/calendar/list` | 工作日历列表 | basic:view |
+| POST/PUT/DELETE | `/workorder/calendar*` | 工作日历 CRUD | ADMIN/MANAGER |
 
 ## 相关数据表
 
@@ -67,4 +74,4 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 - [数据库设计](../docs/DATABASE.zh-CN.md)
 - [前端页面](../mes-frontend/README.zh-CN.md)
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-22*

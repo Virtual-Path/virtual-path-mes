@@ -25,7 +25,7 @@ npm run dev:db -- init|migrate   # 全新初始化数据库 / 按版本执行 SQ
 
 ### 约定与边界
 
-- **密钥安全**：`.env` 永远被 `.gitignore` 忽略。首次 `npm run dev` 或 `npm run dev:init` 会从 `.env.example` 生成 `.env` 并填充随机本地密钥（`JWT_SECRET` ≥ 32 字符等）；仅用于本地开发，生产环境请通过环境变量/密钥管理服务注入。
+- **密钥安全**：`.env` 永远被 `.gitignore` 忽略。首次 `npm run dev` 或 `npm run dev:init` 会从 `.env.example` 生成 `.env` 并填充随机本地密钥（`JWT_SECRET` ≥ 32 字符、`MQTT_GATEWAY_PASSWORD`、`MQTT_DEVICE_PASSWORD` 等）；仅用于本地开发，生产环境请通过环境变量/密钥管理服务注入。本地直跑会自动把 `MQTT_GATEWAY_PASSWORD` 映射为 .NET 设备网关的 `Gateway__MqttPassword`。
 - **运行产物**：日志写入 `logs/dev/<service>.log`，进程状态写入 `var/dev/state.json`，目录均被忽略。
 - **后台进程**：`up` 将服务以独立进程启动并重定向日志，打印访问地址后立即返回；停止请用 `npm run dev:stop`（Windows 使用 `taskkill /T` 终止进程树，类 Unix 使用进程组信号）。
 - **端口选择**：后端/基础设施使用固定端口（见 `docs/DEVELOPMENT.md`）；前端默认 `3000`，若被占用会自动顺延到下一个空闲端口并提示，也可用 `--frontend-port <N>` 或环境变量 `FRONTEND_PORT` 指定。
@@ -57,4 +57,4 @@ export JWT_SECRET=your-secret-at-least-32-chars
 bash scripts/ci-smoke.sh
 ```
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-22*

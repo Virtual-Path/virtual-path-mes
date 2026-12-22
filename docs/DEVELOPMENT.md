@@ -189,21 +189,21 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 |------|------|------|
 | Frontend | 3000 | Vue 3 application |
 | API Gateway | 9090 | Spring Cloud Gateway (global JWT authentication + CORS whitelist) |
-| Auth Service | 8081 | User login/registration |
+| Auth Service | 8081 | User login and account management (public self-registration disabled by default) |
 | Work Order Service | 8082 | Work order management |
 | Process Service | 8083 | Process templates |
 | Quality Service | 8084 | Quality inspection and traceability |
 | Dashboard Service | 8085 | OEE/WebSocket |
-| AI Service | 8087 | Quality/production prediction, Agent assistant |
+| AI Service | 8087 | Quality/production prediction, Agent assistant (loopback only by default; container sets `AI_HOST=0.0.0.0`) |
 | .NET Device Gateway | 5000 | MQTT/Kafka data ingestion |
 | Device Simulator | - | WPF desktop client (HTTP client + MQTT client, no listening port) |
 | MySQL | 3306 | Database (root / MYSQL_ROOT_PASSWORD from .env) |
 | Redis | 6379 | Cache / blacklist / rate limiting / online heartbeat / distributed sequence numbers |
 | InfluxDB | 8086 | Time-series database (docker-compose.yml infrastructure, bound to 127.0.0.1 only) |
-| MQTT | 1883 | Device communication |
+| MQTT | 1883 | Device communication (authenticated + ACL; bound to `127.0.0.1` by default) |
 | Kafka | 9092 | Message queue |
 
-> **Authentication chain**: The gateway's `JwtAuthGlobalFilter` validates `Authorization: Bearer <JWT>` on every request (whitelist: `/api/auth/login`, `/api/auth/register`, `/actuator/**`). After validation it forwards the `X-User-Id` / `X-User-Name` / `X-User-Role` headers. Each microservice parses them again through `TokenAuthFilter` and populates `UserContext`, and business endpoints enforce fine-grained authorization via `@RequireRole` / `@RequirePermission` (ADMIN is fully allowed).
+> **Authentication chain**: The gateway's `JwtAuthGlobalFilter` validates `Authorization: Bearer <JWT>` on every request (whitelist: `/api/auth/login`, `/api/auth/register` — disabled by default, `/actuator/health`). Tokens must contain a numeric `tokenVersion` claim; after validation the gateway forwards `X-User-Id` / `X-User-Name` / `X-User-Role`. Each microservice re-validates through `TokenAuthFilter`, checks live account status / deletion flag / `token_version` against `sys_user`, and populates `UserContext`. Business endpoints enforce fine-grained authorization via `@RequireRole` / `@RequirePermission`, including explicit read permissions (`dashboard`, `device:view`, `report:view`, `basic:view`, `inventory:view`); ADMIN is fully allowed. Shared Redis token blacklist checks fail closed by default when Redis is unavailable (`mes.security.blacklist.fail-closed=true`).
 >
 > **WebSocket**: The frontend connects to `ws://localhost:9090/api/ws/dashboard` through the gateway (same-origin in development). Passing the token via the `Sec-WebSocket-Protocol: bearer, <JWT>` subprotocol is recommended (`?token=<JWT>` is also supported), and applies only to WS paths. The gateway routes `/api/ws/**` to the dashboard service, validates the token/blacklist during the handshake, and rejects unauthorized connections directly. If Nginx is used in production, configure `proxy_set_header Upgrade/Connection` for `/api/ws/**`.
 >
@@ -218,6 +218,8 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | Frontend login | admin | admin123 (initial demo password; change it after your first deployment) |
 | MySQL (root) | root | MYSQL_ROOT_PASSWORD from .env |
 | EMQX Dashboard | admin | `EMQX_DEFAULT_PASSWORD` from `.env` |
+| MQTT device gateway | mes-gateway | `MQTT_GATEWAY_PASSWORD` from `.env` (subscribe-only) |
+| MQTT devices / simulator | mes-device | `MQTT_DEVICE_PASSWORD` from `.env` (publish-only) |
 
 ---
 

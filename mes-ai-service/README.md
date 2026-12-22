@@ -87,6 +87,24 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m src.main
 ```
 
+## Authentication and Permissions
+
+Except for `GET /api/v1/health`, every endpoint requires `Authorization: Bearer <JWT>` signed with the shared `JWT_SECRET`. The AI service validates the signature, expiry, issuer/audience (when configured), Redis logout blacklist (fail-closed when Redis is enabled but unavailable), live account status/deletion flag, `tokenVersion` (must match `sys_user.token_version`) and backend RBAC permission codes resolved from `sys_role_permission` / `sys_permission` (ADMIN bypasses permission checks).
+
+| Permission | Endpoints |
+|------------|-----------|
+| `dashboard` | `/api/v1/agent/**` (including conversations and analysis history), `/api/v1/llm/chat`, `/api/v1/llm/analyze` |
+| `quality:view` | `/api/v1/predict/quality`, `/api/v1/predict/batch`, `/api/v1/analysis/root-cause/analyze` |
+| `device:view` | `/api/v1/predict/device/fault`, `/api/v1/predict/anomaly`, `/api/v1/analysis/energy/optimize` |
+| `process:view` | `/api/v1/predict/process/recommend`, `/api/v1/llm/recommend`, `/api/v1/analysis/spc/analyze` |
+| `planning:view` | `/api/v1/analysis/capacity/predict` |
+| `workorder:view` | `/api/v1/analysis/delivery/predict` |
+| `basic:view` | `/api/v1/form-check/run` |
+| Authentication only | `/api/v1/model/status`, `/api/v1/predict/model/info`, `/api/v1/llm/info`, optional `/docs` / `/openapi.json` when `AI_ENABLE_DOCS=true` |
+
+- Energy optimization and SPC read device/process data through backend APIs with the caller's JWT instead of querying business tables directly, so backend RBAC applies.
+- Error responses are sanitized; raw upstream or exception details are written to logs only.
+
 ## API Endpoints
 
 ### Prediction API
@@ -107,7 +125,8 @@ py -3.12 -m venv .venv
 |------|------|------|
 | POST | `/api/v1/llm/chat` | Intelligent chat |
 | POST | `/api/v1/llm/analyze` | Production data analysis |
-| POST | `/api/v1/predict/process/recommend` | Process parameter recommendation |
+| POST | `/api/v1/llm/recommend` | Process parameter recommendation |
+| GET | `/api/v1/llm/info` | LLM provider / capability info |
 | POST | `/api/v1/form-check/run` | Basic-data edit form validation (deterministic rules + optional LLM review; entities: `material`, `bom`, `bomItem`, `productionLine`, `workstation`, `inventoryInit`, `inventoryAdjust`) |
 
 ### Agent API
@@ -127,7 +146,7 @@ py -3.12 -m venv .venv
 | GET | `/api/v1/agent/analysis` | Analysis history list (filtered by user_id / type / device_code) |
 | DELETE | `/api/v1/agent/analysis/{id}` | Delete analysis history (hard delete, verifies user_id) |
 
-> **Mutating tools require explicit confirmation**: For tools such as `create_work_order`, `POST /api/v1/agent/run` returns `pending_confirmation` entries with HMAC confirmation tokens. Resubmit `confirmed_actions` (with the token and arguments) after the user approves; `confirmed_tools` is accepted for compatibility but deprecated and cannot bypass token validation.
+> **Mutating tools require explicit confirmation**: For tools such as `create_work_order`, `POST /api/v1/agent/run` returns `pending_confirmation` entries with confirmation tokens. Each token is HMAC-bound to the caller user, tool name, arguments and expiry (default 300 seconds, `AI_CONFIRM_TTL_SECONDS`) and is single-use (nonce consumed in Redis or an in-process bounded fallback when Redis is unavailable) to prevent replay. Resubmit `confirmed_actions` (with the token and arguments) after the user approves; `confirmed_tools` is accepted for compatibility but deprecated and cannot bypass token validation.
 
 ### Intelligent Analysis API
 
@@ -174,6 +193,7 @@ curl -X POST http://localhost:8087/api/v1/predict/quality \
 ```bash
 curl -X POST http://localhost:8087/api/v1/predict/device/fault \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
   -d '{
     "device_code": "DEV001",
     "history_data": [
@@ -189,6 +209,7 @@ curl -X POST http://localhost:8087/api/v1/predict/device/fault \
 ```bash
 curl -X POST http://localhost:8087/api/v1/llm/chat \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
   -d '{
     "message": "Analyze this morning's production status",
     "context": {"date": "2026-05-05"}
@@ -199,6 +220,7 @@ curl -X POST http://localhost:8087/api/v1/llm/chat \
 ```bash
 curl -X POST http://localhost:8087/api/v1/llm/analyze \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
   -d '{
     "data_type": "quality",
     "time_range": "24h"
@@ -245,13 +267,29 @@ feature:
   aggregation_interval: 10
 ```
 
-**Redis cache notes** (everything degrades automatically when Redis is unavailable, without affecting business logic):
+### Environment Variables
+
+| Variable | Required | Default | Purpose |
+|----------|:---:|---------|---------|
+| `JWT_SECRET` | Yes | - | Shared with the Java backend (≥ 32 characters) |
+| `MYSQL_PASSWORD` | Yes | - | MySQL password for conversation/analysis history and live account/permission checks (never stored in `config.yaml`) |
+| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USERNAME` / `MYSQL_DATABASE` | No | `localhost` / `3306` / `root` / `mes_db` | MySQL connection overrides |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | No | `localhost` / `6379` / empty / `0` | Shared logout blacklist, caches, LLM rate limit, confirmation replay protection |
+| `AI_HOST` / `AI_PORT` | No | `127.0.0.1` / `8087` | Listen overrides; the Docker image and production compose explicitly set `AI_HOST=0.0.0.0` inside the container |
+| `AI_CONFIRM_TTL_SECONDS` | No | `300` | Mutating-tool confirmation token lifetime in seconds |
+| `AI_ALLOW_PICKLE_MODEL` | No | `false` | Enable legacy Pickle model fallback when ONNX is unavailable (not recommended) |
+| `ZHIPU_API_KEY` | No | - | Zhipu AI key; LLM features degrade when empty |
+| `CORS_ALLOWED_ORIGINS` | No | `http://localhost:3000,http://localhost:5173` | Allowed browser origins |
+| `AI_ENABLE_DOCS` | No | `false` | Expose JWT-protected `/docs`, `/redoc` and `/openapi.json` |
+
+**Redis cache notes** (business caches and rate limits degrade automatically when Redis is unavailable; auth blacklist checks fail closed while Redis is enabled but unreachable):
 
 | Purpose | Key | Description |
 |------|-----|------|
 | Analysis history cache | `analysis:recent:{user}:{device}` | zset with the latest 50 entries, TTL 300s, dual-write synchronized on save/delete |
 | LLM result cache | `llm:cache:{hash}` | Content-addressed (message + context + history + model); reused directly on hit, TTL 1h |
 | LLM rate limiting | `ratelimit:llm` | INCR+TTL 60s sliding window; returns a "service busy" error when exceeded |
+| Confirmation replay protection | `ai:confirm:used:{sha256(nonce)}` | Single-use nonce with TTL until token expiry; falls back to an in-process bounded set if Redis fails |
 
 ## Project Structure
 
@@ -260,9 +298,9 @@ mes-ai-service/
 ├── src/
 │   ├── main.py              # Startup entry (port read from the server section of config.yaml, overridable with AI_PORT/AI_HOST)
 │   ├── app.py              # FastAPI application
-│   ├── security.py         # JWT authentication (HS256, standard-library implementation, shares JWT_SECRET with the backend)
+│   ├── security.py         # JWT authentication (HS256, standard-library implementation) + live account/tokenVersion/RBAC permission checks
 │   ├── models/             # Model loading and inference
-│   │   ├── prediction_model.py   # Quality prediction model (prefers ONNX, automatically falls back to pkl when missing)
+│   │   ├── prediction_model.py   # Quality prediction model (ONNX; Pickle fallback disabled by default)
 │   │   ├── regression_model.py   # Output prediction model
 │   │   └── saved_models/         # ONNX model files (Pickle fallback disabled by default)
 │   ├── services/            # Business logic
@@ -319,4 +357,4 @@ pytest tests/test_prediction.py -v
 
 ---
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

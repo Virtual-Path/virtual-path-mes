@@ -1066,7 +1066,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Demo Seed Data
 
-`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` starts empty; work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` starts empty; work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 

@@ -46,18 +46,22 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 
 | 方法 | 路径 | 说明 | 权限 |
 |------|------|------|------|
-| GET | `/dashboard/devices` | 全量设备状态 | Bearer |
+| GET | `/dashboard/devices` | 全量设备状态 | dashboard |
 | POST | `/dashboard/device` | 创建设备 | device:control |
 | PUT | `/dashboard/device` | 更新设备 | device:control |
 | DELETE | `/dashboard/device/{code}` | 删除设备 | device:control |
 | POST | `/dashboard/device/{id}/start` | 启动设备 | device:control |
 | POST | `/dashboard/device/simulate` | 模拟数据 | device:control |
-| GET | `/dashboard/overview` | 总览统计 | Bearer |
-| GET | `/dashboard/trend?days=7` | 趋势数据 | Bearer |
-| GET/POST/DELETE | `/alarm*` | 告警查询/创建/确认/解决 | 查询 Bearer，写 ADMIN/MANAGER |
-| GET/POST/PUT/DELETE | `/dashboard/bom*` | BOM 管理 | 查询 Bearer，写 ADMIN/MANAGER |
-| GET/POST/PUT/DELETE | `/dashboard/material*` | 物料管理 | 同上 |
-| POST | `/dashboard/inventory/adjust` | 库存调整 | ADMIN/MANAGER |
+| GET | `/dashboard/overview` | 总览统计 | dashboard |
+| GET | `/dashboard/trend?days=7` | 趋势数据 | dashboard |
+| GET | `/dashboard/device/{code}/history` | 设备历史遥测 | device:view |
+| GET | `/dashboard/report/production` | 生产报表 | report:view |
+| GET/POST/DELETE | `/alarm*` | 告警查询/创建/确认/解决 | 查询 device:view；写 ADMIN/MANAGER |
+| GET/POST/PUT/DELETE | `/dashboard/bom*` | BOM 管理 | 查询 basic:view；写 ADMIN/MANAGER |
+| GET/POST/PUT/DELETE | `/dashboard/material*` | 物料管理 | 查询 basic:view；写 ADMIN/MANAGER |
+| GET | `/dashboard/inventory/**` | 库存总览/列表/流水 | inventory:view |
+| POST | `/dashboard/inventory` / `/dashboard/inventory/adjust` | 库存初始化/调整 | ADMIN/MANAGER（且具备 inventory:view） |
+| GET/POST/PUT/DELETE | `/dashboard/production-line*` / `/dashboard/workstation*` | 生产线/工位主数据 | 查询 basic:view；写 ADMIN/MANAGER |
 | WS | `/ws/dashboard?token=` | 实时广播 | JWT |
 
 ## 相关数据表
@@ -69,4 +73,4 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 - [数据库设计](../docs/DATABASE.zh-CN.md)
 - [AI 助手（设备健康/报表解读工具）](../mes-ai-service/README.zh-CN.md)
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-22*

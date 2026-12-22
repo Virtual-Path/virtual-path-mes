@@ -87,6 +87,24 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m src.main
 ```
 
+## 鉴权与权限
+
+除 `GET /api/v1/health` 外，所有接口均要求携带由共享 `JWT_SECRET` 签名的 `Authorization: Bearer <JWT>`。AI 服务校验签名、有效期、签发者/受众（配置时）、Redis 登出黑名单（启用 Redis 但不可用时 fail-closed）、账号实时状态与删除标记、`tokenVersion`（必须与 `sys_user.token_version` 一致）以及后端 RBAC 权限码（来自 `sys_role_permission` / `sys_permission`，ADMIN 跳过权限校验）。
+
+| 权限码 | 接口 |
+|--------|------|
+| `dashboard` | `/api/v1/agent/**`（含对话与分析历史）、`/api/v1/llm/chat`、`/api/v1/llm/analyze` |
+| `quality:view` | `/api/v1/predict/quality`、`/api/v1/predict/batch`、`/api/v1/analysis/root-cause/analyze` |
+| `device:view` | `/api/v1/predict/device/fault`、`/api/v1/predict/anomaly`、`/api/v1/analysis/energy/optimize` |
+| `process:view` | `/api/v1/predict/process/recommend`、`/api/v1/llm/recommend`、`/api/v1/analysis/spc/analyze` |
+| `planning:view` | `/api/v1/analysis/capacity/predict` |
+| `workorder:view` | `/api/v1/analysis/delivery/predict` |
+| `basic:view` | `/api/v1/form-check/run` |
+| 仅需登录 | `/api/v1/model/status`、`/api/v1/predict/model/info`、`/api/v1/llm/info`，以及 `AI_ENABLE_DOCS=true` 时的 `/docs` / `/openapi.json` |
+
+- 能耗优化与 SPC 通过用户 JWT 调用后端 API 读取设备/工艺数据，不再直连业务表，从而遵循后端 RBAC。
+- 错误响应已脱敏，原始上游或异常细节仅写入日志。
+
 ## API接口
 
 ### 预测API
@@ -107,7 +125,8 @@ py -3.12 -m venv .venv
 |------|------|------|
 | POST | `/api/v1/llm/chat` | 智能对话 |
 | POST | `/api/v1/llm/analyze` | 生产数据分析 |
-| POST | `/api/v1/predict/process/recommend` | 工艺参数推荐 |
+| POST | `/api/v1/llm/recommend` | 工艺参数推荐 |
+| GET | `/api/v1/llm/info` | 大模型提供商/能力信息 |
 | POST | `/api/v1/form-check/run` | 基础数据编辑表单校验（确定性规则 + 可选 LLM 复核；实体：`material`、`bom`、`bomItem`、`productionLine`、`workstation`、`inventoryInit`、`inventoryAdjust`） |
 
 ### Agent API
@@ -127,7 +146,7 @@ py -3.12 -m venv .venv
 | GET | `/api/v1/agent/analysis` | 分析历史列表（按 user_id / type / device_code 过滤） |
 | DELETE | `/api/v1/agent/analysis/{id}` | 删除分析历史（物理删除，校验 user_id） |
 
-> **变更类工具需人工确认**：`create_work_order` 等工具调用时，`POST /api/v1/agent/run` 返回包含 HMAC 确认令牌的 `pending_confirmation`；用户确认后需回传携带令牌与参数的 `confirmed_actions` 才会执行。`confirmed_tools` 仅用于兼容旧客户端且已弃用，无法绕过令牌校验。
+> **变更类工具需人工确认**：`create_work_order` 等工具调用时，`POST /api/v1/agent/run` 返回包含确认令牌的 `pending_confirmation`。每个令牌通过 HMAC 绑定调用用户、工具名、参数与有效期（默认 300 秒，`AI_CONFIRM_TTL_SECONDS`），且只能消费一次（nonce 在 Redis 中消费，Redis 不可用时降级为进程内有界去重表）以防重放。用户确认后需回传携带令牌与参数的 `confirmed_actions` 才会执行；`confirmed_tools` 仅用于兼容旧客户端且已弃用，无法绕过令牌校验。
 
 ### 智能分析 API
 
@@ -174,6 +193,7 @@ curl -X POST http://localhost:8087/api/v1/predict/quality \
 ```bash
 curl -X POST http://localhost:8087/api/v1/predict/device/fault \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
   -d '{
     "device_code": "DEV001",
     "history_data": [
@@ -189,6 +209,7 @@ curl -X POST http://localhost:8087/api/v1/predict/device/fault \
 ```bash
 curl -X POST http://localhost:8087/api/v1/llm/chat \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
   -d '{
     "message": "帮我分析今天上午的生产情况",
     "context": {"date": "2026-05-05"}
@@ -199,6 +220,7 @@ curl -X POST http://localhost:8087/api/v1/llm/chat \
 ```bash
 curl -X POST http://localhost:8087/api/v1/llm/analyze \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
   -d '{
     "data_type": "quality",
     "time_range": "24h"
@@ -245,13 +267,29 @@ feature:
   aggregation_interval: 10
 ```
 
-**Redis 缓存说明**（Redis 不可用时全部自动降级，不影响业务）：
+### 环境变量
+
+| 变量 | 必填 | 默认值 | 用途 |
+|------|:---:|--------|------|
+| `JWT_SECRET` | 是 | - | 与 Java 后端共享（≥ 32 字符） |
+| `MYSQL_PASSWORD` | 是 | - | 对话/分析历史与账号权限实时校验所需 MySQL 口令（不要写入 `config.yaml`） |
+| `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USERNAME` / `MYSQL_DATABASE` | 否 | `localhost` / `3306` / `root` / `mes_db` | MySQL 连接覆盖 |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DB` | 否 | `localhost` / `6379` / 空 / `0` | 共享登出黑名单、缓存、LLM 限流、确认令牌防重放 |
+| `AI_HOST` / `AI_PORT` | 否 | `127.0.0.1` / `8087` | 监听覆盖；Docker 镜像与生产编排在容器内显式设置 `AI_HOST=0.0.0.0` |
+| `AI_CONFIRM_TTL_SECONDS` | 否 | `300` | 变更工具确认令牌有效期（秒） |
+| `AI_ALLOW_PICKLE_MODEL` | 否 | `false` | ONNX 不可用时是否启用旧版 Pickle 模型回退（不推荐） |
+| `ZHIPU_API_KEY` | 否 | - | 智谱 AI Key；为空时 LLM 功能降级 |
+| `CORS_ALLOWED_ORIGINS` | 否 | `http://localhost:3000,http://localhost:5173` | 允许的浏览器来源 |
+| `AI_ENABLE_DOCS` | 否 | `false` | 开放受 JWT 保护的 `/docs`、`/redoc` 与 `/openapi.json` |
+
+**Redis 缓存说明**（业务缓存与限流在 Redis 不可用时自动降级；但启用 Redis 后认证黑名单查询失败时按 fail-closed 拒绝）：
 
 | 用途 | Key | 说明 |
 |------|-----|------|
 | 分析历史缓存 | `analysis:recent:{user}:{device}` | zset 最近 50 条，TTL 300s，保存/删除双写同步 |
 | LLM 结果缓存 | `llm:cache:{hash}` | 内容寻址（消息+上下文+历史+模型），命中直接复用，TTL 1h |
 | LLM 限流 | `ratelimit:llm` | INCR+TTL 60s 滑动窗口，超限返回"服务繁忙" |
+| 确认令牌防重放 | `ai:confirm:used:{sha256(nonce)}` | 一次性 nonce，TTL 至令牌过期；Redis 异常时降级为进程内有界去重表 |
 
 ## 项目结构
 
@@ -260,9 +298,9 @@ mes-ai-service/
 ├── src/
 │   ├── main.py              # 启动入口（端口读 config.yaml server 段，可用 AI_PORT/AI_HOST 覆盖）
 │   ├── app.py              # FastAPI应用
-│   ├── security.py         # JWT 鉴权（HS256，标准库实现，与后端共用 JWT_SECRET）
+│   ├── security.py         # JWT 鉴权（HS256，标准库实现）+ 账号实时状态/tokenVersion/RBAC 权限校验
 │   ├── models/             # 模型加载与推理
-│   │   ├── prediction_model.py   # 质量预测模型（优先 ONNX，缺失自动回退 pkl）
+│   │   ├── prediction_model.py   # 质量预测模型（ONNX；默认禁用 Pickle 回退）
 │   │   ├── regression_model.py   # 产量预测模型
 │   │   └── saved_models/         # ONNX 模型文件（默认禁用 Pickle 回退）
 │   ├── services/            # 业务逻辑
@@ -319,4 +357,4 @@ pytest tests/test_prediction.py -v
 
 ---
 
-*最后更新: 2026-12-20*
+*最后更新: 2026-12-22*

@@ -41,7 +41,8 @@ MES management console built with Vue 3 + TypeScript + Vite.
 
 - **Unified API interceptor** (`src/api/index.ts`): Bearer token, 401 redirects to login (no duplicate redirect on the login page), friendly message when the backend is not running, HTML error pages are not shown raw
 - **Development proxy**: `/api`→gateway 9090, `/auth`→8081, `/ai`→8087 (rewrite), `/dashboard`→8085, etc.; in production `VITE_API_BASE_URL=/api` routes everything through the gateway
-- **Permissions**: route guards + `v-permission` directive + menu filtering by permission code
+- **Permissions**: route guards + `v-permission` directive + menu filtering by permission code; routes/menus are aligned with backend read permissions (`dashboard`, `device:view`, `report:view`, `basic:view`, `inventory:view`)
+- **Production security headers**: container nginx sends `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` on HTML, API and static responses
 - **AI input check**: basic-data edit dialogs call the AI service form-check endpoint for field / range / cross-field validation with optional LLM review, falling back to local rules if the service is unavailable
 - **WebSocket**: singleton + reference counting + automatic reconnection, same-origin gateway `/api/ws/dashboard?token=`
 - **Themes**: light/dark switching (Pinia + CSS variables)
@@ -93,4 +94,4 @@ src/
 - [Development Guide](../docs/DEVELOPMENT.md)
 - [AI Service](../mes-ai-service/README.md)
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

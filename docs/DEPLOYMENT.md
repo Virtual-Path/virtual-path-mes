@@ -69,7 +69,7 @@ cd virtual-path-mes
 
 ```bash
 cp .env.example .env
-vim .env   # Fill in all "Required for deployment" entries in .env.example (JWT_SECRET, MYSQL_ROOT_PASSWORD, REDIS_PASSWORD, INFLUXDB_TOKEN, INFLUXDB_ADMIN_PASSWORD, EMQX_DEFAULT_PASSWORD); set ZHIPU_API_KEY as needed
+vim .env   # Fill in all "Required for deployment" entries in .env.example (JWT_SECRET, MYSQL_ROOT_PASSWORD, REDIS_PASSWORD, INFLUXDB_TOKEN, INFLUXDB_ADMIN_PASSWORD, EMQX_DEFAULT_PASSWORD, MQTT_GATEWAY_PASSWORD, MQTT_DEVICE_PASSWORD); set ZHIPU_API_KEY as needed
 ```
 
 See [§4](#4-environment-variable-reference) for the full environment variable list.
@@ -131,6 +131,20 @@ curl http://localhost:8087/api/v1/health         # AI service → {"status":"hea
 ```
 
 Open `http://<SERVER_IP>:3000` or your tunnel domain in a browser, log in, and verify: dashboard 3D twin, AI chat, and device data.
+
+### 3.7 MQTT Authentication and Device Access
+
+EMQX runs with username/password authentication (built-in database) and a default-deny ACL; anonymous MQTT clients are rejected.
+
+| Account | Password source | Allowed operations |
+|---------|-----------------|--------------------|
+| `mes-gateway` | `MQTT_GATEWAY_PASSWORD` | Subscribe only to `mes/device/+/data` and `mes/device/+/status` |
+| `mes-device` | `MQTT_DEVICE_PASSWORD` | Publish only to `mes/device/+/data` and `mes/device/+/status` |
+
+- The container entrypoint renders `/opt/emqx/etc/auth-built-in-db-bootstrap.csv` from those two environment variables at startup; no MQTT password is committed to the repository or image.
+- Port `1883` is bound to `127.0.0.1` by default (`MQTT_BIND_ADDRESS=127.0.0.1`). To connect LAN devices, set `MQTT_BIND_ADDRESS=0.0.0.0`, enable TLS (EMQX `8883` listener with certificates), and restrict access with firewall/security-group rules.
+- The .NET device gateway reads `Gateway__MqttUsername=mes-gateway` and `Gateway__MqttPassword=<MQTT_GATEWAY_PASSWORD>` (or `MES_Gateway__*`); local `npm run dev` maps these automatically.
+- Built-in database users are only imported when missing. After rotating `MQTT_GATEWAY_PASSWORD` / `MQTT_DEVICE_PASSWORD`, recreate EMQX with fresh anonymous volumes so the bootstrap CSV is re-imported: `docker compose up -d --force-recreate --renew-anon-volumes emqx`.
 
 ---
 
@@ -320,4 +334,5 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 - `sql/init.sql`: full latest schema (32 tables); **fresh deployments import only this file**
 - `sql/V2__*.sql` ~ `sql/V21__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
+- `V21__security_hardening.sql` adds `sys_user.token_version` (all existing sessions must log in again because legacy tokens without `tokenVersion` are rejected) and seeds the `basic:view` / `inventory:view` read permissions with built-in role assignments
 - For fresh deployments, you can run `npm run dev:db -- migrate` directly to verify migration idempotency; `npm run dev:db -- init --yes` rebuilds business tables (use with caution)

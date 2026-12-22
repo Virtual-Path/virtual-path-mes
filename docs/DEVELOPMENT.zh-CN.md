@@ -189,21 +189,21 @@ npm run dev
 |------|------|------|
 | 前端 | 3000 | Vue 3应用 |
 | API网关 | 9090 | Spring Cloud Gateway（JWT 全局鉴权 + CORS 白名单） |
-| 认证服务 | 8081 | 用户登录/注册 |
+| Auth Service | 8081 | 用户登录与账号管理（公开自助注册默认关闭） |
 | 工单服务 | 8082 | 工单管理 |
 | 工艺服务 | 8083 | 工艺模板 |
 | 质量服务 | 8084 | 质检追溯 |
 | 看板服务 | 8085 | OEE/WebSocket |
-| AI服务 | 8087 | 质量/产量预测、Agent 助理 |
+| AI服务 | 8087 | 质量/产量预测、Agent 助理（默认仅回环监听；容器内设置 `AI_HOST=0.0.0.0`） |
 | .NET设备网关 | 5000 | MQTT/Kafka数据接入 |
 | 设备模拟器 | - | WPF 桌面客户端（HTTP 客户端 + MQTT 客户端，无监听端口） |
 | MySQL | 3306 | 数据库（root / .env 中 MYSQL_ROOT_PASSWORD） |
 | Redis | 6379 | 缓存/黑名单/限流/在线心跳/分布式序号 |
 | InfluxDB | 8086 | 时序数据库（docker-compose.yml 基础设施，仅绑定 127.0.0.1） |
-| MQTT | 1883 | 设备通信 |
+| MQTT | 1883 | 设备通信（已启用认证 + ACL；默认仅绑定 `127.0.0.1`） |
 | Kafka | 9092 | 消息队列 |
 
-> **认证链路**：网关 `JwtAuthGlobalFilter` 对所有请求校验 `Authorization: Bearer <JWT>`（白名单：`/api/auth/login`、`/api/auth/register`、`/actuator/**`），校验通过后透传 `X-User-Id` / `X-User-Name` / `X-User-Role` 头；各微服务再经 `TokenAuthFilter` 二次解析并写入 `UserContext`，业务接口按 `@RequireRole` / `@RequirePermission` 做细粒度鉴权（ADMIN 全量放行）。
+> **认证链路**：网关 `JwtAuthGlobalFilter` 对所有请求校验 `Authorization: Bearer <JWT>`（白名单：`/api/auth/login`、默认关闭的 `/api/auth/register`、`/actuator/health`）。Token 必须包含数值型 `tokenVersion` 声明；校验通过后透传 `X-User-Id` / `X-User-Name` / `X-User-Role` 头。各微服务再经 `TokenAuthFilter` 二次校验，实时核对 `sys_user` 中的账号状态、删除标记与 `token_version`，并写入 `UserContext`。业务接口按 `@RequireRole` / `@RequirePermission` 做细粒度鉴权，包含显式读权限（`dashboard`、`device:view`、`report:view`、`basic:view`、`inventory:view`），ADMIN 全量放行。共享 Redis Token 黑名单校验在 Redis 不可用时默认 fail-closed（`mes.security.blacklist.fail-closed=true`）。
 >
 > **WebSocket**：前端通过网关连接 `ws://localhost:9090/api/ws/dashboard`（开发环境同源），推荐通过 `Sec-WebSocket-Protocol: bearer, <JWT>` 子协议传递令牌（兼容 `?token=<JWT>`），仅 WS 路径生效；网关 `/api/ws/**` 路由转发到看板服务，握手时校验 token/黑名单，未授权连接直接拒绝。生产环境如用 Nginx，需为 `/api/ws/**` 配置 `proxy_set_header Upgrade/Connection`。
 >
@@ -218,6 +218,8 @@ npm run dev
 | 前端登录 | admin | admin123（初始演示口令，首次部署请修改） |
 | MySQL (root) | root | .env 中 MYSQL_ROOT_PASSWORD |
 | EMQX Dashboard | admin | `.env` 中 `EMQX_DEFAULT_PASSWORD` |
+| MQTT 设备网关 | mes-gateway | `.env` 中 `MQTT_GATEWAY_PASSWORD`（仅订阅） |
+| MQTT 设备/模拟器 | mes-device | `.env` 中 `MQTT_DEVICE_PASSWORD`（仅发布） |
 
 ---
 

@@ -16,7 +16,7 @@ A WPF desktop device simulator for simulating MES system device data and pushing
 - **Push Interval**: Adjustable data reporting interval (0.5s ~ 5s)
 - **Dual-Channel Push**: HTTP (`POST /api/dashboard/device/simulate`) + MQTT (`mes/device/{deviceCode}/data`); if MQTT fails, automatically falls back to HTTP only
 - **Theme Switching**: Light (default) / dark SCADA-style dual themes
-- **Configuration Persistence**: API/MQTT addresses, parameters, interval, and scenario are automatically saved to `%APPDATA%/MESDeviceSimulator/config.json` and restored on restart
+- **Configuration Persistence**: API/MQTT addresses, MQTT username, parameters, interval, and scenario are automatically saved to `%APPDATA%/MESDeviceSimulator/config.json` and restored on restart (the MQTT password is kept in memory only and is not written to disk)
 
 ## Running
 

@@ -25,7 +25,7 @@ npm run dev:db -- init|migrate   # Fresh database initialization / execute SQL m
 
 ### Conventions and Boundaries
 
-- **Secret security**: `.env` is always ignored by `.gitignore`. The first `npm run dev` or `npm run dev:init` generates `.env` from `.env.example` and fills in random local secrets (`JWT_SECRET` ≥ 32 characters, etc.); for local development only — in production, inject secrets via environment variables or a secrets management service.
+- **Secret security**: `.env` is always ignored by `.gitignore`. The first `npm run dev` or `npm run dev:init` generates `.env` from `.env.example` and fills in random local secrets (`JWT_SECRET` ≥ 32 characters, `MQTT_GATEWAY_PASSWORD`, `MQTT_DEVICE_PASSWORD`, etc.); for local development only — in production, inject secrets via environment variables or a secrets management service. Local runs automatically map `MQTT_GATEWAY_PASSWORD` to the .NET gateway's `Gateway__MqttPassword`.
 - **Runtime artifacts**: Logs are written to `logs/dev/<service>.log`, process status to `var/dev/state.json`; both directories are ignored.
 - **Background processes**: `up` starts services as independent processes with logs redirected, prints the access URLs, and returns immediately; use `npm run dev:stop` to stop them (on Windows `taskkill /T` terminates the process tree; on Unix-like systems process-group signals are used).
 - **Port selection**: Backend/infrastructure use fixed ports (see `docs/DEVELOPMENT.md`); the frontend defaults to `3000`, and if it is occupied it automatically advances to the next free port with a notice; you can also specify it with `--frontend-port <N>` or the `FRONTEND_PORT` environment variable.
@@ -57,4 +57,4 @@ export JWT_SECRET=your-secret-at-least-32-chars
 bash scripts/ci-smoke.sh
 ```
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*

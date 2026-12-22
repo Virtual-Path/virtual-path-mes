@@ -16,7 +16,7 @@ WPF 桌面设备模拟器，用于模拟 MES 系统设备数据并推送到后�
 - **推送频率**：数据上报间隔可调（0.5s ~ 5s）
 - **双通道推送**：HTTP（`POST /api/dashboard/device/simulate`）+ MQTT（`mes/device/{deviceCode}/data`），MQTT 失败自动降级仅 HTTP
 - **主题切换**：亮色（默认）/ 暗色 SCADA 风格双主题
-- **配置持久化**：API/MQTT 地址、参数、频率、场景自动保存到 `%APPDATA%/MESDeviceSimulator/config.json`，重启自动恢复
+- **配置持久化**：API/MQTT 地址、MQTT 用户名、参数、频率、场景自动保存到 `%APPDATA%/MESDeviceSimulator/config.json`，重启自动恢复（MQTT 密码仅保存在内存，不写入磁盘）
 
 ## 运行
 

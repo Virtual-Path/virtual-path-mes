@@ -69,7 +69,7 @@ cd virtual-path-mes
 
 ```bash
 cp .env.example .env
-vim .env   # 必填 .env.example 中所有「部署必填」项（JWT_SECRET、MYSQL_ROOT_PASSWORD、REDIS_PASSWORD、INFLUXDB_TOKEN、INFLUXDB_ADMIN_PASSWORD、EMQX_DEFAULT_PASSWORD）；ZHIPU_API_KEY 按需填写
+vim .env   # 必填 .env.example 中所有「部署必填」项（JWT_SECRET、MYSQL_ROOT_PASSWORD、REDIS_PASSWORD、INFLUXDB_TOKEN、INFLUXDB_ADMIN_PASSWORD、EMQX_DEFAULT_PASSWORD、MQTT_GATEWAY_PASSWORD、MQTT_DEVICE_PASSWORD）；ZHIPU_API_KEY 按需填写
 ```
 
 环境变量清单见 [§4](#4-环境变量清单)。
@@ -131,6 +131,20 @@ curl http://localhost:8087/api/v1/health         # AI 服务 → {"status":"heal
 ```
 
 浏览器访问 `http://<服务器IP>:3000` 或隧道域名，登录后验证：看板 3D 孪生、AI 对话、设备数据。
+
+### 3.7 MQTT 认证与设备接入
+
+EMQX 启用用户名口令认证（内置数据库）与默认拒绝 ACL，匿名 MQTT 客户端会被拒绝。
+
+| 账号 | 口令来源 | 允许操作 |
+|------|----------|----------|
+| `mes-gateway` | `MQTT_GATEWAY_PASSWORD` | 仅允许订阅 `mes/device/+/data`、`mes/device/+/status` |
+| `mes-device` | `MQTT_DEVICE_PASSWORD` | 仅允许发布 `mes/device/+/data`、`mes/device/+/status` |
+
+- 容器入口脚本在启动时根据上述两个环境变量渲染 `/opt/emqx/etc/auth-built-in-db-bootstrap.csv`，仓库与镜像中不包含 MQTT 口令。
+- 端口 `1883` 默认绑定 `127.0.0.1`（`MQTT_BIND_ADDRESS=127.0.0.1`）。局域网设备接入需设置 `MQTT_BIND_ADDRESS=0.0.0.0`、启用 TLS（EMQX `8883` 监听与证书），并通过防火墙/安全组限制来源。
+- .NET 设备网关读取 `Gateway__MqttUsername=mes-gateway` 与 `Gateway__MqttPassword=<MQTT_GATEWAY_PASSWORD>`（或 `MES_Gateway__*`）；本地 `npm run dev` 会自动映射。
+- 内置数据库用户仅在缺失时导入；轮换 `MQTT_GATEWAY_PASSWORD` / `MQTT_DEVICE_PASSWORD` 后需以全新匿名卷重建 EMQX 重新导入启动 CSV：`docker compose up -d --force-recreate --renew-anon-volumes emqx`。
 
 ---
 
@@ -320,5 +334,6 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 - `sql/init.sql`：全量最新 schema（32 张表），**全新部署只导这一个**
 - `sql/V2__*.sql` ~ `sql/V21__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
+- `V21__security_hardening.sql` 新增 `sys_user.token_version`（缺少 `tokenVersion` 的旧 Token 会被拒绝，升级后所有现有会话需重新登录），并补齐 `basic:view` / `inventory:view` 读权限及内置角色分配
 - 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
 

@@ -381,32 +381,37 @@ curl "http://localhost:9090/api/workorder/page?current=1&size=10" \
 | MySQL | `127.0.0.1:3306` | root / `MYSQL_ROOT_PASSWORD` in `.env` |
 | Redis | `127.0.0.1:6379` | `REDIS_PASSWORD` in `.env` |
 | EMQX Dashboard | http://localhost:18083 | admin / `EMQX_DEFAULT_PASSWORD` in `.env` |
+| MQTT (EMQX) | `127.0.0.1:1883` | Authenticated MQTT broker (loopback only by default; see Deployment Guide for LAN/TLS) |
 
 | System | Username | Password | Notes |
 | --- | --- | --- | --- |
 | Web UI | `admin` | `admin123` | Demo account — change immediately in production |
 | EMQX | `admin` | `EMQX_DEFAULT_PASSWORD` from `.env` | MQTT broker console |
+| MQTT device gateway | `mes-gateway` | `MQTT_GATEWAY_PASSWORD` from `.env` | Subscribe-only account (`mes/device/+/data`, `mes/device/+/status`) |
+| MQTT devices / simulator | `mes-device` | `MQTT_DEVICE_PASSWORD` from `.env` | Publish-only account (`mes/device/+/data`, `mes/device/+/status`) |
 
 **Built-in roles** (menu and button permissions are controlled by role / permission codes):
 
 | Role | `role_code` | Scope |
 | --- | --- | --- |
 | Administrator | `ADMIN` | Full access to every menu and action |
-| Production Manager | `MANAGER` | Production, planning and reporting |
-| Operator | `USER` | Basic shop-floor operations |
-| Quality Inspector | `QC` | Quality inspection and traceability |
-| Equipment Engineer | `ENGINEER` | Device monitoring and maintenance |
+| Production Manager | `MANAGER` | Production, planning, reporting, base data, inventory and alarms |
+| Operator | `USER` | Basic shop-floor operations and base-data read access |
+| Quality Inspector | `QC` | Quality inspection, traceability and base-data read access |
+| Equipment Engineer | `ENGINEER` | Device monitoring, maintenance, base data and inventory read access |
 
 <details>
 <summary><b>Security Notes</b></summary>
 
-- Gateway JWT authentication for all business APIs; CORS whitelist configurable via `CORS_ALLOWED_ORIGINS`
+- Gateway JWT authentication for all business APIs (CORS whitelist configurable via `CORS_ALLOWED_ORIGINS`); JWTs carry `tokenVersion`, and the gateway, Java services and AI service validate live account status, deletion flag and token version, so password resets, role changes and disabling revoke all previous tokens immediately
+- Public self-registration is disabled by default (`AUTH_REGISTRATION_ENABLED=false`); administrators create accounts through the validated user-management API
 - WebSocket through gateway `/api/ws/**` with token via `Sec-WebSocket-Protocol` (or `?token=` fallback)
-- Shared Redis token blacklist for logout / password change, also enforced by the AI service
-- Write operations protected by `@RequirePermission` / `@RequireRole`; passwords hashed with BCrypt
-- AI Agent mutating tools require server-issued confirmation tokens and permission / data-source checks
-- Login rate limiting and password policy hardening
-- All database and middleware secrets come from `.env` / environment variables
+- Shared Redis token blacklist for logout, also enforced by the AI service; blacklist checks fail closed by default when Redis is unavailable
+- Explicit read permissions protect dashboard, device/alarm, report, base data and inventory endpoints (`dashboard`, `device:view`, `report:view`, `basic:view`, `inventory:view`); write operations are protected by `@RequirePermission` / `@RequireRole`; passwords are hashed with BCrypt and admin password creation/reset enforces the server-side password policy
+- MQTT access requires authentication and is authorized by a default-deny ACL (no anonymous clients); port 1883 binds to `127.0.0.1` by default, and LAN access requires explicit `MQTT_BIND_ADDRESS=0.0.0.0` plus TLS/firewall controls
+- AI service binds to `127.0.0.1` by default, checks live account status and backend RBAC permission codes on every endpoint, and reads business data through backend APIs with the user's token
+- AI Agent mutating tools require single-use confirmation tokens bound to the user, tool, arguments and expiry; ONNX is the supported model format and the Pickle fallback is disabled unless explicitly enabled
+- Login rate limiting, nginx security response headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), and all database/middleware secrets injected through `.env` / environment variables
 
 </details>
 
