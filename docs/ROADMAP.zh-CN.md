@@ -53,7 +53,7 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 - 可配置的 AI 提供商（OpenAI 兼容、Ollama / vLLM、智谱），并提供评测及成本 / 延迟遥测
 - 预测性维护建议经审批流程转为工单，并保留完整审计轨迹
 
-> **实现进展（未发布）**：Modbus TCP、OPC UA 与 SECS/GEM（HSMS-SS）适配器、可复用边缘网关配置模板与 WPF 模拟器协议端点已在 `master` 实现（#75 首个交付项），详见 [设备连接指南](DEVICE_CONNECTIVITY.zh-CN.md)。v1.3.0 其余交付项（SSO / OIDC、OpenTelemetry、审计日志查看器、Webhook、限定范围 API 令牌、HA / Helm）仍按计划推进。
+> **实现进展（未发布）**：Modbus TCP、OPC UA 与 SECS/GEM（HSMS-SS）适配器、可复用边缘网关配置模板、WPF 模拟器协议端点、设备协议字段（`V22`）、集成架构方案以及 Phase 1 契约 / 适配器项目拆分已在 `master` 实现（#75 首个交付项）。详见 [设备连接指南](DEVICE_CONNECTIVITY.zh-CN.md) 与 [集成架构方案](INTEGRATION_ARCHITECTURE.zh-CN.md)。v1.3.0 其余交付项（SSO / OIDC、OpenTelemetry、审计日志查看器、Webhook、限定范围 API 令牌、HA / Helm）仍按计划推进。
 
 ---
 

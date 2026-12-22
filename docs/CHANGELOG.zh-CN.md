@@ -24,6 +24,11 @@ Virtual Path MES - 虚拟路径MES系统
 
 - **设备协议字段与前端设备管理**：新增 `dash_device_status.protocol`（`sql/V22__device_protocol.sql`，同步 `sql/init.sql`），规范化存储 `MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` 及自定义协议；Kafka 设备数据消费按网关 `dataType` 写入协议字段，设备创建 / 更新接口校验并持久化协议；设备监控页新增协议徽标、详情 / 搜索 / AI 上下文协议信息，并支持在设备主数据弹窗中选择或输入接入协议
 
+### 集成模块化准备
+
+- **架构方案**：新增双语 `docs/INTEGRATION_ARCHITECTURE.md` / `.zh-CN.md`，覆盖当前集成资产盘点、目标分层架构、统一事件信封草案、模块边界、配置/密钥约定、安全基线、可观测性、测试策略、阶段计划与开放决策
+- **Phase 1 契约与适配器项目拆分**：抽取 `MesDeviceGateway.Contracts`（`IDeviceProtocolAdapter`、`AdapterConfig`、`DeviceDataMessage`、`DeviceStatusMessage`），并将 Modbus TCP、OPC UA、SECS-GEM 适配器拆分为 `MesDeviceGateway.Adapters.*` 独立项目；宿主保留配置加载、校验、监督与状态接口，配置模板、现有配置键与 `/api/adapters` 行为保持兼容；网关 29 个测试与模拟器核心 4 个集成测试全部通过
+
 ### 仓库清理与开源合规
 
 - 将 Docker 镜像加速示例从根目录 `docker-daemon.json` 移至 `infra/docker/daemon.json`，同步更新双语开发文档、README / CONTRIBUTING 仓库结构与 CODEOWNERS

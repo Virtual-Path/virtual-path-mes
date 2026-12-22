@@ -24,6 +24,11 @@ Virtual Path MES - The Virtual Path MES System
 
 - **Device protocol tracking and frontend device management**: added `dash_device_status.protocol` (`sql/V22__device_protocol.sql`, synced `sql/init.sql`) with normalized values (`MQTT`, `MODBUS_TCP`, `OPC_UA`, `SECS_GEM`, `HTTP`, custom); the Kafka device-data consumer maps gateway `dataType` to the protocol field, device create/update APIs validate and persist it, and the Device Monitoring page now displays protocol badges, includes protocol in detail / search / AI context, and allows selecting or entering an access protocol in the device master dialog
 
+### Integration Modularization Preparation
+
+- **Architecture plan**: added bilingual `docs/INTEGRATION_ARCHITECTURE.md` / `.zh-CN.md` covering current integration inventory, target layered architecture, canonical event envelope draft, module boundaries, configuration/secret conventions, security baseline, observability, testing strategy, phased plan and open decisions
+- **Phase 1 contracts and adapter projects**: extracted `MesDeviceGateway.Contracts` (`IDeviceProtocolAdapter`, `AdapterConfig`, `DeviceDataMessage`, `DeviceStatusMessage`) and split Modbus TCP, OPC UA and SECS-GEM adapters into `MesDeviceGateway.Adapters.*` projects; the host keeps configuration loading, validation, supervision and status endpoints while configuration templates, existing config keys and `/api/adapters` behavior remain compatible; all 29 gateway tests and 4 simulator core integration tests pass
+
 ### Repository Cleanup and Open-Source Compliance
 
 - Moved the Docker registry mirror example from root `docker-daemon.json` to `infra/docker/daemon.json`; updated bilingual development documentation, README / CONTRIBUTING repository maps and CODEOWNERS

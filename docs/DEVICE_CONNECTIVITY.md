@@ -7,6 +7,7 @@ This guide covers the Virtual Path MES field-device connectivity layer: how the 
 Related documents:
 
 - [mes-device-gateway README](../mes-device-gateway/README.md)
+- [Integration Architecture](INTEGRATION_ARCHITECTURE.md)
 - [Edge Gateway Configuration Templates](../mes-device-gateway/templates/README.md)
 - [WPF Device Simulator](../mes-device-simulator-wpf/README.md)
 - [Deployment Guide](DEPLOYMENT.md) · [Development Guide](DEVELOPMENT.md)

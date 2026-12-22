@@ -100,15 +100,19 @@ dotnet run          # 或 make dotnet-gateway
 ## 目录结构
 
 ```
-src/MesDeviceGateway/
-├── Program.cs                  # 服务注册、健康检查与适配器状态接口
-├── Config/                     # 网关与适配器配置模型
-├── Protocols/                  # Modbus TCP / OPC UA / SECS-GEM 适配器与加载器
-├── Services/                   # MQTT、Kafka、清洗、心跳与适配器宿主
-└── appsettings.json            # 配置
-src/MesDeviceProtocols/         # 共享 SECS-II 编解码与 HSMS 帧编解码
-templates/                      # 可复用边缘网关配置模板
-tests/MesDeviceGateway.Tests/   # 协议、配置与模板测试
+src/MesDeviceGateway/                    # 宿主：服务组装、健康检查、状态接口、配置校验
+├── Program.cs
+├── Config/                              # 网关配置
+├── Protocols/                           # 适配器加载器、校验器、工厂
+├── Services/                            # MQTT、Kafka、清洗、心跳、适配器宿主
+└── appsettings.json
+src/MesDeviceGateway.Contracts/          # 适配器契约、配置模型、遥测 DTO
+src/MesDeviceGateway.Adapters.ModbusTcp/ # Modbus TCP 客户端与适配器
+src/MesDeviceGateway.Adapters.OpcUa/     # OPC UA 适配器
+src/MesDeviceGateway.Adapters.SecsGem/   # HSMS-SS / SECS-II 适配器
+src/MesDeviceProtocols/                  # 共享 SECS-II 编解码与 HSMS 帧编解码
+templates/                               # 可复用边缘网关配置模板
+tests/MesDeviceGateway.Tests/            # 协议、配置与模板测试
 ```
 
 ## 测试
@@ -122,6 +126,7 @@ dotnet test mes-device-gateway/MesDeviceGateway.sln
 ## 相关文档
 
 - [设备连接指南](../docs/DEVICE_CONNECTIVITY.zh-CN.md)
+- [集成架构方案](../docs/INTEGRATION_ARCHITECTURE.zh-CN.md)
 - [适配器模板](templates/README.zh-CN.md)
 - [设备模拟器](../mes-device-simulator-wpf/README.zh-CN.md)
 - [部署文档](../docs/DEPLOYMENT.zh-CN.md)

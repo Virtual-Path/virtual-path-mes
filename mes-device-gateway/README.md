@@ -100,15 +100,19 @@ After editing host / register / NodeId / SVID mappings, set `"Enabled": true`. K
 ## Directory Structure
 
 ```
-src/MesDeviceGateway/
-├── Program.cs                  # Service wiring, health and adapter status endpoints
-├── Config/                     # Gateway and adapter configuration models
-├── Protocols/                  # Modbus TCP / OPC UA / SECS-GEM adapters and loader
-├── Services/                   # MQTT, Kafka, cleansing, heartbeat, adapter host
-└── appsettings.json            # Configuration
-src/MesDeviceProtocols/         # Shared SECS-II codec and HSMS frame codec
-templates/                      # Reusable edge gateway configuration templates
-tests/MesDeviceGateway.Tests/   # Protocol, config and template tests
+src/MesDeviceGateway/                    # Host: wiring, health, status endpoints, config validation
+├── Program.cs
+├── Config/                              # Gateway configuration
+├── Protocols/                           # Adapter loader, validator, factory
+├── Services/                            # MQTT, Kafka, cleansing, heartbeat, adapter host
+└── appsettings.json
+src/MesDeviceGateway.Contracts/          # Adapter contracts, config models, telemetry DTOs
+src/MesDeviceGateway.Adapters.ModbusTcp/ # Modbus TCP client + adapter
+src/MesDeviceGateway.Adapters.OpcUa/     # OPC UA adapter
+src/MesDeviceGateway.Adapters.SecsGem/   # HSMS-SS / SECS-II adapter
+src/MesDeviceProtocols/                  # Shared SECS-II codec and HSMS frame codec
+templates/                               # Reusable edge gateway configuration templates
+tests/MesDeviceGateway.Tests/            # Protocol, config and template tests
 ```
 
 ## Testing
@@ -122,6 +126,7 @@ The suite covers Modbus address parsing and fake-server polling, SECS-II encodin
 ## Related Documentation
 
 - [Device Connectivity Guide](../docs/DEVICE_CONNECTIVITY.md)
+- [Integration Architecture](../docs/INTEGRATION_ARCHITECTURE.md)
 - [Adapter Templates](templates/README.md)
 - [Device Simulator](../mes-device-simulator-wpf/README.md)
 - [Deployment Guide](../docs/DEPLOYMENT.md)

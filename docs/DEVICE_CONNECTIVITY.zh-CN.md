@@ -7,6 +7,7 @@
 相关文档：
 
 - [mes-device-gateway README](../mes-device-gateway/README.zh-CN.md)
+- [集成架构方案](INTEGRATION_ARCHITECTURE.zh-CN.md)
 - [边缘网关配置模板](../mes-device-gateway/templates/README.zh-CN.md)
 - [WPF 设备模拟器](../mes-device-simulator-wpf/README.zh-CN.md)
 - [部署文档](DEPLOYMENT.zh-CN.md) · [开发指南](DEVELOPMENT.zh-CN.md)
