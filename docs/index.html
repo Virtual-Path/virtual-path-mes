@@ -159,6 +159,10 @@
     .roadmap-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     footer { border-top: 1px solid var(--line-soft); padding: 34px 0 46px; color: var(--dim); font-size: 12.5px; }
     .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
+    .footer-contributors { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; color: var(--dim); }
+    .footer-contributors a { display: inline-flex; align-items: center; gap: 6px; color: var(--paper); text-decoration: none; transition: color 0.16s ease; }
+    .footer-contributors a:hover { color: var(--accent); }
+    .footer-contributors img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-soft); }
     .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
     .footer-links a:hover { color: var(--paper); }
     @media (max-width: 900px) {
@@ -406,6 +410,13 @@ http://localhost:3000  <span class="c"># admin / admin123</span></pre>
   </main>
 
   <footer>
+    <div class="wrap">
+      <div class="footer-contributors">
+        <span>Contributors</span>
+        <a href="https://github.com/xianshi3"><img src="https://github.com/xianshi3.png?size=80" width="24" height="24" alt="xianshi3" loading="lazy" />xianshi3</a>
+        <a href="https://github.com/NeonKern3l"><img src="https://github.com/NeonKern3l.png?size=80" width="24" height="24" alt="NeonKern3l" loading="lazy" />NeonKern3l</a>
+      </div>
+    </div>
     <div class="wrap footer-row">
       <div>Virtual Path MES · MIT License · Built with Spring Cloud, Vue 3, Three.js, FastAPI and .NET 8</div>
       <div class="footer-links">

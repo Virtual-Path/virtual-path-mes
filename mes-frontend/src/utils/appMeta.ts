@@ -18,6 +18,25 @@ export const CHANGELOG_URL = `${REPO_URL}/blob/master/docs/CHANGELOG.md`
 export const CONTRIBUTORS_TEXT = 'xianshi3、NeonKern3l 与 Virtual Path MES 贡献者'
 export const DOCS_URL = `${REPO_URL}/tree/master/docs`
 
+export interface Contributor {
+  login: string
+  url: string
+  avatar: string
+}
+
+export const CONTRIBUTORS: Contributor[] = [
+  {
+    login: 'xianshi3',
+    url: 'https://github.com/xianshi3',
+    avatar: '/contributors/xianshi3.png',
+  },
+  {
+    login: 'NeonKern3l',
+    url: 'https://github.com/NeonKern3l',
+    avatar: '/contributors/neonkern3l.png',
+  },
+]
+
 export interface DocLink {
   title: string
   desc: string

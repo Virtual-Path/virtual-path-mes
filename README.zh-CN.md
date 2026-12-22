@@ -499,10 +499,24 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 
 ## 贡献者
 
-感谢以下为项目贡献代码、测试、文档与问题反馈的开发者：
-
-- **xianshi3** —— 项目创建者与维护者
-- **NeonKern3l** —— 前端单元测试：看板数据规范化（[#79](https://github.com/Virtual-Path/virtual-path-mes/pull/79)）与 i18n 辅助函数（[#94](https://github.com/Virtual-Path/virtual-path-mes/pull/94)）
+<table>
+  <tr>
+    <td align="center" width="170">
+      <a href="https://github.com/xianshi3">
+        <img src="https://github.com/xianshi3.png?size=120" width="72" height="72" alt="xianshi3" /><br />
+        <b>xianshi3</b>
+      </a><br />
+      <sub>项目创建者与维护者</sub>
+    </td>
+    <td align="center" width="170">
+      <a href="https://github.com/NeonKern3l">
+        <img src="https://github.com/NeonKern3l.png?size=120" width="72" height="72" alt="NeonKern3l" /><br />
+        <b>NeonKern3l</b>
+      </a><br />
+      <sub>前端单元测试（#79、#94）</sub>
+    </td>
+  </tr>
+</table>
 
 依赖更新由 Dependabot Pull Request #80、#82、#83、#85、#87、#89、#90、#91 合并。
 

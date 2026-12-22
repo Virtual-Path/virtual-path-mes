@@ -469,7 +469,21 @@
                 </a>
                 <div class="os-item os-item--static">
                   <span class="os-label">{{ $t('贡献者') }}</span>
-                  <span class="os-value">{{ $t(CONTRIBUTORS_TEXT) }}</span>
+                  <div class="contributor-list" role="list" :aria-label="$t(CONTRIBUTORS_TEXT)">
+                    <a
+                      v-for="contributor in CONTRIBUTORS"
+                      :key="contributor.login"
+                      class="contributor-chip"
+                      :href="contributor.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      :title="contributor.login"
+                      role="listitem"
+                    >
+                      <img :src="contributor.avatar" :alt="contributor.login" width="26" height="26" loading="lazy" />
+                      <span>{{ contributor.login }}</span>
+                    </a>
+                  </div>
                   <span class="os-link">{{ $t('欢迎提交 Issue 与 Pull Request 参与共建') }}</span>
                 </div>
               </div>
@@ -653,6 +667,7 @@ import {
   AUTHOR_URL,
   CHANGELOG_URL,
   CONTRIBUTING_URL,
+  CONTRIBUTORS,
   CONTRIBUTORS_TEXT,
   DOC_LINKS,
   GITHUB_OWNER,
@@ -1483,6 +1498,43 @@ a.os-item:hover {
 }
 .os-item--static .os-link {
   color: var(--text-tertiary);
+}
+.contributor-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.contributor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 3px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+.contributor-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.contributor-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.contributor-chip img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-card);
 }
 .os-link .el-icon {
   font-size: 12px;
