@@ -70,7 +70,7 @@
 | **库存与基础数据** | 物料 / BOM 主数据、多仓库批次库存与锁定数量、库存中心（库存总览、低库存预警、库存流水）、生产线 / 工位、排产班次与工作日历，以及设备主数据维护 |
 | **工艺与路线** | 工艺模板版本管理、工序步骤、参数定义与服务端参数校验；支持发布 / 复制 / 历史维护 |
 | **质量与追溯** | 质检记录（IPQC / FQC / OQC 及历史类型）、待检 / 合格 / 不合格 / 返工流转、报工不良自动生成质检记录、SN 正向追溯，以及基于 Western Electric 规则与过程能力指数的 SPC 统计过程控制 |
-| **工业物联网与 3D 孪生** | .NET 8 网关通过 MQTT（EMQX）+ Kafka 接入设备数据，WebSocket 实时推送，InfluxDB 存储历史时序；Three.js 构建 3D 工厂与设备数字孪生，实时展示状态 / 转速 / 温度 / 利用率 |
+| **工业物联网与 3D 孪生** | .NET 8 网关支持 MQTT（EMQX）以及内置 Modbus TCP / OPC UA / SECS-GEM（HSMS-SS）协议适配器并统一转发 Kafka，WebSocket 实时推送，InfluxDB 存储历史时序；Three.js 构建 3D 工厂与设备数字孪生，实时展示状态 / 转速 / 温度 / 利用率 |
 | **报警中心** | 设备状态变化自动创建与解除报警，分级告警、确认 / 解决 / 删除 / CSV 导出，级别与时段分布图表，支持 AI 根因分析 |
 | **AI 生产助理** | FastAPI 推理服务内置 LightGBM / XGBoost 模型（支持 ONNX 部署），GLM-4 Function Calling Agent、RAG 设备手册检索、会话历史、写操作确认令牌，并为各业务页面提供场景化助理 |
 | **智能工作台** | 系统健康条、实时 KPI 卡片、AI 生产智能洞察、可交互 3D 工厂总览、设备转速对比、状态分布与设备横向状态条一屏呈现 |
@@ -170,7 +170,7 @@ flowchart TB
     end
 
     subgraph EDGE["设备接入层"]
-        GW[".NET 8 设备网关 :5000<br/>MQTT → Kafka"]
+        GW[".NET 8 设备网关 :5000<br/>MQTT · Modbus TCP · OPC UA · SECS/GEM → Kafka"]
         DEV["CNC · PLC · 机器人 · 传感器"]
         SIM["WPF 设备模拟器"]
     end
@@ -225,7 +225,7 @@ flowchart TB
 | **后端** | Java 17 · Spring Boot 3.3.13 · Spring Cloud 2023.0.6 · Spring Cloud Gateway · MyBatis-Plus 3.5.19 · Knife4j |
 | **数据与消息** | MySQL 8.0 · Redis 7 · InfluxDB 2.7 · Kafka 7.5 · Zookeeper · EMQX 5.8 |
 | **AI 服务** | Python 3.12 · FastAPI 0.115 · LightGBM 4.5 · XGBoost 2.1 · ONNX Runtime · GLM-4 Function Calling · RAG（TF-IDF） |
-| **设备接入** | .NET 8 · MQTT · Kafka · WPF 设备模拟器 |
+| **设备接入** | .NET 8 · MQTT · Modbus TCP · OPC UA · SECS/GEM（HSMS-SS）· Kafka · WPF 设备模拟器 |
 | **DevOps** | Docker Compose · GitHub Actions CI · 跨平台 Node.js 开发启动器 |
 
 ---
@@ -241,9 +241,9 @@ flowchart TB
 | `mes-quality` | `8084` | 质检记录、合格 / 不合格 / 返工、质量追溯与 SPC 分析 |
 | `mes-dashboard` | `8085` | 设备状态、WebSocket 推送、时序历史、报警中心、BOM / 物料 / 生产线 / 工位、OEE 报表 |
 | `mes-ai-service` | `8087` | 故障 / 质量 / 产能 / 能耗预测、SPC、LLM 对话、AI Agent 工具调用与知识库 |
-| `mes-device-gateway` | `5000` | .NET 8 MQTT 订阅 → Kafka 转发网关 |
+| `mes-device-gateway` | `5000` | .NET 8 设备网关：MQTT 订阅 + Modbus TCP / OPC UA / SECS-GEM 适配器 → Kafka 转发，内置可复用边缘配置模板 |
 | `mes-frontend` | `3000` | Vue 3 单页应用，内置 3D 数字孪生与中英文双语界面 |
-| `mes-device-simulator-wpf` | — | Windows WPF 设备模拟器：批量设备、场景预设、实时曲线、HTTP / MQTT 双通道上报 |
+| `mes-device-simulator-wpf` | — | Windows WPF 设备模拟器：批量设备、场景预设、实时曲线、HTTP / MQTT 上报与本地 Modbus TCP / HSMS-SS 协议端点 |
 
 <details>
 <summary><b>项目结构</b></summary>
@@ -259,8 +259,8 @@ virtual-path-mes/
 ├── mes-quality/                    # 质检、追溯与 SPC (8084)
 ├── mes-dashboard/                  # 设备、报警、BOM、物料、OEE 与 WebSocket (8085)
 ├── mes-ai-service/                 # FastAPI 预测、LLM 与 AI Agent 服务 (8087)
-├── mes-device-gateway/             # .NET 8 MQTT → Kafka 设备网关 (5000)
-├── mes-device-simulator-wpf/       # WPF 设备模拟器
+├── mes-device-gateway/             # .NET 8 设备网关：MQTT + Modbus TCP / OPC UA / SECS-GEM → Kafka (5000)
+├── mes-device-simulator-wpf/       # WPF 设备模拟器 + 抽取的模拟核心（含 Modbus / HSMS 端点）
 ├── mes-frontend/                   # Vue 3 + TypeScript 前端 (3000)
 │   └── src/i18n/                   # vue-i18n 初始化与英文词典
 ├── sql/                            # init.sql + 幂等 V*.sql 迁移脚本（至 V21）

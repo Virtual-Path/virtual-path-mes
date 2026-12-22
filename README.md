@@ -70,7 +70,7 @@ The platform ships with a complete bilingual experience (**English / 简体中�
 | **Inventory & Master Data** | Material / BOM master data, multi-warehouse batch stock with locked quantities, inventory center with overview, low-stock alerts and transaction ledger, production lines / workstations, scheduling shifts & work calendar, and device master CRUD |
 | **Process & Routing** | Process templates with versioning, operation steps, parameter definitions and server-side parameter validation; publish / copy / edit history |
 | **Quality & Traceability** | Inspection records (IPQC / FQC / OQC plus legacy types), pending / pass / fail / rework flows, automatic defect records from reports, forward traceability by SN, and SPC with Western Electric rules and process capability indices |
-| **Industrial IoT & 3D Twin** | MQTT (EMQX) + Kafka ingestion through a .NET 8 gateway, WebSocket push, InfluxDB time-series history, Three.js 3D factory and equipment digital twin, live status / speed / temperature / utilization |
+| **Industrial IoT & 3D Twin** | MQTT (EMQX) plus built-in Modbus TCP / OPC UA / SECS-GEM (HSMS-SS) protocol adapters in the .NET 8 gateway, forwarding to Kafka; WebSocket push, InfluxDB time-series history, Three.js 3D factory and equipment digital twin, live status / speed / temperature / utilization |
 | **Alarm Center** | Device state changes automatically create and resolve alarms, tiered alert levels, acknowledge / resolve / delete / CSV export, level & time-slot charts, AI root-cause analysis |
 | **AI Production Assistant** | FastAPI inference service with LightGBM / XGBoost models (ONNX-ready), GLM-4 function-calling Agent, RAG device-manual search, conversation history, confirmation tokens for write tools, and page-aware assistants in every module |
 | **Insightful Dashboard** | Executive overview with system health strip, live KPI cards, AI production insights, interactive 3D factory overview, device speed comparison, status distribution and a horizontal device strip |
@@ -170,7 +170,7 @@ flowchart TB
     end
 
     subgraph EDGE["Device Edge"]
-        GW[".NET 8 Device Gateway :5000<br/>MQTT → Kafka"]
+        GW[".NET 8 Device Gateway :5000<br/>MQTT · Modbus TCP · OPC UA · SECS/GEM → Kafka"]
         DEV["CNC · PLC · Robots · Sensors"]
         SIM["WPF Device Simulator"]
     end
@@ -225,7 +225,7 @@ flowchart TB
 | **Backend** | Java 17 · Spring Boot 3.3.13 · Spring Cloud 2023.0.6 · Spring Cloud Gateway · MyBatis-Plus 3.5.19 · Knife4j |
 | **Data & Messaging** | MySQL 8.0 · Redis 7 · InfluxDB 2.7 · Kafka 7.5 · Zookeeper · EMQX 5.8 |
 | **AI Service** | Python 3.12 · FastAPI 0.115 · LightGBM 4.5 · XGBoost 2.1 · ONNX Runtime · GLM-4 function calling · RAG (TF-IDF) |
-| **Device Edge** | .NET 8 · MQTT · Kafka · WPF device simulator |
+| **Device Edge** | .NET 8 · MQTT · Modbus TCP · OPC UA · SECS/GEM (HSMS-SS) · Kafka · WPF device simulator |
 | **DevOps** | Docker Compose · GitHub Actions CI · cross-platform Node.js dev launcher |
 
 ---
@@ -241,9 +241,9 @@ flowchart TB
 | `mes-quality` | `8084` | Inspection records, pass / fail / rework, quality traceability and SPC analysis |
 | `mes-dashboard` | `8085` | Device status, WebSocket push, telemetry history, alarm center, BOM / material / production lines / workstations, OEE reports |
 | `mes-ai-service` | `8087` | Failure / quality / capacity / energy prediction, SPC, LLM chat, AI Agent with tool calling and knowledge base |
-| `mes-device-gateway` | `5000` | .NET 8 MQTT subscriber → Kafka producer |
+| `mes-device-gateway` | `5000` | .NET 8 gateway: MQTT subscriber + Modbus TCP / OPC UA / SECS-GEM adapters → Kafka producer, with reusable edge config templates |
 | `mes-frontend` | `3000` | Vue 3 single-page application with 3D digital twin and bilingual UI |
-| `mes-device-simulator-wpf` | — | Windows WPF simulator with batch devices, scenarios, real-time curves and HTTP / MQTT reporting |
+| `mes-device-simulator-wpf` | — | Windows WPF simulator with batch devices, scenarios, real-time curves, HTTP / MQTT reporting and local Modbus TCP / HSMS-SS protocol endpoints |
 
 <details>
 <summary><b>Project Structure</b></summary>
@@ -259,8 +259,8 @@ virtual-path-mes/
 ├── mes-quality/                    # Quality inspection, traceability & SPC (8084)
 ├── mes-dashboard/                  # Devices, alarms, BOM, materials, OEE & WebSocket (8085)
 ├── mes-ai-service/                 # FastAPI prediction, LLM & AI Agent service (8087)
-├── mes-device-gateway/             # .NET 8 MQTT → Kafka device gateway (5000)
-├── mes-device-simulator-wpf/       # WPF device simulator
+├── mes-device-gateway/             # .NET 8 device gateway: MQTT + Modbus TCP / OPC UA / SECS-GEM → Kafka (5000)
+├── mes-device-simulator-wpf/       # WPF device simulator + extracted simulation core with Modbus / HSMS endpoints
 ├── mes-frontend/                   # Vue 3 + TypeScript frontend (3000)
 │   └── src/i18n/                   # vue-i18n setup and EN dictionaries
 ├── sql/                            # init.sql + idempotent V*.sql migrations (through V21)

@@ -42,7 +42,7 @@ virtual-path-mes/
 |------|----------|------|
 | Frontend | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 / Vite 6 |
 | Backend | Java 17 + Spring Boot + Spring Cloud + MyBatis-Plus | Spring Boot 3.3.13 / Cloud 2023.0.6 |
-| Device access | .NET 8 + MQTT + Kafka | .NET 8 |
+| Device access | .NET 8 + MQTT + Modbus TCP + OPC UA + SECS/GEM (HSMS-SS) + Kafka | .NET 8 |
 | AI service | Python 3.12 + FastAPI + PyMySQL + LightGBM + XGBoost | FastAPI 0.115 |
 | Infrastructure | MySQL 8.0.33 + Redis 7 + Kafka 7.5.0 + EMQX 5.8 | - |
 
@@ -243,14 +243,19 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 |------|------|
 | MqttConsumerService | MQTT consumer service with automatic reconnection |
 | KafkaProducerService | Kafka producer using Channel for asynchronous processing |
-| DataCleanseService | Data cleansing service |
-| GatewayConfig | Gateway configuration class |
+| DataCleanseService | Data cleansing, deduplication and Kafka forwarding shared by MQTT and industrial adapters |
+| IndustrialAdapterHostedService | Runs configured Modbus TCP / OPC UA / SECS-GEM adapters with per-adapter reconnect backoff |
+| Protocol adapters | Modbus TCP (FC01–04), OPC UA NodeId reads and SECS/GEM HSMS-SS S1F3/S1F4 polling |
+| GatewayConfig | Gateway configuration class (MQTT / Kafka / Redis / adapters) |
 
 **Technical features:**
 - Channel<T> high-throughput message queue
 - MQTT automatic reconnection mechanism
 - Kafka idempotent producer
+- Optional industrial protocol adapters driven by `Gateway:Adapters` or `Gateway:AdapterConfigFile`; reusable templates live in `mes-device-gateway/templates/` (see [mes-device-gateway README](../mes-device-gateway/README.md))
+- Adapter runtime status at `GET http://localhost:5000/api/adapters`
 - Health check support
+- .NET test suite: `dotnet test mes-device-gateway/MesDeviceGateway.sln`
 
 ### 5.3 Shared Module (mes-common)
 

@@ -274,6 +274,33 @@ The 3D twin relies on the `mes-dashboard` WebSocket broadcasting device status e
 > MES_PASSWORD='<admin password>' python scripts/device-simulator.py --limit 10
 > ```
 
+### 7.1 Industrial Protocol Adapters
+
+The .NET device gateway can poll field equipment directly alongside MQTT. All adapters are optional, disabled in templates by default, and forward telemetry through the same cleansing / deduplication / Kafka pipeline.
+
+| Protocol | Scope | Configuration entry |
+| --- | --- | --- |
+| Modbus TCP | FC01/02/03/04, UInt16 / Int16 / UInt32 / Int32 / Float32, scaling / offset / word swap | `ModbusTcp` |
+| OPC UA | NodeId reads via official OPC Foundation client, optional username/password and Sign / SignAndEncrypt | `OpcUa` |
+| SECS/GEM | HSMS-SS Active/Passive, Select/Linktest, S1F3/S1F4 status polling | `SecsGem` |
+
+Reusable templates live in [`mes-device-gateway/templates/`](../mes-device-gateway/templates/README.md). Start the gateway with an external template file:
+
+```bash
+cd mes-device-gateway/src/MesDeviceGateway
+Gateway__AdapterConfigFile="../../templates/local-wpf-simulator.json" dotnet run
+```
+
+Or copy adapter objects into `Gateway:Adapters` in `appsettings.json`. After editing hosts / addresses, set `"Enabled": true`. Inject secrets such as OPC UA passwords through environment variables (`Gateway__Adapters__0__OpcUa__Password`) or .NET user-secrets; never commit them to JSON files. Check `GET http://localhost:5000/api/adapters` for connection and poll status.
+
+Security notes:
+
+- Keep MQTT 1883 bound to `127.0.0.1` unless LAN devices require it with TLS / firewall controls.
+- OPC UA `None` security is for evaluation / isolated networks; use `Sign` or `SignAndEncrypt` with trusted certificates in production.
+- The SECS/GEM adapter baseline covers status polling; S6F11 event reports and full GEM host features are not implemented yet.
+
+For local end-to-end testing, the WPF simulator exposes a Modbus TCP slave (default `127.0.0.1:1502`) and a passive HSMS-SS endpoint (default `127.0.0.1:5000`); enable them in its Protocol Simulation panel and use `templates/local-wpf-simulator.json`.
+
 ---
 
 ## 8. Daily Operations

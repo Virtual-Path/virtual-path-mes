@@ -14,6 +14,13 @@ Virtual Path MES - The Virtual Path MES System
 
 ## Unreleased
 
+### Device Connectivity Layer
+
+- **Industrial protocol adapters**: added a config-driven adapter framework to the .NET 8 device gateway with built-in Modbus TCP (FC01/02/03/04, UInt16/Int16/UInt32/Int32/Float32, scaling, offset, word swap), OPC UA (official OPC Foundation client, NodeId reads, username/password and optional Sign / SignAndEncrypt) and SECS/GEM HSMS-SS (Active/Passive, Select/Linktest, S1F3/S1F4 status polling) adapters; telemetry reuses the existing cleansing, deduplication, Redis heartbeat and Kafka pipeline with per-adapter reconnect backoff and `GET /api/adapters` status
+- **Reusable edge gateway templates**: added `mes-device-gateway/templates/` with Modbus TCP PLC, OPC UA cell, SECS/GEM tool, mixed-line and local WPF simulator configurations; `Gateway:AdapterConfigFile` / `Gateway__AdapterConfigFile` loads template files directly, and `Gateway:Adapters` supports inline configuration and environment-variable binding
+- **WPF simulator extraction and protocol endpoints**: extracted `SimulatedDevice`, `SimulationScenario`, the new `DeviceSimulationEngine` and `SimulationSnapshotStore` into cross-platform `MesDeviceSimulator.Core`; added local Modbus TCP slave (default port 1502) and HSMS-SS passive endpoint (default port 5000) with a Protocol Simulation panel in the WPF UI; shared SECS-II / HSMS frame codec moved to `MesDeviceProtocols`
+- **Tests and CI**: added .NET test projects covering Modbus/SECS protocol codecs, fake-server polling, template/config validation, OPC UA value conversion and end-to-end gateway adapters against the simulator core servers; CI now runs device gateway and simulator core tests
+
 ### Repository Cleanup and Open-Source Compliance
 
 - Moved the Docker registry mirror example from root `docker-daemon.json` to `infra/docker/daemon.json`; updated bilingual development documentation, README / CONTRIBUTING repository maps and CODEOWNERS

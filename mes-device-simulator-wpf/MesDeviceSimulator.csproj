@@ -20,4 +20,12 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Remove="MesDeviceSimulator.Core\**\*.cs;MesDeviceSimulator.Core.Tests\**\*.cs" />
+    <None Remove="MesDeviceSimulator.Core\**;MesDeviceSimulator.Core.Tests\**" />
+    <EmbeddedResource Remove="MesDeviceSimulator.Core\**;MesDeviceSimulator.Core.Tests\**" />
+    <Page Remove="MesDeviceSimulator.Core\**;MesDeviceSimulator.Core.Tests\**" />
+    <ProjectReference Include="MesDeviceSimulator.Core\MesDeviceSimulator.Core.csproj" />
+  </ItemGroup>
+
 </Project>

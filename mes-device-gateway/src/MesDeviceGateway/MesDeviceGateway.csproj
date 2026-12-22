@@ -8,8 +8,13 @@
     <Copyright>Copyright (c) 2026 xianshi3 and Virtual Path MES contributors</Copyright>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\MesDeviceProtocols\MesDeviceProtocols.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="MQTTnet" Version="4.3.7.1207" />
     <PackageReference Include="Confluent.Kafka" Version="2.16.0" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.374.158" />
     <PackageReference Include="StackExchange.Redis" Version="2.13.26" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />

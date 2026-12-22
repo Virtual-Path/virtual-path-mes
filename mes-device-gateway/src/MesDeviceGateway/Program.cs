@@ -1,6 +1,7 @@
 using System.Text.Json;
 using MesDeviceGateway.Config;
 using MesDeviceGateway.Extensions;
+using MesDeviceGateway.Services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
@@ -73,7 +74,14 @@ try
     {
         service = "mes-device-gateway",
         health = "/health",
-        liveness = "/health/live"
+        liveness = "/health/live",
+        adapters = "/api/adapters"
+    })).AllowAnonymous();
+
+    // 工业协议适配器运行状态（不包含密码等敏感配置）
+    app.MapGet("/api/adapters", (AdapterStatusRegistry status) => Results.Ok(new
+    {
+        adapters = status.Snapshot()
     })).AllowAnonymous();
 
     // MQTT 凭据为可选项：未配置时以匿名方式连接（EMQX 默认未开启认证时可用）；
@@ -86,10 +94,11 @@ try
             "Gateway__MqttUsername / Gateway__MqttPassword 或 user-secrets 注入凭据。");
     }
 
+    var enabledAdapters = gatewayConfig.Adapters?.Count(adapter => adapter.Enabled) ?? 0;
     Log.Information(
-        "Gateway configuration loaded: Mqtt={MqttServer}:{MqttPort}, Kafka={Kafka}, ChannelBuffer={Buffer}, HealthPort={HealthPort}",
+        "Gateway configuration loaded: Mqtt={MqttServer}:{MqttPort}, Kafka={Kafka}, ChannelBuffer={Buffer}, HealthPort={HealthPort}, Adapters={Adapters}",
         gatewayConfig.MqttServer, gatewayConfig.MqttPort, gatewayConfig.KafkaBootstrapServers,
-        gatewayConfig.ChannelBufferSize, healthPort);
+        gatewayConfig.ChannelBufferSize, healthPort, enabledAdapters);
 
     await app.RunAsync();
 

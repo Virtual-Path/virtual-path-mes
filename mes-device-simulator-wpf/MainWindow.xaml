@@ -421,6 +421,39 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- 协议模拟 -->
+                    <Border x:Name="protocolCard" Background="{DynamicResource ThemeCardBg}" CornerRadius="8" Padding="12" Margin="0,0,0,8" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Ellipse Width="6" Height="6" Fill="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="协议模拟（边缘网关测试）" Style="{StaticResource PanelTitle}"/>
+                            </StackPanel>
+
+                            <CheckBox x:Name="chkModbusSlave" Content="Modbus TCP 从站" IsChecked="False" Foreground="{DynamicResource ThemeText}" FontSize="11" Margin="0,0,0,6"/>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="80"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Modbus 端口" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <TextBox x:Name="modbusPortInput" Text="1502" Style="{StaticResource Input}" Grid.Column="1" HorizontalContentAlignment="Center"/>
+                            </Grid>
+
+                            <CheckBox x:Name="chkSecsSlave" Content="SECS/GEM HSMS 被动端" IsChecked="False" Foreground="{DynamicResource ThemeText}" FontSize="11" Margin="0,0,0,6"/>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="80"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="HSMS 端口" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <TextBox x:Name="secsPortInput" Text="5000" Style="{StaticResource Input}" Grid.Column="1" HorizontalContentAlignment="Center"/>
+                            </Grid>
+
+                            <Button x:Name="btnProtocolApply" Content="应用协议模拟" Style="{StaticResource Btn}" Click="BtnProtocolApply_Click"/>
+                            <TextBlock x:Name="txtProtocolStatus" Text="协议模拟未启动" Style="{StaticResource Lbl}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+
                     <!-- 设备列表 -->
                     <Border x:Name="deviceCard" Background="{DynamicResource ThemeCardBg}" CornerRadius="8" Padding="12" Margin="0,0,0,8" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
                         <StackPanel>

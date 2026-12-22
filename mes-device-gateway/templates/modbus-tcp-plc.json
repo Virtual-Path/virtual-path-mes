@@ -1,0 +1,59 @@
+[
+  {
+    "Id": "modbus-line1-plc",
+    "Protocol": "modbus-tcp",
+    "Enabled": false,
+    "DeviceId": "DEV-PLC-001",
+    "DeviceName": "Line 1 Main PLC",
+    "PollIntervalMs": 2000,
+    "TimeoutMs": 2000,
+    "ModbusTcp": {
+      "Host": "192.168.1.10",
+      "Port": 502,
+      "UnitId": 1,
+      "RegisterType": "HoldingRegister",
+      "Metrics": [
+        {
+          "Name": "temperature",
+          "Address": "40001",
+          "DataType": "Int16",
+          "Scale": 0.1,
+          "Offset": 0,
+          "Unit": "°C"
+        },
+        {
+          "Name": "speed",
+          "Address": "40002",
+          "DataType": "UInt16",
+          "Scale": 1,
+          "Offset": 0,
+          "Unit": "rpm"
+        },
+        {
+          "Name": "pressure",
+          "Address": "40003",
+          "DataType": "UInt16",
+          "Scale": 0.01,
+          "Offset": 0,
+          "Unit": "MPa"
+        },
+        {
+          "Name": "power",
+          "Address": "40004",
+          "DataType": "UInt16",
+          "Scale": 0.1,
+          "Offset": 0,
+          "Unit": "kW"
+        },
+        {
+          "Name": "running",
+          "Address": "00001",
+          "DataType": "UInt16",
+          "Scale": 1,
+          "Offset": 0,
+          "Unit": "bool"
+        }
+      ]
+    }
+  }
+]

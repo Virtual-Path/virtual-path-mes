@@ -1,0 +1,50 @@
+[
+  {
+    "Id": "secs-gem-etch-01",
+    "Protocol": "secs-gem",
+    "Enabled": false,
+    "DeviceId": "DEV-SECS-001",
+    "DeviceName": "Etch Tool 01",
+    "PollIntervalMs": 5000,
+    "TimeoutMs": 5000,
+    "SecsGem": {
+      "Host": "192.168.1.30",
+      "Port": 5000,
+      "SessionId": 0,
+      "Mode": "Active",
+      "T3Ms": 45000,
+      "T5Ms": 10000,
+      "T6Ms": 5000,
+      "Metrics": [
+        {
+          "Name": "temperature",
+          "Svid": 1001,
+          "Scale": 0.1,
+          "Offset": 0,
+          "Unit": "°C"
+        },
+        {
+          "Name": "speed",
+          "Svid": 1002,
+          "Scale": 1,
+          "Offset": 0,
+          "Unit": "rpm"
+        },
+        {
+          "Name": "pressure",
+          "Svid": 1003,
+          "Scale": 0.01,
+          "Offset": 0,
+          "Unit": "Torr"
+        },
+        {
+          "Name": "power",
+          "Svid": 1004,
+          "Scale": 0.1,
+          "Offset": 0,
+          "Unit": "kW"
+        }
+      ]
+    }
+  }
+]

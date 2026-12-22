@@ -39,8 +39,9 @@
 | [mes-common/README.zh-CN.md](../mes-common/README.zh-CN.md) | [README.md](../mes-common/README.md) | 公共模块（安全 / 结果 / 实体） |
 | [mes-frontend/README.zh-CN.md](../mes-frontend/README.zh-CN.md) | [README.md](../mes-frontend/README.md) | 前端应用（Vue 3 + TypeScript + i18n） |
 | [mes-ai-service/README.zh-CN.md](../mes-ai-service/README.zh-CN.md) | [README.md](../mes-ai-service/README.md) | AI 服务（预测 / LLM / AI Agent / RAG） |
-| [mes-device-gateway/README.zh-CN.md](../mes-device-gateway/README.zh-CN.md) | [README.md](../mes-device-gateway/README.md) | .NET 8 设备数据网关 |
-| [mes-device-simulator-wpf/README.zh-CN.md](../mes-device-simulator-wpf/README.zh-CN.md) | [README.md](../mes-device-simulator-wpf/README.md) | WPF 设备模拟器说明 |
+| [mes-device-gateway/README.zh-CN.md](../mes-device-gateway/README.zh-CN.md) | [README.md](../mes-device-gateway/README.md) | .NET 8 设备网关（MQTT + Modbus TCP / OPC UA / SECS-GEM 适配器） |
+| [mes-device-gateway/templates/README.zh-CN.md](../mes-device-gateway/templates/README.zh-CN.md) | [README.md](../mes-device-gateway/templates/README.md) | 可复用边缘网关模板（Modbus TCP / OPC UA / SECS-GEM / WPF 本地测试） |
+| [mes-device-simulator-wpf/README.zh-CN.md](../mes-device-simulator-wpf/README.zh-CN.md) | [README.md](../mes-device-simulator-wpf/README.md) | WPF 设备模拟器与抽取的模拟核心（含 Modbus TCP / HSMS 端点） |
 | [sql/README.zh-CN.md](../sql/README.zh-CN.md) | [README.md](../sql/README.md) | 数据库脚本（`init.sql` + 迁移） |
 | [scripts/README.zh-CN.md](../scripts/README.zh-CN.md) | [README.md](../scripts/README.md) | 一键开发启动器与 CI 冒烟脚本 |
 

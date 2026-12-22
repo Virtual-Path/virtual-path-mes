@@ -132,7 +132,9 @@ updates:
   - package-ecosystem: "nuget"
     directories:
       - "/mes-device-gateway/src/MesDeviceGateway"
+      - "/mes-device-gateway/tests/MesDeviceGateway.Tests"
       - "/mes-device-simulator-wpf"
+      - "/mes-device-simulator-wpf/MesDeviceSimulator.Core.Tests"
     schedule:
       interval: "monthly"
       time: "09:00"

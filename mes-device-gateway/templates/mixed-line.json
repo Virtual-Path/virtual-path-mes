@@ -1,0 +1,69 @@
+[
+  {
+    "Id": "modbus-line1-plc",
+    "Protocol": "modbus-tcp",
+    "Enabled": false,
+    "DeviceId": "DEV-PLC-001",
+    "DeviceName": "Line 1 Main PLC",
+    "PollIntervalMs": 2000,
+    "TimeoutMs": 2000,
+    "ModbusTcp": {
+      "Host": "192.168.1.10",
+      "Port": 502,
+      "UnitId": 1,
+      "RegisterType": "HoldingRegister",
+      "Metrics": [
+        { "Name": "temperature", "Address": "40001", "DataType": "Int16", "Scale": 0.1, "Unit": "°C" },
+        { "Name": "speed", "Address": "40002", "DataType": "UInt16", "Scale": 1, "Unit": "rpm" },
+        { "Name": "pressure", "Address": "40003", "DataType": "UInt16", "Scale": 0.01, "Unit": "MPa" },
+        { "Name": "power", "Address": "40004", "DataType": "UInt16", "Scale": 0.1, "Unit": "kW" }
+      ]
+    }
+  },
+  {
+    "Id": "opcua-cell1-cnc",
+    "Protocol": "opc-ua",
+    "Enabled": false,
+    "DeviceId": "DEV-CNC-001",
+    "DeviceName": "Cell 1 CNC",
+    "PollIntervalMs": 2000,
+    "TimeoutMs": 3000,
+    "OpcUa": {
+      "EndpointUrl": "opc.tcp://192.168.1.20:4840",
+      "SecurityMode": "None",
+      "SecurityPolicy": "None",
+      "ApplicationName": "Virtual Path MES Device Gateway",
+      "SessionTimeoutMs": 30000,
+      "Metrics": [
+        { "Name": "temperature", "NodeId": "ns=2;s=Cell1.CNC.Temperature", "Scale": 1, "Unit": "°C" },
+        { "Name": "speed", "NodeId": "ns=2;s=Cell1.CNC.Speed", "Scale": 1, "Unit": "rpm" },
+        { "Name": "pressure", "NodeId": "ns=2;s=Cell1.CNC.Pressure", "Scale": 1, "Unit": "MPa" },
+        { "Name": "power", "NodeId": "ns=2;s=Cell1.CNC.Power", "Scale": 1, "Unit": "kW" }
+      ]
+    }
+  },
+  {
+    "Id": "secs-gem-etch-01",
+    "Protocol": "secs-gem",
+    "Enabled": false,
+    "DeviceId": "DEV-SECS-001",
+    "DeviceName": "Etch Tool 01",
+    "PollIntervalMs": 5000,
+    "TimeoutMs": 5000,
+    "SecsGem": {
+      "Host": "192.168.1.30",
+      "Port": 5000,
+      "SessionId": 0,
+      "Mode": "Active",
+      "T3Ms": 45000,
+      "T5Ms": 10000,
+      "T6Ms": 5000,
+      "Metrics": [
+        { "Name": "temperature", "Svid": 1001, "Scale": 0.1, "Unit": "°C" },
+        { "Name": "speed", "Svid": 1002, "Scale": 1, "Unit": "rpm" },
+        { "Name": "pressure", "Svid": 1003, "Scale": 0.01, "Unit": "Torr" },
+        { "Name": "power", "Svid": 1004, "Scale": 0.1, "Unit": "kW" }
+      ]
+    }
+  }
+]

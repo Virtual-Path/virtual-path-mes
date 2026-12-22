@@ -1,4 +1,4 @@
-namespace MESDeviceSimulator;
+namespace MESDeviceSimulator.Core;
 
 /// <summary>
 /// 模拟场景预设：一键切换设备运行态势

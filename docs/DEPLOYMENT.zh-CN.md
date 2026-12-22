@@ -274,6 +274,33 @@ sudo nginx -t && sudo systemctl reload nginx
 > MES_PASSWORD='<管理员密码>' python scripts/device-simulator.py --limit 10
 > ```
 
+### 7.1 工业协议适配器
+
+.NET 设备网关除 MQTT 外可直接轮询现场设备。所有适配器均为可选功能，模板默认禁用，并复用同一套清洗 / 去重 / Kafka 转发管道。
+
+| 协议 | 范围 | 配置节点 |
+| --- | --- | --- |
+| Modbus TCP | 功能码 01/02/03/04，UInt16 / Int16 / UInt32 / Int32 / Float32，缩放 / 偏移 / 字序交换 | `ModbusTcp` |
+| OPC UA | 官方 OPC Foundation 客户端 NodeId 读取，可选用户名密码与 Sign / SignAndEncrypt | `OpcUa` |
+| SECS/GEM | HSMS-SS Active/Passive、Select/Linktest、S1F3/S1F4 状态轮询 | `SecsGem` |
+
+可复用模板位于 [`mes-device-gateway/templates/`](../mes-device-gateway/templates/README.zh-CN.md)。通过外部模板文件启动网关：
+
+```bash
+cd mes-device-gateway/src/MesDeviceGateway
+Gateway__AdapterConfigFile="../../templates/local-wpf-simulator.json" dotnet run
+```
+
+或将适配器对象复制到 `appsettings.json` 的 `Gateway:Adapters`。修改主机 / 地址后将 `"Enabled"` 设为 `true`。OPC UA 密码等敏感信息请通过环境变量（`Gateway__Adapters__0__OpcUa__Password`）或 .NET user-secrets 注入，切勿写入 JSON 文件。访问 `GET http://localhost:5000/api/adapters` 查看连接与轮询状态。
+
+安全说明：
+
+- MQTT 1883 默认仅绑定 `127.0.0.1`，除非局域网设备接入并启用 TLS / 防火墙控制。
+- OPC UA `None` 安全模式仅适用于评估或隔离网络；生产环境请使用 `Sign` / `SignAndEncrypt` 并信任证书。
+- SECS/GEM 适配器基线覆盖状态轮询；暂未实现 S6F11 事件报告与完整 GEM Host 功能。
+
+本地端到端测试：WPF 模拟器提供 Modbus TCP 从站（默认 `127.0.0.1:1502`）与 HSMS-SS 被动端（默认 `127.0.0.1:5000`），在其「协议模拟」面板启用后配合 `templates/local-wpf-simulator.json` 使用。
+
 ---
 
 ## 8. 日常运维

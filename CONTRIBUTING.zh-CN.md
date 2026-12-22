@@ -19,7 +19,7 @@
 | `mes-common/` | 公共 Java 实体、统一返回、安全组件与 MyBatis-Plus Mapper |
 | `mes-gateway/`、`mes-auth/`、`mes-workorder/`、`mes-process/`、`mes-quality/`、`mes-dashboard/` | Spring Cloud 微服务 |
 | `mes-ai-service/` | FastAPI 预测、LLM、Agent 与规则/LLM 表单检查服务（`tests/` 为 pytest 测试） |
-| `mes-device-gateway/`、`mes-device-simulator-wpf/` | .NET 8 MQTT/Kafka 设备网关与 WPF 模拟器 |
+| `mes-device-gateway/`、`mes-device-simulator-wpf/` | .NET 8 设备网关（MQTT + Modbus TCP / OPC UA / SECS-GEM 适配器与可复用模板）与 WPF 模拟器（抽取的模拟核心 + Modbus TCP / HSMS-SS 端点） |
 | `sql/` | 权威 `init.sql` 与带编号的幂等迁移脚本（`V*.sql`） |
 | `scripts/` | 跨平台开发启动器（`dev.mjs`）、无头设备模拟器（`device-simulator.py`）、CI 冒烟脚本与文档检查器（`check-docs.mjs`） |
 | `infra/` | EMQX 认证 / ACL 配置与 Docker 镜像加速示例 |

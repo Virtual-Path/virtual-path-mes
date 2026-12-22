@@ -42,7 +42,7 @@ virtual-path-mes/
 |------|----------|------|
 | 前端 | Vue 3 + TypeScript + Element Plus + ECharts + Three.js | Vue 3.5 / Vite 6 |
 | 后端 | Java 17 + Spring Boot + Spring Cloud + MyBatis-Plus | Spring Boot 3.3.13 / Cloud 2023.0.6 |
-| 设备接入 | .NET 8 + MQTT + Kafka | .NET 8 |
+| 设备接入 | .NET 8 + MQTT + Modbus TCP + OPC UA + SECS/GEM（HSMS-SS）+ Kafka | .NET 8 |
 | AI服务 | Python 3.12 + FastAPI + PyMySQL + LightGBM + XGBoost | FastAPI 0.115 |
 | 基础设施 | MySQL 8.0.33 + Redis 7 + Kafka 7.5.0 + EMQX 5.8 | - |
 
@@ -241,16 +241,21 @@ npm run dev
 
 | 组件 | 说明 |
 |------|------|
-| MqttConsumerService | MQTT消费服务，支持自动重连 |
-| KafkaProducerService | Kafka生产者，使用Channel异步处理 |
-| DataCleanseService | 数据清洗服务 |
-| GatewayConfig | 网关配置类 |
+| MqttConsumerService | MQTT 消费服务，支持自动重连 |
+| KafkaProducerService | Kafka 生产者，使用 Channel 异步处理 |
+| DataCleanseService | MQTT 与工业协议适配器共用的数据清洗、去重与 Kafka 转发 |
+| IndustrialAdapterHostedService | 运行配置的 Modbus TCP / OPC UA / SECS-GEM 适配器，支持每适配器独立重连退避 |
+| Protocol adapters | Modbus TCP（功能码 01–04）、OPC UA NodeId 读取与 SECS/GEM HSMS-SS S1F3/S1F4 轮询 |
+| GatewayConfig | 网关配置类（MQTT / Kafka / Redis / 适配器） |
 
 **技术特点：**
 - Channel<T> 高吞吐量消息队列
 - MQTT 自动重连机制
 - Kafka 幂等生产者
+- 可选工业协议适配器由 `Gateway:Adapters` 或 `Gateway:AdapterConfigFile` 驱动；可复用模板位于 `mes-device-gateway/templates/`（详见 [mes-device-gateway README](../mes-device-gateway/README.zh-CN.md)）
+- 适配器运行状态接口 `GET http://localhost:5000/api/adapters`
 - 健康检查支持
+- .NET 测试套件：`dotnet test mes-device-gateway/MesDeviceGateway.sln`
 
 ### 5.3 公共模块 (mes-common)
 

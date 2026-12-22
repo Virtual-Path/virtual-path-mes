@@ -1,4 +1,5 @@
 using MesDeviceGateway.Config;
+using MesDeviceGateway.Protocols;
 using MesDeviceGateway.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +26,17 @@ public static class ServiceCollectionExtensions
     {
         // 配置
         services.Configure<GatewayConfig>(configuration.GetSection("Gateway"));
-        services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<GatewayConfig>>().Value);
+        services.AddSingleton(resolver =>
+        {
+            var config = resolver.GetRequiredService<IOptions<GatewayConfig>>().Value;
+            if (!string.IsNullOrWhiteSpace(config.AdapterConfigFile))
+            {
+                var loaded = AdapterConfigLoader.LoadFile(config.AdapterConfigFile);
+                config.Adapters = (config.Adapters ?? new List<AdapterConfig>()).Concat(loaded).ToList();
+            }
+
+            return config;
+        });
 
         // 核心服务：DataCleanseService 持有去重缓存与维护定时器，
         // 其依赖 KafkaProducerService 同为单例，因此按单例注册即可，无需每条消息开作用域。
@@ -44,6 +55,11 @@ public static class ServiceCollectionExtensions
         // MQTT 消费者：同样注册为单例 + 宿主服务，以便健康检查读取连接状态
         services.AddSingleton<MqttConsumerService>();
         services.AddHostedService(provider => provider.GetRequiredService<MqttConsumerService>());
+
+        // 工业协议适配器（Modbus TCP / OPC UA / SECS-GEM）：由配置驱动，未配置时自动跳过
+        services.AddSingleton<AdapterStatusRegistry>();
+        services.AddSingleton<IndustrialAdapterHostedService>();
+        services.AddHostedService(provider => provider.GetRequiredService<IndustrialAdapterHostedService>());
 
         return services;
     }

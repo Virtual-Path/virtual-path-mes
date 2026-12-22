@@ -80,4 +80,15 @@ public class GatewayConfig
     /// 设备心跳TTL秒数（超过该时间未上报视为离线）
     /// </summary>
     public int DeviceHeartbeatTtlSeconds { get; set; } = 90;
+
+    /// <summary>
+    /// 可选：外部协议适配器模板 JSON 文件路径（相对工作目录或绝对路径）。
+    /// 文件内容为适配器数组或 { "Adapters": [...] }，加载后会与内联 Adapters 合并。
+    /// </summary>
+    public string AdapterConfigFile { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 工业协议适配器列表（Modbus TCP / OPC UA / SECS-GEM），也可通过 Gateway__Adapters__0__* 环境变量注入。
+    /// </summary>
+    public List<AdapterConfig> Adapters { get; set; } = new();
 }

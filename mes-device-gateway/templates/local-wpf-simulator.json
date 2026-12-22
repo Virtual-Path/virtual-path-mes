@@ -1,0 +1,48 @@
+[
+  {
+    "Id": "local-wpf-modbus",
+    "Protocol": "modbus-tcp",
+    "Enabled": false,
+    "DeviceId": "DEV-SIM-MB-001",
+    "DeviceName": "WPF Simulator Modbus Device",
+    "PollIntervalMs": 2000,
+    "TimeoutMs": 1500,
+    "ModbusTcp": {
+      "Host": "127.0.0.1",
+      "Port": 1502,
+      "UnitId": 1,
+      "RegisterType": "HoldingRegister",
+      "Metrics": [
+        { "Name": "temperature", "Address": "40001", "DataType": "Int16", "Scale": 0.1, "Unit": "°C" },
+        { "Name": "speed", "Address": "40002", "DataType": "UInt16", "Scale": 1, "Unit": "rpm" },
+        { "Name": "pressure", "Address": "40003", "DataType": "UInt16", "Scale": 0.01, "Unit": "MPa" },
+        { "Name": "power", "Address": "40004", "DataType": "UInt16", "Scale": 0.1, "Unit": "kW" },
+        { "Name": "running", "Address": "00001", "DataType": "UInt16", "Scale": 1, "Unit": "bool" }
+      ]
+    }
+  },
+  {
+    "Id": "local-wpf-secs-gem",
+    "Protocol": "secs-gem",
+    "Enabled": false,
+    "DeviceId": "DEV-SIM-SECS-001",
+    "DeviceName": "WPF Simulator SECS/GEM Equipment",
+    "PollIntervalMs": 2000,
+    "TimeoutMs": 3000,
+    "SecsGem": {
+      "Host": "127.0.0.1",
+      "Port": 5000,
+      "SessionId": 0,
+      "Mode": "Active",
+      "T3Ms": 5000,
+      "T5Ms": 5000,
+      "T6Ms": 5000,
+      "Metrics": [
+        { "Name": "temperature", "Svid": 1001, "Scale": 0.1, "Unit": "°C" },
+        { "Name": "speed", "Svid": 1002, "Scale": 1, "Unit": "rpm" },
+        { "Name": "pressure", "Svid": 1003, "Scale": 0.01, "Unit": "MPa" },
+        { "Name": "power", "Svid": 1004, "Scale": 0.1, "Unit": "kW" }
+      ]
+    }
+  }
+]

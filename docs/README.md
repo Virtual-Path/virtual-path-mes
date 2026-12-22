@@ -39,8 +39,9 @@
 | [mes-common/README.md](../mes-common/README.md) | [README.zh-CN.md](../mes-common/README.zh-CN.md) | Shared entities, security, result wrappers and utilities |
 | [mes-frontend/README.md](../mes-frontend/README.md) | [README.zh-CN.md](../mes-frontend/README.zh-CN.md) | Vue 3 + TypeScript + i18n frontend application |
 | [mes-ai-service/README.md](../mes-ai-service/README.md) | [README.zh-CN.md](../mes-ai-service/README.zh-CN.md) | AI service: prediction, LLM, AI Agent and RAG |
-| [mes-device-gateway/README.md](../mes-device-gateway/README.md) | [README.zh-CN.md](../mes-device-gateway/README.zh-CN.md) | .NET 8 device gateway |
-| [mes-device-simulator-wpf/README.md](../mes-device-simulator-wpf/README.md) | [README.zh-CN.md](../mes-device-simulator-wpf/README.zh-CN.md) | WPF device simulator |
+| [mes-device-gateway/README.md](../mes-device-gateway/README.md) | [README.zh-CN.md](../mes-device-gateway/README.zh-CN.md) | .NET 8 device gateway with MQTT + Modbus TCP / OPC UA / SECS-GEM adapters |
+| [mes-device-gateway/templates/README.md](../mes-device-gateway/templates/README.md) | [README.zh-CN.md](../mes-device-gateway/templates/README.zh-CN.md) | Reusable edge gateway templates (Modbus TCP / OPC UA / SECS-GEM / WPF local test) |
+| [mes-device-simulator-wpf/README.md](../mes-device-simulator-wpf/README.md) | [README.zh-CN.md](../mes-device-simulator-wpf/README.zh-CN.md) | WPF device simulator and extracted core with Modbus TCP / HSMS endpoints |
 | [sql/README.md](../sql/README.md) | [README.zh-CN.md](../sql/README.zh-CN.md) | Database scripts (`init.sql` + migrations) |
 | [scripts/README.md](../scripts/README.md) | [README.zh-CN.md](../scripts/README.zh-CN.md) | One-command dev launcher and CI smoke scripts |
 

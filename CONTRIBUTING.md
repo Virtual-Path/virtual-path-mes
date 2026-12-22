@@ -19,7 +19,7 @@ Welcome to contribute code to Virtual Path MES! Please read the following guide 
 | `mes-common/` | Shared Java entities, result wrappers, security and MyBatis-Plus mappers |
 | `mes-gateway/`, `mes-auth/`, `mes-workorder/`, `mes-process/`, `mes-quality/`, `mes-dashboard/` | Spring Cloud microservices |
 | `mes-ai-service/` | FastAPI inference, LLM, Agent and rule/LLM form-check service (`tests/` contains pytest suites) |
-| `mes-device-gateway/`, `mes-device-simulator-wpf/` | .NET 8 MQTT/Kafka device gateway and WPF simulator |
+| `mes-device-gateway/`, `mes-device-simulator-wpf/` | .NET 8 device gateway (MQTT + Modbus TCP / OPC UA / SECS-GEM adapters, reusable templates) and WPF simulator (extracted simulation core + Modbus TCP / HSMS-SS endpoints) |
 | `sql/` | Authoritative `init.sql` plus numbered idempotent migrations (`V*.sql`) |
 | `scripts/` | Cross-platform dev launcher (`dev.mjs`), headless device simulator (`device-simulator.py`), CI smoke script and documentation checker (`check-docs.mjs`) |
 | `infra/` | EMQX authentication / ACL configuration and Docker registry mirror example |

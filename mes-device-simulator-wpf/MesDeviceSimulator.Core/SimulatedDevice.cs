@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace MESDeviceSimulator;
+namespace MESDeviceSimulator.Core;
 
 /// <summary>
 /// 模拟设备（支持批量模拟：每台设备独立参数 + 个体随机偏移 + UI实时刷新）

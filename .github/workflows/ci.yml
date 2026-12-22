@@ -129,6 +129,24 @@ jobs:
       - name: Run AI service tests
         run: python -m pytest mes-ai-service/tests -q
 
+  device-gateway:
+    name: Device gateway & simulator core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Test device gateway protocol adapters
+        run: dotnet test mes-device-gateway/MesDeviceGateway.sln -v minimal
+
+      - name: Test simulator core protocol endpoints
+        run: dotnet test mes-device-simulator-wpf/MesDeviceSimulator.Core.Tests/MesDeviceSimulator.Core.Tests.csproj -v minimal
+
   # 真实启动后端服务验证（防止"编译通过但运行时挂掉"，例如依赖缺失、Bean 初始化失败、权限链断裂）
   # 注：mes-dashboard 依赖 InfluxDB/Kafka，未纳入本次冒烟
   smoke:

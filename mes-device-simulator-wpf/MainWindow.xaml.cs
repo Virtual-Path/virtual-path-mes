@@ -9,6 +9,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MQTTnet;
 using MQTTnet.Client;
+using MESDeviceSimulator.Core;
 using Newtonsoft.Json;
 
 namespace MESDeviceSimulator;
@@ -19,6 +20,10 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _simulationTimer;
     private readonly DispatcherTimer _clockTimer;
     private readonly Random _random = new();
+    private readonly DeviceSimulationEngine _simulationEngine = new();
+    private readonly SimulationSnapshotStore _snapshotStore = new();
+    private ModbusTcpSlaveServer? _modbusServer;
+    private HsmsGemServer? _secsServer;
     private long _messageCount = 0;
     private long _lastMessageCount = 0;
     private bool _isSimulating = false;
@@ -765,25 +770,23 @@ public partial class MainWindow : Window
         {
             if (chkAutoTemperature.IsChecked == true)
             {
-                _temperature += (_random.NextDouble() - 0.5) * (scenario.TempJitter * 2);
-                _temperature = Math.Max(20, Math.Min(100, _temperature));
+                _temperature = _simulationEngine.NextTemperature(_temperature, scenario);
                 sliderTemp.Value = _temperature;
             }
 
             if (chkAutoSpeed.IsChecked == true)
             {
-                _speed += (_random.NextDouble() - 0.5) * (scenario.SpeedJitter * 2);
-                _speed = Math.Max(0, Math.Min(2000, _speed));
+                _speed = _simulationEngine.NextSpeed(_speed, scenario);
                 sliderSpeed.Value = _speed;
             }
 
-            if (chkAutoStatus.IsChecked == true && _random.NextDouble() < scenario.AlarmRate)
+            if (chkAutoStatus.IsChecked == true && _simulationEngine.ShouldChangeStatus(scenario))
             {
-                string[] statuses = { "ONLINE", "ONLINE", "OFFLINE", "ALARM", "MAINTENANCE" };
-                _status = statuses[_random.Next(statuses.Length)];
+                _status = _simulationEngine.NextStatus();
                 cmbStatus.SelectedIndex = _status switch { "ONLINE" => 0, "OFFLINE" => 1, "ALARM" => 2, "MAINTENANCE" => 3, _ => 0 };
             }
 
+            UpdateSingleDeviceSnapshot();
             await SendDeviceDataAsync();
         }
         else
@@ -793,6 +796,7 @@ public partial class MainWindow : Window
             if (activeDevices.Count == 0)
             {
                 // 未勾选任何设备：退化为单台模式
+                UpdateSingleDeviceSnapshot();
                 await SendDeviceDataAsync();
                 return;
             }
@@ -803,26 +807,10 @@ public partial class MainWindow : Window
 
             foreach (var dev in activeDevices)
             {
-                if (autoTemp)
-                {
-                    dev.Temperature += (_random.NextDouble() - 0.5) * (scenario.TempJitter * 2);
-                    dev.Temperature = Math.Max(20, Math.Min(100, dev.Temperature));
-                }
-                if (autoSpeed)
-                {
-                    dev.Speed += (_random.NextDouble() - 0.5) * (scenario.SpeedJitter * 2);
-                    dev.Speed = Math.Max(0, Math.Min(2000, dev.Speed));
-                }
-                if (autoStatus && _random.NextDouble() < scenario.AlarmRate)
-                {
-                    string[] statuses = { "ONLINE", "ONLINE", "OFFLINE", "ALARM", "MAINTENANCE" };
-                    dev.Status = statuses[_random.Next(statuses.Length)];
-                }
-                // 功率随转速联动
-                dev.Power = Math.Round(dev.Speed / 20 + _random.NextDouble() * 5, 1);
-                dev.Pressure = Math.Round(1.2 + dev.Temperature / 90 * 0.8 + (_random.NextDouble() - 0.5) * 0.1, 2);
+                _simulationEngine.StepDevice(dev, scenario, autoTemp, autoSpeed, autoStatus);
             }
 
+            _snapshotStore.Update(activeDevices.Select(DeviceSimulationEngine.ToTelemetry));
             await SendBatchDeviceDataAsync(activeDevices);
         }
 
@@ -1090,6 +1078,80 @@ public partial class MainWindow : Window
         powerValue.Text = Math.Round(_power, 0).ToString("F0");
     }
 
+    private void UpdateSingleDeviceSnapshot()
+    {
+        _snapshotStore.Update(new[]
+        {
+            new SimulatedTelemetry(
+                devIdInput.Text,
+                devNameInput.Text,
+                _status,
+                _temperature,
+                _speed,
+                _pressure,
+                _power)
+        });
+    }
+
+    private async void BtnProtocolApply_Click(object sender, RoutedEventArgs e)
+    {
+        await StopProtocolServersAsync();
+        var started = new List<string>();
+
+        try
+        {
+            if (chkModbusSlave.IsChecked == true)
+            {
+                if (!int.TryParse(modbusPortInput.Text.Trim(), out var port) || port is < 1 or > 65535)
+                {
+                    throw new InvalidOperationException("Modbus 端口无效（1-65535）");
+                }
+
+                _modbusServer = new ModbusTcpSlaveServer(_snapshotStore, port);
+                _modbusServer.Start();
+                started.Add($"Modbus TCP :{_modbusServer.Port}");
+            }
+
+            if (chkSecsSlave.IsChecked == true)
+            {
+                if (!int.TryParse(secsPortInput.Text.Trim(), out var port) || port is < 1 or > 65535)
+                {
+                    throw new InvalidOperationException("HSMS 端口无效（1-65535）");
+                }
+
+                _secsServer = new HsmsGemServer(_snapshotStore, port);
+                _secsServer.Start();
+                started.Add($"HSMS-SS :{_secsServer.Port}");
+            }
+
+            txtProtocolStatus.Text = started.Count > 0
+                ? $"已启动: {string.Join(" / ", started)}"
+                : "协议模拟未启动";
+            AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] 协议模拟: {txtProtocolStatus.Text}");
+        }
+        catch (Exception ex)
+        {
+            await StopProtocolServersAsync();
+            txtProtocolStatus.Text = $"启动失败: {ex.Message}";
+            MessageBox.Show(ex.Message, "协议模拟", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async Task StopProtocolServersAsync()
+    {
+        if (_modbusServer != null)
+        {
+            await _modbusServer.DisposeAsync();
+            _modbusServer = null;
+        }
+
+        if (_secsServer != null)
+        {
+            await _secsServer.DisposeAsync();
+            _secsServer = null;
+        }
+    }
+
     private void BtnApplyParams_Click(object sender, RoutedEventArgs e)
     {
         _status = ((cmbStatus.SelectedItem as ComboBoxItem)?.Tag?.ToString()) ?? "ONLINE";
@@ -1262,6 +1324,7 @@ public partial class MainWindow : Window
         SaveConfig();
         _simulationTimer.Stop();
         _sendRateTimer.Stop();
+        StopProtocolServersAsync().GetAwaiter().GetResult();
         _httpClient.Dispose();
         base.OnClosed(e);
     }
