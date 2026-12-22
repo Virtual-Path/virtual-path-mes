@@ -50,7 +50,7 @@
               <div v-for="(a,i) in alarmList.slice(0,6)" :key="i" class="dt-hud-row" :class="getAlarmClass(a.level)">
                 <span class="dt-hud-dot"></span><span>{{ a.message || a.deviceName }}</span>
               </div>
-              <div v-if="!alarmList.length" class="dt-hud-none">{{ $t('✓ 系统运行正常，暂无告警') }}</div>
+              <div v-if="!alarmList.length" class="dt-hud-none"><el-icon><CircleCheck /></el-icon> {{ $t('系统运行正常，暂无告警') }}</div>
             </div>
           </div>
         </transition>
@@ -287,10 +287,10 @@
             </div>
           </div>
           <div class="ai-dc-metrics">
-            <span>🌡 {{ fmtTemp(detailData?.temperature) }}°C</span>
-            <span>⚙ {{ detailData?.speed ?? '--' }} rpm</span>
-            <span>⚡ {{ detailData?.power ?? '--' }} kW</span>
-            <span>📊 {{ detailData?.utilization || '0%' }}</span>
+            <span>{{ $t('温度') }} {{ fmtTemp(detailData?.temperature) }}°C</span>
+            <span>{{ $t('转速') }} {{ detailData?.speed ?? '--' }} rpm</span>
+            <span>{{ $t('功率') }} {{ detailData?.power ?? '--' }} kW</span>
+            <span>{{ $t('利用率') }} {{ detailData?.utilization || '0%' }}</span>
           </div>
           <div v-if="!quickType" class="ai-dc-actions">
             <el-button size="small" @click="handleSPCAnalysis"><el-icon><Histogram /></el-icon> {{ $t('SPC分析') }}</el-button>
@@ -331,8 +331,8 @@
               <div v-if="aiAnalysisResult.specification" class="ai-spec-line">
                 {{ $t('规格限') }} <b>LSL {{ aiAnalysisResult.specification.lsl }}</b> / {{ $t('目标') }} {{ aiAnalysisResult.specification.target }} / <b>USL {{ aiAnalysisResult.specification.usl }}</b>
                 <em>{{ aiAnalysisResult.spec_source }}</em>
-                <span v-if="aiAnalysisResult.statistics?.normal_distribution" class="ai-spec-normal">{{ $t('✓ 正态') }}</span>
-                <span v-else class="ai-spec-nonormal">{{ $t('✗ 非正态 (偏度{skew})', { skew: aiAnalysisResult.statistics?.skewness }) }}</span>
+                <span v-if="aiAnalysisResult.statistics?.normal_distribution" class="ai-spec-normal">{{ $t('正态') }}</span>
+                <span v-else class="ai-spec-nonormal">{{ $t('非正态 (偏度{skew})', { skew: aiAnalysisResult.statistics?.skewness }) }}</span>
               </div>
 
               <!-- SVG 控制图 -->
@@ -372,7 +372,7 @@
                 </div>
               </div>
               <div v-if="aiAnalysisResult.rules_violated?.length" class="ai-we-hit">
-                <div v-for="h in aiAnalysisResult.rules_violated" :key="h.id" class="ai-we-hit-item">⚠ {{ h.id }} {{ h.name }} — {{ h.detail }}</div>
+                <div v-for="h in aiAnalysisResult.rules_violated" :key="h.id" class="ai-we-hit-item"><el-icon><Warning /></el-icon><span>{{ h.id }} {{ h.name }} — {{ h.detail }}</span></div>
               </div>
 
               <!-- 5M1E 建议 -->
@@ -575,7 +575,7 @@ import { usePermissionStore } from '@/stores/permission'
 import { useChartTheme } from '@/composables/useChartTheme'
 import { wsService } from '@/utils/websocket'
 import { Monitor, Refresh, Search, TrendCharts, Warning, Grid, View, Cpu,
- VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis, Lock, Plus, Edit, Delete } from '@element-plus/icons-vue'
+ VideoPlay, VideoPause, Loading, Histogram, Lightning, ChatLineRound, Close, DArrowLeft, Timer, MagicStick, DataAnalysis, Lock, Plus, Edit, Delete, CircleCheck } from '@element-plus/icons-vue'
 import DigitalTwinScene from '@/components/device/DigitalTwinScene.vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
 import EntitySummaryBar from '@/components/common/EntitySummaryBar.vue'
@@ -1602,7 +1602,7 @@ watch(locale, () => {
 .dt-hud-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--border-color); }
 .dt-hud-row.danger .dt-hud-dot { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
 .dt-hud-row.warning .dt-hud-dot { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
-.dt-hud-none { padding: 18px 12px; font-size: 11.5px; color: var(--text-muted); text-align: center; }
+.dt-hud-none { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 18px 12px; font-size: 11.5px; color: var(--text-muted); text-align: center; }
 
 .dt-hud-charts {
   bottom: 14px; left: 14px; width: 464px;
@@ -2036,7 +2036,8 @@ watch(locale, () => {
 .ai-we-rule.hit .ai-we-name { color: var(--danger); }
 .ai-we-desc { flex: 1; text-align: right; font-size: 10px; }
 .ai-we-hit { margin-top: 6px; }
-.ai-we-hit-item { font-size: 11px; color: var(--danger); background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 5px 8px; margin-bottom: 4px; }
+.ai-we-hit-item { display: flex; align-items: flex-start; gap: 5px; font-size: 11px; color: var(--danger); background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 5px 8px; margin-bottom: 4px; }
+.ai-we-hit-item .el-icon { flex-shrink: 0; margin-top: 1px; }
 .ai-5m1e { padding-left: 18px; margin: 4px 0 0; }
 .ai-5m1e li { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; line-height: 1.6; }
 .ai-5m1e li::marker { color: var(--accent); }

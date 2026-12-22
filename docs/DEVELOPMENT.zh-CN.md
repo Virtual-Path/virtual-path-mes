@@ -25,7 +25,8 @@ virtual-path-mes/
 ├── mes-device-simulator-wpf/ # WPF 设备模拟器
 ├── mes-frontend/            # Vue 3 前端 (3000)
 ├── sql/                     # init.sql + 幂等 V*.sql 迁移脚本（至 V21）
-├── scripts/                 # 跨平台开发启动器、CI 冒烟脚本与文档检查器
+├── scripts/                 # 跨平台开发启动器、无头模拟器、CI 冒烟脚本与文档检查器
+├── infra/                   # EMQX 认证/ACL 配置与 Docker 镜像加速示例
 ├── .github/                 # CI、CodeQL、Dependabot、Issue / PR 模板
 ├── docker-compose.yml       # 基础设施配置
 ├── docker-compose.dev.yml   # Java 服务容器化叠加配置
@@ -419,7 +420,7 @@ npm run dev
 4. **AI模型**：示例模型，需真实数据训练后替换
 5. **Docker仅运行基础设施**：MySQL、Redis、InfluxDB、Kafka、Zookeeper、EMQX 由 `docker-compose.yml` 统一编排，Java 服务等应用在宿主机直跑（`-f docker-compose.yml -f docker-compose.dev.yml` 提供后端容器化方案）
 6. **AI服务端口**：AI 服务使用 8087 端口，已解决与 InfluxDB 的 8086 端口冲突
-7. **Docker镜像拉取**：`docker-daemon.json` 已配置可用镜像加速源（daocloud/1panel/rat）；若直连 Docker Hub 超时可自建代理，注意 USTC/163/百度/docker-cn 等源均已停服
+7. **Docker镜像拉取**：`infra/docker/daemon.json` 已配置可用镜像加速源（daocloud/1panel/rat）；若直连 Docker Hub 超时可自建代理，注意 USTC/163/百度/docker-cn 等源均已停服
 8. **设备模拟器**：启动时自动探测 API 网关与 EMQX 地址（失败回退 localhost）；连接 API 后自动加载已有设备，勾选"参与模拟"的复选框可批量选控；数据推送频率、场景、参数自动持久化到 `%APPDATA%/MESDeviceSimulator/config.json`
 9. **JWT 密钥**：所有 Java 服务与 AI 服务必须配置一致的 `JWT_SECRET`（≥ 32 字符），缺失则启动失败；严禁使用默认/公开密钥部署生产
 10. **密码修改**：管理员在「用户管理」创建/更新/重置用户密码时同样执行服务端密码强度策略并 BCrypt 加密落库；改密、角色或状态变更会递增 `token_version` 并吊销旧 Token；登录不再支持明文兜底

@@ -9,7 +9,6 @@ target/
 *.jar
 *.war
 *.ear
-*.log
 
 # ==================== IDE ====================
 .idea/
@@ -24,14 +23,16 @@ target/
 Thumbs.db
 *.tsbuildinfo
 
-# ==================== Log ====================
+# ==================== Logs & Runtime ====================
 logs/
 *.log
+*.pid
 
 # ==================== Temp ====================
 tmp/
 temp/
 *.tmp
+*.original
 
 # ==================== Build ====================
 dist/
@@ -46,22 +47,34 @@ yarn.lock
 # package-lock.json should be committed for reproducible builds
 
 # ==================== Environment ====================
+.env
 .env.local
 .env.*.local
-.env
 !.env.example
 
-# ==================== Test ====================
+# ==================== Tests & Coverage ====================
 coverage/
 .nyc_output/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
 vitest.config.*.tmp
-*.log
+
+# ==================== Python ====================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+
+# ==================== .NET ====================
+bin/
+obj/
+.vs/
 
 # ==================== Gradle ====================
 .gradle/
-
-# ==================== Spring Boot ====================
-*.pid
 
 # ==================== Keys & Certificates ====================
 *.pem
@@ -71,27 +84,13 @@ vitest.config.*.tmp
 # ==================== Docker ====================
 docker-compose.local.yml
 
-# ==================== MES Specific ====================
-*.original
-
-# ==================== Python ====================
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.venv/
-.vs/
-
-# ==================== .NET ====================
-bin/
-obj/
-.vs/
-
-# ==================== AI Models (binary) ====================
+# ==================== AI Models ====================
 *.onnx
 !mes-ai-service/src/models/saved_models/*.onnx
+# AI pickle model artifacts (disabled by default; ONNX is the production format)
+*.pkl
 
-# ==================== Legacy ====================
+# ==================== Legacy Scripts Allowlist ====================
 scripts/*
 !scripts/README.md
 !scripts/README.zh-CN.md
@@ -105,11 +104,9 @@ mqtt-broker.js
 *.pdb
 *.runtimeconfig.json
 *.deps.json
-# Local dev artifacts
+
+# ==================== Local Dev Artifacts ====================
 var/
 
-# ==================== OpenChamber ====================
+# ==================== Tooling State ====================
 .openchamber/
-
-# AI pickle model artifacts (disabled by default; ONNX is the production format)
-*.pkl

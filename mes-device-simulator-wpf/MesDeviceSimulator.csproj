@@ -10,6 +10,9 @@
     <Title>Virtual Path MES 设备模拟器</Title>
     <Version>1.0.0</Version>
     <Description>MES设备模拟客户端 - 可视化模拟设备数据</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Virtual-Path/virtual-path-mes</RepositoryUrl>
+    <Copyright>Copyright (c) 2026 xianshi3 and Virtual Path MES contributors</Copyright>
   </PropertyGroup>
 
   <ItemGroup>

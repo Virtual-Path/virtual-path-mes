@@ -9,6 +9,7 @@
 **面向离散制造业的开源 MES —— 3D 数字孪生、AI Agent 与中英文双语运营，一个平台全部具备。**
 
 [![Download v1.1.1](https://img.shields.io/badge/Download-v1.1.1-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
+[![License MIT](https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![快速开始](https://img.shields.io/badge/%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B-5_%E5%88%86%E9%92%9F-161B22?style=for-the-badge&logo=readme&logoColor=white)](#快速开始)
 [![路线图](https://img.shields.io/badge/%E8%B7%AF%E7%BA%BF%E5%9B%BE-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.zh-CN.md)
 [![Good First Issues](https://img.shields.io/badge/Good_First_Issues-%E5%8F%82%E4%B8%8E%E8%B4%A1%E7%8C%AE-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
@@ -263,7 +264,8 @@ virtual-path-mes/
 ├── mes-frontend/                   # Vue 3 + TypeScript 前端 (3000)
 │   └── src/i18n/                   # vue-i18n 初始化与英文词典
 ├── sql/                            # init.sql + 幂等 V*.sql 迁移脚本（至 V21）
-├── scripts/                        # 跨平台开发启动器与 CI 冒烟测试
+├── scripts/                        # 跨平台开发启动器、无头模拟器、文档检查器与 CI 冒烟脚本
+├── infra/                          # EMQX 认证/ACL 配置与 Docker 镜像加速示例
 ├── .github/                        # CI、CodeQL、Issue / PR 模板
 ├── docker-compose.yml              # 基础设施：MySQL、Redis、InfluxDB、Kafka、EMQX
 ├── docker-compose.dev.yml          # Java 微服务容器化叠加编排

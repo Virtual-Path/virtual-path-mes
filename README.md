@@ -9,6 +9,7 @@
 **Open-source MES for discrete manufacturing — 3D digital twin, AI Agent and bilingual operations in one platform.**
 
 [![Download v1.1.1](https://img.shields.io/badge/Download-v1.1.1-0A84FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/releases/latest)
+[![License MIT](https://img.shields.io/badge/License-MIT-3DA639?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![Quick Start](https://img.shields.io/badge/Quick_Start-5_minutes-161B22?style=for-the-badge&logo=readme&logoColor=white)](#quick-start)
 [![Roadmap](https://img.shields.io/badge/Roadmap-v1.2.0_%7C_v1.3.0-0A84FF?style=for-the-badge&logo=githubprojects&logoColor=white)](docs/ROADMAP.md)
 [![Good First Issues](https://img.shields.io/badge/Good_First_Issues-Contribute-7057FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Virtual-Path/virtual-path-mes/labels/good%20first%20issue)
@@ -263,7 +264,8 @@ virtual-path-mes/
 ├── mes-frontend/                   # Vue 3 + TypeScript frontend (3000)
 │   └── src/i18n/                   # vue-i18n setup and EN dictionaries
 ├── sql/                            # init.sql + idempotent V*.sql migrations (through V21)
-├── scripts/                        # Cross-platform dev launcher & CI smoke test
+├── scripts/                        # Cross-platform dev launcher, headless simulator, docs checker & CI smoke test
+├── infra/                          # EMQX auth/ACL configuration and Docker registry mirror example
 ├── .github/                        # CI, CodeQL, issue / PR templates
 ├── docker-compose.yml              # Infrastructure: MySQL, Redis, InfluxDB, Kafka, EMQX
 ├── docker-compose.dev.yml          # Containerized Java services overlay

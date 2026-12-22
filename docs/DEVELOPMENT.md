@@ -25,7 +25,8 @@ virtual-path-mes/
 ├── mes-device-simulator-wpf/ # WPF device simulator
 ├── mes-frontend/            # Vue 3 frontend (3000)
 ├── sql/                     # init.sql + idempotent V*.sql migrations (through V21)
-├── scripts/                 # Cross-platform dev launcher, CI smoke test and docs checker
+├── scripts/                 # Cross-platform dev launcher, headless simulator, CI smoke test and docs checker
+├── infra/                   # EMQX auth/ACL configuration and Docker registry mirror example
 ├── .github/                 # CI, CodeQL, Dependabot, issue / PR templates
 ├── docker-compose.yml       # Infrastructure configuration
 ├── docker-compose.dev.yml   # Containerized Java services overlay
@@ -419,7 +420,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 4. **AI models**: Sample models; replace them after training on real data
 5. **Docker runs infrastructure only**: MySQL, Redis, InfluxDB, Kafka, Zookeeper, and EMQX are orchestrated together by `docker-compose.yml`, while Java services and other applications run directly on the host (`-f docker-compose.yml -f docker-compose.dev.yml` provides a containerized backend option)
 6. **AI service port**: The AI service uses port 8087, resolving the port conflict with InfluxDB on 8086
-7. **Docker image pulls**: `docker-daemon.json` is preconfigured with working registry mirrors (daocloud/1panel/rat); if direct Docker Hub access times out, you can set up your own proxy. Note that mirrors such as USTC/163/Baidu/docker-cn have all been shut down
+7. **Docker image pulls**: `infra/docker/daemon.json` is preconfigured with working registry mirrors (daocloud/1panel/rat); if direct Docker Hub access times out, you can set up your own proxy. Note that mirrors such as USTC/163/Baidu/docker-cn have all been shut down
 8. **Device simulator**: On startup, it automatically probes the API gateway and EMQX addresses (falling back to localhost on failure); after connecting to the API it automatically loads existing devices, and checking the "Participate in simulation" checkbox enables batch selection and control; data push frequency, scenarios, and parameters are automatically persisted to `%APPDATA%/MESDeviceSimulator/config.json`
 9. **JWT secret**: All Java services and the AI service must be configured with the same `JWT_SECRET` (≥ 32 characters); startup fails if it is missing. Never deploy to production with a default or public key
 10. **Password changes**: When an administrator creates/updates/resets a user in "User Management", the server-side password policy is enforced and the password is BCrypt-hashed before storage; password/role/status changes increment `token_version` and revoke existing tokens; login no longer supports plaintext fallback

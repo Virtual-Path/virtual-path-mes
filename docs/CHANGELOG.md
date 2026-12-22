@@ -12,6 +12,16 @@ Virtual Path MES - The Virtual Path MES System
 
 ---
 
+## Unreleased
+
+### Repository Cleanup and Open-Source Compliance
+
+- Moved the Docker registry mirror example from root `docker-daemon.json` to `infra/docker/daemon.json`; updated bilingual development documentation, README / CONTRIBUTING repository maps and CODEOWNERS
+- Removed emoji from device monitoring, planning board and AI assistant UI strings in favor of plain labels and Element Plus icons; updated English dictionary keys
+- Deduplicated `.gitignore`, added missing Python / tool cache patterns and removed local cache, log and runtime artifacts; added MIT license badges and .NET project license / repository metadata; clarified Code of Conduct reporting contact
+
+---
+
 ## v1.1.1 (2026-12-22)
 
 > **Release theme: Security hardening, core MES operations and login refresh** — hardened MQTT / RBAC / token revocation and AI safeguards, completed core MES operations (shifts, inventory, work-order material flow), modernized dependencies and bilingual documentation, and redesigned the login page.

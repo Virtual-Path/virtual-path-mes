@@ -21,7 +21,8 @@ Welcome to contribute code to Virtual Path MES! Please read the following guide 
 | `mes-ai-service/` | FastAPI inference, LLM, Agent and rule/LLM form-check service (`tests/` contains pytest suites) |
 | `mes-device-gateway/`, `mes-device-simulator-wpf/` | .NET 8 MQTT/Kafka device gateway and WPF simulator |
 | `sql/` | Authoritative `init.sql` plus numbered idempotent migrations (`V*.sql`) |
-| `scripts/` | Cross-platform dev launcher (`dev.mjs`), CI smoke script and documentation checker (`check-docs.mjs`) |
+| `scripts/` | Cross-platform dev launcher (`dev.mjs`), headless device simulator (`device-simulator.py`), CI smoke script and documentation checker (`check-docs.mjs`) |
+| `infra/` | EMQX authentication / ACL configuration and Docker registry mirror example |
 | `docs/` | Bilingual guides, roadmap, changelog, database design and brand assets |
 
 ## Development Workflow

@@ -242,7 +242,7 @@
                         <div class="tip-row">{{ $t('状态：') }}{{ statusLabel(step.planStatus) }}<span v-if="step.scheduleStatus === 'FROZEN'">{{ $t('（已冻结）') }}</span><span v-else-if="step.scheduleStatus === 'RELEASED'">{{ $t('（已下发）') }}</span></div>
                         <div class="tip-row">{{ $t('设备：') }}{{ equipmentOf(step)?.workstationName || $t('未分配') }}</div>
                         <div class="tip-row">{{ $t('计划：') }}{{ fmtTime(step.plannedStartTime) }} ~ {{ fmtTime(step.plannedEndTime) }}</div>
-                        <div class="tip-row">{{ $t('工时：') }}{{ $t('{n} 分钟', { n: step.durationMin }) }}<span v-if="step.bottleneck"> · ⚡ {{ $t('瓶颈') }}</span></div>
+                        <div class="tip-row">{{ $t('工时：') }}{{ $t('{n} 分钟', { n: step.durationMin }) }}<span v-if="step.bottleneck"> · {{ $t('瓶颈') }}</span></div>
                         <div class="tip-row">{{ $t('数量：') }}{{ step.planQuantity }}<span v-if="step.progress"> · {{ $t('进度') }} {{ step.progress }}%</span></div>
                       </div>
                     </template>
@@ -981,10 +981,10 @@ const barColor = (t: Task) => {
 }
 
 /** bar 显示文字（含状态标记），用于 tooltip */
-const barText = (t: Task) => {
-  const step = t.stepNo ? `[${t.stepName}] ` : ''
-  const main = `${t.orderNo}·${t.productName}`
-  const extra = t.planStatus === 'RUNNING' ? ` (${t.progress}%)` : t.bottleneck ? ' ⚡' : ''
+const barText = (task: Task) => {
+  const step = task.stepNo ? `[${task.stepName}] ` : ''
+  const main = `${task.orderNo}·${task.productName}`
+  const extra = task.planStatus === 'RUNNING' ? ` (${task.progress}%)` : task.bottleneck ? ` · ${t('瓶颈')}` : ''
   return step + main + extra
 }
 

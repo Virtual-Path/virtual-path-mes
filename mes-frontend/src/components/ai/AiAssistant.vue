@@ -479,7 +479,7 @@ function renderMarkdown(text: string): string {
   // 消毒之后，再注入我们自己构造的设备链接（DEV-XXX 由下方正则严格限定字符集）
   html = html.replace(/DEV-[\w-]+/g, (m) => {
     const title = t('查看 {code} 数字孪生模型', { code: m }).replace(/"/g, '&quot;')
-    return `<a class="device-link" data-device-link="${m}" href="/device?device=${encodeURIComponent(m)}" rel="noopener noreferrer" title="${title}">🔗 ${m}</a>`
+    return `<a class="device-link" data-device-link="${m}" href="/device?device=${encodeURIComponent(m)}" rel="noopener noreferrer" title="${title}">${m}</a>`
   })
   // Map 保持插入顺序：超限时删除第一条（即最旧的缓存）
   if (mdCache.size >= MD_CACHE_MAX) {

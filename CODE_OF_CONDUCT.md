@@ -34,7 +34,7 @@ This Code of Conduct applies within project spaces and in public spaces when an 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported through GitHub Issues or to the project maintainers. Maintainers will review and investigate all complaints and will respond in the manner they deem necessary and appropriate.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported through GitHub Issues or by contacting the maintainer [@xianshi3](https://github.com/xianshi3) directly. Maintainers will review and investigate all complaints and will respond in the manner they deem necessary and appropriate.
 
 ## Attribution
 

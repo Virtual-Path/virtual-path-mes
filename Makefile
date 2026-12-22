@@ -162,7 +162,6 @@ clean:
 	rm -rf mes-ai-service/src/__pycache__ mes-ai-service/src/*/__pycache__
 	rm -rf mes-device-gateway/src/MesDeviceGateway/bin mes-device-gateway/src/MesDeviceGateway/obj
 	rm -rf mes-device-simulator-wpf/bin mes-device-simulator-wpf/obj
-	rm -rf .openchamber
 
 stop:
 	@mkdir -p $(PID_DIR)

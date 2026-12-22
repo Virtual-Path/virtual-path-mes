@@ -21,7 +21,8 @@
 | `mes-ai-service/` | FastAPI 预测、LLM、Agent 与规则/LLM 表单检查服务（`tests/` 为 pytest 测试） |
 | `mes-device-gateway/`、`mes-device-simulator-wpf/` | .NET 8 MQTT/Kafka 设备网关与 WPF 模拟器 |
 | `sql/` | 权威 `init.sql` 与带编号的幂等迁移脚本（`V*.sql`） |
-| `scripts/` | 跨平台开发启动器（`dev.mjs`）、CI 冒烟脚本与文档检查器（`check-docs.mjs`） |
+| `scripts/` | 跨平台开发启动器（`dev.mjs`）、无头设备模拟器（`device-simulator.py`）、CI 冒烟脚本与文档检查器（`check-docs.mjs`） |
+| `infra/` | EMQX 认证 / ACL 配置与 Docker 镜像加速示例 |
 | `docs/` | 双语文档、路线图、更新日志、数据库设计与品牌资产 |
 
 ## 开发流程

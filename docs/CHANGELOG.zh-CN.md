@@ -12,6 +12,16 @@ Virtual Path MES - 虚拟路径MES系统
 
 ---
 
+## 未发布
+
+### 仓库清理与开源合规
+
+- 将 Docker 镜像加速示例从根目录 `docker-daemon.json` 移至 `infra/docker/daemon.json`，同步更新双语开发文档、README / CONTRIBUTING 仓库结构与 CODEOWNERS
+- 移除设备监控、排产看板与 AI 助手中的 emoji 界面文案，改用纯文本标签与 Element Plus 图标，并同步更新英文词典键
+- 去重 `.gitignore`、补充 Python / 工具缓存规则并清理本地缓存、日志与运行产物；补充 MIT 许可徽章、.NET 项目许可与仓库元数据，并明确行为准则举报联系方式
+
+---
+
 ## v1.1.1（2026-12-22）
 
 > **版本主题：安全加固、MES 核心业务与登录页焕新** — 完成 MQTT / RBAC / Token 吊销与 AI 安全加固，补齐班次、库存、工单物料流转等核心 MES 业务，现代化依赖与双语文档，并重构登录界面。
