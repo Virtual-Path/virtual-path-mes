@@ -64,6 +64,7 @@ WPF 模拟器 ──Modbus TCP / HSMS-SS──▶ .NET 设备网关适配器 ─
 
 ## 相关文档
 
+- [设备连接指南](../docs/DEVICE_CONNECTIVITY.zh-CN.md)
 - [设备网关](../mes-device-gateway/README.zh-CN.md)
 - [适配器模板](../mes-device-gateway/templates/README.zh-CN.md)
 - [部署文档](../docs/DEPLOYMENT.zh-CN.md)

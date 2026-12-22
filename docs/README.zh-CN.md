@@ -13,6 +13,7 @@
 | [CHANGELOG.zh-CN.md](./CHANGELOG.zh-CN.md) | [CHANGELOG.md](./CHANGELOG.md) | 版本更新日志（含 v1.1.1：安全加固、MES 核心业务、登录页焕新） |
 | [DEVELOPMENT.zh-CN.md](./DEVELOPMENT.zh-CN.md) | [DEVELOPMENT.md](./DEVELOPMENT.md) | 开发指南：环境搭建、技术栈、API 调试、端口说明 |
 | [FRONTEND.zh-CN.md](./FRONTEND.zh-CN.md) | [FRONTEND.md](./FRONTEND.md) | 前端架构与 i18n 贡献者指南：路由、权限、状态管理、主题与翻译流程 |
+| [DEVICE_CONNECTIVITY.zh-CN.md](./DEVICE_CONNECTIVITY.zh-CN.md) | [DEVICE_CONNECTIVITY.md](./DEVICE_CONNECTIVITY.md) | 设备连接指南：MQTT、Modbus TCP / OPC UA / SECS-GEM 适配器、配置参考、模板与故障排查 |
 | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | [DEPLOYMENT.md](./DEPLOYMENT.md) | 部署文档：Docker Compose、环境变量、生产配置 |
 | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | [DATABASE.md](./DATABASE.md) | 数据库设计：表结构、ER 关系、初始化与迁移脚本 |
 | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | [brand/README.md](./brand/README.md) | 品牌视觉规范：Logo 设计理念、色彩、字体与 SVG / PNG 资产 |

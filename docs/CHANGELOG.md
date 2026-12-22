@@ -20,6 +20,7 @@ Virtual Path MES - The Virtual Path MES System
 - **Reusable edge gateway templates**: added `mes-device-gateway/templates/` with Modbus TCP PLC, OPC UA cell, SECS/GEM tool, mixed-line and local WPF simulator configurations; `Gateway:AdapterConfigFile` / `Gateway__AdapterConfigFile` loads template files directly, and `Gateway:Adapters` supports inline configuration and environment-variable binding
 - **WPF simulator extraction and protocol endpoints**: extracted `SimulatedDevice`, `SimulationScenario`, the new `DeviceSimulationEngine` and `SimulationSnapshotStore` into cross-platform `MesDeviceSimulator.Core`; added local Modbus TCP slave (default port 1502) and HSMS-SS passive endpoint (default port 5000) with a Protocol Simulation panel in the WPF UI; shared SECS-II / HSMS frame codec moved to `MesDeviceProtocols`
 - **Tests and CI**: added .NET test projects covering Modbus/SECS protocol codecs, fake-server polling, template/config validation, OPC UA value conversion and end-to-end gateway adapters against the simulator core servers; CI now runs device gateway and simulator core tests
+- **Documentation**: added bilingual `docs/DEVICE_CONNECTIVITY.md` / `docs/DEVICE_CONNECTIVITY.zh-CN.md` covering architecture, protocol support matrix, full adapter configuration reference, address / SVID mappings, template usage, WPF simulator end-to-end testing, extension guide, security checklist and troubleshooting; linked from README, documentation hub, deployment / development guides and module READMEs
 
 ### Repository Cleanup and Open-Source Compliance
 

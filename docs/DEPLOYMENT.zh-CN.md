@@ -276,7 +276,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ### 7.1 工业协议适配器
 
-.NET 设备网关除 MQTT 外可直接轮询现场设备。所有适配器均为可选功能，模板默认禁用，并复用同一套清洗 / 去重 / Kafka 转发管道。
+.NET 设备网关除 MQTT 外可直接轮询现场设备。所有适配器均为可选功能，模板默认禁用，并复用同一套清洗 / 去重 / Kafka 转发管道。完整配置参考、地址 / SVID 映射、WPF 模拟器本地测试与故障排查见 [设备连接指南](DEVICE_CONNECTIVITY.zh-CN.md)。
 
 | 协议 | 范围 | 配置节点 |
 | --- | --- | --- |

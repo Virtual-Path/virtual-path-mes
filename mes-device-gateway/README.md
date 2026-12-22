@@ -121,6 +121,7 @@ The suite covers Modbus address parsing and fake-server polling, SECS-II encodin
 
 ## Related Documentation
 
+- [Device Connectivity Guide](../docs/DEVICE_CONNECTIVITY.md)
 - [Adapter Templates](templates/README.md)
 - [Device Simulator](../mes-device-simulator-wpf/README.md)
 - [Deployment Guide](../docs/DEPLOYMENT.md)

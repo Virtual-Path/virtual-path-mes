@@ -57,8 +57,9 @@ cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm r
 # Python AI service (syntax check + tests)
 cd mes-ai-service && python -m compileall -q src && pytest tests -q
 
-# .NET device gateway
-cd mes-device-gateway && dotnet build
+# .NET device gateway (build + protocol adapter tests)
+dotnet test mes-device-gateway/MesDeviceGateway.sln
+dotnet test mes-device-simulator-wpf/MesDeviceSimulator.Core.Tests/MesDeviceSimulator.Core.Tests.csproj
 ```
 
 > Note: `vue-tsc` misses some global type declarations; for page changes, make sure the Vite build (`npm run build`) passes.

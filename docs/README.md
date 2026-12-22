@@ -13,6 +13,7 @@
 | [CHANGELOG.md](./CHANGELOG.md) | [CHANGELOG.zh-CN.md](./CHANGELOG.zh-CN.md) | Version history (includes v1.1.1: security hardening, core MES operations, login refresh) |
 | [DEVELOPMENT.md](./DEVELOPMENT.md) | [DEVELOPMENT.zh-CN.md](./DEVELOPMENT.zh-CN.md) | Development guide: environment setup, architecture, API debugging, ports |
 | [FRONTEND.md](./FRONTEND.md) | [FRONTEND.zh-CN.md](./FRONTEND.zh-CN.md) | Frontend architecture and i18n contributor guide: routes, permissions, stores, theming and translations |
+| [DEVICE_CONNECTIVITY.md](./DEVICE_CONNECTIVITY.md) | [DEVICE_CONNECTIVITY.zh-CN.md](./DEVICE_CONNECTIVITY.zh-CN.md) | Device connectivity guide: MQTT, Modbus TCP / OPC UA / SECS-GEM adapters, configuration reference, templates and troubleshooting |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | Deployment guide: Docker Compose, environment variables, production configuration |
 | [DATABASE.md](./DATABASE.md) | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | Database design: schema, ER relationships, initialization and migrations |
 | [brand/README.md](./brand/README.md) | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | Brand identity: logo concept, colors, typography and SVG / PNG assets |

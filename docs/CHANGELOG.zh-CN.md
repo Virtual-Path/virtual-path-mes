@@ -20,6 +20,7 @@ Virtual Path MES - 虚拟路径MES系统
 - **可复用边缘网关模板**：新增 `mes-device-gateway/templates/`，包含 Modbus TCP PLC、OPC UA 单元、SECS/GEM 设备、混合产线与本地 WPF 模拟器配置；`Gateway:AdapterConfigFile` / `Gateway__AdapterConfigFile` 可直接加载模板文件，`Gateway:Adapters` 支持内联配置与环境变量绑定
 - **WPF 模拟器抽取与协议端点**：将 `SimulatedDevice`、`SimulationScenario` 以及新增的 `DeviceSimulationEngine`、`SimulationSnapshotStore` 抽取到跨平台 `MesDeviceSimulator.Core`；新增本地 Modbus TCP 从站（默认端口 1502）与 HSMS-SS 被动端（默认端口 5000），WPF 界面新增协议模拟面板；SECS-II / HSMS 帧编解码抽离至共享 `MesDeviceProtocols`
 - **测试与 CI**：新增 .NET 测试项目，覆盖 Modbus/SECS 协议编解码、假服务器轮询、模板/配置校验、OPC UA 数值转换以及网关适配器对模拟器核心端点的端到端测试；CI 新增设备网关与模拟器核心测试任务
+- **文档**：新增双语 `docs/DEVICE_CONNECTIVITY.md` / `docs/DEVICE_CONNECTIVITY.zh-CN.md`，覆盖架构、协议支持矩阵、完整适配器配置参考、地址 / SVID 映射、模板使用、WPF 模拟器端到端测试、扩展开发指南、安全检查清单与故障排查；并从 README、文档中心、部署 / 开发文档与模块 README 链接
 
 ### 仓库清理与开源合规
 

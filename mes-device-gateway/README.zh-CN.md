@@ -121,6 +121,7 @@ dotnet test mes-device-gateway/MesDeviceGateway.sln
 
 ## 相关文档
 
+- [设备连接指南](../docs/DEVICE_CONNECTIVITY.zh-CN.md)
 - [适配器模板](templates/README.zh-CN.md)
 - [设备模拟器](../mes-device-simulator-wpf/README.zh-CN.md)
 - [部署文档](../docs/DEPLOYMENT.zh-CN.md)

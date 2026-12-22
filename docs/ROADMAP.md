@@ -53,6 +53,8 @@ Dates are targets, not guarantees. Priorities may shift based on community feedb
 - Configurable AI providers (OpenAI-compatible, Ollama / vLLM, Zhipu) with evaluation and cost / latency telemetry
 - Predictive maintenance proposals converted to work orders through an approval flow with full audit trail
 
+> **Implementation progress (unreleased):** Modbus TCP, OPC UA and SECS/GEM (HSMS-SS) adapters, reusable edge gateway configuration templates, and WPF simulator protocol endpoints are implemented on `master` (first deliverable of #75). See the [Device Connectivity Guide](DEVICE_CONNECTIVITY.md). Remaining v1.3.0 deliverables (SSO / OIDC, OpenTelemetry, audit log viewer, webhooks, scoped API tokens, HA / Helm) stay planned.
+
 ---
 
 ## Good First Issues

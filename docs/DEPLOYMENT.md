@@ -276,7 +276,7 @@ The 3D twin relies on the `mes-dashboard` WebSocket broadcasting device status e
 
 ### 7.1 Industrial Protocol Adapters
 
-The .NET device gateway can poll field equipment directly alongside MQTT. All adapters are optional, disabled in templates by default, and forward telemetry through the same cleansing / deduplication / Kafka pipeline.
+The .NET device gateway can poll field equipment directly alongside MQTT. All adapters are optional, disabled in templates by default, and forward telemetry through the same cleansing / deduplication / Kafka pipeline. See the [Device Connectivity Guide](DEVICE_CONNECTIVITY.md) for the full configuration reference, address / SVID mappings, local WPF simulator test and troubleshooting.
 
 | Protocol | Scope | Configuration entry |
 | --- | --- | --- |

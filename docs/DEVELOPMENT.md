@@ -252,7 +252,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 - Channel<T> high-throughput message queue
 - MQTT automatic reconnection mechanism
 - Kafka idempotent producer
-- Optional industrial protocol adapters driven by `Gateway:Adapters` or `Gateway:AdapterConfigFile`; reusable templates live in `mes-device-gateway/templates/` (see [mes-device-gateway README](../mes-device-gateway/README.md))
+- Optional industrial protocol adapters driven by `Gateway:Adapters` or `Gateway:AdapterConfigFile`; reusable templates live in `mes-device-gateway/templates/` (see [Device Connectivity Guide](../docs/DEVICE_CONNECTIVITY.md) and [mes-device-gateway README](../mes-device-gateway/README.md))
 - Adapter runtime status at `GET http://localhost:5000/api/adapters`
 - Health check support
 - .NET test suite: `dotnet test mes-device-gateway/MesDeviceGateway.sln`

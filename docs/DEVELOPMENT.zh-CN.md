@@ -252,7 +252,7 @@ npm run dev
 - Channel<T> 高吞吐量消息队列
 - MQTT 自动重连机制
 - Kafka 幂等生产者
-- 可选工业协议适配器由 `Gateway:Adapters` 或 `Gateway:AdapterConfigFile` 驱动；可复用模板位于 `mes-device-gateway/templates/`（详见 [mes-device-gateway README](../mes-device-gateway/README.zh-CN.md)）
+- 可选工业协议适配器由 `Gateway:Adapters` 或 `Gateway:AdapterConfigFile` 驱动；可复用模板位于 `mes-device-gateway/templates/`（详见 [设备连接指南](../docs/DEVICE_CONNECTIVITY.zh-CN.md) 与 [mes-device-gateway README](../mes-device-gateway/README.zh-CN.md)）
 - 适配器运行状态接口 `GET http://localhost:5000/api/adapters`
 - 健康检查支持
 - .NET 测试套件：`dotnet test mes-device-gateway/MesDeviceGateway.sln`

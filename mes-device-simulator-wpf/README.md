@@ -64,6 +64,7 @@ WPF Simulator ──Modbus TCP / HSMS-SS──▶ .NET Device Gateway adapters �
 
 ## Related Documentation
 
+- [Device Connectivity Guide](../docs/DEVICE_CONNECTIVITY.md)
 - [Device Gateway](../mes-device-gateway/README.md)
 - [Adapter Templates](../mes-device-gateway/templates/README.md)
 - [Deployment Guide](../docs/DEPLOYMENT.md)
