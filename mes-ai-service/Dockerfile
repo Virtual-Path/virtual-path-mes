@@ -1,7 +1,7 @@
 # Virtual Path MES - AI 服务镜像（CPU-only，无 torch/CUDA）
 # 构建：docker build -t mes-ai-service .
 # Python 版本与本地开发环境一致（README 技术栈为 3.12）
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # pip 镜像源。默认官方 PyPI —— 清华源只作为显式覆盖的可选项，
 # 避免在非预期的网络环境里拉到来历不明的镜像。
