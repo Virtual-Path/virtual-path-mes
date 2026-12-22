@@ -579,6 +579,7 @@ Device master and real-time status; updated by dashboard simulation and Kafka de
 | device_code | varchar(50) | Device code | NOT NULL |
 | device_name | varchar(100) | Device name |  |
 | device_type | varchar(50) | Device type |  |
+| protocol | varchar(32) | Access protocol: MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom |  |
 | status | varchar(20) | Status: ONLINE/OFFLINE/MAINTENANCE/ALARM |  |
 | temperature | double | Temperature |  |
 | speed | double | Speed |  |
@@ -915,6 +916,7 @@ erDiagram
         bigint id PK
         varchar device_code
         varchar device_type
+        varchar protocol
         bigint workstation_id FK
         bigint production_line_id FK
         varchar status
@@ -1102,6 +1104,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V19 | 2026-12-20 | Add `bom_item.update_time`; normalize legacy Chinese `material_type` values to `RAW/SEMI/FINISHED/SUPPLY`; align `bom` / `mes_production_line` / `mes_workstation` status and `inventory_transaction.reference_type` comments; ensure `schema_migration_marker` exists on the upgrade path (idempotent) |
 | V20 | 2026-12-21 | Add `wo_work_order.product_id` / `bom_id` / `finished_stock_posted` with indexes; create `wo_material_issue` for material issue / return totals (idempotent) |
 | V21 | 2026-12-22 | Add `sys_user.token_version` for immediate token revocation; add `basic:view` / `inventory:view` read permissions and built-in role assignments (idempotent) |
+| V22 | 2026-12-22 | Add `dash_device_status.protocol` for the device connectivity source (MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom; idempotent) |
 
 ---
 

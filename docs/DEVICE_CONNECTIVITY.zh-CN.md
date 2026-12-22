@@ -56,6 +56,7 @@ flowchart LR
 - **统一管道** — 适配器遥测转换为与 MQTT 相同的 `DeviceDataMessage` 结构，统一经过 `DataCleanseService`（校验、去重、Redis 心跳）与 `KafkaProducerService`。
 - **按需启用** — 仅当适配器出现在 `Gateway:Adapters` 或通过 `Gateway:AdapterConfigFile` 加载时才会启动；模板默认 `"Enabled": false`。
 - **可观测性** — `GET http://localhost:5000/api/adapters` 返回每个已配置适配器的连接状态、成功 / 失败次数、最近成功时间与最近错误（不含凭据）。
+- **设备协议字段** — 看板服务将遥测来源保存到 `dash_device_status.protocol`（`MQTT`、`MODBUS_TCP`、`OPC_UA`、`SECS_GEM`、`HTTP` 或自定义编码）。网关适配器的 `dataType`（`modbus-tcp`、`opc-ua`、`secs-gem`）会自动映射，设备监控页显示协议徽标并支持在设备主数据弹窗中修改接入协议。
 
 ---
 

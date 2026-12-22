@@ -58,6 +58,7 @@ class DeviceManagementServiceTest {
         DeviceStatus device = new DeviceStatus();
         device.setDeviceCode(" DEV-100 ");
         device.setDeviceName(" Assembly Robot ");
+        device.setProtocol("modbus tcp");
         device.setStatus("online");
         device.setTemperature(40.5);
         device.setSpeed(1200.0);
@@ -68,6 +69,7 @@ class DeviceManagementServiceTest {
 
         assertEquals("DEV-100", created.getDeviceCode());
         assertEquals("Assembly Robot", created.getDeviceName());
+        assertEquals("MODBUS_TCP", created.getProtocol());
         assertEquals("ONLINE", created.getStatus());
         assertEquals(0, created.getDeleted());
         assertNotNull(created.getLastHeartbeat());
@@ -131,6 +133,7 @@ class DeviceManagementServiceTest {
         request.setDeviceCode("DEV-100");
         request.setDeviceName("New Name");
         request.setDeviceType("INSPECTION");
+        request.setProtocol("opc ua");
         request.setStatus("MAINTENANCE");
         request.setWorkstationId(null);
         request.setProductionLineId(null);
@@ -139,6 +142,7 @@ class DeviceManagementServiceTest {
 
         assertEquals("New Name", updated.getDeviceName());
         assertEquals("INSPECTION", updated.getDeviceType());
+        assertEquals("OPC_UA", updated.getProtocol());
         assertEquals("MAINTENANCE", updated.getStatus());
         assertNull(updated.getWorkstationId());
         assertNull(updated.getProductionLineId());

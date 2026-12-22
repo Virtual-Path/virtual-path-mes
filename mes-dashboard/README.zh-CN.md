@@ -10,6 +10,7 @@
 
 - 设备 CRUD / 批量创建 / 启停控制（Redis 控制指令 5 分钟 TTL）
 - 模拟数据写入、全量设备查询、实时状态（Kafka `mes-device-data` 消费自动建档，唯一键冲突重查）
+- 设备主数据新增接入协议字段（`protocol`：`MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` / 自定义）；Kafka 消费按网关 `dataType` 映射协议，创建 / 更新接口负责校验与规范化
 - OEE 计算（可用率/性能率/质量率，空值防护）、趋势统计（days 1~366 上限）
 
 ### 告警管理（`/alarm`）

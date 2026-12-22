@@ -22,6 +22,8 @@ Virtual Path MES - 虚拟路径MES系统
 - **测试与 CI**：新增 .NET 测试项目，覆盖 Modbus/SECS 协议编解码、假服务器轮询、模板/配置校验、OPC UA 数值转换以及网关适配器对模拟器核心端点的端到端测试；CI 新增设备网关与模拟器核心测试任务
 - **文档**：新增双语 `docs/DEVICE_CONNECTIVITY.md` / `docs/DEVICE_CONNECTIVITY.zh-CN.md`，覆盖架构、协议支持矩阵、完整适配器配置参考、地址 / SVID 映射、模板使用、WPF 模拟器端到端测试、扩展开发指南、安全检查清单与故障排查；并从 README、文档中心、部署 / 开发文档与模块 README 链接
 
+- **设备协议字段与前端设备管理**：新增 `dash_device_status.protocol`（`sql/V22__device_protocol.sql`，同步 `sql/init.sql`），规范化存储 `MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` 及自定义协议；Kafka 设备数据消费按网关 `dataType` 写入协议字段，设备创建 / 更新接口校验并持久化协议；设备监控页新增协议徽标、详情 / 搜索 / AI 上下文协议信息，并支持在设备主数据弹窗中选择或输入接入协议
+
 ### 仓库清理与开源合规
 
 - 将 Docker 镜像加速示例从根目录 `docker-daemon.json` 移至 `infra/docker/daemon.json`，同步更新双语开发文档、README / CONTRIBUTING 仓库结构与 CODEOWNERS

@@ -35,6 +35,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -326,10 +327,23 @@ public class DashboardServiceImpl implements DashboardService {
             existing.setTemperature(data.getTemperature());
             existing.setSpeed(data.getSpeed());
             existing.setStatus(data.getStatus());
-            existing.setDeviceType(data.getDeviceType());
+            if (data.getDeviceName() != null && !data.getDeviceName().trim().isEmpty()) {
+                existing.setDeviceName(data.getDeviceName().trim());
+            }
+            if (data.getDeviceType() != null && !data.getDeviceType().trim().isEmpty()) {
+                existing.setDeviceType(data.getDeviceType().trim());
+            }
+            if (data.getProtocol() != null && !data.getProtocol().trim().isEmpty()) {
+                existing.setProtocol(normalizeDeviceProtocol(data.getProtocol()));
+            }
             existing.setLastHeartbeat(data.getLastHeartbeat());
             deviceStatusMapper.updateById(existing);
         } else {
+            if (data.getProtocol() == null || data.getProtocol().trim().isEmpty()) {
+                data.setProtocol("HTTP");
+            } else {
+                data.setProtocol(normalizeDeviceProtocol(data.getProtocol()));
+            }
             deviceStatusMapper.insert(data);
         }
 
@@ -357,6 +371,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
         String name = validateDeviceName(device.getDeviceName());
         String type = normalizeOptionalText(device.getDeviceType(), 50, "设备类型");
+        String protocol = normalizeDeviceProtocol(device.getProtocol());
         String status = normalizeDeviceStatus(device.getStatus(), "OFFLINE");
         validateDeviceMetrics(device);
 
@@ -364,6 +379,7 @@ public class DashboardServiceImpl implements DashboardService {
         device.setDeviceCode(code);
         device.setDeviceName(name);
         device.setDeviceType(type);
+        device.setProtocol(protocol);
         device.setStatus(status);
         device.setDeleted(0);
         if (device.getLastHeartbeat() == null) {
@@ -429,6 +445,9 @@ public class DashboardServiceImpl implements DashboardService {
         }
         if (device.getDeviceType() != null) {
             existing.setDeviceType(normalizeOptionalText(device.getDeviceType(), 50, "设备类型"));
+        }
+        if (device.getProtocol() != null) {
+            existing.setProtocol(normalizeDeviceProtocol(device.getProtocol()));
         }
         if (device.getStatus() != null) {
             existing.setStatus(normalizeDeviceStatus(device.getStatus(), existing.getStatus()));
@@ -498,6 +517,30 @@ public class DashboardServiceImpl implements DashboardService {
             throw new BizException(400, label + "长度不能超过" + maxLength + "个字符");
         }
         return trimmed;
+    }
+
+    private String normalizeDeviceProtocol(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String normalized = trimmed.toUpperCase(Locale.ROOT)
+                .replace('-', '_')
+                .replace(' ', '_');
+        normalized = switch (normalized) {
+            case "MODBUS", "MODBUSTCP", "MODBUS_TCP" -> "MODBUS_TCP";
+            case "OPCUA", "OPC_UA" -> "OPC_UA";
+            case "SECSGEM", "SECS", "HSMS", "SECS_GEM" -> "SECS_GEM";
+            case "TELEMETRY" -> "MQTT";
+            default -> normalized;
+        };
+        if (!normalized.matches("^[A-Z0-9_]{1,32}$")) {
+            throw new BizException(400, "设备协议无效: " + raw);
+        }
+        return normalized;
     }
 
     private String normalizeDeviceStatus(String raw, String defaultValue) {

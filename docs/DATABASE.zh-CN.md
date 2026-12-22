@@ -579,6 +579,7 @@ BOM 明细行，关联物料主数据。
 | device_code | varchar(50) | 设备编码 | NOT NULL |
 | device_name | varchar(100) | 设备名称 |  |
 | device_type | varchar(50) | 设备类型 |  |
+| protocol | varchar(32) | 接入协议: MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / 自定义 |  |
 | status | varchar(20) | 状态: ONLINE/OFFLINE/MAINTENANCE/ALARM |  |
 | temperature | double | 温度 |  |
 | speed | double | 速度 |  |
@@ -915,6 +916,7 @@ erDiagram
         bigint id PK
         varchar device_code
         varchar device_type
+        varchar protocol
         bigint workstation_id FK
         bigint production_line_id FK
         varchar status
@@ -1102,6 +1104,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V19 | 2026-12-20 | 新增 `bom_item.update_time`；将旧中文 `material_type` 规范为 `RAW/SEMI/FINISHED/SUPPLY`；对齐 `bom` / `mes_production_line` / `mes_workstation` 状态与 `inventory_transaction.reference_type` 注释；确保升级路径存在 `schema_migration_marker`（幂等） |
 | V20 | 2026-12-21 | 为 `wo_work_order` 新增 `product_id` / `bom_id` / `finished_stock_posted` 及索引；创建 `wo_material_issue` 记录工单领料 / 退料汇总（幂等） |
 | V21 | 2026-12-22 | 新增 `sys_user.token_version` 实现旧 Token 立即吊销；新增 `basic:view` / `inventory:view` 读权限及内置角色分配（幂等） |
+| V22 | 2026-12-22 | 为 `dash_device_status` 新增 `protocol` 字段记录设备接入协议（MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / 自定义；幂等） |
 
 ---
 

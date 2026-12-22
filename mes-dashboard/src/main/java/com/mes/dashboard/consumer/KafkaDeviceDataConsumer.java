@@ -261,6 +261,11 @@ public class KafkaDeviceDataConsumer {
             device.setStatus((String) status);
         }
 
+        Object dataType = data.get("dataType");
+        if (dataType instanceof String dataTypeText && !dataTypeText.isBlank()) {
+            device.setProtocol(mapProtocol(dataTypeText));
+        }
+
         Object workstationId = data.get("workstationId");
         if (workstationId instanceof Number) {
             device.setWorkstationId(((Number) workstationId).longValue());
@@ -270,5 +275,19 @@ public class KafkaDeviceDataConsumer {
         if (productionLineId instanceof Number) {
             device.setProductionLineId(((Number) productionLineId).longValue());
         }
+    }
+
+    private static String mapProtocol(String dataType) {
+        String normalized = dataType.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace('_', '-')
+                .replace(' ', '-');
+        return switch (normalized) {
+            case "modbus-tcp", "modbus" -> "MODBUS_TCP";
+            case "opc-ua", "opcua" -> "OPC_UA";
+            case "secs-gem", "secs", "hsms", "secsgem" -> "SECS_GEM";
+            case "http", "simulate", "simulator" -> "HTTP";
+            case "mqtt", "telemetry", "" -> "MQTT";
+            default -> null;
+        };
     }
 }

@@ -56,6 +56,7 @@ Key properties:
 - **Single pipeline** — adapter telemetry is converted into the same `DeviceDataMessage` shape as MQTT telemetry and goes through `DataCleanseService` (validation, deduplication, Redis heartbeat) and `KafkaProducerService`.
 - **Opt-in** — adapters are only started when listed under `Gateway:Adapters` or loaded through `Gateway:AdapterConfigFile`; templates ship with `"Enabled": false`.
 - **Observability** — `GET http://localhost:5000/api/adapters` returns connection state, success / failure counters, last success time and last error for every configured adapter (no credentials).
+- **Device protocol field** — the dashboard service stores the telemetry source in `dash_device_status.protocol` (`MQTT`, `MODBUS_TCP`, `OPC_UA`, `SECS_GEM`, `HTTP` or a custom code). Gateway adapter `dataType` values (`modbus-tcp`, `opc-ua`, `secs-gem`) are mapped automatically, and the Device Monitoring page shows protocol badges and allows editing the access protocol in the device master dialog.
 
 ---
 

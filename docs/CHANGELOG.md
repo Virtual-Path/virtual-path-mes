@@ -22,6 +22,8 @@ Virtual Path MES - The Virtual Path MES System
 - **Tests and CI**: added .NET test projects covering Modbus/SECS protocol codecs, fake-server polling, template/config validation, OPC UA value conversion and end-to-end gateway adapters against the simulator core servers; CI now runs device gateway and simulator core tests
 - **Documentation**: added bilingual `docs/DEVICE_CONNECTIVITY.md` / `docs/DEVICE_CONNECTIVITY.zh-CN.md` covering architecture, protocol support matrix, full adapter configuration reference, address / SVID mappings, template usage, WPF simulator end-to-end testing, extension guide, security checklist and troubleshooting; linked from README, documentation hub, deployment / development guides and module READMEs
 
+- **Device protocol tracking and frontend device management**: added `dash_device_status.protocol` (`sql/V22__device_protocol.sql`, synced `sql/init.sql`) with normalized values (`MQTT`, `MODBUS_TCP`, `OPC_UA`, `SECS_GEM`, `HTTP`, custom); the Kafka device-data consumer maps gateway `dataType` to the protocol field, device create/update APIs validate and persist it, and the Device Monitoring page now displays protocol badges, includes protocol in detail / search / AI context, and allows selecting or entering an access protocol in the device master dialog
+
 ### Repository Cleanup and Open-Source Compliance
 
 - Moved the Docker registry mirror example from root `docker-daemon.json` to `infra/docker/daemon.json`; updated bilingual development documentation, README / CONTRIBUTING repository maps and CODEOWNERS

@@ -10,6 +10,7 @@ Device monitoring, alarm management, BOM/material/inventory, WebSocket real-time
 
 - Device CRUD / batch creation / start-stop control (Redis control commands with 5-minute TTL)
 - Simulated data ingestion, full device query, real-time status (Kafka `mes-device-data` consumer automatically creates records; re-queries on unique key conflict)
+- Device master data includes an access protocol field (`protocol`: `MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` / custom); the Kafka consumer maps gateway `dataType` values to protocol, and create/update APIs validate and normalize it
 - OEE calculation (availability/performance/quality rates, null-value protection), trend statistics (days capped at 1–366)
 
 ### Alarm Management (`/alarm`)
