@@ -22,7 +22,7 @@ zhipuai>=2.1.5.20250825
 pymysql>=1.2.4,<2
 
 # onnxruntime 兼容性约束（protobuf 5.x 不兼容）
-protobuf>=3.20,<5
+protobuf>=7.37.1,<8
 
 # 单元测试
 pytest==9.2.0
