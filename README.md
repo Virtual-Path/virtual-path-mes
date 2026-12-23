@@ -488,6 +488,7 @@ New contributors can browse the [`good first issue`](https://github.com/Virtual-
 | [Frontend Guide](docs/FRONTEND.md) | Frontend architecture, routing, permissions, stores, theming and i18n workflow |
 | [Device Connectivity Guide](docs/DEVICE_CONNECTIVITY.md) | Industrial protocol adapters (Modbus TCP / OPC UA / SECS-GEM), configuration reference, edge templates and WPF simulator testing |
 | [Integration Architecture](docs/INTEGRATION_ARCHITECTURE.md) | Integration modularization plan: contracts, event envelope, connector boundaries, security and phased roadmap |
+| [Integration Contracts](contracts/README.md) | JSON Schema event envelope, device telemetry/status payload contracts, examples and contract tests |
 | [Deployment Guide](docs/DEPLOYMENT.md) | Docker Compose deployment, environment variables, production checklist |
 | [Database Design](docs/DATABASE.md) | Schema, ER relationships, initialization and migrations |
 | [Changelog](docs/CHANGELOG.md) | Full version history (current release **v1.1.1**) |

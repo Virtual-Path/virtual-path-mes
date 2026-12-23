@@ -4,9 +4,9 @@
 
 > 状态：**草案，待评审** · 最后更新：2026-12-22
 >
-> 实现说明：Phase 1 契约抽取已完成 —— `MesDeviceGateway.Contracts`、`MesDeviceGateway.Adapters.ModbusTcp`、`MesDeviceGateway.Adapters.OpcUa`、`MesDeviceGateway.Adapters.SecsGem` 已拆分为独立项目，配置模板与 `/api/adapters` 行为保持不变。
+> 实现说明：Phase 1 契约抽取与统一事件信封 Schema 已完成 —— `MesDeviceGateway.Contracts`、`MesDeviceGateway.Adapters.ModbusTcp`、`MesDeviceGateway.Adapters.OpcUa`、`MesDeviceGateway.Adapters.SecsGem` 已拆分为独立项目；`contracts/` 提供 JSON Schema 事件/负载契约与 pytest 校验；配置模板与 `/api/adapters` 行为保持不变。
 >
-> 相关文档：[设备连接指南](DEVICE_CONNECTIVITY.zh-CN.md) · [路线图](ROADMAP.zh-CN.md) · [开发指南](DEVELOPMENT.zh-CN.md) · [部署文档](DEPLOYMENT.zh-CN.md)
+> 相关文档：[设备连接指南](DEVICE_CONNECTIVITY.zh-CN.md) · [集成契约](../contracts/README.zh-CN.md) · [路线图](ROADMAP.zh-CN.md) · [开发指南](DEVELOPMENT.zh-CN.md) · [部署文档](DEPLOYMENT.zh-CN.md)
 
 本文档定义 Virtual Path MES 集成层模块化的准备工作与目标架构：南向现场设备协议、北向业务系统连接器以及共享集成契约。
 
@@ -289,5 +289,5 @@ Phase 2/3 之前需要确认：
 
 1. 评审并确认本文档与第 11 节开放决策。
 2. ~~完成 Phase 1：抽取 `MesDeviceGateway.Contracts`，将 Modbus TCP / OPC UA / SECS-GEM 适配器拆分为独立项目。~~ 已于 2026-12-22 完成，配置模板与测试保持通过。
-3. 起草统一事件信封 JSON Schema 并添加契约测试。
+3. ~~起草统一事件信封 JSON Schema 并添加契约测试。~~ 已于 2026-12-23 在 `contracts/` 完成（事件信封、设备遥测/状态负载 Schema、示例与 18 个 pytest 契约测试，并接入 CI）。
 4. 将 Phase 2/3 交付项拆分为关联路线图 Issue #75、#77 的 GitHub Issues。

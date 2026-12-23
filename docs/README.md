@@ -15,6 +15,7 @@
 | [FRONTEND.md](./FRONTEND.md) | [FRONTEND.zh-CN.md](./FRONTEND.zh-CN.md) | Frontend architecture and i18n contributor guide: routes, permissions, stores, theming and translations |
 | [DEVICE_CONNECTIVITY.md](./DEVICE_CONNECTIVITY.md) | [DEVICE_CONNECTIVITY.zh-CN.md](./DEVICE_CONNECTIVITY.zh-CN.md) | Device connectivity guide: MQTT, Modbus TCP / OPC UA / SECS-GEM adapters, configuration reference, templates and troubleshooting |
 | [INTEGRATION_ARCHITECTURE.md](./INTEGRATION_ARCHITECTURE.md) | [INTEGRATION_ARCHITECTURE.zh-CN.md](./INTEGRATION_ARCHITECTURE.zh-CN.md) | Integration modularization plan: contracts, event envelope, connector boundaries, security, testing and phases |
+| [contracts/README.md](../contracts/README.md) | [README.zh-CN.md](../contracts/README.zh-CN.md) | Cross-language JSON Schema event envelope, device payload contracts, examples and contract tests |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | Deployment guide: Docker Compose, environment variables, production configuration |
 | [DATABASE.md](./DATABASE.md) | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | Database design: schema, ER relationships, initialization and migrations |
 | [brand/README.md](./brand/README.md) | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | Brand identity: logo concept, colors, typography and SVG / PNG assets |

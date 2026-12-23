@@ -129,6 +129,9 @@ jobs:
       - name: Run AI service tests
         run: python -m pytest mes-ai-service/tests -q
 
+      - name: Validate integration contracts
+        run: python -m pytest contracts/tests -q
+
   device-gateway:
     name: Device gateway & simulator core tests
     runs-on: ubuntu-latest

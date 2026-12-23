@@ -4,9 +4,9 @@
 
 > Status: **Draft for review** · Last updated: 2026-12-22
 >
-> Implementation note: Phase 1 contracts extraction is complete — `MesDeviceGateway.Contracts`, `MesDeviceGateway.Adapters.ModbusTcp`, `MesDeviceGateway.Adapters.OpcUa` and `MesDeviceGateway.Adapters.SecsGem` are now separate projects while configuration templates and `/api/adapters` behavior remain unchanged.
+> Implementation note: Phase 1 contracts extraction and the canonical event envelope schema are complete — `MesDeviceGateway.Contracts`, `MesDeviceGateway.Adapters.ModbusTcp`, `MesDeviceGateway.Adapters.OpcUa` and `MesDeviceGateway.Adapters.SecsGem` are separate projects, and `contracts/` provides JSON Schema event/payload contracts with pytest validation while configuration templates and `/api/adapters` behavior remain unchanged.
 >
-> Related: [Device Connectivity Guide](DEVICE_CONNECTIVITY.md) · [Roadmap](ROADMAP.md) · [Development Guide](DEVELOPMENT.md) · [Deployment Guide](DEPLOYMENT.md)
+> Related: [Device Connectivity Guide](DEVICE_CONNECTIVITY.md) · [Integration Contracts](../contracts/README.md) · [Roadmap](ROADMAP.md) · [Development Guide](DEVELOPMENT.md) · [Deployment Guide](DEPLOYMENT.md)
 
 This document defines the preparation work and target architecture for modularizing Virtual Path MES integrations: southbound field-device protocols, northbound business-system connectors and shared integration contracts.
 
@@ -289,5 +289,5 @@ Before Phase 2/3, confirm:
 
 1. Review and approve this document and the open decisions in section 11.
 2. ~~Complete Phase 1: extract `MesDeviceGateway.Contracts` and split Modbus TCP / OPC UA / SECS-GEM adapters into projects.~~ Completed 2026-12-22; configuration templates and tests remain green.
-3. Draft the canonical event envelope JSON Schema and add contract tests.
+3. ~~Draft the canonical event envelope JSON Schema and add contract tests.~~ Completed 2026-12-23 in `contracts/` (event envelope, device telemetry/status payload schemas, examples, 18 pytest contract tests wired into CI).
 4. Break Phase 2/3 deliverables into GitHub issues linked to roadmap issues #75 and #77.

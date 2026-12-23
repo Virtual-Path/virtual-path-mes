@@ -28,6 +28,7 @@ Virtual Path MES - The Virtual Path MES System
 
 - **Architecture plan**: added bilingual `docs/INTEGRATION_ARCHITECTURE.md` / `.zh-CN.md` covering current integration inventory, target layered architecture, canonical event envelope draft, module boundaries, configuration/secret conventions, security baseline, observability, testing strategy, phased plan and open decisions
 - **Phase 1 contracts and adapter projects**: extracted `MesDeviceGateway.Contracts` (`IDeviceProtocolAdapter`, `AdapterConfig`, `DeviceDataMessage`, `DeviceStatusMessage`) and split Modbus TCP, OPC UA and SECS-GEM adapters into `MesDeviceGateway.Adapters.*` projects; the host keeps configuration loading, validation, supervision and status endpoints while configuration templates, existing config keys and `/api/adapters` behavior remain compatible; all 29 gateway tests and 4 simulator core integration tests pass
+- **Integration contracts**: added `contracts/` with Draft 2020-12 `event-envelope.schema.json`, `device-telemetry-payload.schema.json`, `device-status-payload.schema.json`, valid examples, bilingual contract documentation and 18 pytest contract tests (positive/negative coverage); CI installs `jsonschema` and validates contracts in the AI tests job
 
 ### Repository Cleanup and Open-Source Compliance
 

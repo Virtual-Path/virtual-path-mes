@@ -488,6 +488,7 @@ Virtual Path 品牌徽记是一个 45° 切角铭牌，内置三层嵌套箭头 
 | [前端指南](docs/FRONTEND.zh-CN.md) | 前端架构、路由、权限、状态管理、主题与 i18n 流程 |
 | [设备连接指南](docs/DEVICE_CONNECTIVITY.zh-CN.md) | 工业协议适配器（Modbus TCP / OPC UA / SECS-GEM）、配置参考、边缘模板与 WPF 模拟器测试 |
 | [集成架构方案](docs/INTEGRATION_ARCHITECTURE.zh-CN.md) | 集成模块化方案：契约、事件信封、连接器边界、安全与分阶段路线 |
+| [集成契约](contracts/README.zh-CN.md) | JSON Schema 事件信封、设备遥测/状态负载契约、示例与契约测试 |
 | [部署文档](docs/DEPLOYMENT.zh-CN.md) | Docker Compose 部署、环境变量与生产检查清单 |
 | [数据库设计](docs/DATABASE.zh-CN.md) | 表结构、ER 关系、初始化与迁移脚本 |
 | [更新日志](docs/CHANGELOG.zh-CN.md) | 完整版本历史（当前版本 **v1.1.1**） |
