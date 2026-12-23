@@ -747,7 +747,7 @@ BOM 明细行，关联物料主数据。
 | migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
 | applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` 记录，使全新安装与旧库升级最终都包含相同的 32 张表。
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` 记录，使全新安装与旧库升级最终都包含相同的 33 张表。
 
 ---
 
@@ -776,6 +776,38 @@ BOM 明细行，关联物料主数据。
 
 ---
 
+### 33. 限定范围 API 令牌表 sys_api_token
+
+保存面向外部集成与服务账号的哈希 API 令牌，由 `V23__api_tokens.sql` 新增。明文令牌仅在创建时返回一次，数据库不保存明文。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| name | varchar(100) | 令牌展示名称 | NOT NULL |
+| token_prefix | varchar(24) | 明文令牌前 16 位，用于识别 | NOT NULL |
+| token_hash | char(64) | 明文令牌的 SHA-256 十六进制摘要 | NOT NULL, UNIQUE |
+| scopes | varchar(1000) | 逗号分隔的权限码（来自 `sys_permission`） | NOT NULL |
+| owner_user_id | bigint | 所有者 / 创建人用户 ID | NOT NULL |
+| expires_at | datetime | 过期时间 | NOT NULL |
+| revoked_at | datetime | 吊销时间；NULL 表示未吊销 | |
+| last_used_at | datetime | 最近成功使用时间 | |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | 逻辑删除标记 | DEFAULT 0 |
+| version | int | 乐观锁版本号 | DEFAULT 0 |
+| deleted_time | datetime | 删除时间 | |
+| deleted_by | bigint | 删除人 ID | |
+
+**索引**: `uk_api_token_hash` (token_hash)、`idx_api_token_owner` (owner_user_id)、`idx_api_token_expires` (expires_at)
+
+**说明**:
+- 明文格式为 `mes_pat_<base64url(32 字节随机数)>`，数据库仅保存 SHA-256 哈希
+- 创建时会校验 scopes 必须是已启用的 `sys_permission` 权限码；API 令牌严格受所选 scopes 限制，且不能访问仅限角色的接口
+- Java 服务每次请求都会校验数据库记录（过期、吊销、所有者状态、scopes）；网关校验缓存在 Redis `auth:api-token:<token_hash>` 中的活跃元数据
+- 吊销会写入 `revoked_at` 并删除 Redis 缓存；详见 [API_TOKENS.zh-CN.md](API_TOKENS.zh-CN.md)
+
+---
+
 ## 表关系图
 
 ```mermaid
@@ -783,6 +815,7 @@ erDiagram
     sys_user ||--o{ wo_work_order : "create_by"
     sys_user ||--o{ wo_work_report : "operator_id"
     sys_user ||--o{ ai_chat_conversations : "user_id"
+    sys_user ||--o{ sys_api_token : "owner_user_id"
     proc_template ||--o{ wo_work_order : "process_template_id"
     proc_template ||--o{ proc_parameter : "template_id"
     proc_template ||--o{ proc_step : "template_id"
@@ -812,6 +845,14 @@ erDiagram
         varchar real_name
         varchar role
         int token_version
+    }
+    sys_api_token {
+        bigint id PK
+        varchar name
+        char token_hash UK
+        varchar scopes
+        bigint owner_user_id FK
+        datetime expires_at
     }
     wo_work_order {
         bigint id PK
@@ -973,6 +1014,9 @@ erDiagram
 | qms_quality_record | idx_work_order_id | work_order_id |
 | qms_traceability | idx_sn | sn |
 | qms_traceability | idx_work_order_id | work_order_id |
+| sys_api_token | idx_api_token_expires | expires_at |
+| sys_api_token | idx_api_token_owner | owner_user_id |
+| sys_api_token | uk_api_token_hash | token_hash |
 | sys_menu | uk_menu_code | menu_code |
 | sys_permission | uk_permission_code | permission_code |
 | sys_role | uk_role_code | role_code |
@@ -1004,7 +1048,7 @@ erDiagram
 
 ### 表记录数统计
 
-全新导入 `sql/init.sql` 后（32 张表）：
+全新导入 `sql/init.sql` 后（33 张表）：
 
 | 表名 | 记录数 |
 |-----|-------|
@@ -1029,7 +1073,8 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 3 |
+| schema_migration_marker | 5 |
+| sys_api_token | 0 |
 | sys_menu | 0 |
 | sys_permission | 30 |
 | sys_role | 5 |
@@ -1068,15 +1113,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 示例种子数据
 
-`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue` 初始为空；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
+`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue` 与 `sys_api_token` 初始为空（不预置 API 令牌）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
 
 ---
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V21`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V23`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1105,7 +1150,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V20 | 2026-12-21 | 为 `wo_work_order` 新增 `product_id` / `bom_id` / `finished_stock_posted` 及索引；创建 `wo_material_issue` 记录工单领料 / 退料汇总（幂等） |
 | V21 | 2026-12-22 | 新增 `sys_user.token_version` 实现旧 Token 立即吊销；新增 `basic:view` / `inventory:view` 读权限及内置角色分配（幂等） |
 | V22 | 2026-12-22 | 为 `dash_device_status` 新增 `protocol` 字段记录设备接入协议（MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / 自定义；幂等） |
+| V23 | 2026-12-23 | 创建 `sys_api_token` 表支持限定范围的 API 令牌（哈希存储、前缀、scopes、过期、吊销、最近使用时间；幂等） |
 
 ---
 
-*最后更新: 2026-12-22*
+*最后更新: 2026-12-23*

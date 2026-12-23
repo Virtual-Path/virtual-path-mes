@@ -12,6 +12,7 @@
 - **角色权限**：角色 CRUD、权限分配（分配后即时清除权限缓存）
 - **菜单管理**：按当前用户权限码过滤菜单（ADMIN 全量），管理员 CRUD
 - **权限码查询**：`/auth/user/permissions`（前端 v-permission 指令数据源）
+- **限定范围 API 令牌**：管理员可创建 `mes_pat_` 令牌（SHA-256 哈希存储、权限码 scopes、有效期、立即吊销），活跃元数据缓存到 Redis 供网关校验，服务启动时自动预热
 
 ## 技术栈
 
@@ -43,6 +44,9 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · jjwt · Knife4j
 | PUT | `/auth/role/{id}/permissions` | 分配权限 | ADMIN |
 | GET | `/auth/permission/list` | 权限码列表 | ADMIN |
 | GET | `/auth/user/permissions` | 当前用户权限码 | Bearer |
+| GET | `/auth/api-token/list` | API 令牌列表（仅元数据） | ADMIN + `user:manage` |
+| POST | `/auth/api-token` | 创建 API 令牌（明文仅返回一次） | ADMIN + `user:manage` |
+| DELETE | `/auth/api-token/{id}` | 吊销 API 令牌 | ADMIN + `user:manage` |
 
 ## 配置
 
@@ -56,14 +60,15 @@ jwt:
 ```
 src/main/java/com/mes/auth/
 ├── AuthApplication.java
-├── controller/   # Auth/User/Role/Menu/Permission 控制器
-├── service/      # AuthService（登录/注册/黑名单）
+├── controller/   # Auth/User/Role/Menu/Permission/ApiToken 控制器
+├── service/      # AuthService（登录/注册/黑名单）、ApiTokenService
 └── mapper/       # UserMapper 等
 ```
 
 ## 相关文档
 
-- [数据库设计（sys_user/sys_role/sys_permission/sys_menu）](../docs/DATABASE.zh-CN.md)
+- [数据库设计（sys_user/sys_role/sys_permission/sys_menu/sys_api_token）](../docs/DATABASE.zh-CN.md)
+- [限定范围的 API 令牌](../docs/API_TOKENS.zh-CN.md)
 - [安全设计](../SECURITY.zh-CN.md)
 
-*最后更新: 2026-12-22*
+*最后更新: 2026-12-23*

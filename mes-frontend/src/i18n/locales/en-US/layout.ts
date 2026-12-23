@@ -28,6 +28,7 @@ export default {
   '用户管理': 'Users',
   '菜单管理': 'Menus',
   '权限管理': 'Permissions',
+  'API 令牌': 'API Tokens',
   '通知中心': 'Notifications',
   '通知中心，{n} 条未读': 'Notifications, {n} unread',
   '{n} 条未读': '{n} unread',

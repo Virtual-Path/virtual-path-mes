@@ -17,6 +17,7 @@ import basic from './basic'
 import admin from './admin'
 import formCheck from './formCheck'
 import operations from './operations'
+import apiToken from './apiToken'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -38,6 +39,7 @@ const enUS: Record<string, string> = {
   ...admin,
   ...formCheck,
   ...operations,
+  ...apiToken,
 }
 
 export default enUS

@@ -16,6 +16,7 @@
 | [DEVICE_CONNECTIVITY.zh-CN.md](./DEVICE_CONNECTIVITY.zh-CN.md) | [DEVICE_CONNECTIVITY.md](./DEVICE_CONNECTIVITY.md) | 设备连接指南：MQTT、Modbus TCP / OPC UA / SECS-GEM 适配器、配置参考、模板与故障排查 |
 | [INTEGRATION_ARCHITECTURE.zh-CN.md](./INTEGRATION_ARCHITECTURE.zh-CN.md) | [INTEGRATION_ARCHITECTURE.md](./INTEGRATION_ARCHITECTURE.md) | 集成模块化方案：契约、事件信封、连接器边界、安全、测试与阶段计划 |
 | [contracts/README.zh-CN.md](../contracts/README.zh-CN.md) | [README.md](../contracts/README.md) | 跨语言 JSON Schema 事件信封、设备负载契约、示例与契约测试 |
+| [API_TOKENS.zh-CN.md](./API_TOKENS.zh-CN.md) | [API_TOKENS.md](./API_TOKENS.md) | 限定范围的 API 令牌：格式、scopes、管理员接口、AI / 网关校验与安全检查清单 |
 | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | [DEPLOYMENT.md](./DEPLOYMENT.md) | 部署文档：Docker Compose、环境变量、生产配置 |
 | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | [DATABASE.md](./DATABASE.md) | 数据库设计：表结构、ER 关系、初始化与迁移脚本 |
 | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | [brand/README.md](./brand/README.md) | 品牌视觉规范：Logo 设计理念、色彩、字体与 SVG / PNG 资产 |

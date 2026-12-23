@@ -396,6 +396,7 @@ const menuGroups = computed<MG[]>(() => [
     { path: '/user', title: '用户管理', icon: 'UserFilled', perm: 'user:manage' },
     { path: '/menu', title: '菜单管理', icon: 'Menu', perm: 'role:manage' },
     { path: '/permission', title: '权限管理', icon: 'Lock', perm: 'permission:manage' },
+    { path: '/api-token', title: 'API 令牌', icon: 'Key', perm: 'user:manage' },
     { path: '/settings', title: '系统设置', icon: 'Setting' },
     { path: '/profile', title: '个人中心', icon: 'User' },
   ]},

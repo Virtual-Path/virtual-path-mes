@@ -31,13 +31,14 @@
 | `V20__work_order_material.sql` | Add `wo_work_order.product_id` / `bom_id` / `finished_stock_posted` with indexes; create `wo_material_issue` for material issue / return totals (idempotent) |
 | `V21__security_hardening.sql` | Add `sys_user.token_version`; add `basic:view` / `inventory:view` permissions and built-in role assignments (idempotent) |
 | `V22__device_protocol.sql` | Add `dash_device_status.protocol` for the device connectivity source (MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom; idempotent) |
+| `V23__api_tokens.sql` | Create `sys_api_token` for scoped API tokens with hashed secrets, scopes, expiry, revocation and last-used tracking (idempotent) |
 
 ## Usage
 
 ### Fresh Installation
 
 ```bash
-# For a fresh deployment import only this file — it already contains the final structure of all 32 tables
+# For a fresh deployment import only this file — it already contains the final structure of all 33 tables
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
@@ -85,6 +86,7 @@ done
 | `V20` | Stored procedures add missing work-order product / BOM / finished-posting columns and indexes and skip existing ones; `wo_material_issue` uses `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` marker |
 | `V21` | Stored procedure adds `sys_user.token_version` only when missing; `INSERT IGNORE` + `NOT EXISTS` seed `basic:view` / `inventory:view` permissions and role assignments; `schema_migration_marker` uses `INSERT IGNORE` |
 | `V22` | Checks `information_schema` for `dash_device_status.protocol` and skips when present; `schema_migration_marker` uses `INSERT IGNORE` |
+| `V23` | `sys_api_token` uses `CREATE TABLE IF NOT EXISTS`; `schema_migration_marker` uses `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` |
 
 > **About `V10_1`**: Early versions rescheduled the planned times of all work orders on every execution, so re-running would overwrite the production order already scheduled by users; a marker table guard has now been added. `init.sql` contains `DROP TABLE IF EXISTS` and is only for **fresh deployments**; for existing databases, execute `V*.sql` in order.
 
@@ -92,7 +94,7 @@ done
 
 ## Schema Consistency Guarantee
 
-`init.sql` is maintained in sync with the migration chain and verified on MySQL 8.0.33: a fresh import of `init.sql` and the upgrade path "previous `init.sql` + `V2 ~ V22`" produce identical structures, columns and indexes (`information_schema.COLUMNS` / `STATISTICS` / `TABLES`) across all 32 tables, including `sys_user.settings`, `sys_user.token_version`, `dash_alarm_event.level`, `dash_device_status.protocol`, `wo_work_report.audit_*`, `bom_item.update_time`, `wo_work_order.product_id` / `bom_id` / `finished_stock_posted`, `wo_material_issue` and `schema_migration_marker`.
+`init.sql` is maintained in sync with the migration chain and verified on MySQL 8.0.33: a fresh import of `init.sql` and the upgrade path "previous `init.sql` + `V2 ~ V23`" produce identical structures, columns and indexes (`information_schema.COLUMNS` / `STATISTICS` / `TABLES`) across all 33 tables, including `sys_user.settings`, `sys_user.token_version`, `dash_alarm_event.level`, `dash_device_status.protocol`, `wo_work_report.audit_*`, `bom_item.update_time`, `wo_work_order.product_id` / `bom_id` / `finished_stock_posted`, `wo_material_issue`, `sys_api_token` and `schema_migration_marker`.
 For local development you can also directly run `npm run dev:db -- migrate` (natural version-number sorting, idempotent) or `npm run dev` (a fresh database automatically executes `init.sql` + all migrations).
 
 Correct workflow when modifying table structures:

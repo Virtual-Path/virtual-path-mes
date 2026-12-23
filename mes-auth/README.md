@@ -12,6 +12,7 @@ Unified service for user authentication, role permissions, and menu management (
 - **Role Permissions**: Role CRUD, permission assignment (permission cache is cleared immediately after assignment)
 - **Menu Management**: Menus filtered by the current user's permission codes (ADMIN sees all), admin CRUD
 - **Permission Code Query**: `/auth/user/permissions` (data source for the frontend `v-permission` directive)
+- **Scoped API Tokens**: admin management of `mes_pat_` tokens with hashed storage, required permission-code scopes, expiry and immediate revocation; active metadata is cached in Redis for the gateway and re-warmed on startup
 
 ## Tech Stack
 
@@ -43,6 +44,9 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · jjwt · Knife4j
 | PUT | `/auth/role/{id}/permissions` | Assign permissions | ADMIN |
 | GET | `/auth/permission/list` | Permission code list | ADMIN |
 | GET | `/auth/user/permissions` | Current user permission codes | Bearer |
+| GET | `/auth/api-token/list` | List API tokens (metadata only) | ADMIN + `user:manage` |
+| POST | `/auth/api-token` | Create API token (plaintext returned once) | ADMIN + `user:manage` |
+| DELETE | `/auth/api-token/{id}` | Revoke API token | ADMIN + `user:manage` |
 
 ## Configuration
 
@@ -56,14 +60,15 @@ jwt:
 ```
 src/main/java/com/mes/auth/
 ├── AuthApplication.java
-├── controller/   # Auth/User/Role/Menu/Permission controllers
-├── service/      # AuthService (login/registration/blacklist)
+├── controller/   # Auth/User/Role/Menu/Permission/ApiToken controllers
+├── service/      # AuthService (login/registration/blacklist), ApiTokenService
 └── mapper/       # UserMapper etc.
 ```
 
 ## Related Documentation
 
-- [Database Design (sys_user/sys_role/sys_permission/sys_menu)](../docs/DATABASE.md)
+- [Database Design (sys_user/sys_role/sys_permission/sys_menu/sys_api_token)](../docs/DATABASE.md)
+- [Scoped API Tokens](../docs/API_TOKENS.md)
 - [Security Design](../SECURITY.md)
 
-*Last updated: 2026-12-22*
+*Last updated: 2026-12-23*

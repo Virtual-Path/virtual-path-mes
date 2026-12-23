@@ -40,6 +40,7 @@
 - `JWT_SECRET` 强制环境变量注入（长度 ≥ 32，缺失启动失败），禁止硬编码于配置文件或使用公开默认值
 - JWT 携带 `tokenVersion` 声明；网关、Java 服务与 AI 服务均实时校验账号状态、删除标记与 `token_version`，改密、管理员重置密码、角色变更、禁用账号会立即使该用户全部旧 Token 失效（缺少 `tokenVersion` 的旧 Token 一律拒绝）
 - API 网关全局 JWT 鉴权（白名单仅登录/注册/健康检查）+ CORS 白名单（`CORS_ALLOWED_ORIGINS` 可配）；网关剥离客户端伪造的身份头
+- 限定范围的 API 令牌（`mes_pat_`）仅以 SHA-256 哈希存储并记录前缀、经校验的权限码 scopes、有效期与吊销状态；无论所有者角色如何都严格受所选 scopes 限制，不能调用仅限角色的接口，网关（Redis 缓存）、Java 服务与 AI 服务均实时校验所有者状态、吊销与过期（fail-closed）；详见 [docs/API_TOKENS.zh-CN.md](docs/API_TOKENS.zh-CN.md)
 - 业务接口按 `@RequirePermission` / `@RequireRole` 细粒度鉴权，看板、设备/告警、报表、基础数据与库存读接口均要求显式权限（`dashboard`、`device:view`、`report:view`、`basic:view`、`inventory:view`），ADMIN 角色全量放行
 - WebSocket 握手校验 JWT（推荐 `Sec-WebSocket-Protocol: mes-token, <jwt>`，兼容 `/api/ws/**?token=`），未授权连接拒绝
 - 网关与服务共用 Redis DB 0 登出黑名单；Redis 不可用时黑名单校验默认 fail-closed（`mes.security.blacklist.fail-closed=true`，可按可用性权衡显式放宽），AI 服务同样校验黑名单

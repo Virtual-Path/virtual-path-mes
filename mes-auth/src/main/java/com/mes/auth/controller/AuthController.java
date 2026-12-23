@@ -102,6 +102,10 @@ public class AuthController {
     @GetMapping("/user/permissions")
     @Operation(summary = "获取当前用户权限码列表")
     public Result<List<String>> userPermissions() {
+        com.mes.common.security.CurrentUser current = UserContext.get();
+        if (current != null && current.isApiToken()) {
+            return Result.ok(new java.util.ArrayList<>(current.getScopes()));
+        }
         return Result.ok(new java.util.ArrayList<>(
                 permissionService.permissionsOf(UserContext.getUserId())));
     }

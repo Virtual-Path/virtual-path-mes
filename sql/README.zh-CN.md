@@ -31,13 +31,14 @@
 | `V20__work_order_material.sql` | 为 `wo_work_order` 新增 `product_id` / `bom_id` / `finished_stock_posted` 及索引；创建 `wo_material_issue` 记录工单领料 / 退料汇总（幂等） |
 | `V21__security_hardening.sql` | 新增 `sys_user.token_version`；新增 `basic:view` / `inventory:view` 权限及内置角色分配（幂等） |
 | `V22__device_protocol.sql` | 为 `dash_device_status` 新增 `protocol` 字段记录设备接入协议（MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / 自定义；幂等） |
+| `V23__api_tokens.sql` | 创建 `sys_api_token` 表支持限定范围的 API 令牌（哈希存储、scopes、过期、吊销、最近使用时间；幂等） |
 
 ## 使用方式
 
 ### 全新安装
 
 ```bash
-# 全新部署只导这一个文件——它已包含全部 32 张表的最终结构
+# 全新部署只导这一个文件——它已包含全部 33 张表的最终结构
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
@@ -88,6 +89,7 @@ done
 | `V20` | 存储过程仅在缺失时新增工单产品 / BOM / 完工入库列与索引；`wo_material_issue` 使用 `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` 标记 |
 | `V21` | 存储过程仅在缺失时新增 `sys_user.token_version`；`INSERT IGNORE` + `NOT EXISTS` 补齐 `basic:view` / `inventory:view` 权限及角色分配；`schema_migration_marker` 使用 `INSERT IGNORE` |
 | `V22` | 检测 `information_schema` 中 `dash_device_status.protocol` 是否存在，存在则跳过；`schema_migration_marker` 使用 `INSERT IGNORE` |
+| `V23` | `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS`；`schema_migration_marker` 使用 `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` |
 
 > **关于 `V10_1`**：早期版本每次执行都会重排全部工单的计划时间，重跑会覆盖用户已排好的生产顺序；现已加标记表保护。`init.sql` 含 `DROP TABLE IF EXISTS`，仅用于**全新部署**，旧库请按序执行 `V*.sql`。
 
@@ -97,7 +99,7 @@ done
 
 ## schema 一致性保证
 
-`init.sql` 与迁移链保持同步，并已在 MySQL 8.0.33 上对比验证：全新导入 `init.sql` 与「旧版 `init.sql` + `V2 ~ V22` 升级链」两条路径最终的表结构、列定义与索引（`information_schema.COLUMNS` / `STATISTICS` / `TABLES`）在全部 32 张表上完全一致（含 `sys_user.settings`、`sys_user.token_version`、`dash_alarm_event.level`、`dash_device_status.protocol`、`wo_work_report.audit_*`、`bom_item.update_time`、`wo_work_order.product_id` / `bom_id` / `finished_stock_posted`、`wo_material_issue` 与 `schema_migration_marker`）。
+`init.sql` 与迁移链保持同步，并已在 MySQL 8.0.33 上对比验证：全新导入 `init.sql` 与「旧版 `init.sql` + `V2 ~ V23` 升级链」两条路径最终的表结构、列定义与索引（`information_schema.COLUMNS` / `STATISTICS` / `TABLES`）在全部 33 张表上完全一致（含 `sys_user.settings`、`sys_user.token_version`、`dash_alarm_event.level`、`dash_device_status.protocol`、`wo_work_report.audit_*`、`bom_item.update_time`、`wo_work_order.product_id` / `bom_id` / `finished_stock_posted`、`wo_material_issue`、`sys_api_token` 与 `schema_migration_marker`）。
 本地开发也可直接执行 `npm run dev:db -- migrate`（按版本号自然排序、幂等）或 `npm run dev`（全新库自动执行 `init.sql` + 全部迁移）。
 
 修改表结构时的正确流程：

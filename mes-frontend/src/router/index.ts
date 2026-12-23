@@ -105,6 +105,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'permission:manage' }
       },
       {
+        path: 'api-token',
+        name: 'ApiToken',
+        component: () => import('@/views/api-token/ApiTokenView.vue'),
+        meta: { permission: 'user:manage' }
+      },
+      {
         path: 'production-line',
         name: 'ProductionLine',
         component: () => import('@/views/production/ProductionLineView.vue'),

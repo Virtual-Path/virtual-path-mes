@@ -19,6 +19,12 @@ export function createPermission(data: any) { return request({ url: '/auth/permi
 export function updatePermission(data: any) { return request({ url: '/auth/permission', method: 'put', data }) }
 export function deletePermission(id: number) { return request({ url: `/auth/permission/${id}`, method: 'delete' }) }
 
+export function getApiTokenList() { return request({ url: '/auth/api-token/list', method: 'get' }) }
+export function createApiToken(data: { name: string; scopes: string[]; expiresInDays: number }) {
+  return request({ url: '/auth/api-token', method: 'post', data })
+}
+export function revokeApiToken(id: string) { return request({ url: `/auth/api-token/${id}`, method: 'delete' }) }
+
 export function getMenuList() { return request({ url: '/auth/menu/list', method: 'get' }) }
 export function createMenu(data: any) { return request({ url: '/auth/menu', method: 'post', data }) }
 export function updateMenu(data: any) { return request({ url: '/auth/menu', method: 'put', data }) }

@@ -747,7 +747,7 @@ One-time migration marker used by `V10_1`; a marker row is inserted for each mig
 | migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
 | applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
 
-**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21`), so fresh installs contain the same 32 tables as upgraded databases.
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21` / `V22` / `V23`), so fresh installs contain the same 33 tables as upgraded databases.
 
 ---
 
@@ -776,6 +776,38 @@ Stores cumulative material issue and return totals for each work order + materia
 
 ---
 
+### 33. Scoped API Token Table sys_api_token
+
+Stores hashed API tokens for external integrations and service accounts; added by `V23__api_tokens.sql`. Plaintext tokens are shown only once on creation and are never stored.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| name | varchar(100) | Token display name | NOT NULL |
+| token_prefix | varchar(24) | First 16 characters of the raw token for identification | NOT NULL |
+| token_hash | char(64) | SHA-256 hex digest of the raw token | NOT NULL, UNIQUE |
+| scopes | varchar(1000) | Comma-separated permission codes from `sys_permission` | NOT NULL |
+| owner_user_id | bigint | Owner / creator user ID | NOT NULL |
+| expires_at | datetime | Expiration time | NOT NULL |
+| revoked_at | datetime | Revocation time; NULL means not revoked | |
+| last_used_at | datetime | Last successful use time | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete flag | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleting user ID | |
+
+**Indexes**: `uk_api_token_hash` (token_hash), `idx_api_token_owner` (owner_user_id), `idx_api_token_expires` (expires_at)
+
+**Description**:
+- Raw token format is `mes_pat_<base64url(32 random bytes)>`; only the SHA-256 hash is persisted
+- Scopes are validated against enabled `sys_permission` codes at creation; API tokens are limited to these scopes and cannot access role-only endpoints
+- Java services validate the database row on every request (expiry, revocation, owner status, scopes); the gateway validates active metadata cached in Redis at `auth:api-token:<token_hash>`
+- Revocation sets `revoked_at` and removes the Redis cache entry; see [API_TOKENS.md](API_TOKENS.md)
+
+---
+
 ## Table Relationship Diagram
 
 ```mermaid
@@ -783,6 +815,7 @@ erDiagram
     sys_user ||--o{ wo_work_order : "create_by"
     sys_user ||--o{ wo_work_report : "operator_id"
     sys_user ||--o{ ai_chat_conversations : "user_id"
+    sys_user ||--o{ sys_api_token : "owner_user_id"
     proc_template ||--o{ wo_work_order : "process_template_id"
     proc_template ||--o{ proc_parameter : "template_id"
     proc_template ||--o{ proc_step : "template_id"
@@ -812,6 +845,14 @@ erDiagram
         varchar real_name
         varchar role
         int token_version
+    }
+    sys_api_token {
+        bigint id PK
+        varchar name
+        char token_hash UK
+        varchar scopes
+        bigint owner_user_id FK
+        datetime expires_at
     }
     wo_work_order {
         bigint id PK
@@ -973,6 +1014,9 @@ erDiagram
 | qms_quality_record | idx_work_order_id | work_order_id |
 | qms_traceability | idx_sn | sn |
 | qms_traceability | idx_work_order_id | work_order_id |
+| sys_api_token | idx_api_token_expires | expires_at |
+| sys_api_token | idx_api_token_owner | owner_user_id |
+| sys_api_token | uk_api_token_hash | token_hash |
 | sys_menu | uk_menu_code | menu_code |
 | sys_permission | uk_permission_code | permission_code |
 | sys_role | uk_role_code | role_code |
@@ -1004,7 +1048,7 @@ erDiagram
 
 ### Table Record Count Statistics
 
-Fresh `sql/init.sql` import (32 tables):
+Fresh `sql/init.sql` import (33 tables):
 
 | Table | Record Count |
 |-----|-------|
@@ -1029,7 +1073,8 @@ Fresh `sql/init.sql` import (32 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 3 |
+| schema_migration_marker | 5 |
+| sys_api_token | 0 |
 | sys_menu | 0 |
 | sys_permission | 30 |
 | sys_role | 5 |
@@ -1068,15 +1113,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Demo Seed Data
 
-`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` starts empty; work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` and `sys_api_token` start empty; no API tokens are seeded. Work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V21`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V23`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; V22 conditionally adds `dash_device_status.protocol`; V23 uses `CREATE TABLE IF NOT EXISTS` for `sys_api_token` + `INSERT IGNORE` marker; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions. V22 adds `dash_device_status.protocol`; V23 adds `sys_api_token` for scoped integration tokens.
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1105,7 +1150,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V20 | 2026-12-21 | Add `wo_work_order.product_id` / `bom_id` / `finished_stock_posted` with indexes; create `wo_material_issue` for material issue / return totals (idempotent) |
 | V21 | 2026-12-22 | Add `sys_user.token_version` for immediate token revocation; add `basic:view` / `inventory:view` read permissions and built-in role assignments (idempotent) |
 | V22 | 2026-12-22 | Add `dash_device_status.protocol` for the device connectivity source (MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom; idempotent) |
+| V23 | 2026-12-23 | Create `sys_api_token` for scoped API tokens (hashed secret, prefix, scopes, expiry, revocation, last-used tracking; idempotent) |
 
 ---
 
-*Last updated: 2026-12-22*
+*Last updated: 2026-12-23*

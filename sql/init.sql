@@ -473,6 +473,31 @@ CREATE TABLE `qms_traceability` (
   KEY `idx_work_order_id` (`work_order_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='追溯数据表';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sys_api_token`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sys_api_token` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Token display name',
+  `token_prefix` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Token prefix for identification',
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SHA-256 hex digest of the raw token',
+  `scopes` varchar(1000) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Comma-separated permission codes',
+  `owner_user_id` bigint NOT NULL COMMENT 'Owner / creator user ID',
+  `expires_at` datetime NOT NULL COMMENT 'Expiration time',
+  `revoked_at` datetime DEFAULT NULL COMMENT 'Revocation time (NULL means active)',
+  `last_used_at` datetime DEFAULT NULL COMMENT 'Last usage time',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  `deleted` int DEFAULT '0' COMMENT 'Logical delete flag',
+  `version` int DEFAULT '0' COMMENT 'Optimistic lock version',
+  `deleted_time` datetime DEFAULT NULL COMMENT 'Deletion time',
+  `deleted_by` bigint DEFAULT NULL COMMENT 'Deleted by user ID',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_api_token_hash` (`token_hash`),
+  KEY `idx_api_token_owner` (`owner_user_id`),
+  KEY `idx_api_token_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Scoped API tokens';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `sys_menu`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -740,7 +765,7 @@ CREATE TABLE `schema_migration_marker` (
   PRIMARY KEY (`migration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='数据库迁移标记表';
 
-INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20'), ('V21');
+INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20'), ('V21'), ('V22'), ('V23');
 
 INSERT INTO `bom` (`id`, `bom_code`, `bom_name`, `product_id`, `product_quantity`, `version`, `status`, `description`, `deleted`, `create_time`, `update_time`, `create_by`, `update_by`) VALUES (1,'BOM-2026-001','智能手机外壳A款 BOM V1.0',8,1.00,'V1.0','PUBLISHED',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
 INSERT INTO `bom_item` (`id`, `bom_id`, `material_id`, `quantity`, `unit`, `scrap_rate`, `sequence`, `remark`, `deleted`, `create_time`) VALUES (1,1,1,0.5000,'张',3.00,10,NULL,0,'2026-10-10 07:24:42'),(2,1,4,0.3000,'m',1.00,20,NULL,0,'2026-10-10 07:24:42'),(3,1,5,2.0000,'个',0.50,30,NULL,0,'2026-10-10 07:24:42'),(4,1,10,0.0200,'桶',0.00,40,NULL,0,'2026-10-10 07:24:42'),(5,1,11,2.0000,'张',5.00,50,NULL,0,'2026-10-10 07:24:42');

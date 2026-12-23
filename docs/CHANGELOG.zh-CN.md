@@ -29,6 +29,7 @@ Virtual Path MES - 虚拟路径MES系统
 - **架构方案**：新增双语 `docs/INTEGRATION_ARCHITECTURE.md` / `.zh-CN.md`，覆盖当前集成资产盘点、目标分层架构、统一事件信封草案、模块边界、配置/密钥约定、安全基线、可观测性、测试策略、阶段计划与开放决策
 - **Phase 1 契约与适配器项目拆分**：抽取 `MesDeviceGateway.Contracts`（`IDeviceProtocolAdapter`、`AdapterConfig`、`DeviceDataMessage`、`DeviceStatusMessage`），并将 Modbus TCP、OPC UA、SECS-GEM 适配器拆分为 `MesDeviceGateway.Adapters.*` 独立项目；宿主保留配置加载、校验、监督与状态接口，配置模板、现有配置键与 `/api/adapters` 行为保持兼容；网关 29 个测试与模拟器核心 4 个集成测试全部通过
 - **集成契约**：新增 `contracts/`，包含 Draft 2020-12 `event-envelope.schema.json`、`device-telemetry-payload.schema.json`、`device-status-payload.schema.json`、合法示例、双语契约文档与 18 个 pytest 契约测试（正向/负向覆盖）；CI 安装 `jsonschema` 并在 AI 测试任务中校验契约
+- **限定范围 API 令牌（#101）**：新增 `sys_api_token`（`sql/V23__api_tokens.sql`，同步 `sql/init.sql`）与 `mes_pat_<随机值>` 令牌，仅保存 SHA-256 哈希、前缀、经校验的权限码 scopes、有效期、立即吊销与最近使用时间；新增管理员接口（`/auth/api-token/list`、`POST /auth/api-token`、`DELETE /auth/api-token/{id}`）与系统管理 → API 令牌界面（选择权限范围/有效期创建、明文仅显示一次的复制弹窗、吊销），网关基于 Redis 缓存的令牌鉴权，Java 服务基于数据库的令牌校验与仅 scopes 权限，AI 服务直接校验令牌，令牌创建 / 吊销 / 使用的结构化 `AUDIT` 日志（持久化审计查看器由 #102 跟踪），双语 `docs/API_TOKENS.md` 与后端 / AI 测试
 
 ### 仓库清理与开源合规
 

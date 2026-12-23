@@ -19,6 +19,7 @@ import logging
 import os
 import time
 from contextvars import ContextVar
+from datetime import datetime
 from typing import Any, Callable, Dict, Optional
 
 from fastapi import Depends, HTTPException, Request
@@ -216,12 +217,105 @@ def load_user_auth(user_id: int) -> Optional[Dict[str, Any]]:
         raise HTTPException(status_code=503, detail="鉴权服务暂不可用，请稍后重试")
 
 
+API_TOKEN_PREFIX = "mes_pat_"
+
+
+def load_api_token_auth(token: str) -> Dict[str, Any]:
+    """Validate a scoped API token directly against ``sys_api_token`` (fail-closed).
+
+    Returns ``{"auth": ..., "payload": ...}`` compatible with ``verify_token``.
+    """
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    try:
+        import pymysql
+        from src.services.conversation_store import DB_CONFIG
+
+        conn = pymysql.connect(**DB_CONFIG)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id, name, scopes, owner_user_id, expires_at, revoked_at, last_used_at "
+                    "FROM sys_api_token WHERE token_hash = %s AND deleted = 0 LIMIT 1",
+                    (token_hash,),
+                )
+                row = cur.fetchone()
+                now = datetime.now()
+                if not row or row.get("revoked_at") is not None:
+                    raise HTTPException(status_code=401, detail="API Token 无效或已过期")
+                expires_at = row.get("expires_at")
+                if not expires_at or expires_at <= now:
+                    raise HTTPException(status_code=401, detail="API Token 无效或已过期")
+                scopes = {
+                    part.strip()
+                    for part in str(row.get("scopes") or "").split(",")
+                    if part.strip()
+                }
+                if not scopes:
+                    raise HTTPException(status_code=401, detail="API Token 未配置权限范围")
+                owner_user_id = int(row["owner_user_id"])
+
+                cur.execute(
+                    "SELECT id, status, deleted FROM sys_user WHERE id = %s AND deleted = 0 LIMIT 1",
+                    (owner_user_id,),
+                )
+                owner = cur.fetchone()
+                if not owner or owner.get("status") != 1 or owner.get("deleted") not in (0, None):
+                    raise HTTPException(status_code=401, detail="API Token 所属账号已禁用或不存在")
+
+                last_used = row.get("last_used_at")
+                if last_used is None or (now - last_used).total_seconds() > 60:
+                    cur.execute(
+                        "UPDATE sys_api_token SET last_used_at = %s WHERE id = %s",
+                        (now, row["id"]),
+                    )
+                    conn.commit()
+
+                name = str(row.get("name") or "")
+                auth = {
+                    "user_id": owner_user_id,
+                    "status": 1,
+                    "deleted": 0,
+                    "token_version": 0,
+                    "role": "API_TOKEN",
+                    "role_id": None,
+                    "permissions": scopes,
+                }
+                payload = {
+                    "sub": str(owner_user_id),
+                    "username": f"api-token:{name}",
+                    "role": "API_TOKEN",
+                    "scopes": sorted(scopes),
+                }
+                return {"auth": auth, "payload": payload}
+        finally:
+            conn.close()
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("加载 API Token 鉴权信息失败（fail-closed）: %s", e)
+        raise HTTPException(status_code=503, detail="鉴权服务暂不可用，请稍后重试")
+
+
 def verify_token(request: Request) -> dict:
-    """FastAPI 依赖：校验 Authorization: Bearer <JWT>、黑名单、账号状态与 token_version。"""
+    """FastAPI 依赖：校验 Authorization: Bearer <JWT 或 API Token>、黑名单、账号状态与 token_version。"""
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="未登录或Token缺失")
     token = auth_header[len("Bearer "):].strip()
+
+    if token.startswith(API_TOKEN_PREFIX):
+        result = load_api_token_auth(token)
+        try:
+            request.state.mes_user_auth = result["auth"]
+        except Exception:
+            pass
+        payload = result["payload"]
+        logger.info(
+            "AUDIT action=api_token.use actor=api_token:%s target=%s %s result=SUCCESS details=name=%s",
+            payload.get("sub"), request.method, request.url.path, payload.get("username"),
+        )
+        return payload
+
     payload = decode_jwt(token)
 
     # 与 Java 网关/服务共享同一 Redis 黑名单 key：auth:blacklist:<sha256(token)>（DB 0）

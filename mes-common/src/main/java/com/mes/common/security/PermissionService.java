@@ -82,6 +82,9 @@ public class PermissionService {
         if (user == null) {
             return false;
         }
+        if (user.isApiToken()) {
+            return user.getScopes() != null && user.getScopes().contains(permissionCode);
+        }
         SysUserAuth dbUser = safeSelectUser(user.getUserId());
         String role = dbUser != null && dbUser.getRole() != null ? dbUser.getRole() : user.getRole();
         if ("ADMIN".equalsIgnoreCase(role)) {
@@ -116,6 +119,10 @@ public class PermissionService {
     public boolean hasAnyRole(String... roles) {
         CurrentUser user = UserContext.get();
         if (user == null) {
+            return false;
+        }
+        if (user.isApiToken()) {
+            // Scoped API tokens only authorize explicit permission codes; role-only endpoints stay closed.
             return false;
         }
         String role = currentRole(user);
