@@ -470,4 +470,4 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 
 ### Frontend additions
 
-New routes: `/operator` (PWA tablet mode + barcode scanner + offline report queue), `/workorder/:id/traveler` (printable traveler), `/maintenance`, `/knowledge-base`, `/audit-log`, `/webhook`, `/api-docs`, `/oidc/callback`. Component tests use `@vue/test-utils` (`npm test`, examples in `BarcodeScanner.test.ts` and `OperatorView.test.ts`). Run `npm run demo:reset` to reset demo data.
+New routes: `/operator` (PWA tablet mode + barcode scanner + offline report queue), `/workorder/:id/traveler` (printable traveler), `/maintenance`, `/knowledge-base`, `/audit-log`, `/webhook`, `/api-docs`, `/oidc/callback`. Component tests use the lightweight `mountComponent` helper (`src/test/mount.ts`, Vitest + happy-dom) — see `BarcodeScanner.test.ts` and `OperatorView.test.ts` (`npm test`). Run `npm run demo:reset` to reset demo data.

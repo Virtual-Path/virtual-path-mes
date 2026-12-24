@@ -16,10 +16,12 @@ Virtual Path MES - 虚拟路径MES系统
 
 ### 集成、运营、车间体验与 AI 路线图交付
 
+- **操作员模式 UI 焕新**：重构 `/operator` 页面，完整使用深色/浅色主题变量，新增顶部控制栏（在线状态、离线队列同步角标、主题/语言切换、返回主界面）、响应式三栏布局、环形进度与指标卡、快速报工面板及追溯时间线；同步优化 BarcodeScanner 样式与 OIDC 回调页主题配色
+
 - **审计日志基础（#102）**：新增 `sys_audit_log`（`V24__audit_log.sql`）、共享 `AuditService`/`AUDIT` 日志，接入登录/OIDC/改密、管理员用户变更、权限覆盖、API 令牌、Webhook、维护建议与 AI 写操作确认；新增管理员查询页面/CSV 导出（`/auth/audit-log`）、180 天保留清理任务与双语 `docs/AUDIT_LOG.md`
 - **Outbox 与签名 Webhook（#103）**：新增 `sys_outbox_event` / `sys_webhook_subscription` / `sys_webhook_delivery`（`V25__outbox_webhooks.sql`），工单生命周期通过 `OutboxService` 写入事件；调度扇出与投递 Worker 支持 HMAC-SHA256 签名、时间戳/重放请求头、重试/退避与 DEAD 状态、测试与重放接口及系统管理 → Webhook 订阅页面；双语 `docs/WEBHOOKS.md`
 - **车间体验（#74）**：新增 PWA Manifest/Service Worker 与触控操作员模式（`/operator`），支持摄像头/键盘条码扫码、离线报工队列与 SN 追溯查询；生产报表新增班次、产品型号 OEE 钻取、筛选保存与 CSV/Excel/PDF 导出；批量工单操作；BOM 版本对比接口与界面；可打印双语工单流转单（`/workorder/:id/traveler`）
-- **开发者平台（#77）**：网关统一 OpenAPI 聚合（`GET /api/openapi`）与 API 文档页面；Helm Chart（`deploy/helm/virtual-path-mes`）与高可用参考（`docs/HA_DEPLOYMENT.md`）；`npm run demo:reset` 演示数据重置脚本；示例协议适配器项目/模板与测试；引入 `@vue/test-utils` 扩展前端组件测试（BarcodeScanner/OperatorView）；GitHub Release 发布工作流与贡献者说明
+- **开发者平台（#77）**：网关统一 OpenAPI 聚合（`GET /api/openapi`）与 API 文档页面；Helm Chart（`deploy/helm/virtual-path-mes`）与高可用参考（`docs/HA_DEPLOYMENT.md`）；`npm run demo:reset` 演示数据重置脚本；示例协议适配器项目/模板与测试；引入轻量 Vue `createApp` 挂载辅助函数扩展前端组件测试（BarcodeScanner/OperatorView）；GitHub Release 发布工作流与贡献者说明
 - **企业身份与可观测性（#75）**：`mes-auth` 通用 OIDC 授权码登录（Redis state 校验、自动创建 USER 账号、前端 SSO 按钮与回调页面，`docs/SSO_OIDC.md`）；按用户 ALLOW/DENY 权限覆盖（`sys_user_permission`、`V26__user_permissions.sql`、管理员界面）；Prometheus 指标（`/actuator/prometheus`、AI `/metrics`）、Micrometer OpenTelemetry 链路桥接、观测 Compose 栈（Collector/Prometheus/Grafana 预置）与总览仪表盘（`docs/OBSERVABILITY.md`）
 - **AI 运营（#76）**：可插拔 LLM 提供商（智谱AI、OpenAI 兼容、Ollama/vLLM、mock）与输入护栏；可配置 MAD/z-score 异常检测与线性 RUL 接口；预测性维护建议 → 审批 → 自动创建维护工单流程（`ai_maintenance_proposal`、`V27__maintenance_proposals.sql`、`/maintenance` 界面）；知识库管理界面与分块摄入/持久化（`/knowledge-base`）；AI 请求/Token/延迟/护栏指标；评估工具（`mes-ai-service/evals/run_eval.py`）与数据集/测试；双语 `docs/AI_OPERATIONS.md`
 - **数据库与测试**：MySQL 8.0 上验证全新与升级路径 schema 一致（39 张表、513 列、142 个索引；标记 V10_1/V20/V21/V22/V23/V24/V25/V26/V27）；后端 Maven、AI/契约 pytest、.NET 网关（32 项）与前端组件测试/构建全部通过

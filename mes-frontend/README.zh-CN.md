@@ -101,4 +101,4 @@ src/
 
 ## 新增页面与测试
 
-新增路由：`/operator`（PWA 平板操作员模式，含条码扫码、离线报工队列与 SN 追溯）、`/workorder/:id/traveler`（可打印流转单）、`/maintenance`（预测性维护建议 + 异常/RUL + AI 指标）、`/knowledge-base`（知识库管理与摄入）、`/audit-log`、`/webhook`、`/api-docs`、`/oidc/callback`（SSO 回调）。PWA Manifest/Service Worker 位于 `public/`。组件测试使用 `@vue/test-utils`（`src/components/BarcodeScanner.test.ts`、`src/views/operator/OperatorView.test.ts`）。
+新增路由：`/operator`（PWA 平板操作员模式，含条码扫码、离线报工队列与 SN 追溯）、`/workorder/:id/traveler`（可打印流转单）、`/maintenance`（预测性维护建议 + 异常/RUL + AI 指标）、`/knowledge-base`（知识库管理与摄入）、`/audit-log`、`/webhook`、`/api-docs`、`/oidc/callback`（SSO 回调）。PWA Manifest/Service Worker 位于 `public/`。组件测试使用 `src/test/mount.ts` 中的轻量 `mountComponent` 辅助函数（Vitest + happy-dom；示例见 `src/components/BarcodeScanner.test.ts`、`src/views/operator/OperatorView.test.ts`）。

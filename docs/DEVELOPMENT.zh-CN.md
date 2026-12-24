@@ -470,4 +470,4 @@ npm run dev
 
 ### 前端新增
 
-新增路由：`/operator`（PWA 平板操作员模式 + 扫码 + 离线报工队列）、`/workorder/:id/traveler`（可打印流转单）、`/maintenance`、`/knowledge-base`、`/audit-log`、`/webhook`、`/api-docs`、`/oidc/callback`。组件测试使用 `@vue/test-utils`（`npm test`，示例见 `BarcodeScanner.test.ts` 与 `OperatorView.test.ts`）。执行 `npm run demo:reset` 可重置演示数据。
+新增路由：`/operator`（PWA 平板操作员模式 + 扫码 + 离线报工队列）、`/workorder/:id/traveler`（可打印流转单）、`/maintenance`、`/knowledge-base`、`/audit-log`、`/webhook`、`/api-docs`、`/oidc/callback`。组件测试使用轻量 `mountComponent` 辅助函数（`src/test/mount.ts`，Vitest + happy-dom）——示例见 `BarcodeScanner.test.ts` 与 `OperatorView.test.ts`（`npm test`）。执行 `npm run demo:reset` 可重置演示数据。

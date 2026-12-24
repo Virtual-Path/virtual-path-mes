@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { i18n } from '@/i18n'
 import OperatorView from './OperatorView.vue'
+import { mountComponent, flushPromises } from '@/test/mount'
 
 const getWorkOrderPage = vi.fn()
 const getWorkOrderDetail = vi.fn()
@@ -42,26 +42,22 @@ describe('OperatorView', () => {
       data: { id: '1', orderNo: 'WO-001', productName: 'Phone Case', productModel: 'X1', status: 'IN_PRODUCTION', planQuantity: 100, completedQuantity: 20 },
     })
 
-    const wrapper = mount(OperatorView, {
-      global: {
-        plugins: [createPinia(), ElementPlus, i18n],
-        stubs: {
-          BarcodeScanner: {
-            props: ['placeholder'],
-            emits: ['scan'],
-            template: '<button class="scan-stub" @click="$emit(\'scan\', \'WO-001\')">scan</button>',
-          },
-        },
-      },
+    const { host, unmount } = mountComponent(OperatorView, {
+      plugins: [createPinia(), ElementPlus, i18n],
     })
 
-    await wrapper.find('.scan-stub').trigger('click')
+    const scannerInput = host.querySelector('.barcode-scanner input') as HTMLInputElement
+    scannerInput.value = 'WO-001'
+    scannerInput.dispatchEvent(new Event('input', { bubbles: true }))
+    scannerInput.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }))
+    await flushPromises()
     await flushPromises()
 
     expect(getWorkOrderPage).toHaveBeenCalledWith(expect.objectContaining({ keyword: 'WO-001' }))
     expect(getWorkOrderDetail).toHaveBeenCalledWith('1')
-    expect(wrapper.text()).toContain('WO-001')
-    expect(wrapper.text()).toContain('Phone Case')
-    expect(wrapper.text()).toContain('80')
+    expect(host.textContent).toContain('WO-001')
+    expect(host.textContent).toContain('Phone Case')
+    expect(host.textContent).toContain('80')
+    unmount()
   })
 })
