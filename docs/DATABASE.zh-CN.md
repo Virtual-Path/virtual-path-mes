@@ -747,7 +747,7 @@ BOM 明细行，关联物料主数据。
 | migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
 | applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` 记录，使全新安装与旧库升级最终都包含相同的 33 张表。
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` 记录，使全新安装与旧库升级最终都包含相同的 39 张表。
 
 ---
 
@@ -808,6 +808,152 @@ BOM 明细行，关联物料主数据。
 
 ---
 
+### 34. 审计日志表 sys_audit_log
+
+用于认证、令牌生命周期、管理员操作、Webhook 配置与 AI 写操作确认的只追加结构化审计日志，由 `V24__audit_log.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| actor_user_id | bigint | 操作者用户ID（API 令牌为所有者ID） | |
+| actor_name | varchar(100) | 操作者名称或令牌名称 | |
+| actor_type | varchar(20) | USER / API_TOKEN / SYSTEM / ANONYMOUS | NOT NULL, DEFAULT 'USER' |
+| action | varchar(100) | 点分动作码 | NOT NULL |
+| resource_type | varchar(100) | 资源类型 | |
+| resource_id | varchar(128) | 资源标识 | |
+| result | varchar(20) | SUCCESS / FAILURE / DENIED / PENDING | NOT NULL, DEFAULT 'SUCCESS' |
+| correlation_id | varchar(100) | 关联 / 链路ID | |
+| ip_address | varchar(64) | 客户端IP地址 | |
+| detail | text | 脱敏 JSON 元数据（绝不记录密钥） | |
+| create_time | datetime | 事件时间 | DEFAULT CURRENT_TIMESTAMP |
+
+**索引**: `idx_audit_action_time` (action, create_time)、`idx_audit_actor` (actor_user_id, create_time)、`idx_audit_resource` (resource_type, resource_id)、`idx_audit_time` (create_time)
+
+**说明**: 应用层只追加；默认保留 180 天（`mes.audit.retention-days`）；详见 [AUDIT_LOG.zh-CN.md](AUDIT_LOG.zh-CN.md)。
+
+---
+
+### 35. 事务型 Outbox 事件表 sys_outbox_event
+
+保存用于可靠 Webhook 扇出的规范事件信封，由 `V25__outbox_webhooks.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| event_id | varchar(64) | 事件 UUID | NOT NULL, UNIQUE |
+| event_type | varchar(128) | 点分事件类型 | NOT NULL |
+| aggregate_type | varchar(100) | 聚合类型 | |
+| aggregate_id | varchar(128) | 聚合标识 | |
+| correlation_id | varchar(100) | 关联ID | |
+| envelope | longtext | 规范事件信封 JSON | NOT NULL |
+| status | varchar(20) | PENDING / PUBLISHED / FAILED | NOT NULL, DEFAULT 'PENDING' |
+| retry_count | int | 扇出重试次数 | NOT NULL, DEFAULT 0 |
+| next_retry_at | datetime | 下次扇出时间 | |
+| published_at | datetime | 扇出完成时间 | |
+| last_error | varchar(500) | 最近扇出错误 | |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `uk_outbox_event_id` (event_id)、`idx_outbox_status_next` (status, next_retry_at)、`idx_outbox_type` (event_type)、`idx_outbox_create_time` (create_time)
+
+---
+
+### 36. Webhook 订阅表 sys_webhook_subscription
+
+保存 Webhook 目标地址、事件过滤与 HMAC 签名密钥，由 `V25__outbox_webhooks.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| name | varchar(100) | 订阅名称 | NOT NULL |
+| url | varchar(500) | 目标 HTTP(S) 地址 | NOT NULL |
+| event_types | varchar(500) | 逗号分隔事件类型或 `*` | NOT NULL, DEFAULT '*' |
+| secret | varchar(255) | HMAC 签名密钥（列表接口不返回） | NOT NULL |
+| active | tinyint | 1 启用，0 停用 | NOT NULL, DEFAULT 1 |
+| description | varchar(255) | 描述 | |
+| create_by | bigint | 创建人用户ID | |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | 逻辑删除标记 | NOT NULL, DEFAULT 0 |
+
+**索引**: `idx_webhook_sub_active` (active, deleted)
+
+---
+
+### 37. Webhook 投递历史表 sys_webhook_delivery
+
+保存每个订阅的投递尝试、HTTP 结果、重试计划与死信状态，由 `V25__outbox_webhooks.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| subscription_id | bigint | 订阅ID | NOT NULL |
+| outbox_event_id | bigint | Outbox 事件ID | |
+| event_id | varchar(64) | 事件 UUID | NOT NULL |
+| event_type | varchar(128) | 事件类型 | NOT NULL |
+| url | varchar(500) | 目标地址快照 | NOT NULL |
+| request_body | longtext | 发送的规范信封 JSON | NOT NULL |
+| status | varchar(20) | PENDING / SUCCESS / FAILED / DEAD | NOT NULL, DEFAULT 'PENDING' |
+| attempt | int | 已尝试次数 | NOT NULL, DEFAULT 0 |
+| max_attempts | int | 进入 DEAD 前的最大尝试次数 | NOT NULL, DEFAULT 5 |
+| http_status | int | 最近 HTTP 状态码 | |
+| error_message | varchar(500) | 最近错误信息 | |
+| next_retry_at | datetime | 下次重试时间 | |
+| last_attempt_at | datetime | 最近尝试时间 | |
+| delivered_at | datetime | 成功投递时间 | |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `idx_webhook_delivery_due` (status, next_retry_at)、`idx_webhook_delivery_sub` (subscription_id, create_time)、`idx_webhook_delivery_event` (event_id)
+
+---
+
+### 38. 用户权限覆盖表 sys_user_permission
+
+在角色权限之上按用户追加 ALLOW / DENY 权限覆盖策略，由 `V26__user_permissions.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| user_id | bigint | 用户ID | NOT NULL |
+| permission_code | varchar(100) | `sys_permission` 中的权限码 | NOT NULL |
+| effect | varchar(10) | ALLOW / DENY（DENY 优先） | NOT NULL, DEFAULT 'ALLOW' |
+| remark | varchar(255) | 原因或备注 | |
+| create_by | bigint | 授权人用户ID | |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `uk_user_permission` (user_id, permission_code)、`idx_user_permission_user` (user_id)
+
+---
+
+### 39. 预测性维护建议表 ai_maintenance_proposal
+
+保存预测性维护发现与审批决策，审批通过后自动创建维护工单，由 `V27__maintenance_proposals.sql` 新增。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键ID | PK, AUTO_INCREMENT |
+| device_code | varchar(64) | 设备编码 | NOT NULL |
+| device_name | varchar(128) | 设备名称 | |
+| title | varchar(200) | 建议标题 | NOT NULL |
+| description | text | 发现 / 原因描述 | |
+| severity | varchar(20) | LOW / MEDIUM / HIGH | NOT NULL, DEFAULT 'MEDIUM' |
+| suggested_action | varchar(500) | 建议维护措施 | |
+| status | varchar(20) | PENDING / APPROVED / REJECTED | NOT NULL, DEFAULT 'PENDING' |
+| work_order_id | bigint | 自动创建的维护工单ID | |
+| create_by | bigint | 创建人用户ID | |
+| decided_by | bigint | 审批 / 驳回人用户ID | |
+| decided_at | datetime | 决策时间 | |
+| decision_remark | varchar(500) | 决策备注 | |
+| deleted | int | 逻辑删除标记 | DEFAULT 0 |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `idx_maint_proposal_status` (status, create_time)、`idx_maint_proposal_device` (device_code)、`idx_maint_proposal_wo` (work_order_id)
+
+---
+
 ## 表关系图
 
 ```mermaid
@@ -816,6 +962,11 @@ erDiagram
     sys_user ||--o{ wo_work_report : "operator_id"
     sys_user ||--o{ ai_chat_conversations : "user_id"
     sys_user ||--o{ sys_api_token : "owner_user_id"
+    sys_user ||--o{ sys_user_permission : "user_id"
+    sys_user ||--o{ sys_audit_log : "actor_user_id"
+    sys_webhook_subscription ||--o{ sys_webhook_delivery : "subscription_id"
+    sys_outbox_event ||--o{ sys_webhook_delivery : "outbox_event_id"
+    ai_maintenance_proposal }o--|| wo_work_order : "work_order_id"
     proc_template ||--o{ wo_work_order : "process_template_id"
     proc_template ||--o{ proc_parameter : "template_id"
     proc_template ||--o{ proc_step : "template_id"
@@ -853,6 +1004,47 @@ erDiagram
         varchar scopes
         bigint owner_user_id FK
         datetime expires_at
+    }
+    sys_user_permission {
+        bigint id PK
+        bigint user_id FK
+        varchar permission_code
+        varchar effect
+    }
+    sys_audit_log {
+        bigint id PK
+        varchar actor_name
+        varchar actor_type
+        varchar action
+        varchar result
+    }
+    sys_outbox_event {
+        bigint id PK
+        varchar event_id UK
+        varchar event_type
+        varchar status
+    }
+    sys_webhook_subscription {
+        bigint id PK
+        varchar name
+        varchar url
+        varchar event_types
+        tinyint active
+    }
+    sys_webhook_delivery {
+        bigint id PK
+        bigint subscription_id FK
+        varchar event_id
+        varchar status
+        int attempt
+    }
+    ai_maintenance_proposal {
+        bigint id PK
+        varchar device_code
+        varchar title
+        varchar severity
+        varchar status
+        bigint work_order_id FK
     }
     wo_work_order {
         bigint id PK
@@ -1017,15 +1209,32 @@ erDiagram
 | sys_api_token | idx_api_token_expires | expires_at |
 | sys_api_token | idx_api_token_owner | owner_user_id |
 | sys_api_token | uk_api_token_hash | token_hash |
+| ai_maintenance_proposal | idx_maint_proposal_device | device_code |
+| ai_maintenance_proposal | idx_maint_proposal_status | status, create_time |
+| ai_maintenance_proposal | idx_maint_proposal_wo | work_order_id |
+| sys_audit_log | idx_audit_action_time | action, create_time |
+| sys_audit_log | idx_audit_actor | actor_user_id, create_time |
+| sys_audit_log | idx_audit_resource | resource_type, resource_id |
+| sys_audit_log | idx_audit_time | create_time |
 | sys_menu | uk_menu_code | menu_code |
 | sys_permission | uk_permission_code | permission_code |
+| sys_outbox_event | idx_outbox_create_time | create_time |
+| sys_outbox_event | idx_outbox_status_next | status, next_retry_at |
+| sys_outbox_event | idx_outbox_type | event_type |
+| sys_outbox_event | uk_outbox_event_id | event_id |
 | sys_role | uk_role_code | role_code |
 | sys_role_permission | idx_permission_id | permission_id |
 | sys_role_permission | idx_role_id | role_id |
 | sys_role_permission | uk_role_permission | role_id, permission_id |
 | sys_user | idx_role_id | role_id |
+| sys_user_permission | idx_user_permission_user | user_id |
+| sys_user_permission | uk_user_permission | user_id, permission_code |
 | sys_user | uk_employee_no | employee_no |
 | sys_user | uk_username | username, deleted |
+| sys_webhook_delivery | idx_webhook_delivery_due | status, next_retry_at |
+| sys_webhook_delivery | idx_webhook_delivery_event | event_id |
+| sys_webhook_delivery | idx_webhook_delivery_sub | subscription_id, create_time |
+| sys_webhook_subscription | idx_webhook_sub_active | active, deleted |
 | wo_material_issue | idx_wo_material_material | material_id |
 | wo_material_issue | uk_wo_material | work_order_id, material_id |
 | wo_schedule | idx_plan_time | planned_start, planned_end |
@@ -1048,7 +1257,7 @@ erDiagram
 
 ### 表记录数统计
 
-全新导入 `sql/init.sql` 后（33 张表）：
+全新导入 `sql/init.sql` 后（39 张表）：
 
 | 表名 | 记录数 |
 |-----|-------|
@@ -1073,13 +1282,19 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 5 |
+| schema_migration_marker | 9 |
+| ai_maintenance_proposal | 0 |
 | sys_api_token | 0 |
+| sys_audit_log | 0 |
 | sys_menu | 0 |
 | sys_permission | 30 |
 | sys_role | 5 |
 | sys_role_permission | 71 |
+| sys_outbox_event | 0 |
 | sys_user | 5 |
+| sys_user_permission | 0 |
+| sys_webhook_delivery | 0 |
+| sys_webhook_subscription | 0 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
@@ -1113,15 +1328,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 示例种子数据
 
-`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue` 与 `sys_api_token` 初始为空（不预置 API 令牌）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
+`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission` 与 `ai_maintenance_proposal` 初始为空（不预置 API 令牌与 Webhook 订阅）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
 
 ---
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V23`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V27`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记；V24/V25/V26/V27 使用 `CREATE TABLE IF NOT EXISTS` 创建 `sys_audit_log`、Outbox/Webhook 表、`sys_user_permission` 与 `ai_maintenance_proposal` 并写入标记，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌；V24 新增 `sys_audit_log`；V25 新增 Outbox 与 Webhook 表；V26 新增用户权限覆盖表；V27 新增预测性维护建议表。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1151,7 +1366,11 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V21 | 2026-12-22 | 新增 `sys_user.token_version` 实现旧 Token 立即吊销；新增 `basic:view` / `inventory:view` 读权限及内置角色分配（幂等） |
 | V22 | 2026-12-22 | 为 `dash_device_status` 新增 `protocol` 字段记录设备接入协议（MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / 自定义；幂等） |
 | V23 | 2026-12-23 | 创建 `sys_api_token` 表支持限定范围的 API 令牌（哈希存储、前缀、scopes、过期、吊销、最近使用时间；幂等） |
+| V24 | 2026-12-23 | 创建 `sys_audit_log` 只追加审计日志表及动作 / 操作者 / 资源 / 时间索引（幂等） |
+| V25 | 2026-12-23 | 创建 `sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery` 支持签名 Webhook 投递（幂等） |
+| V26 | 2026-12-24 | 创建 `sys_user_permission` 支持按用户 ALLOW / DENY 权限覆盖（幂等） |
+| V27 | 2026-12-24 | 创建 `ai_maintenance_proposal` 支持预测性维护审批流程（幂等） |
 
 ---
 
-*最后更新: 2026-12-23*
+*最后更新: 2026-12-24*

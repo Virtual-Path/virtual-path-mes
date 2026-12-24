@@ -67,7 +67,7 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
 
     @Autowired
     public JwtAuthGlobalFilter(@Value("${jwt.secret:}") String secret,
-                               @Value("${mes.security.whitelist:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}") String whitelist,
+                               @Value("${mes.security.whitelist:/api/auth/login,/api/auth/register,/api/auth/oidc/**,/actuator/health,/actuator/prometheus,/api/ai/api/v1/health}") String whitelist,
                                @Value("${mes.security.websocket-path:/api/ws/**}") String websocketPath,
                                ObjectProvider<TokenBlacklistChecker> blacklistCheckerProvider,
                                ObjectProvider<ApiTokenAuthenticator> apiTokenAuthenticatorProvider) {

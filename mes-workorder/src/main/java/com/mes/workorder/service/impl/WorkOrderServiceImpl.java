@@ -66,6 +66,9 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
     private final InventoryTransactionRecordMapper inventoryTransactionRecordMapper;
     private final WorkOrderMaterialIssueMapper workOrderMaterialIssueMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.mes.common.service.OutboxService outboxService;
+
     private static final String ORDER_SEQ_KEY = "wo:seq";
     private static final java.time.format.DateTimeFormatter SEQ_FORMAT =
             java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -106,7 +109,31 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         workOrder.setRemark(dto.getRemark());
         workOrder.setCreateBy(getCurrentUserId());
         this.save(workOrder);
+        publishWorkOrderEvent("workorder.created", workOrder);
         return workOrder;
+    }
+
+    private void publishWorkOrderEvent(String eventType, WorkOrder wo) {
+        if (outboxService == null || wo == null) {
+            return;
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("workOrderId", wo.getId() == null ? null : String.valueOf(wo.getId()));
+            payload.put("orderNo", wo.getOrderNo());
+            payload.put("status", wo.getStatus());
+            payload.put("productName", wo.getProductName());
+            payload.put("productModel", wo.getProductModel());
+            payload.put("planQuantity", wo.getPlanQuantity());
+            payload.put("completedQuantity", wo.getCompletedQuantity());
+            payload.put("priority", wo.getPriority());
+            if (outboxService != null) {
+                outboxService.publish("mes-workorder", eventType, "workorder",
+                        wo.getId() == null ? null : String.valueOf(wo.getId()), payload, null);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to publish {} event for work order {}: {}", eventType, wo.getOrderNo(), e.getMessage());
+        }
     }
 
     @Override
@@ -122,6 +149,8 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
                 .set("update_time", LocalDateTime.now())
                 .eq("id", id);
         workOrderMapper.update(null, updateWrapper);
+        wo.setStatus(WorkOrderStatusEnum.ISSUED.getCode());
+        publishWorkOrderEvent("workorder.issued", wo);
     }
 
     @Override
@@ -136,6 +165,8 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
                 .set("update_time", LocalDateTime.now())
                 .eq("id", id);
         workOrderMapper.update(null, updateWrapper);
+        wo.setStatus(WorkOrderStatusEnum.IN_PRODUCTION.getCode());
+        publishWorkOrderEvent("workorder.started", wo);
     }
 
     @Override
@@ -151,6 +182,7 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         updateById(wo);
         postFinishedGoods(wo);
         log.info("工单完成: id={}, orderNo={}", id, wo.getOrderNo());
+        publishWorkOrderEvent("workorder.completed", wo);
     }
 
     @Override
@@ -160,6 +192,7 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         transitionStatus(wo, WorkOrderStatusEnum.CLOSED);
         updateById(wo);
         log.info("工单关闭: id={}, orderNo={}", id, wo.getOrderNo());
+        publishWorkOrderEvent("workorder.closed", wo);
     }
 
     @Override
@@ -263,6 +296,22 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
 
         if (!auditRequired) {
             applyReportTotals(wo, dto.getReportQuantity());
+        }
+        if (outboxService != null) {
+            try {
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("reportId", String.valueOf(report.getId()));
+                payload.put("workOrderId", String.valueOf(wo.getId()));
+                payload.put("orderNo", wo.getOrderNo());
+                payload.put("reportQuantity", report.getReportQuantity());
+                payload.put("qualifiedQuantity", report.getQualifiedQuantity());
+                payload.put("defectiveQuantity", report.getDefectiveQuantity());
+                payload.put("auditStatus", report.getAuditStatus());
+                outboxService.publish("mes-workorder", "workorder.report_submitted", "workreport",
+                        String.valueOf(report.getId()), payload, null);
+            } catch (Exception e) {
+                log.warn("Failed to publish workorder.report_submitted: {}", e.getMessage());
+            }
         }
         return report;
     }

@@ -13,10 +13,19 @@
           <el-icon><MagicStick /></el-icon>
           {{ $t('AI 助手') }}
         </el-button>
-        <el-button type="primary" :disabled="!tableData.length" @click="handleExport">
-          <el-icon><Download /></el-icon>
-          {{ $t('导出') }}
-        </el-button>
+        <el-dropdown trigger="click" @command="handleExportFormat">
+          <el-button type="primary" :disabled="!tableData.length">
+            <el-icon><Download /></el-icon>
+            {{ $t('导出') }}
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="csv">CSV</el-dropdown-item>
+              <el-dropdown-item command="excel">Excel</el-dropdown-item>
+              <el-dropdown-item command="pdf">PDF</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button :loading="loading" @click="loadData">
           <el-icon v-if="!loading"><Refresh /></el-icon>
           {{ $t('刷新') }}
@@ -37,14 +46,21 @@
       />
       <el-select v-model="searchForm.dimension" class="dimension-select" @change="handleSearch">
         <el-option :label="$t('按日统计')" value="day" />
+        <el-option :label="$t('按班次')" value="shift" />
         <el-option :label="$t('按工位')" value="workstation" />
         <el-option :label="$t('按工单')" value="workOrder" />
+        <el-option :label="$t('按产品型号')" value="product" />
       </el-select>
       <el-button type="primary" :loading="loading" @click="handleSearch">
         <el-icon v-if="!loading"><Search /></el-icon>
         {{ $t('查询') }}
       </el-button>
       <el-button :disabled="loading" @click="handleReset">{{ $t('重置') }}</el-button>
+      <el-select v-model="selectedSavedFilter" clearable :placeholder="$t('已保存筛选')" style="width: 160px" @change="applySavedFilter">
+        <el-option v-for="item in savedFilters" :key="item.name" :label="item.name" :value="item.name" />
+      </el-select>
+      <el-button @click="saveCurrentFilter">{{ $t('保存筛选') }}</el-button>
+      <el-button v-if="selectedSavedFilter" @click="deleteSavedFilter">{{ $t('删除筛选') }}</el-button>
     </div>
 
     <div class="stats-row">
@@ -213,7 +229,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { getProductionReport } from '@/api/services'
 import { useChartTheme } from '@/composables/useChartTheme'
@@ -226,6 +242,54 @@ const loading = ref(false)
 const tableData = ref<any[]>([])
 const searchForm = reactive({ dateRange: [] as string[], dimension: 'day' })
 const pagination = reactive({ page: 1, size: 10 })
+const SAVED_FILTERS_KEY = 'mes.report.savedFilters'
+const savedFilters = ref<Array<{ name: string; dateRange: string[]; dimension: string }>>([])
+const selectedSavedFilter = ref('')
+
+const loadSavedFilters = () => {
+  try {
+    const raw = localStorage.getItem(SAVED_FILTERS_KEY)
+    savedFilters.value = raw ? JSON.parse(raw) : []
+  } catch {
+    savedFilters.value = []
+  }
+}
+const persistSavedFilters = () => {
+  localStorage.setItem(SAVED_FILTERS_KEY, JSON.stringify(savedFilters.value))
+}
+const saveCurrentFilter = async () => {
+  try {
+    const { value } = await ElMessageBox.prompt(t('请输入筛选名称'), t('保存筛选'), {
+      confirmButtonText: t('保存'),
+      cancelButtonText: t('取消'),
+      inputPattern: /\S+/,
+      inputErrorMessage: t('名称不能为空'),
+    })
+    const name = String(value || '').trim()
+    if (!name) return
+    const entry = { name, dateRange: [...searchForm.dateRange], dimension: searchForm.dimension }
+    savedFilters.value = [...savedFilters.value.filter(f => f.name !== name), entry]
+    persistSavedFilters()
+    selectedSavedFilter.value = name
+    ElMessage.success(t('筛选已保存'))
+  } catch {
+    // cancelled
+  }
+}
+const applySavedFilter = (name: string) => {
+  const found = savedFilters.value.find(f => f.name === name)
+  if (!found) return
+  searchForm.dateRange = [...(found.dateRange || [])]
+  searchForm.dimension = found.dimension || 'day'
+  handleSearch()
+}
+const deleteSavedFilter = () => {
+  if (!selectedSavedFilter.value) return
+  savedFilters.value = savedFilters.value.filter(f => f.name !== selectedSavedFilter.value)
+  selectedSavedFilter.value = ''
+  persistSavedFilters()
+  ElMessage.success(t('筛选已删除'))
+}
 
 /* ===== 页面级 AI 助手（生产报表） ===== */
 const aiVisible = ref(false)
@@ -460,23 +524,34 @@ const handleReset = () => {
   loadData()
 }
 
-const handleExport = () => {
-  if (!tableData.value || tableData.value.length === 0) {
-    ElMessage.warning(t('无数据可导出'))
-    return
-  }
+const exportMeta = () => {
   const headers = [t('统计维度'), t('产量'), t('良品数'), t('不良数'), `${t('可用率A')}(%)`, `${t('性能率P')}(%)`, `${t('质量率Q')}(%)`, 'OEE(%)', `${t('良品率')}(%)`]
   const rows = tableData.value.map(r => [
     r.date,
     r.output || 0,
     r.qualified || 0,
     r.defective || 0,
-    r.availability?.toFixed(1) ?? '',
-    r.performance?.toFixed(1) ?? '',
-    r.quality?.toFixed(1) ?? '',
-    r.oee?.toFixed(1) ?? '',
+    r.availability != null ? Number(r.availability).toFixed(1) : '',
+    r.performance != null ? Number(r.performance).toFixed(1) : '',
+    r.quality != null ? Number(r.quality).toFixed(1) : '',
+    r.oee != null ? Number(r.oee).toFixed(1) : '',
     r.output ? ((r.qualified / r.output) * 100).toFixed(1) : ''
   ])
+  return { headers, rows }
+}
+
+const handleExportFormat = (format: string) => {
+  if (format === 'csv') handleExportCsv()
+  else if (format === 'excel') handleExportExcel()
+  else if (format === 'pdf') handleExportPdf()
+}
+
+const handleExportCsv = () => {
+  if (!tableData.value || tableData.value.length === 0) {
+    ElMessage.warning(t('无数据可导出'))
+    return
+  }
+  const { headers, rows } = exportMeta()
   const csv = [headers.join(','), ...rows.map(r => r.map(v => `"${String(v)}"`).join(','))].join('\n')
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
@@ -488,7 +563,42 @@ const handleExport = () => {
   ElMessage.success(t('报表已导出为 CSV'))
 }
 
-onMounted(() => { loadData() })
+const handleExportExcel = () => {
+  if (!tableData.value.length) {
+    ElMessage.warning(t('无数据可导出'))
+    return
+  }
+  const { headers, rows } = exportMeta()
+  const html = `<html><head><meta charset="utf-8"></head><body><table border="1"><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`
+  const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = t('生产报表_{date}.xls', { date: new Date().toISOString().slice(0,10) })
+  a.click()
+  URL.revokeObjectURL(url)
+  ElMessage.success(t('报表已导出为 Excel'))
+}
+
+const handleExportPdf = () => {
+  if (!tableData.value.length) {
+    ElMessage.warning(t('无数据可导出'))
+    return
+  }
+  const { headers, rows } = exportMeta()
+  const win = window.open('', '_blank', 'width=1100,height=800')
+  if (!win) {
+    ElMessage.warning(t('请允许弹出窗口以导出 PDF'))
+    return
+  }
+  win.document.write(`<html><head><title>${t('生产报表')}</title><style>body{font-family:Arial,"Microsoft YaHei",sans-serif;padding:24px;color:#111}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px 8px;text-align:left}th{background:#f2f2f2}h1{font-size:20px;margin:0 0 8px}p{font-size:12px;color:#555;margin:0 0 16px}</style></head><body><h1>${t('生产报表')}</h1><p>${t('统计维度')}: ${searchForm.dimension} · ${searchForm.dateRange?.[0] || '-'} ~ ${searchForm.dateRange?.[1] || '-'}</p><table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`)
+  win.document.close()
+  win.focus()
+  setTimeout(() => win.print(), 250)
+  ElMessage.success(t('已打开打印窗口，请在打印对话框中选择“另存为 PDF”'))
+}
+
+onMounted(() => { loadSavedFilters(); loadData() })
 </script>
 
 <style scoped>

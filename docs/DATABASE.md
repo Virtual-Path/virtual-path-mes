@@ -747,7 +747,7 @@ One-time migration marker used by `V10_1`; a marker row is inserted for each mig
 | migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
 | applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
 
-**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21` / `V22` / `V23`), so fresh installs contain the same 33 tables as upgraded databases.
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27`), so fresh installs contain the same 39 tables as upgraded databases.
 
 ---
 
@@ -808,6 +808,152 @@ Stores hashed API tokens for external integrations and service accounts; added b
 
 ---
 
+### 34. Audit Log Table sys_audit_log
+
+Append-only structured audit trail for authentication, token lifecycle, admin actions, webhook configuration and AI write confirmations; added by `V24__audit_log.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| actor_user_id | bigint | Actor user ID (owner for API tokens) | |
+| actor_name | varchar(100) | Actor display name or token name | |
+| actor_type | varchar(20) | USER / API_TOKEN / SYSTEM / ANONYMOUS | NOT NULL, DEFAULT 'USER' |
+| action | varchar(100) | Dot-separated action code | NOT NULL |
+| resource_type | varchar(100) | Resource type | |
+| resource_id | varchar(128) | Resource identifier | |
+| result | varchar(20) | SUCCESS / FAILURE / DENIED / PENDING | NOT NULL, DEFAULT 'SUCCESS' |
+| correlation_id | varchar(100) | Correlation / trace ID | |
+| ip_address | varchar(64) | Client IP address | |
+| detail | text | Sanitized JSON metadata (never secrets) | |
+| create_time | datetime | Event time | DEFAULT CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_audit_action_time` (action, create_time), `idx_audit_actor` (actor_user_id, create_time), `idx_audit_resource` (resource_type, resource_id), `idx_audit_time` (create_time)
+
+**Description**: Append-only through application APIs; retention defaults to 180 days (`mes.audit.retention-days`); see [AUDIT_LOG.md](AUDIT_LOG.md).
+
+---
+
+### 35. Transactional Outbox Table sys_outbox_event
+
+Stores canonical event envelopes for reliable webhook fan-out; added by `V25__outbox_webhooks.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| event_id | varchar(64) | Event UUID | NOT NULL, UNIQUE |
+| event_type | varchar(128) | Dot-separated event type | NOT NULL |
+| aggregate_type | varchar(100) | Aggregate type | |
+| aggregate_id | varchar(128) | Aggregate identifier | |
+| correlation_id | varchar(100) | Correlation ID | |
+| envelope | longtext | Canonical event envelope JSON | NOT NULL |
+| status | varchar(20) | PENDING / PUBLISHED / FAILED | NOT NULL, DEFAULT 'PENDING' |
+| retry_count | int | Dispatch retry count | NOT NULL, DEFAULT 0 |
+| next_retry_at | datetime | Next dispatch time | |
+| published_at | datetime | Fan-out completed time | |
+| last_error | varchar(500) | Last dispatch error | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_outbox_event_id` (event_id), `idx_outbox_status_next` (status, next_retry_at), `idx_outbox_type` (event_type), `idx_outbox_create_time` (create_time)
+
+---
+
+### 36. Webhook Subscription Table sys_webhook_subscription
+
+Stores active webhook endpoints, event filters and HMAC signing secrets; added by `V25__outbox_webhooks.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| name | varchar(100) | Subscription display name | NOT NULL |
+| url | varchar(500) | Target HTTP(S) endpoint | NOT NULL |
+| event_types | varchar(500) | Comma-separated event types or `*` | NOT NULL, DEFAULT '*' |
+| secret | varchar(255) | HMAC signing secret (never returned by list API) | NOT NULL |
+| active | tinyint | 1 active, 0 disabled | NOT NULL, DEFAULT 1 |
+| description | varchar(255) | Description | |
+| create_by | bigint | Creator user ID | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete flag | NOT NULL, DEFAULT 0 |
+
+**Indexes**: `idx_webhook_sub_active` (active, deleted)
+
+---
+
+### 37. Webhook Delivery Table sys_webhook_delivery
+
+Stores per-subscription delivery attempts, HTTP results, retry schedule and dead-letter status; added by `V25__outbox_webhooks.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| subscription_id | bigint | Subscription ID | NOT NULL |
+| outbox_event_id | bigint | Outbox event ID | |
+| event_id | varchar(64) | Event UUID | NOT NULL |
+| event_type | varchar(128) | Event type | NOT NULL |
+| url | varchar(500) | Target URL snapshot | NOT NULL |
+| request_body | longtext | Canonical envelope JSON sent | NOT NULL |
+| status | varchar(20) | PENDING / SUCCESS / FAILED / DEAD | NOT NULL, DEFAULT 'PENDING' |
+| attempt | int | Attempts made | NOT NULL, DEFAULT 0 |
+| max_attempts | int | Maximum attempts before DEAD | NOT NULL, DEFAULT 5 |
+| http_status | int | Last HTTP status code | |
+| error_message | varchar(500) | Last error message | |
+| next_retry_at | datetime | Next retry time | |
+| last_attempt_at | datetime | Last attempt time | |
+| delivered_at | datetime | Successful delivery time | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_webhook_delivery_due` (status, next_retry_at), `idx_webhook_delivery_sub` (subscription_id, create_time), `idx_webhook_delivery_event` (event_id)
+
+---
+
+### 38. User Permission Override Table sys_user_permission
+
+Per-user ALLOW / DENY permission overrides layered on top of role permissions; added by `V26__user_permissions.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| user_id | bigint | User ID | NOT NULL |
+| permission_code | varchar(100) | Permission code from `sys_permission` | NOT NULL |
+| effect | varchar(10) | ALLOW / DENY (DENY wins) | NOT NULL, DEFAULT 'ALLOW' |
+| remark | varchar(255) | Reason or note | |
+| create_by | bigint | Granted by user ID | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_user_permission` (user_id, permission_code), `idx_user_permission_user` (user_id)
+
+---
+
+### 39. Predictive Maintenance Proposal Table ai_maintenance_proposal
+
+Stores predictive maintenance findings and approval decisions; approving creates a maintenance work order; added by `V27__maintenance_proposals.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| device_code | varchar(64) | Device code | NOT NULL |
+| device_name | varchar(128) | Device name | |
+| title | varchar(200) | Proposal title | NOT NULL |
+| description | text | Finding / reason | |
+| severity | varchar(20) | LOW / MEDIUM / HIGH | NOT NULL, DEFAULT 'MEDIUM' |
+| suggested_action | varchar(500) | Suggested maintenance action | |
+| status | varchar(20) | PENDING / APPROVED / REJECTED | NOT NULL, DEFAULT 'PENDING' |
+| work_order_id | bigint | Created maintenance work order ID | |
+| create_by | bigint | Creator user ID | |
+| decided_by | bigint | Approver / rejector user ID | |
+| decided_at | datetime | Decision time | |
+| decision_remark | varchar(500) | Decision remark | |
+| deleted | int | Logical delete flag | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_maint_proposal_status` (status, create_time), `idx_maint_proposal_device` (device_code), `idx_maint_proposal_wo` (work_order_id)
+
+---
+
 ## Table Relationship Diagram
 
 ```mermaid
@@ -816,6 +962,11 @@ erDiagram
     sys_user ||--o{ wo_work_report : "operator_id"
     sys_user ||--o{ ai_chat_conversations : "user_id"
     sys_user ||--o{ sys_api_token : "owner_user_id"
+    sys_user ||--o{ sys_user_permission : "user_id"
+    sys_user ||--o{ sys_audit_log : "actor_user_id"
+    sys_webhook_subscription ||--o{ sys_webhook_delivery : "subscription_id"
+    sys_outbox_event ||--o{ sys_webhook_delivery : "outbox_event_id"
+    ai_maintenance_proposal }o--|| wo_work_order : "work_order_id"
     proc_template ||--o{ wo_work_order : "process_template_id"
     proc_template ||--o{ proc_parameter : "template_id"
     proc_template ||--o{ proc_step : "template_id"
@@ -853,6 +1004,47 @@ erDiagram
         varchar scopes
         bigint owner_user_id FK
         datetime expires_at
+    }
+    sys_user_permission {
+        bigint id PK
+        bigint user_id FK
+        varchar permission_code
+        varchar effect
+    }
+    sys_audit_log {
+        bigint id PK
+        varchar actor_name
+        varchar actor_type
+        varchar action
+        varchar result
+    }
+    sys_outbox_event {
+        bigint id PK
+        varchar event_id UK
+        varchar event_type
+        varchar status
+    }
+    sys_webhook_subscription {
+        bigint id PK
+        varchar name
+        varchar url
+        varchar event_types
+        tinyint active
+    }
+    sys_webhook_delivery {
+        bigint id PK
+        bigint subscription_id FK
+        varchar event_id
+        varchar status
+        int attempt
+    }
+    ai_maintenance_proposal {
+        bigint id PK
+        varchar device_code
+        varchar title
+        varchar severity
+        varchar status
+        bigint work_order_id FK
     }
     wo_work_order {
         bigint id PK
@@ -1017,15 +1209,32 @@ erDiagram
 | sys_api_token | idx_api_token_expires | expires_at |
 | sys_api_token | idx_api_token_owner | owner_user_id |
 | sys_api_token | uk_api_token_hash | token_hash |
+| ai_maintenance_proposal | idx_maint_proposal_device | device_code |
+| ai_maintenance_proposal | idx_maint_proposal_status | status, create_time |
+| ai_maintenance_proposal | idx_maint_proposal_wo | work_order_id |
+| sys_audit_log | idx_audit_action_time | action, create_time |
+| sys_audit_log | idx_audit_actor | actor_user_id, create_time |
+| sys_audit_log | idx_audit_resource | resource_type, resource_id |
+| sys_audit_log | idx_audit_time | create_time |
 | sys_menu | uk_menu_code | menu_code |
 | sys_permission | uk_permission_code | permission_code |
+| sys_outbox_event | idx_outbox_create_time | create_time |
+| sys_outbox_event | idx_outbox_status_next | status, next_retry_at |
+| sys_outbox_event | idx_outbox_type | event_type |
+| sys_outbox_event | uk_outbox_event_id | event_id |
 | sys_role | uk_role_code | role_code |
 | sys_role_permission | idx_permission_id | permission_id |
 | sys_role_permission | idx_role_id | role_id |
 | sys_role_permission | uk_role_permission | role_id, permission_id |
 | sys_user | idx_role_id | role_id |
+| sys_user_permission | idx_user_permission_user | user_id |
+| sys_user_permission | uk_user_permission | user_id, permission_code |
 | sys_user | uk_employee_no | employee_no |
 | sys_user | uk_username | username, deleted |
+| sys_webhook_delivery | idx_webhook_delivery_due | status, next_retry_at |
+| sys_webhook_delivery | idx_webhook_delivery_event | event_id |
+| sys_webhook_delivery | idx_webhook_delivery_sub | subscription_id, create_time |
+| sys_webhook_subscription | idx_webhook_sub_active | active, deleted |
 | wo_material_issue | idx_wo_material_material | material_id |
 | wo_material_issue | uk_wo_material | work_order_id, material_id |
 | wo_schedule | idx_plan_time | planned_start, planned_end |
@@ -1048,7 +1257,7 @@ erDiagram
 
 ### Table Record Count Statistics
 
-Fresh `sql/init.sql` import (33 tables):
+Fresh `sql/init.sql` import (39 tables):
 
 | Table | Record Count |
 |-----|-------|
@@ -1073,13 +1282,19 @@ Fresh `sql/init.sql` import (33 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 5 |
+| schema_migration_marker | 9 |
+| ai_maintenance_proposal | 0 |
 | sys_api_token | 0 |
+| sys_audit_log | 0 |
 | sys_menu | 0 |
 | sys_permission | 30 |
 | sys_role | 5 |
 | sys_role_permission | 71 |
+| sys_outbox_event | 0 |
 | sys_user | 5 |
+| sys_user_permission | 0 |
+| sys_webhook_delivery | 0 |
+| sys_webhook_subscription | 0 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
@@ -1113,15 +1328,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Demo Seed Data
 
-`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` and `sys_api_token` start empty; no API tokens are seeded. Work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission` and `ai_maintenance_proposal` start empty; no API tokens or webhook subscriptions are seeded. Work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V23`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; V22 conditionally adds `dash_device_status.protocol`; V23 uses `CREATE TABLE IF NOT EXISTS` for `sys_api_token` + `INSERT IGNORE` marker; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions. V22 adds `dash_device_status.protocol`; V23 adds `sys_api_token` for scoped integration tokens.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V27`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; V22 conditionally adds `dash_device_status.protocol`; V23 uses `CREATE TABLE IF NOT EXISTS` for `sys_api_token` + `INSERT IGNORE` marker; V24/V25/V26/V27 create `sys_audit_log`, the outbox/webhook tables, `sys_user_permission` and `ai_maintenance_proposal` with `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` markers; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions. V22 adds `dash_device_status.protocol`; V23 adds `sys_api_token` for scoped integration tokens. V24 adds `sys_audit_log`; V25 adds outbox and webhook tables; V26 adds per-user permission overrides; V27 adds predictive maintenance proposals.
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1151,7 +1366,11 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V21 | 2026-12-22 | Add `sys_user.token_version` for immediate token revocation; add `basic:view` / `inventory:view` read permissions and built-in role assignments (idempotent) |
 | V22 | 2026-12-22 | Add `dash_device_status.protocol` for the device connectivity source (MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom; idempotent) |
 | V23 | 2026-12-23 | Create `sys_api_token` for scoped API tokens (hashed secret, prefix, scopes, expiry, revocation, last-used tracking; idempotent) |
+| V24 | 2026-12-23 | Create `sys_audit_log` append-only audit log with action/actor/resource/time indexes (idempotent) |
+| V25 | 2026-12-23 | Create `sys_outbox_event`, `sys_webhook_subscription` and `sys_webhook_delivery` for signed webhook delivery (idempotent) |
+| V26 | 2026-12-24 | Create `sys_user_permission` for per-user ALLOW / DENY permission overrides (idempotent) |
+| V27 | 2026-12-24 | Create `ai_maintenance_proposal` for predictive maintenance approval workflow (idempotent) |
 
 ---
 
-*Last updated: 2026-12-23*
+*Last updated: 2026-12-24*

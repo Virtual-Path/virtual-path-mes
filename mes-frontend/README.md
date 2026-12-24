@@ -96,3 +96,9 @@ src/
 - [AI Service](../mes-ai-service/README.md)
 
 *Last updated: 2026-12-22*
+
+---
+
+## Additional Pages and Testing
+
+New routes: `/operator` (PWA tablet operator mode with barcode scanner, offline report queue and SN traceability), `/workorder/:id/traveler` (printable traveler), `/maintenance` (predictive maintenance proposals + anomaly/RUL + AI metrics), `/knowledge-base` (KB management/ingestion), `/audit-log`, `/webhook`, `/api-docs`, `/oidc/callback` (SSO callback). PWA manifest/service worker live in `public/`. Component tests use `@vue/test-utils` (`src/components/BarcodeScanner.test.ts`, `src/views/operator/OperatorView.test.ts`).

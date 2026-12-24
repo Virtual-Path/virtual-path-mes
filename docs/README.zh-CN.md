@@ -17,6 +17,12 @@
 | [INTEGRATION_ARCHITECTURE.zh-CN.md](./INTEGRATION_ARCHITECTURE.zh-CN.md) | [INTEGRATION_ARCHITECTURE.md](./INTEGRATION_ARCHITECTURE.md) | 集成模块化方案：契约、事件信封、连接器边界、安全、测试与阶段计划 |
 | [contracts/README.zh-CN.md](../contracts/README.zh-CN.md) | [README.md](../contracts/README.md) | 跨语言 JSON Schema 事件信封、设备负载契约、示例与契约测试 |
 | [API_TOKENS.zh-CN.md](./API_TOKENS.zh-CN.md) | [API_TOKENS.md](./API_TOKENS.md) | 限定范围的 API 令牌：格式、scopes、管理员接口、AI / 网关校验与安全检查清单 |
+| [AUDIT_LOG.zh-CN.md](./AUDIT_LOG.zh-CN.md) | [AUDIT_LOG.md](./AUDIT_LOG.md) | 结构化审计日志：表结构、动作、查询/导出接口、保留策略与管理界面 |
+| [WEBHOOKS.zh-CN.md](./WEBHOOKS.zh-CN.md) | [WEBHOOKS.md](./WEBHOOKS.md) | 事务型 Outbox、Webhook 订阅、HMAC 签名校验与重放 |
+| [SSO_OIDC.zh-CN.md](./SSO_OIDC.zh-CN.md) | [SSO_OIDC.md](./SSO_OIDC.md) | 通用 OIDC 单点登录配置、身份映射与安全说明 |
+| [AI_OPERATIONS.zh-CN.md](./AI_OPERATIONS.zh-CN.md) | [AI_OPERATIONS.md](./AI_OPERATIONS.md) | 可插拔 LLM 提供商、异常/RUL、预测性维护、知识库、指标与评估 |
+| [OBSERVABILITY.zh-CN.md](./OBSERVABILITY.zh-CN.md) | [OBSERVABILITY.md](./OBSERVABILITY.md) | Prometheus 指标、OpenTelemetry 链路、本地 Prometheus/Grafana 栈与仪表盘 |
+| [HA_DEPLOYMENT.zh-CN.md](./HA_DEPLOYMENT.zh-CN.md) | [HA_DEPLOYMENT.md](./HA_DEPLOYMENT.md) | 高可用生产拓扑、Helm Chart 用法、备份与扩展 |
 | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | [DEPLOYMENT.md](./DEPLOYMENT.md) | 部署文档：Docker Compose、环境变量、生产配置 |
 | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | [DATABASE.md](./DATABASE.md) | 数据库设计：表结构、ER 关系、初始化与迁移脚本 |
 | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | [brand/README.md](./brand/README.md) | 品牌视觉规范：Logo 设计理念、色彩、字体与 SVG / PNG 资产 |

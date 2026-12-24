@@ -41,3 +41,10 @@ initI18n()
 useSettingsStore(pinia).initSettings()
 
 app.mount('#app')
+
+// Register the PWA service worker in production builds (operator tablet mode).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+  })
+}

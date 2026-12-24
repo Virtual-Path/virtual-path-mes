@@ -44,9 +44,9 @@ This document defines the preparation work and target architecture for modulariz
 | Device simulator | WPF simulator + extracted `MesDeviceSimulator.Core` | `mes-device-simulator-wpf` | Exposes HTTP/MQTT plus local Modbus TCP and HSMS-SS endpoints |
 | Device protocol field | `dash_device_status.protocol` (`V22`) | `mes-dashboard`, `mes-frontend` | Stores `MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` / custom |
 | Telemetry pipeline | `DataCleanseService` -> Kafka `mes-device-data` / `mes-alarm-event` | `mes-device-gateway`, `mes-dashboard` | Shared by MQTT and industrial adapters |
-| Business APIs | JWT-authenticated REST APIs through Spring Cloud Gateway | `mes-gateway`, Java services | No scoped API tokens yet |
-| Event delivery to external systems | Not implemented | — | Webhooks / outbox are roadmap items (#75 / #77) |
-| AI providers | Zhipu GLM-4 integration in FastAPI service | `mes-ai-service` | Pluggable providers are roadmap item (#76) |
+| Business APIs | JWT-authenticated REST APIs + scoped `mes_pat_` API tokens through Spring Cloud Gateway | `mes-gateway`, Java services | API tokens (`V23`), OpenAPI aggregation, unified audit log |
+| Event delivery to external systems | Transactional outbox + signed webhook delivery (`V25`) | `mes-auth`, `mes-common` | `workorder.*` events, retries/DEAD, replay UI; see `docs/WEBHOOKS.md` |
+| AI providers | Pluggable ZhipuAI / OpenAI-compatible / Ollama / mock providers | `mes-ai-service` | Predictive maintenance, KB UI, metrics and eval harness delivered; see `docs/AI_OPERATIONS.md` |
 
 ---
 
@@ -266,8 +266,8 @@ CI must run .NET gateway and simulator core tests on every change (`Device gatew
 | --- | --- | --- |
 | **Phase 0: Preparation** | This architecture document; integration inventory; contract draft; open-decision review | Scope and module boundaries agreed; backlog issues created |
 | **Phase 1: Contracts extraction** | `MesDeviceGateway.Contracts` project; adapter projects split; host references modules; tests and templates stay green | Gateway builds/tests pass; config templates unchanged; `/api/adapters` behavior preserved |
-| **Phase 2: Integration baseline** | Scoped API tokens, audit log foundation, outbox/webhook design, canonical event schema tests | External systems can authenticate and receive signed events safely |
-| **Phase 3: First northbound connector** | One ERP/WMS/SCADA connector with mapping template, retry/idempotency, audit and tests | End-to-end sync verified in a compose/simulator environment |
+| **Phase 2: Integration baseline (delivered)** | Scoped API tokens, audit log foundation, outbox/webhook delivery, canonical event schema tests | External systems can authenticate, be audited and receive signed events safely |
+| **Phase 3: First northbound connector** | One ERP/WMS/SCADA connector with mapping template, retry/idempotency, audit and tests (remaining) | End-to-end sync verified in a compose/simulator environment |
 | **Phase 4: Runtime isolation and observability** | Optional connector containers/workers, metrics/traces, DLQ monitoring, deployment examples | Connector can be deployed/upgraded independently with runbooks |
 
 ---

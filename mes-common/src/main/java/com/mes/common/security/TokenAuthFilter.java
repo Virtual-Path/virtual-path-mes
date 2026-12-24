@@ -61,7 +61,11 @@ public class TokenAuthFilter extends OncePerRequestFilter {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private SysApiTokenMapper sysApiTokenMapper;
 
-    @Value("${mes.security.whitelist:/auth/login,/auth/register,/actuator/health}")
+    /** 可选：审计日志写入（单元测试直接 new 时为 null） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.mes.common.service.AuditService auditService;
+
+    @Value("${mes.security.whitelist:/auth/login,/auth/register,/auth/oidc/**,/actuator/health,/actuator/prometheus}")
     private String whitelist;
 
     /** WebSocket 握手路径模式；仅该路径允许从子协议头 / 查询参数读取 Token */
@@ -194,9 +198,18 @@ public class TokenAuthFilter extends OncePerRequestFilter {
                 true,
                 scopes);
         UserContext.set(user);
-        AuditLog.event("api_token.use", "api_token:" + apiToken.getId(),
-                request.getMethod() + " " + request.getRequestURI(), "SUCCESS",
-                "ownerUserId=" + apiToken.getOwnerUserId() + " prefix=" + apiToken.getTokenPrefix());
+        if (auditService != null) {
+            auditService.record("api_token.use", "api_token", String.valueOf(apiToken.getId()), "SUCCESS",
+                    java.util.Map.of(
+                            "method", request.getMethod(),
+                            "path", request.getRequestURI(),
+                            "prefix", apiToken.getTokenPrefix() == null ? "" : apiToken.getTokenPrefix(),
+                            "ownerUserId", String.valueOf(apiToken.getOwnerUserId())));
+        } else {
+            AuditLog.event("api_token.use", "api_token:" + apiToken.getId(),
+                    request.getMethod() + " " + request.getRequestURI(), "SUCCESS",
+                    "ownerUserId=" + apiToken.getOwnerUserId() + " prefix=" + apiToken.getTokenPrefix());
+        }
         chain.doFilter(request, response);
     }
 

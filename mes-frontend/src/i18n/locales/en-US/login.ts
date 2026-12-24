@@ -38,4 +38,10 @@ export default {
   '验证码错误': 'Incorrect verification code',
   '登录成功': 'Signed in successfully',
   '登录失败': 'Sign-in failed',
+  '或': 'or',
+  '使用 {provider} 单点登录': 'Sign in with {provider}',
+  '正在完成单点登录...': 'Completing single sign-on...',
+  '单点登录失败': 'Single sign-on failed',
+  '未收到登录凭证，请重新登录': 'No credential received; please sign in again',
+  '返回登录页': 'Back to Sign In',
 } as Record<string, string>

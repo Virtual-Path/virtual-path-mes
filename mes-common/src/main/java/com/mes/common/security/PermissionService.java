@@ -2,9 +2,11 @@ package com.mes.common.security;
 
 import com.mes.common.entity.Permission;
 import com.mes.common.entity.SysUserAuth;
+import com.mes.common.entity.SysUserPermission;
 import com.mes.common.mapper.PermissionMapper;
 import com.mes.common.mapper.RolePermissionMapper;
 import com.mes.common.mapper.SysUserAuthMapper;
+import com.mes.common.mapper.SysUserPermissionMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,6 +50,9 @@ public class PermissionService {
     private final SysUserAuthMapper sysUserAuthMapper;
     private final RolePermissionMapper rolePermissionMapper;
     private final PermissionMapper permissionMapper;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SysUserPermissionMapper sysUserPermissionMapper;
 
     private final Map<Long, CacheEntry> cache = new ConcurrentHashMap<>();
 
@@ -171,27 +176,46 @@ public class PermissionService {
             if (user == null) {
                 return Collections.emptySet();
             }
+            Set<String> codes = new java.util.HashSet<>();
             if ("ADMIN".equalsIgnoreCase(user.getRole())) {
-                return permissionMapper.selectList(null).stream()
-                        .map(Permission::getPermissionCode)
-                        .filter(c -> c != null && !c.isBlank())
-                        .collect(Collectors.toSet());
+                List<Permission> all = permissionMapper.selectList(null);
+                if (all != null) {
+                    all.stream()
+                            .map(Permission::getPermissionCode)
+                            .filter(c -> c != null && !c.isBlank())
+                            .forEach(codes::add);
+                }
+            } else if (user.getRoleId() != null) {
+                List<Long> permissionIds = rolePermissionMapper.selectPermissionIdsByRoleId(user.getRoleId());
+                if (permissionIds != null && !permissionIds.isEmpty()) {
+                    List<Permission> permissions = permissionMapper.selectBatchIds(permissionIds);
+                    if (permissions != null) {
+                        permissions.stream()
+                                .map(Permission::getPermissionCode)
+                                .filter(c -> c != null && !c.isBlank())
+                                .forEach(codes::add);
+                    }
+                }
             }
-            if (user.getRoleId() == null) {
-                return Collections.emptySet();
+            if (sysUserPermissionMapper != null && user.getId() != null) {
+                List<SysUserPermission> overrides = sysUserPermissionMapper.selectList(
+                        new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SysUserPermission>()
+                                .eq(SysUserPermission::getUserId, user.getId()));
+                if (overrides != null) {
+                    for (SysUserPermission override : overrides) {
+                        if (override == null || override.getPermissionCode() == null) {
+                            continue;
+                        }
+                        String code = override.getPermissionCode().trim();
+                        if ("DENY".equalsIgnoreCase(override.getEffect())) {
+                            codes.remove(code);
+                        } else if ("ALLOW".equalsIgnoreCase(override.getEffect())) {
+                            codes.add(code);
+                        }
+                    }
+                }
             }
-            List<Long> permissionIds = rolePermissionMapper.selectPermissionIdsByRoleId(user.getRoleId());
-            if (permissionIds == null || permissionIds.isEmpty()) {
-                return Collections.emptySet();
-            }
-            List<Permission> permissions = permissionMapper.selectBatchIds(permissionIds);
-            if (permissions == null) {
-                return Collections.emptySet();
-            }
-            return permissions.stream()
-                    .map(Permission::getPermissionCode)
-                    .filter(c -> c != null && !c.isBlank())
-                    .collect(Collectors.toSet());
+            return codes;
         } catch (Exception e) {
             log.warn("查询用户[{}]权限失败: {}", user == null ? null : user.getId(), e.getMessage());
             return Collections.emptySet();

@@ -360,3 +360,15 @@ pytest tests/test_prediction.py -v
 ---
 
 *Last updated: 2026-12-22*
+
+---
+
+## Additional Capabilities
+
+- **Pluggable LLM providers**: `LLM_PROVIDER=auto|zhipu|openai|ollama|mock` with OpenAI-compatible/Ollama endpoints and input guardrails (`llm.max_input_chars`).
+- **Predictive maintenance**: `POST /api/v1/predictive/anomaly` (MAD/z-score) and `POST /api/v1/predictive/rul` (linear degradation RUL) with configurable thresholds in `config.yaml`.
+- **Knowledge base management**: `GET/POST /api/v1/agent/kb/documents`, `DELETE /api/v1/agent/kb/documents/{id}` with chunked ingestion and persistence to `knowledge/custom.json`.
+- **Metrics and guardrails**: `GET /metrics` (Prometheus text) and `GET /api/v1/metrics` (JSON) for request counts, LLM calls/latency, token usage and guardrail rejections.
+- **Evaluation harness**: `py mes-ai-service/evals/run_eval.py --provider reference|mock` measures tool accuracy, keyword coverage and EN/ZH adherence.
+- **Audit**: AI write confirmations and KB ingestion/deletion write `sys_audit_log` entries via `services/audit_store.py`.
+- See `docs/AI_OPERATIONS.md` for details.

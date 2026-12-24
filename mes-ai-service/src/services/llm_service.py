@@ -105,31 +105,87 @@ class LLmService:
     def __init__(self, config: dict):
         self.config = config
         self.client = None
+        self.provider = "none"
+        self.base_url = ""
+        self.api_key = ""
         self.model_name = "glm-4-flash"
         self._local_limiter: Optional[_LocalRateLimiter] = None
         self._init_client()
 
     def _init_client(self):
-        if not ZHIPU_SDK_AVAILABLE:
-            logger.warning("智谱AI SDK未安装")
+        llm_cfg = self.config.get("llm", {}) or {}
+        provider = (os.environ.get("LLM_PROVIDER") or llm_cfg.get("provider") or "auto").strip().lower()
+        zhipu_key = _load_api_key()
+        openai_key = os.environ.get("OPENAI_API_KEY") or llm_cfg.get("api_key") or ""
+        openai_base = os.environ.get("OPENAI_BASE_URL") or llm_cfg.get("base_url") or ""
+        ollama_base = os.environ.get("OLLAMA_BASE_URL") or llm_cfg.get("ollama_base_url") or ""
+
+        if provider == "auto":
+            if _looks_valid_api_key(zhipu_key):
+                provider = "zhipu"
+            elif openai_base and openai_key:
+                provider = "openai"
+            elif ollama_base:
+                provider = "ollama"
+            else:
+                provider = "none"
+
+        self.provider = provider
+        self.base_url = ""
+        self.api_key = ""
+        self.model_name = llm_cfg.get("model") or "glm-4-flash"
+        self.client = None
+
+        if provider == "zhipu":
+            if not ZHIPU_SDK_AVAILABLE:
+                logger.warning("ZhipuAI SDK not installed; LLM unavailable")
+                return
+            if not _looks_valid_api_key(zhipu_key):
+                logger.warning("No valid ZhipuAI API key configured")
+                return
+            try:
+                self.http_client = httpx.Client(trust_env=False, timeout=HTTP_TIMEOUT)
+                self.client = ZhipuAI(api_key=zhipu_key, http_client=self.http_client)
+                self.model_name = llm_cfg.get("model", "glm-4-flash")
+                if self.model_name not in self.FREE_MODELS:
+                    self.model_name = "glm-4-flash"
+                logger.info("ZhipuAI client ready, model=%s", self.model_name)
+            except Exception as e:
+                logger.error("ZhipuAI client init failed: %s", e)
+                self.client = None
             return
 
-        api_key = _load_api_key()
-        if not _looks_valid_api_key(api_key):
-            logger.warning("未配置有效的智谱AI API Key（占位符/空值视为未配置）")
+        if provider in ("openai", "ollama", "mock"):
+            try:
+                import httpx as _httpx
+            except Exception:
+                _httpx = None
+            if provider == "openai":
+                if not openai_base:
+                    openai_base = "https://api.openai.com/v1"
+                if not openai_key:
+                    logger.warning("OpenAI-compatible provider requires OPENAI_API_KEY")
+                    self.provider = "none"
+                    return
+                self.api_key = openai_key
+                self.base_url = openai_base.rstrip("/")
+                self.model_name = os.environ.get("OPENAI_MODEL") or llm_cfg.get("model") or "gpt-4o-mini"
+            elif provider == "ollama":
+                self.api_key = openai_key or "ollama"
+                self.base_url = (ollama_base or "http://localhost:11434/v1").rstrip("/")
+                self.model_name = os.environ.get("OLLAMA_MODEL") or llm_cfg.get("model") or "qwen2.5:7b"
+            else:
+                self.model_name = llm_cfg.get("model") or "mock"
+            if provider != "mock":
+                if _httpx is None:
+                    logger.warning("httpx not installed; OpenAI/Ollama provider unavailable")
+                    self.provider = "none"
+                    return
+                self.http_client = _httpx.Client(trust_env=False, timeout=HTTP_TIMEOUT if ZHIPU_SDK_AVAILABLE else 60.0)
+            logger.info("LLM provider ready: %s model=%s base=%s", self.provider, self.model_name, self.base_url)
             return
 
-        try:
-            # trust_env=False: 忽略系统/环境代理（如本地 git 代理），避免初始化卡住
-            self.http_client = httpx.Client(trust_env=False, timeout=HTTP_TIMEOUT)
-            self.client = ZhipuAI(api_key=api_key, http_client=self.http_client)
-            self.model_name = self.config.get("llm", {}).get("model", "glm-4-flash")
-            if self.model_name not in self.FREE_MODELS:
-                self.model_name = "glm-4-flash"
-            logger.info(f"智谱AI客户端已初始化，模型: {self.model_name}")
-        except Exception as e:
-            logger.error(f"智谱AI客户端初始化失败: {e}")
-            self.client = None
+        logger.warning("LLM provider not configured or unavailable (provider=%s)", provider)
 
     def close(self):
         """关闭底层 httpx 连接池（FastAPI shutdown 时调用）"""
@@ -143,8 +199,52 @@ class LLmService:
         self.client = None
 
     def is_available(self) -> bool:
-        """检查大模型服务是否可用"""
+        """Check whether the configured LLM provider is usable."""
+        if getattr(self, "provider", "none") == "mock":
+            return True
+        if getattr(self, "provider", "none") in ("openai", "ollama"):
+            return bool(getattr(self, "base_url", "")) and getattr(self, "http_client", None) is not None
         return self.client is not None
+
+    def _complete(self, messages: List[Dict[str, str]]) -> Dict[str, Any]:
+        """Call the configured provider and return {content, usage}."""
+        provider = getattr(self, "provider", "none")
+        if provider == "mock":
+            last = messages[-1].get("content", "") if messages else ""
+            content = f"[mock:{self.model_name}] {str(last)[:300]}"
+            prompt_tokens = max(1, len(str(last)) // 4)
+            completion_tokens = max(1, len(content) // 4)
+            return {"content": content, "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens}}
+        if provider == "zhipu":
+            response = self.client.chat.completions.create(
+                model=self.model_name,
+                messages=messages,
+                temperature=0.7,
+                max_tokens=1024,
+            )
+            content = response.choices[0].message.content if response.choices else ""
+            prompt_tokens = response.usage.prompt_tokens if response.usage else 0
+            completion_tokens = response.usage.completion_tokens if response.usage else 0
+            return {"content": content or "", "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": prompt_tokens + completion_tokens}}
+        if provider in ("openai", "ollama"):
+            headers = {"Content-Type": "application/json"}
+            if self.api_key:
+                headers["Authorization"] = f"Bearer {self.api_key}"
+            payload = {"model": self.model_name, "messages": messages, "temperature": 0.7, "max_tokens": 1024}
+            response = self.http_client.post(self.base_url + "/chat/completions", json=payload, headers=headers, timeout=60.0)
+            if response.status_code >= 400:
+                raise RuntimeError(f"LLM provider HTTP {response.status_code}: {response.text[:200]}")
+            data = response.json()
+            try:
+                content = data["choices"][0]["message"]["content"] or ""
+            except Exception:
+                content = ""
+            usage_raw = data.get("usage") or {}
+            prompt_tokens = int(usage_raw.get("prompt_tokens") or 0)
+            completion_tokens = int(usage_raw.get("completion_tokens") or 0)
+            total_tokens = int(usage_raw.get("total_tokens") or (prompt_tokens + completion_tokens))
+            return {"content": content, "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens, "total_tokens": total_tokens}}
+        raise RuntimeError("LLM provider unavailable")
 
     # ---------- 限流 ----------
 
@@ -212,6 +312,20 @@ class LLmService:
                 "content": None,
             }
 
+        max_chars = int(self.config.get("llm", {}).get("max_input_chars", 4000) or 4000)
+        if len(message or "") > max_chars:
+            try:
+                from src.services.ai_metrics import record_guardrail
+                record_guardrail("input_too_long")
+            except Exception:
+                pass
+            return {
+                "success": False,
+                "message": f"输入内容过长，最多 {max_chars} 字符",
+                "content": None,
+                "guardrail": "input_too_long",
+            }
+
         limited = self._check_rate_limit(user_id)
         if limited:
             return limited
@@ -249,23 +363,22 @@ class LLmService:
 
             messages.append({"role": "user", "content": message})
             
-            response = self.client.chat.completions.create(
-                model=self.model_name,
-                messages=messages,
-                temperature=0.7,
-                max_tokens=1024,
-            )
-            
-            content = response.choices[0].message.content if response.choices else ""
-            
+            import time as _time
+            _started = _time.monotonic()
+            completion = self._complete(messages)
+            content = completion.get("content", "")
+            usage = completion.get("usage", {})
+            try:
+                from src.services.ai_metrics import record_llm_call
+                record_llm_call(self.provider, self.model_name, _time.monotonic() - _started, usage, success=True)
+            except Exception:
+                pass
             result = {
                 "success": True,
                 "content": content,
                 "model": self.model_name,
-                "usage": {
-                    "prompt_tokens": response.usage.prompt_tokens if response.usage else 0,
-                    "completion_tokens": response.usage.completion_tokens if response.usage else 0,
-                }
+                "provider": self.provider,
+                "usage": usage,
             }
             # 缓存成功结果 1 小时
             redis_store.set_json(cache_key, 3600, result)
@@ -391,16 +504,23 @@ class LLmService:
         return result.get("content") or "大模型服务暂不可用"
 
     def get_model_info(self) -> Dict[str, Any]:
-        """获取模型信息"""
+        """Return provider availability, model and capabilities."""
+        provider_label = {
+            "zhipu": "ZhipuAI",
+            "openai": "OpenAI-compatible",
+            "ollama": "Ollama / vLLM (local)",
+            "mock": "Mock (evaluation)",
+        }.get(getattr(self, "provider", "none"), "Unavailable")
         return {
             "available": self.is_available(),
             "model": self.model_name,
-            "provider": "ZhipuAI (智谱AI)",
+            "provider": provider_label,
+            "providerId": getattr(self, "provider", "none"),
             "capabilities": [
-                "设备故障分析",
-                "质量预测解读",
-                "工艺参数推荐",
-                "生产问题解答",
+                "device_fault_analysis",
+                "quality_analysis",
+                "process_recommendation",
+                "production_qa",
             ] if self.is_available() else [],
         }
 

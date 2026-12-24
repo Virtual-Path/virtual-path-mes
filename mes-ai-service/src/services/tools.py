@@ -882,6 +882,15 @@ async def execute_tool(
     if is_mutating_tool(func_name):
         if not confirmed:
             token = build_confirmation_token(func_name, args, user_id=user_id)
+            try:
+                from src.services.audit_store import write_audit_event
+                write_audit_event(
+                    "ai.write.request", "PENDING", resource_id=func_name,
+                    actor_user_id=user_id, actor_name=str(user_id or "ai-user"),
+                    detail={"tool": func_name, "args": {k: v for k, v in args.items() if k != "confirmation_token"}},
+                )
+            except Exception:
+                pass
             return {
                 "success": False,
                 "pending_confirmation": True,
@@ -916,14 +925,38 @@ async def execute_tool(
         args = {k: v for k, v in args.items() if k != "confirmation_token"}
         result = await asyncio.wait_for(handler(**args), timeout=_HTTP_TIMEOUT + 5)
         if not isinstance(result, dict):
+            if is_mutating_tool(func_name) and confirmed:
+                _audit_ai_write(func_name, args, "FAILURE", user_id, "invalid_result")
             return {"success": False, "error": f"工具 {func_name} 返回类型异常"}
         result.setdefault("success", True)
+        if is_mutating_tool(func_name) and confirmed:
+            _audit_ai_write(func_name, args, "SUCCESS" if result.get("success") else "FAILURE", user_id)
         return result
     except asyncio.TimeoutError:
+        if is_mutating_tool(func_name) and confirmed:
+            _audit_ai_write(func_name, args, "FAILURE", user_id, "timeout")
         return {"success": False, "error": f"工具 {func_name} 执行超时"}
     except ToolUpstreamError as e:
         logger.error("工具 %s 上游不可用: %s", func_name, e)
+        if is_mutating_tool(func_name) and confirmed:
+            _audit_ai_write(func_name, args, "FAILURE", user_id, "upstream_error")
         return {"success": False, "upstream_error": True, "error": str(e), "detail": e.detail}
     except Exception as e:
         logger.error("工具 %s 执行失败: %s", func_name, e)
+        if is_mutating_tool(func_name) and confirmed:
+            _audit_ai_write(func_name, args, "FAILURE", user_id, "execution_error")
         return {"success": False, "error": f"工具 {func_name} 执行失败，请稍后重试"}
+
+
+def _audit_ai_write(func_name: str, args: Dict[str, Any], result: str, user_id: str, error: str = "") -> None:
+    try:
+        from src.services.audit_store import write_audit_event
+        detail = {"tool": func_name, "args": {k: v for k, v in args.items() if k not in ("confirmation_token", "headers")}}
+        if error:
+            detail["error"] = error
+        write_audit_event(
+            "ai.write.execute", result, resource_id=func_name,
+            actor_user_id=user_id, actor_name=str(user_id or "ai-user"), detail=detail,
+        )
+    except Exception:
+        pass

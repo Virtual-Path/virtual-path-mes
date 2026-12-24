@@ -68,3 +68,15 @@ bash scripts/ci-smoke.sh
 ```
 
 *Last updated: 2026-12-22*
+
+---
+
+## demo-reset.mjs
+
+One-command demo data reset (`npm run demo:reset`). Recreates `mes_db` from `sql/init.sql` (latest schema + seed data). Uses the running Docker container `mes-mysql` when present, otherwise falls back to a local `mysql` client using `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_ROOT_PASSWORD` (or `MYSQL_BIN` to point at a specific executable).
+
+```bash
+npm run demo:reset
+```
+
+Default login after reset: `admin / admin123`. The script is destructive for the `mes_db` database only and requires `MYSQL_ROOT_PASSWORD` in `.env` or the environment.

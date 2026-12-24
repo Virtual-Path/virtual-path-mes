@@ -72,3 +72,12 @@ src/main/java/com/mes/gateway/
 - [安全说明](../SECURITY.zh-CN.md)
 
 *最后更新: 2026-12-22*
+
+---
+
+## 新增能力
+
+- **限定范围 API 令牌**：`RedisApiTokenAuthenticator` 通过 `auth:api-token:<sha256>` 元数据校验 `mes_pat_` 令牌，转发令牌身份请求头并对 `/api/auth/**` 返回 403；Redis 不可用时 fail-closed。
+- **统一 OpenAPI**：`GET /api/openapi` 聚合配置服务（`mes.openapi.services`）的 `/v3/api-docs` 并加上网关路径前缀；前端 **API 文档** 页面展示。
+- **OIDC 白名单**：`/api/auth/oidc/**` 公开用于登录流程；`/actuator/prometheus` 加入内网抓取白名单。
+- **可观测性**：包含 Micrometer Prometheus Registry 与 OpenTelemetry 链路桥接，暴露 `/actuator/prometheus`。

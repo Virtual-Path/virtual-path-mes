@@ -334,7 +334,7 @@ npm run dev
 | dash_production_stats | 生产统计 |
 | dash_oee_data | OEE数据 |
 
-> 全部 33 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
+> 全部 39 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
 
 ---
 
@@ -454,3 +454,20 @@ npm run dev
 
 *最后更新：2026-12-22*
 
+---
+
+## 13. 新功能开发说明
+
+### 集成与平台能力
+
+- `mes-auth` 负责审计日志接口/界面（`/auth/audit-log`）、Webhook 订阅与投递 Worker（`/auth/webhook`）、OIDC 登录（`/auth/oidc`）、API 令牌（`/auth/api-token`）与按用户权限覆盖（`/auth/user/{id}/permissions`）；`AuthApplication` 已启用调度以运行审计清理与 Webhook Worker。
+- `mes-common` 提供 `AuditService`、`AuditLog`、`OutboxService`、Webhook 实体 / Mapper 与权限覆盖评估。
+- `mes-gateway` 在 `GET /api/openapi` 提供统一 OpenAPI 聚合（配置 `mes.openapi.services`）；前端 **API 文档** 页面展示聚合后的接口。
+- `mes-workorder` 支持批量操作（`POST /workorder/batch`）与预测性维护建议（`/workorder/maintenance-proposal`）；工单生命周期操作会写入 Outbox 事件。
+- `mes-dashboard` 生产报表支持 `day`、`shift`、`workstation`、`workOrder`、`product` 维度；BOM 对比接口为 `GET /dashboard/bom/compare`。
+- `mes-ai-service` 支持可插拔 LLM 提供商（`LLM_PROVIDER`）、预测接口 `/api/v1/predictive/anomaly` 与 `/api/v1/predictive/rul`、知识库摄入接口 `/api/v1/agent/kb/documents`、`/metrics`、`/api/v1/metrics` 以及评估工具 `py mes-ai-service/evals/run_eval.py`。
+- 设备网关新增示例适配器项目 `MesDeviceGateway.Adapters.Sample` 与 `templates/sample-adapter.json`。
+
+### 前端新增
+
+新增路由：`/operator`（PWA 平板操作员模式 + 扫码 + 离线报工队列）、`/workorder/:id/traveler`（可打印流转单）、`/maintenance`、`/knowledge-base`、`/audit-log`、`/webhook`、`/api-docs`、`/oidc/callback`。组件测试使用 `@vue/test-utils`（`npm test`，示例见 `BarcodeScanner.test.ts` 与 `OperatorView.test.ts`）。执行 `npm run demo:reset` 可重置演示数据。

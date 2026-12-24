@@ -72,3 +72,14 @@ src/main/java/com/mes/auth/
 - [Security Design](../SECURITY.md)
 
 *Last updated: 2026-12-23*
+
+---
+
+## Additional Capabilities (Integration Baseline)
+
+- **OIDC SSO**: `/auth/oidc/config`, `/auth/oidc/authorize`, `/auth/oidc/callback` (public whitelist); Redis-backed single-use state, discovery from issuer, server-side code exchange, userinfo mapping, optional USER auto-provisioning; see `docs/SSO_OIDC.md`.
+- **Audit Log**: `/auth/audit-log/page` and `/auth/audit-log/export` (ADMIN + `user:manage`); append-only `sys_audit_log` with 180-day retention job; see `docs/AUDIT_LOG.md`.
+- **Webhooks**: `/auth/webhook/subscriptions` CRUD, secret rotation, test event, `/auth/webhook/deliveries` history and replay; scheduled outbox fan-out and HMAC-SHA256 delivery worker; see `docs/WEBHOOKS.md`.
+- **Per-user permission overrides**: `GET/PUT /auth/user/{id}/permissions` (ALLOW/DENY layered on role permissions, DENY wins).
+- **Scheduling**: `@EnableScheduling` on `AuthApplication` drives audit retention and webhook workers.
+- **Observability**: `/actuator/prometheus` exposed for internal Prometheus scraping; Micrometer OpenTelemetry tracing bridge included.

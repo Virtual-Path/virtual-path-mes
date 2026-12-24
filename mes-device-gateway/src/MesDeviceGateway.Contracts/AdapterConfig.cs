@@ -33,6 +33,20 @@ public sealed class AdapterConfig
     public OpcUaAdapterOptions? OpcUa { get; set; }
 
     public SecsGemAdapterOptions? SecsGem { get; set; }
+
+    public SampleAdapterOptions? Sample { get; set; }
+}
+
+/// <summary>
+/// Options for the reference sample adapter (synthetic telemetry, useful as a plugin template).
+/// </summary>
+public sealed class SampleAdapterOptions
+{
+    public double BaseValue { get; set; } = 25.0;
+
+    public double Amplitude { get; set; } = 2.0;
+
+    public string MetricName { get; set; } = "value";
 }
 
 public sealed class ModbusTcpAdapterOptions

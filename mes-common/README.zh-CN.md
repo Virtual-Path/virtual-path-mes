@@ -75,3 +75,13 @@ mvn test -pl mes-common
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 
 *最后更新: 2026-12-22*
+
+---
+
+## 新增能力
+
+- `AuditService` / `AuditLog`：只追加 `sys_audit_log` 写入与结构化 `AUDIT` 日志（绝不记录密钥）；`SysAuditLogMapper`。
+- `OutboxService`：事务型 Outbox 写入，生成规范事件信封（`sys_outbox_event`）。
+- `SysApiToken`、`SysUserPermission`、`SysOutboxEvent`、`SysWebhookSubscription`、`SysWebhookDelivery` 实体与 Mapper。
+- `PermissionService`：API 令牌 scopes 校验、禁止 API 令牌访问仅限角色接口，以及按用户 ALLOW/DENY 覆盖（DENY 优先）。
+- `TokenAuthFilter`：API 令牌数据库校验、拒绝 `/auth/**` 自助接口、最近使用时间更新与审计日志；`/actuator/prometheus` 加入内网指标抓取白名单。

@@ -18,6 +18,12 @@ import admin from './admin'
 import formCheck from './formCheck'
 import operations from './operations'
 import apiToken from './apiToken'
+import auditLog from './auditLog'
+import webhook from './webhook'
+import operator from './operator'
+import uiExtras from './uiExtras'
+import apiDocs from './apiDocs'
+import maintenance from './maintenance'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -40,6 +46,12 @@ const enUS: Record<string, string> = {
   ...formCheck,
   ...operations,
   ...apiToken,
+  ...auditLog,
+  ...webhook,
+  ...operator,
+  ...uiExtras,
+  ...apiDocs,
+  ...maintenance,
 }
 
 export default enUS

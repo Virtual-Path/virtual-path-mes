@@ -72,3 +72,12 @@ src/main/java/com/mes/gateway/
 - [Security Policy](../SECURITY.md)
 
 *Last updated: 2026-12-22*
+
+---
+
+## Additional Capabilities
+
+- **Scoped API tokens**: `RedisApiTokenAuthenticator` validates `mes_pat_` tokens against `auth:api-token:<sha256>` metadata, forwards token identity headers and rejects `/api/auth/**` with 403; fail-closed when Redis is unavailable.
+- **Unified OpenAPI**: `GET /api/openapi` aggregates `/v3/api-docs` from configured services (`mes.openapi.services`) with gateway path prefixes; frontend **API Docs** page renders it.
+- **OIDC whitelist**: `/api/auth/oidc/**` is public for login flow; `/actuator/prometheus` is whitelisted for internal scraping.
+- **Observability**: Micrometer Prometheus registry and OpenTelemetry tracing bridge included; `/actuator/prometheus` exposed.

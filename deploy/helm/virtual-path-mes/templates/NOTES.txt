@@ -1,0 +1,7 @@
+Virtual Path MES {{ .Chart.AppVersion }} deployed.
+
+1. Point globalEnv and secretValues at your HA MySQL, Redis, Kafka, InfluxDB and EMQX services.
+2. Confirm the existingSecret (recommended) or rendered Secret contains JWT_SECRET and all data-store credentials.
+3. Ingress: {{ if .Values.ingress.enabled }}enabled for {{ (index .Values.ingress.hosts 0).host }}{{ else }}disabled{{ end }}.
+4. Run schema migrations with sql/init.sql + V*.sql (or an init Job) against the HA MySQL primary.
+5. Review docs/HA_DEPLOYMENT.md for topology, backups, observability and scaling guidance.

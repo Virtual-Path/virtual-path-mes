@@ -15,6 +15,7 @@ import com.mes.common.mapper.SysApiTokenMapper;
 import com.mes.common.security.ApiTokenSupport;
 import com.mes.common.security.AuditLog;
 import com.mes.common.security.UserContext;
+import com.mes.common.service.AuditService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -58,6 +59,9 @@ public class ApiTokenService {
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditService auditService;
+
     @Transactional
     public ApiTokenVO create(ApiTokenCreateDTO dto) {
         if (dto == null) {
@@ -94,7 +98,7 @@ public class ApiTokenService {
         vo.setToken(rawToken);
         log.info("管理员 {} 创建 API Token {} (prefix={}, scopes={}, expiresAt={})",
                 ownerUserId, name, token.getTokenPrefix(), vo.getScopes(), expiresAt);
-        AuditLog.event("api_token.create", "user:" + ownerUserId, "api_token:" + token.getId(), "SUCCESS",
+        recordAudit("api_token.create", "api_token:" + token.getId(), "SUCCESS",
                 "name=" + name + " prefix=" + token.getTokenPrefix() + " scopes=" + vo.getScopes()
                         + " expiresAt=" + expiresAt);
         return vo;
@@ -132,8 +136,17 @@ public class ApiTokenService {
         }
         log.info("管理员 {} 吊销 API Token {} (id={}, prefix={})",
                 UserContext.getUserId(), token.getName(), token.getId(), token.getTokenPrefix());
-        AuditLog.event("api_token.revoke", "user:" + UserContext.getUserId(), "api_token:" + token.getId(), "SUCCESS",
+        recordAudit("api_token.revoke", "api_token:" + token.getId(), "SUCCESS",
                 "name=" + token.getName() + " prefix=" + token.getTokenPrefix());
+    }
+
+    private void recordAudit(String action, String target, String result, String details) {
+        if (auditService != null) {
+            auditService.record(action, "api_token", target.replace("api_token:", ""), result,
+                    Map.of("summary", details));
+        } else {
+            AuditLog.event(action, "user:" + UserContext.getUserId(), target, result, "summary=" + details);
+        }
     }
 
     /**

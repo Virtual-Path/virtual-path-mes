@@ -59,6 +59,7 @@
           <div class="user-actions">
             <el-button type="primary" size="small" link @click="handleEdit(user)">{{ $t('编辑') }}</el-button>
             <el-button type="primary" size="small" link @click="handleRole(user)">{{ $t('角色') }}</el-button>
+            <el-button type="primary" size="small" link @click="openPermissionPolicy(user)">{{ $t('权限策略') }}</el-button>
             <el-button v-if="user.username !== 'admin'" type="danger" size="small" link @click="handleDelete(user)">{{ $t('删除') }}</el-button>
           </div>
         </div>
@@ -128,6 +129,27 @@
         <el-button type="primary" :loading="roleSubmitting" @click="handleRoleSubmit">{{ $t('确定') }}</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="policyVisible" :title="$t('权限策略 - {name}', { name: policyUser?.username || '' })" width="760px" top="6vh">
+      <el-alert :title="$t('在角色权限基础上按用户追加 ALLOW 或 DENY 覆盖；DENY 优先级高于角色权限')" type="info" :closable="false" show-icon style="margin-bottom: 12px" />
+      <el-input v-model="policyKeyword" :placeholder="$t('搜索权限名称或编码')" clearable style="margin-bottom: 10px" />
+      <el-table :data="filteredPolicyRows" border stripe size="small" max-height="420" style="width: 100%">
+        <el-table-column prop="permissionName" :label="$t('权限名称')" min-width="150" />
+        <el-table-column prop="permissionCode" :label="$t('权限编码')" min-width="170" />
+        <el-table-column :label="$t('覆盖策略')" width="170">
+          <template #default="{ row }">
+            <el-select v-model="policyOverrides[row.permissionCode]" clearable :placeholder="$t('默认（继承角色）')" size="small" style="width: 100%">
+              <el-option :label="$t('允许')" value="ALLOW" />
+              <el-option :label="$t('拒绝')" value="DENY" />
+            </el-select>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button :disabled="policySaving" @click="policyVisible = false">{{ $t('取消') }}</el-button>
+        <el-button type="primary" :loading="policySaving" @click="savePermissionPolicy">{{ $t('保存') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -136,7 +158,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, User } from '@element-plus/icons-vue'
-import { getUserList, createUser, updateUser, deleteUser, assignUserRole, getRoleList } from '@/api/system'
+import { getUserList, createUser, updateUser, deleteUser, assignUserRole, getRoleList, getPermissionList, getUserPermissionPolicy, saveUserPermissionPolicy } from '@/api/system'
 
 const { t } = useI18n()
 
@@ -187,6 +209,60 @@ const form = reactive({
 })
 
 const roleForm = reactive({ roleId: null as number | null })
+
+const policyVisible = ref(false)
+const policySaving = ref(false)
+const policyKeyword = ref('')
+const policyUser = ref<UserItem | null>(null)
+const policyPermissions = ref<Array<{ permissionName: string; permissionCode: string }>>([])
+const policyOverrides = reactive<Record<string, string>>({})
+const filteredPolicyRows = computed(() => {
+  const kw = policyKeyword.value.trim().toLowerCase()
+  return policyPermissions.value.filter(p => !kw
+    || String(p.permissionName || '').toLowerCase().includes(kw)
+    || String(p.permissionCode || '').toLowerCase().includes(kw))
+})
+const openPermissionPolicy = async (user: UserItem) => {
+  policyUser.value = user
+  policyKeyword.value = ''
+  Object.keys(policyOverrides).forEach(k => delete policyOverrides[k])
+  policyVisible.value = true
+  try {
+    const permRes: any = await getPermissionList()
+    policyPermissions.value = permRes?.data || permRes || []
+  } catch {
+    policyPermissions.value = []
+  }
+  try {
+    const res: any = await getUserPermissionPolicy(user.id!)
+    const list = res?.data || res || []
+    if (Array.isArray(list)) {
+      list.forEach((item: any) => {
+        if (item.permissionCode && (item.effect === 'ALLOW' || item.effect === 'DENY')) {
+          policyOverrides[item.permissionCode] = item.effect
+        }
+      })
+    }
+  } catch {
+    // ignore policy load errors; user can still save
+  }
+}
+const savePermissionPolicy = async () => {
+  if (!policyUser.value?.id || policySaving.value) return
+  policySaving.value = true
+  try {
+    const overrides = Object.entries(policyOverrides)
+      .filter(([, effect]) => effect === 'ALLOW' || effect === 'DENY')
+      .map(([permissionCode, effect]) => ({ permissionCode, effect }))
+    await saveUserPermissionPolicy(policyUser.value.id, overrides)
+    ElMessage.success(t('权限策略已保存'))
+    policyVisible.value = false
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('保存权限策略失败'))
+  } finally {
+    policySaving.value = false
+  }
+}
 
 const userRules = computed(() => ({
   username: [

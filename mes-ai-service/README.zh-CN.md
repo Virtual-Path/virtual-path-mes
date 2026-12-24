@@ -360,3 +360,15 @@ pytest tests/test_prediction.py -v
 ---
 
 *最后更新: 2026-12-22*
+
+---
+
+## 新增能力
+
+- **可插拔 LLM 提供商**：`LLM_PROVIDER=auto|zhipu|openai|ollama|mock`，支持 OpenAI 兼容 / Ollama 端点与输入护栏（`llm.max_input_chars`）。
+- **预测性维护**：`POST /api/v1/predictive/anomaly`（MAD/z-score）与 `POST /api/v1/predictive/rul`（线性退化 RUL），阈值可在 `config.yaml` 配置。
+- **知识库管理**：`GET/POST /api/v1/agent/kb/documents`、`DELETE /api/v1/agent/kb/documents/{id}`，支持分块摄入并持久化到 `knowledge/custom.json`。
+- **指标与护栏**：`GET /metrics`（Prometheus 文本）与 `GET /api/v1/metrics`（JSON），覆盖请求计数、LLM 调用/延迟、Token 用量与护栏拒绝。
+- **评估工具**：`py mes-ai-service/evals/run_eval.py --provider reference|mock` 度量工具准确率、关键词覆盖率与中英文一致性。
+- **审计**：AI 写操作确认与知识库摄入/删除通过 `services/audit_store.py` 写入 `sys_audit_log`。
+- 详见 `docs/AI_OPERATIONS.zh-CN.md`。

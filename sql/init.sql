@@ -498,6 +498,143 @@ CREATE TABLE `sys_api_token` (
   KEY `idx_api_token_expires` (`expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Scoped API tokens';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sys_audit_log`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sys_audit_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `actor_user_id` bigint DEFAULT NULL COMMENT 'Actor user ID (owner for API tokens)',
+  `actor_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Actor display name / token name',
+  `actor_type` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'USER' COMMENT 'Actor type: USER / API_TOKEN / SYSTEM / ANONYMOUS',
+  `action` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Action code, e.g. auth.login / api_token.create',
+  `resource_type` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Resource type',
+  `resource_id` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Resource identifier',
+  `result` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SUCCESS' COMMENT 'Result: SUCCESS / FAILURE / DENIED',
+  `correlation_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Correlation / trace ID',
+  `ip_address` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Client IP address',
+  `detail` text COLLATE utf8mb4_unicode_ci COMMENT 'Sanitized JSON metadata (never secrets or passwords)',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Event time',
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_action_time` (`action`, `create_time`),
+  KEY `idx_audit_actor` (`actor_user_id`, `create_time`),
+  KEY `idx_audit_resource` (`resource_type`, `resource_id`),
+  KEY `idx_audit_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Append-only audit log';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sys_outbox_event`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sys_outbox_event` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `event_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Unique event UUID',
+  `event_type` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Dot-separated event type, e.g. workorder.created',
+  `aggregate_type` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Aggregate type',
+  `aggregate_id` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Aggregate identifier',
+  `correlation_id` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Correlation ID',
+  `envelope` longtext COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Canonical event envelope JSON',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / PUBLISHED / FAILED',
+  `retry_count` int NOT NULL DEFAULT 0 COMMENT 'Dispatch retry count',
+  `next_retry_at` datetime DEFAULT NULL COMMENT 'Next dispatch attempt time',
+  `published_at` datetime DEFAULT NULL COMMENT 'Fan-out completed time',
+  `last_error` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Last dispatch error',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_outbox_event_id` (`event_id`),
+  KEY `idx_outbox_status_next` (`status`, `next_retry_at`),
+  KEY `idx_outbox_type` (`event_type`),
+  KEY `idx_outbox_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Transactional outbox events';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sys_webhook_subscription`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sys_webhook_subscription` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Subscription name',
+  `url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Target HTTPS/HTTP endpoint',
+  `event_types` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '*' COMMENT 'Comma-separated event types or *',
+  `secret` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'HMAC signing secret',
+  `active` tinyint NOT NULL DEFAULT 1 COMMENT '1 active, 0 disabled',
+  `description` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Description',
+  `create_by` bigint DEFAULT NULL COMMENT 'Creator user ID',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  `deleted` int NOT NULL DEFAULT 0 COMMENT 'Logical delete flag',
+  PRIMARY KEY (`id`),
+  KEY `idx_webhook_sub_active` (`active`, `deleted`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Webhook subscriptions';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sys_webhook_delivery`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sys_webhook_delivery` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `subscription_id` bigint NOT NULL COMMENT 'Subscription ID',
+  `outbox_event_id` bigint DEFAULT NULL COMMENT 'Outbox event ID',
+  `event_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Event UUID',
+  `event_type` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Event type',
+  `url` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Target URL snapshot',
+  `request_body` longtext COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Canonical envelope JSON sent',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / SUCCESS / FAILED / DEAD',
+  `attempt` int NOT NULL DEFAULT 0 COMMENT 'Attempts made',
+  `max_attempts` int NOT NULL DEFAULT 5 COMMENT 'Maximum attempts before DEAD',
+  `http_status` int DEFAULT NULL COMMENT 'Last HTTP status code',
+  `error_message` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Last error message',
+  `next_retry_at` datetime DEFAULT NULL COMMENT 'Next retry time',
+  `last_attempt_at` datetime DEFAULT NULL COMMENT 'Last attempt time',
+  `delivered_at` datetime DEFAULT NULL COMMENT 'Successful delivery time',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  PRIMARY KEY (`id`),
+  KEY `idx_webhook_delivery_due` (`status`, `next_retry_at`),
+  KEY `idx_webhook_delivery_sub` (`subscription_id`, `create_time`),
+  KEY `idx_webhook_delivery_event` (`event_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Webhook delivery history';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `sys_user_permission`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `sys_user_permission` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `user_id` bigint NOT NULL COMMENT 'User ID',
+  `permission_code` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Permission code from sys_permission',
+  `effect` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ALLOW' COMMENT 'ALLOW / DENY',
+  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Reason or note',
+  `create_by` bigint DEFAULT NULL COMMENT 'Granted by user ID',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_permission` (`user_id`, `permission_code`),
+  KEY `idx_user_permission_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Per-user permission overrides';
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `ai_maintenance_proposal`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_maintenance_proposal` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `device_code` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Device code',
+  `device_name` varchar(128) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Device name',
+  `title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Proposal title',
+  `description` text COLLATE utf8mb4_unicode_ci COMMENT 'Finding / reason',
+  `severity` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MEDIUM' COMMENT 'LOW / MEDIUM / HIGH',
+  `suggested_action` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Suggested maintenance action',
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / APPROVED / REJECTED',
+  `work_order_id` bigint DEFAULT NULL COMMENT 'Created maintenance work order ID',
+  `create_by` bigint DEFAULT NULL COMMENT 'Creator user ID',
+  `decided_by` bigint DEFAULT NULL COMMENT 'Approver / rejector user ID',
+  `decided_at` datetime DEFAULT NULL COMMENT 'Decision time',
+  `decision_remark` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Decision remark',
+  `deleted` int DEFAULT '0' COMMENT 'Logical delete flag',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  PRIMARY KEY (`id`),
+  KEY `idx_maint_proposal_status` (`status`, `create_time`),
+  KEY `idx_maint_proposal_device` (`device_code`),
+  KEY `idx_maint_proposal_wo` (`work_order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Predictive maintenance proposals';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `sys_menu`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -765,7 +902,7 @@ CREATE TABLE `schema_migration_marker` (
   PRIMARY KEY (`migration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='数据库迁移标记表';
 
-INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20'), ('V21'), ('V22'), ('V23');
+INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20'), ('V21'), ('V22'), ('V23'), ('V24'), ('V25'), ('V26'), ('V27');
 
 INSERT INTO `bom` (`id`, `bom_code`, `bom_name`, `product_id`, `product_quantity`, `version`, `status`, `description`, `deleted`, `create_time`, `update_time`, `create_by`, `update_by`) VALUES (1,'BOM-2026-001','智能手机外壳A款 BOM V1.0',8,1.00,'V1.0','PUBLISHED',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
 INSERT INTO `bom_item` (`id`, `bom_id`, `material_id`, `quantity`, `unit`, `scrap_rate`, `sequence`, `remark`, `deleted`, `create_time`) VALUES (1,1,1,0.5000,'张',3.00,10,NULL,0,'2026-10-10 07:24:42'),(2,1,4,0.3000,'m',1.00,20,NULL,0,'2026-10-10 07:24:42'),(3,1,5,2.0000,'个',0.50,30,NULL,0,'2026-10-10 07:24:42'),(4,1,10,0.0200,'桶',0.00,40,NULL,0,'2026-10-10 07:24:42'),(5,1,11,2.0000,'张',5.00,50,NULL,0,'2026-10-10 07:24:42');

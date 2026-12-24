@@ -133,3 +133,9 @@ dotnet test mes-device-gateway/MesDeviceGateway.sln
 - [开发指南](../docs/DEVELOPMENT.zh-CN.md)
 
 *最后更新: 2026-12-22*
+
+---
+
+## 示例适配器插件
+
+`src/MesDeviceGateway.Adapters.Sample` 是 `IDeviceProtocolAdapter` 的参考实现（协议键 `sample`），产生确定性的正弦波遥测数据。可复制该工程作为新协议模板，在 `AdapterConfigValidator` 与 `ProtocolAdapterFactory` 中注册协议，并参考默认禁用的 `templates/sample-adapter.json` 配置示例；测试位于 `tests/MesDeviceGateway.Tests/SampleAdapterTests.cs`。

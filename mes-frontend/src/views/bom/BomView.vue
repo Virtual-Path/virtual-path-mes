@@ -2,6 +2,7 @@
   <div class="page-view basic-list-page">
     <PageHeader :title="$t('BOM管理')" :description="$t('物料清单 · 产品结构 · BOM维护')" :icon="List">
       <template #actions>
+        <el-button @click="openCompare"><el-icon><Document /></el-icon>{{ $t('版本对比') }}</el-button>
         <el-button v-if="canManage" type="primary" class="create-btn" @click="handleCreate"><el-icon><Plus /></el-icon>{{ $t('新建BOM') }}</el-button>
       </template>
     </PageHeader>
@@ -205,6 +206,43 @@
         <EntityDialogFooter :tip="$t('保存前可先运行 AI 检查用量、单位与损耗率')" :loading="itemSaving" :confirm-text="$t('保存')" @cancel="itemFormVisible = false" @confirm="handleItemSubmit" />
       </template>
     </el-dialog>
+
+    <el-dialog v-model="compareVisible" :title="$t('BOM 版本对比')" width="900px" top="6vh" class="theme-dialog">
+      <div class="compare-bar">
+        <el-select v-model="compareLeftId" filterable :placeholder="$t('选择基准 BOM')" style="flex:1" @change="runCompare">
+          <el-option v-for="b in compareOptions" :key="b.id" :label="`${b.bomCode} · ${b.version} · ${b.bomName}`" :value="String(b.id)" />
+        </el-select>
+        <el-select v-model="compareRightId" filterable :placeholder="$t('选择对比 BOM')" style="flex:1" @change="runCompare">
+          <el-option v-for="b in compareOptions" :key="b.id" :label="`${b.bomCode} · ${b.version} · ${b.bomName}`" :value="String(b.id)" />
+        </el-select>
+      </div>
+      <div v-if="compareLoading" class="compare-loading">{{ $t('加载中...') }}</div>
+      <template v-else-if="compareResult">
+        <div class="compare-summary">
+          <el-tag type="success">{{ $t('新增 {n}', { n: compareResult.summary?.added || 0 }) }}</el-tag>
+          <el-tag type="danger">{{ $t('减少 {n}', { n: compareResult.summary?.removed || 0 }) }}</el-tag>
+          <el-tag type="warning">{{ $t('用量变化 {n}', { n: compareResult.summary?.changed || 0 }) }}</el-tag>
+          <el-tag type="info">{{ $t('未变化 {n}', { n: compareResult.summary?.unchanged || 0 }) }}</el-tag>
+        </div>
+        <el-table :data="compareResult.rows || []" border stripe size="small" style="width:100%">
+          <el-table-column prop="materialCode" :label="$t('物料编码')" min-width="130" />
+          <el-table-column prop="materialName" :label="$t('物料名称')" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="leftQuantity" :label="$t('基准用量')" width="110" align="right" />
+          <el-table-column prop="rightQuantity" :label="$t('对比用量')" width="110" align="right" />
+          <el-table-column prop="delta" :label="$t('差值')" width="100" align="right" />
+          <el-table-column prop="unit" :label="$t('单位')" width="70" align="center" />
+          <el-table-column :label="$t('变化')" width="110" align="center">
+            <template #default="{ row }">
+              <el-tag size="small" :type="changeTag(row.changeType)">{{ changeText(row.changeType) }}</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+      </template>
+      <el-empty v-else :description="$t('请选择两个 BOM 进行对比')" />
+      <template #footer>
+        <el-button @click="compareVisible = false">{{ $t('关闭') }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -213,7 +251,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, List, Edit, Delete, CircleCheck, Search, RefreshLeft, Box, Document, Odometer } from '@element-plus/icons-vue'
-import { getBomList, createBom, updateBom, deleteBom, validateBom, getBomItems, createBomItem, updateBomItem, deleteBomItem } from '@/api/services'
+import { getBomList, createBom, updateBom, deleteBom, validateBom, getBomItems, createBomItem, updateBomItem, deleteBomItem, compareBoms } from '@/api/services'
 import request from '@/api'
 import { useUserStore } from '@/stores/user'
 import { idKey } from '@/utils/id'
@@ -241,6 +279,12 @@ const form = reactive<any>({})
 const itemVisible = ref(false)
 const itemFormVisible = ref(false)
 const itemSaving = ref(false)
+const compareVisible = ref(false)
+const compareOptions = ref<any[]>([])
+const compareLeftId = ref('')
+const compareRightId = ref('')
+const compareResult = ref<any>(null)
+const compareLoading = ref(false)
 const items = ref<any[]>([])
 const materials = ref<any[]>([])
 const currentBom = ref<any>(null)
@@ -516,6 +560,50 @@ async function handleItems(row: any) {
   }
 }
 
+async function openCompare() {
+  compareVisible.value = true
+  compareResult.value = null
+  compareLeftId.value = ''
+  compareRightId.value = ''
+  try {
+    const res = await getBomList({})
+    const d = res?.data || res || []
+    compareOptions.value = Array.isArray(d) ? d : d.records || []
+  } catch {
+    compareOptions.value = tableData.value
+  }
+}
+
+async function runCompare() {
+  if (!compareLeftId.value || !compareRightId.value) return
+  if (compareLeftId.value === compareRightId.value) {
+    ElMessage.warning(t('请选择两个不同的 BOM'))
+    return
+  }
+  compareLoading.value = true
+  try {
+    const res: any = await compareBoms(compareLeftId.value, compareRightId.value)
+    compareResult.value = res?.data || res
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('BOM 对比失败'))
+  } finally {
+    compareLoading.value = false
+  }
+}
+
+const changeTag = (type?: string) => {
+  if (type === 'ADDED') return 'success'
+  if (type === 'REMOVED') return 'danger'
+  if (type === 'CHANGED') return 'warning'
+  return 'info'
+}
+const changeText = (type?: string) => {
+  const map: Record<string, string> = {
+    ADDED: t('新增'), REMOVED: t('减少'), CHANGED: t('用量变化'), UNCHANGED: t('未变化'),
+  }
+  return type ? (map[type] || type) : '-'
+}
+
 function onMaterialChange(id: number | string) {
   const m = materials.value.find(x => idKey(x.id) === idKey(id))
   if (m) itemForm.unit = m.unit || ''
@@ -625,5 +713,8 @@ onMounted(() => {
 }
 .num-text { font-family: 'SF Mono', Consolas, monospace; font-weight: 600; color: var(--text-primary); }
 
+.compare-bar { display: flex; gap: 12px; margin-bottom: 14px; }
+.compare-loading { text-align: center; padding: 24px; color: var(--text-muted); }
+.compare-summary { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .item-toolbar { margin-bottom: 12px; }
 </style>

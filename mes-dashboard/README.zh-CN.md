@@ -75,3 +75,11 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 - [AI 助手（设备健康/报表解读工具）](../mes-ai-service/README.zh-CN.md)
 
 *最后更新: 2026-12-22*
+
+---
+
+## 新增能力
+
+- **生产报表钻取**：`GET /dashboard/report/production?dimension=day|shift|workstation|workOrder|product`；班次按 `mes_shift` 时间段分组，产品按型号/名称分组。
+- **BOM 版本对比**：`GET /dashboard/bom/compare?leftId=&rightId=` 返回物料级新增/减少/用量变化/未变化明细与汇总计数。
+- **可观测性**：暴露 `/actuator/prometheus` 供内网抓取；包含 Micrometer OpenTelemetry 链路桥接。

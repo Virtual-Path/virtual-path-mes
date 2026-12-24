@@ -16,6 +16,8 @@ from src.router.llm import router as llm_router
 from src.router.analysis import router as analysis_router
 from src.router.agent import router as agent_router
 from src.router.form_check import router as form_check_router
+from src.router.predictive import router as predictive_router
+from src.services.ai_metrics import record_http_request, render_prometheus, snapshot as ai_metrics_snapshot
 from datetime import datetime, timezone
 import yaml
 import os
@@ -94,7 +96,13 @@ def create_app() -> FastAPI:
         if auth.startswith("Bearer "):
             from src.security import set_token
             set_token(auth[len("Bearer "):].strip())
-        return await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            record_http_request(request.method, request.url.path, 500)
+            raise
+        record_http_request(request.method, request.url.path, response.status_code)
+        return response
 
     # 除健康检查外，所有业务接口必须携带有效 JWT（与后端网关密钥一致）
     auth_deps = [Depends(verify_token)]
@@ -102,6 +110,17 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/health")
     async def health_check():
         return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
+
+    @app.get("/metrics", include_in_schema=False)
+    async def prometheus_metrics():
+        """Prometheus text exposition (scrape on internal network only)."""
+        from fastapi.responses import Response
+        return Response(content=render_prometheus(), media_type="text/plain; version=0.0.4; charset=utf-8")
+
+    @app.get("/api/v1/metrics", dependencies=auth_deps)
+    async def ai_metrics():
+        """Authenticated JSON snapshot for the AI operations UI."""
+        return {"success": True, "data": ai_metrics_snapshot(), "timestamp": datetime.now(timezone.utc)}
 
     # 模型状态：移入鉴权之后（之前任何人都能拉到模型元信息），
     # 且报告**真实**后端（onnx / pickle / none）而不是硬编码 lightgbm，
@@ -136,5 +155,6 @@ def create_app() -> FastAPI:
     app.include_router(analysis_router, dependencies=auth_deps)
     app.include_router(agent_router, dependencies=auth_deps)
     app.include_router(form_check_router, dependencies=auth_deps)
+    app.include_router(predictive_router, dependencies=auth_deps)
 
     return app

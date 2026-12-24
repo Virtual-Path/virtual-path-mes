@@ -108,8 +108,37 @@ jwt:
 
 mes:
   security:
-    whitelist: ${MES_SECURITY_WHITELIST:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}
+    whitelist: ${MES_SECURITY_WHITELIST:/api/auth/login,/api/auth/register,/api/auth/oidc/**,/actuator/health,/actuator/prometheus,/api/ai/api/v1/health}
     websocket-path: ${MES_SECURITY_WS_PATH:/api/ws/**}
+  openapi:
+    title: Virtual Path MES API
+    version: 1.0.0
+    services:
+      - name: auth
+        url: http://mes-auth:8081
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: workorder
+        url: http://mes-workorder:8082
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: process
+        url: http://mes-process:8083
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: quality
+        url: http://mes-quality:8084
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: dashboard
+        url: http://mes-dashboard:8085
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: ai
+        url: http://mes-ai-service:8087
+        docsPath: /v3/api-docs
+        pathPrefix: /api/ai
+
   rate-limit:
     trust-forwarded-for: ${RATE_LIMIT_TRUST_FORWARDED_FOR:false}
 

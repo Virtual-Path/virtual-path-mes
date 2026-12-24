@@ -108,13 +108,13 @@ The first run pulls base images and builds them (see [§5](#5-image-and-build-ac
 
 ### 3.5 Initialize the Database
 
-**Fresh deployment**: Import only `sql/init.sql` (it already contains the latest structure for all 33 tables, including all fixes such as device_type):
+**Fresh deployment**: Import only `sql/init.sql` (it already contains the latest structure for all 39 tables, including all fixes such as device_type):
 
 ```bash
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V23, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
+**Upgrading an existing deployment**: Execute the `sql/V*.sql` migrations in natural version order (V2~V27, idempotent and safe to run repeatedly; a fresh installation imports only init.sql):
 
 ```bash
 # Example: run only V14 (the same applies to the other V*.sql files, in ascending version order)
@@ -365,8 +365,35 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 ## 11. Database Migration Notes
 
-- `sql/init.sql`: full latest schema (33 tables); **fresh deployments import only this file**
-- `sql/V2__*.sql` ~ `sql/V23__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
+- `sql/init.sql`: full latest schema (39 tables); **fresh deployments import only this file**
+- `sql/V2__*.sql` ~ `sql/V27__*.sql`: historical incremental migrations; existing deployments apply them in natural version order to catch up (scripts are idempotent and can be re-run)
 - `V21__security_hardening.sql` adds `sys_user.token_version` (all existing sessions must log in again because legacy tokens without `tokenVersion` are rejected) and seeds the `basic:view` / `inventory:view` read permissions with built-in role assignments
 - `V23__api_tokens.sql` creates `sys_api_token` for scoped integration tokens (hashed secrets, scopes, expiry, revocation); no default tokens are seeded
 - For fresh deployments, you can run `npm run dev:db -- migrate` directly to verify migration idempotency; `npm run dev:db -- init --yes` rebuilds business tables (use with caution)
+
+---
+
+## 12. Integration, SSO, Audit and Observability
+
+### Optional feature environment variables
+
+| Area | Variables | Notes |
+| --- | --- | --- |
+| OIDC / SSO | `MES_OIDC_ENABLED`, `MES_OIDC_ISSUER_URI`, `MES_OIDC_CLIENT_ID`, `MES_OIDC_CLIENT_SECRET`, `MES_OIDC_REDIRECT_URI` | See [SSO_OIDC.md](SSO_OIDC.md); public callback is `/api/auth/oidc/callback` |
+| Audit retention | `MES_AUDIT_RETENTION_DAYS` (default 180), `MES_AUDIT_RETENTION_CRON` | Stored in `sys_audit_log`; viewer at System -> Audit Logs |
+| Webhooks | `MES_WEBHOOK_DISPATCH_DELAY_MS`, `MES_WEBHOOK_DELIVERY_DELAY_MS` | Outbox worker and delivery worker intervals in `mes-auth`; admin UI at System -> Webhooks |
+| AI providers | `LLM_PROVIDER`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | See [AI_OPERATIONS.md](AI_OPERATIONS.md); keep secrets in `.env` or Docker secrets |
+| Observability | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `MANAGEMENT_TRACING_SAMPLING_PROBABILITY` | Prometheus scrape `/actuator/prometheus` and AI `/metrics`; stack in `infra/observability/` (see [OBSERVABILITY.md](OBSERVABILITY.md)) |
+
+### Database migrations V24-V27
+
+- `V24__audit_log.sql`: append-only `sys_audit_log` table.
+- `V25__outbox_webhooks.sql`: `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`.
+- `V26__user_permissions.sql`: `sys_user_permission` per-user ALLOW / DENY overrides.
+- `V27__maintenance_proposals.sql`: `ai_maintenance_proposal`.
+
+All migrations are idempotent; `init.sql` is synced to the same 39-table schema. For a clean demo environment run `npm run demo:reset` (recreates `mes_db` from `sql/init.sql` using Docker `mes-mysql` or a local `mysql` client; default login admin / admin123).
+
+### High availability and Helm
+
+Use the reference Helm chart in `deploy/helm/virtual-path-mes` with externally managed HA MySQL, Redis, Kafka, InfluxDB and EMQX. The production topology, secrets injection, PDB/HPA guidance, backup and migration practices are documented in [HA_DEPLOYMENT.md](HA_DEPLOYMENT.md).

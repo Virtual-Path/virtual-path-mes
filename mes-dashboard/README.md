@@ -75,3 +75,11 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 - [AI Assistant (device health/report interpretation tools)](../mes-ai-service/README.md)
 
 *Last updated: 2026-12-22*
+
+---
+
+## Additional Capabilities
+
+- **Production report drill-down**: `GET /dashboard/report/production?dimension=day|shift|workstation|workOrder|product`; shift grouping uses `mes_shift` ranges and product grouping uses product model/name.
+- **BOM version comparison**: `GET /dashboard/bom/compare?leftId=&rightId=` returns material-level added/removed/changed/unchanged rows and summary counts.
+- **Observability**: `/actuator/prometheus` exposed for internal scraping; Micrometer OpenTelemetry tracing bridge included.

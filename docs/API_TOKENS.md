@@ -84,4 +84,4 @@ Sign in as an administrator and open **System → API Tokens** (`/api-token`). T
 
 ## Audit Trail
 
-Token creation, revocation and successful usage emit structured `AUDIT` logger entries (`action=api_token.create|revoke|use`, actor, token id/prefix, target path and result) without raw secrets. Persistent audit storage, query API and UI viewer are tracked in #102 (`docs/INTEGRATION_ARCHITECTURE.md` Phase 2).
+Token creation, revocation and successful usage emit structured `AUDIT` logger entries (`action=api_token.create|revoke|use`, actor, token id/prefix, target path and result) without raw secrets and persist rows to `sys_audit_log`; administrators can query/export them from **System -> Audit Logs** (`/audit-log`). See [AUDIT_LOG.md](AUDIT_LOG.md).

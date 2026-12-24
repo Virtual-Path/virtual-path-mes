@@ -12,6 +12,7 @@
     <ProjectReference Include="..\MesDeviceGateway.Adapters.ModbusTcp\MesDeviceGateway.Adapters.ModbusTcp.csproj" />
     <ProjectReference Include="..\MesDeviceGateway.Adapters.OpcUa\MesDeviceGateway.Adapters.OpcUa.csproj" />
     <ProjectReference Include="..\MesDeviceGateway.Adapters.SecsGem\MesDeviceGateway.Adapters.SecsGem.csproj" />
+    <ProjectReference Include="..\MesDeviceGateway.Adapters.Sample\MesDeviceGateway.Adapters.Sample.csproj" />
   </ItemGroup>
 
   <ItemGroup>

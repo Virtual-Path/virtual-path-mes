@@ -84,4 +84,4 @@ curl -H "Authorization: Bearer mes_pat_<token>" \
 
 ## 审计日志
 
-令牌创建、吊销与成功使用会输出结构化 `AUDIT` 日志（`action=api_token.create|revoke|use`、操作者、令牌 ID / 前缀、目标路径与结果），不会记录明文密钥。持久化审计存储、查询 API 与界面查看器由 #102 跟踪（`docs/INTEGRATION_ARCHITECTURE.zh-CN.md` Phase 2）。
+令牌创建、吊销与成功使用会输出结构化 `AUDIT` 日志（`action=api_token.create|revoke|use`、操作者、令牌 ID / 前缀、目标路径与结果），并持久化到 `sys_audit_log`；管理员可在 **系统管理 → 审计日志**（`/audit-log`）查询与导出。详见 [AUDIT_LOG.zh-CN.md](AUDIT_LOG.zh-CN.md)。

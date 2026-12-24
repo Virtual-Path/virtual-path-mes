@@ -44,9 +44,9 @@
 | 设备模拟器 | WPF 模拟器 + 抽取的 `MesDeviceSimulator.Core` | `mes-device-simulator-wpf` | 提供 HTTP/MQTT 以及本地 Modbus TCP、HSMS-SS 端点 |
 | 设备协议字段 | `dash_device_status.protocol`（`V22`） | `mes-dashboard`、`mes-frontend` | 存储 `MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` / 自定义 |
 | 遥测管道 | `DataCleanseService` -> Kafka `mes-device-data` / `mes-alarm-event` | `mes-device-gateway`、`mes-dashboard` | MQTT 与工业适配器共用 |
-| 业务 API | 经 Spring Cloud Gateway 的 JWT REST API | `mes-gateway`、Java 服务 | 尚无限定范围的 API Token |
-| 对外事件推送 | 尚未实现 | — | Webhook / Outbox 属于路线图（#75 / #77） |
-| AI 提供商 | FastAPI 服务中的智谱 GLM-4 集成 | `mes-ai-service` | 可插拔提供商属于路线图（#76） |
+| 业务 API | 经 Spring Cloud Gateway 的 JWT REST API + 限定范围 `mes_pat_` API 令牌 | `mes-gateway`、Java 服务 | API 令牌（`V23`）、OpenAPI 聚合、统一审计日志 |
+| 对外事件推送 | 事务型 Outbox + 签名 Webhook 投递（`V25`） | `mes-auth`、`mes-common` | `workorder.*` 事件、重试/DEAD、重放界面；详见 `docs/WEBHOOKS.zh-CN.md` |
+| AI 提供商 | 可插拔智谱AI / OpenAI 兼容 / Ollama / mock 提供商 | `mes-ai-service` | 预测性维护、知识库界面、指标与评估工具已交付；详见 `docs/AI_OPERATIONS.zh-CN.md` |
 
 ---
 
@@ -266,8 +266,8 @@ CI 必须在每次变更时运行 .NET 网关与模拟器核心测试（`Device 
 | --- | --- | --- |
 | **Phase 0：准备** | 本架构文档、集成盘点、契约草案、开放决策评审 | 范围与模块边界确认；创建待办 Issues |
 | **Phase 1：契约抽取** | `MesDeviceGateway.Contracts` 项目；适配器拆分为独立项目；宿主引用模块；测试与模板保持通过 | 网关构建/测试通过；配置模板不变；`/api/adapters` 行为保持 |
-| **Phase 2：集成基础能力** | 限定范围 API Token、审计日志基础、Outbox/Webhook 设计、统一事件 Schema 测试 | 外部系统可安全认证并接收签名事件 |
-| **Phase 3：首个北向连接器** | 一个 ERP/WMS/SCADA 连接器，含映射模板、重试/幂等、审计与测试 | 在 Compose/模拟器环境完成端到端同步验证 |
+| **Phase 2：集成基础能力（已交付）** | 限定范围 API Token、审计日志基础、Outbox/Webhook 投递、统一事件 Schema 测试 | 外部系统可安全认证、审计并接收签名事件 |
+| **Phase 3：首个北向连接器（待实现）** | 一个 ERP/WMS/SCADA 连接器，含映射模板、重试/幂等、审计与测试 | 在 Compose/模拟器环境完成端到端同步验证 |
 | **Phase 4：运行时隔离与可观测性** | 可选连接器容器/Worker、指标/链路、DLQ 监控、部署示例 | 连接器可独立部署升级并配套运维手册 |
 
 ---

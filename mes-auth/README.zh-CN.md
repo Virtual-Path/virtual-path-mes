@@ -72,3 +72,14 @@ src/main/java/com/mes/auth/
 - [安全设计](../SECURITY.zh-CN.md)
 
 *最后更新: 2026-12-23*
+
+---
+
+## 新增能力（集成基线）
+
+- **OIDC 单点登录**：`/auth/oidc/config`、`/auth/oidc/authorize`、`/auth/oidc/callback`（公开白名单）；Redis 一次性 state、Issuer 自动发现、服务端换取 Token、UserInfo 映射与可选 USER 自动创建；详见 `docs/SSO_OIDC.zh-CN.md`。
+- **审计日志**：`/auth/audit-log/page` 与 `/auth/audit-log/export`（ADMIN + `user:manage`）；只追加 `sys_audit_log` 与 180 天保留清理任务；详见 `docs/AUDIT_LOG.zh-CN.md`。
+- **Webhook**：`/auth/webhook/subscriptions` 增删改查、密钥轮换、测试事件、`/auth/webhook/deliveries` 历史与重放；定时 Outbox 扇出与 HMAC-SHA256 投递 Worker；详见 `docs/WEBHOOKS.zh-CN.md`。
+- **按用户权限覆盖**：`GET/PUT /auth/user/{id}/permissions`（在角色权限上叠加 ALLOW/DENY，DENY 优先）。
+- **调度**：`AuthApplication` 启用 `@EnableScheduling` 运行审计清理与 Webhook Worker。
+- **可观测性**：`/actuator/prometheus` 供内网 Prometheus 抓取；包含 Micrometer OpenTelemetry 链路桥接。

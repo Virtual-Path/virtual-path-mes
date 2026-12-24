@@ -1,0 +1,15 @@
+apiVersion: v2
+name: virtual-path-mes
+description: Virtual Path MES production reference chart (stateless application services; external HA data stores)
+type: application
+version: 1.0.0
+appVersion: "1.1.1"
+keywords:
+  - mes
+  - manufacturing
+  - spring-cloud
+home: https://github.com/Virtual-Path/virtual-path-mes
+sources:
+  - https://github.com/Virtual-Path/virtual-path-mes
+maintainers:
+  - name: xianshi3

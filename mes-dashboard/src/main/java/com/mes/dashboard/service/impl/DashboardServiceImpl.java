@@ -701,6 +701,43 @@ public class DashboardServiceImpl implements DashboardService {
                 row.put("workOrderId", woId == 0L ? null : String.valueOf(woId));
                 row.put("orderNo", first == null ? null : first.getOrderNo());
                 row.put("productName", first == null ? null : first.getProductName());
+                row.put("productModel", first == null ? null : first.getProductModel());
+                putMetrics(row, totals, rangeAvailability, rangePerformance);
+                dailyData.add(row);
+            });
+        } else if ("product".equals(dim)) {
+            Map<String, List<WorkReportStatRow>> byProduct = reportRows.stream()
+                    .collect(Collectors.groupingBy(r -> {
+                        String model = r.getProductModel();
+                        if (model != null && !model.isBlank()) return model;
+                        String name = r.getProductName();
+                        return name != null && !name.isBlank() ? name : "未指定产品";
+                    }, java.util.TreeMap::new, Collectors.toList()));
+            byProduct.forEach((productKey, list) -> {
+                ReportTotals totals = sumReports(list);
+                WorkReportStatRow first = list.get(0);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("key", productKey);
+                row.put("date", productKey);
+                row.put("productName", first == null ? null : first.getProductName());
+                row.put("productModel", first == null ? null : first.getProductModel());
+                putMetrics(row, totals, rangeAvailability, rangePerformance);
+                dailyData.add(row);
+            });
+        } else if ("shift".equals(dim)) {
+            List<com.mes.dashboard.dto.ShiftRef> shifts = workReportStatsMapper.selectShifts();
+            if (shifts == null) shifts = List.of();
+            Map<String, List<WorkReportStatRow>> byShift = new LinkedHashMap<>();
+            for (WorkReportStatRow statRow : reportRows) {
+                String shiftName = resolveShiftName(shifts, statRow.getReportHour());
+                byShift.computeIfAbsent(shiftName, k -> new ArrayList<>()).add(statRow);
+            }
+            byShift.forEach((shiftName, list) -> {
+                ReportTotals totals = sumReports(list);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("key", shiftName);
+                row.put("date", shiftName);
+                row.put("shiftName", shiftName);
                 putMetrics(row, totals, rangeAvailability, rangePerformance);
                 dailyData.add(row);
             });
@@ -748,6 +785,33 @@ public class DashboardServiceImpl implements DashboardService {
         report.put("dataSource", "WORK_REPORT");
 
         return report;
+    }
+
+    private String resolveShiftName(List<com.mes.dashboard.dto.ShiftRef> shifts, Integer hour) {
+        if (hour == null || shifts == null || shifts.isEmpty()) {
+            return "未分班次";
+        }
+        int h = hour;
+        for (com.mes.dashboard.dto.ShiftRef shift : shifts) {
+            if (shift.getStartTime() == null || shift.getEndTime() == null) {
+                continue;
+            }
+            int start = shift.getStartTime().getHour();
+            int end = shift.getEndTime().getHour();
+            boolean match;
+            if (start == end) {
+                match = true;
+            } else if (start < end) {
+                match = h >= start && h < end;
+            } else {
+                match = h >= start || h < end;
+            }
+            if (match) {
+                return shift.getShiftName() != null && !shift.getShiftName().isBlank()
+                        ? shift.getShiftName() : shift.getShiftCode();
+            }
+        }
+        return "未分班次";
     }
 
     private ReportTotals sumReports(List<WorkReportStatRow> rows) {

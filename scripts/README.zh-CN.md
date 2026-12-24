@@ -68,3 +68,15 @@ bash scripts/ci-smoke.sh
 ```
 
 *最后更新: 2026-12-22*
+
+---
+
+## demo-reset.mjs
+
+一键重置演示数据（`npm run demo:reset`）：依据 `sql/init.sql`（最新 schema + 种子数据）重建 `mes_db`。优先使用运行中的 Docker 容器 `mes-mysql`，否则回退到本地 `mysql` 客户端，读取 `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_ROOT_PASSWORD`（可用 `MYSQL_BIN` 指定客户端路径）。
+
+```bash
+npm run demo:reset
+```
+
+重置后默认登录账号：`admin / admin123`。脚本仅会重建 `mes_db` 数据库（具有破坏性），要求 `.env` 或环境变量中提供 `MYSQL_ROOT_PASSWORD`。

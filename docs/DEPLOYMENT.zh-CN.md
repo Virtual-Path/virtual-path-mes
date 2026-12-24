@@ -108,13 +108,13 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose
 
 ### 3.5 初始化数据库
 
-**全新部署**：只需导入 `sql/init.sql`（已含全部 33 张表的最新结构，含 device_type 等所有修复）：
+**全新部署**：只需导入 `sql/init.sql`（已含全部 39 张表的最新结构，含 device_type 等所有修复）：
 
 ```bash
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V23，幂等可重复执行；全新安装只导 init.sql）：
+**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V27，幂等可重复执行；全新安装只导 init.sql）：
 
 ```bash
 # 示例：仅执行 V14（其余 V*.sql 同理，按版本号升序）
@@ -365,9 +365,35 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 ## 11. 数据库迁移说明
 
-- `sql/init.sql`：全量最新 schema（33 张表），**全新部署只导这一个**
-- `sql/V2__*.sql` ~ `sql/V23__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
+- `sql/init.sql`：全量最新 schema（39 张表），**全新部署只导这一个**
+- `sql/V2__*.sql` ~ `sql/V27__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
 - `V21__security_hardening.sql` 新增 `sys_user.token_version`（缺少 `tokenVersion` 的旧 Token 会被拒绝，升级后所有现有会话需重新登录），并补齐 `basic:view` / `inventory:view` 读权限及内置角色分配
 - `V23__api_tokens.sql` 创建 `sys_api_token` 表支持限定范围的集成令牌（哈希存储、scopes、过期与吊销），不预置任何默认令牌
 - 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
 
+---
+
+## 12. 集成、SSO、审计与可观测性
+
+### 可选功能环境变量
+
+| 领域 | 变量 | 说明 |
+| --- | --- | --- |
+| OIDC / SSO | `MES_OIDC_ENABLED`、`MES_OIDC_ISSUER_URI`、`MES_OIDC_CLIENT_ID`、`MES_OIDC_CLIENT_SECRET`、`MES_OIDC_REDIRECT_URI` | 详见 [SSO_OIDC.zh-CN.md](SSO_OIDC.zh-CN.md)；公开回调地址为 `/api/auth/oidc/callback` |
+| 审计保留 | `MES_AUDIT_RETENTION_DAYS`（默认 180）、`MES_AUDIT_RETENTION_CRON` | 存储在 `sys_audit_log`；查看页面：系统管理 → 审计日志 |
+| Webhook | `MES_WEBHOOK_DISPATCH_DELAY_MS`、`MES_WEBHOOK_DELIVERY_DELAY_MS` | `mes-auth` 中 Outbox 与投递轮询间隔；管理页面：系统管理 → Webhook 订阅 |
+| AI 提供商 | `LLM_PROVIDER`、`OPENAI_BASE_URL`、`OPENAI_API_KEY`、`OPENAI_MODEL`、`OLLAMA_BASE_URL`、`OLLAMA_MODEL` | 详见 [AI_OPERATIONS.zh-CN.md](AI_OPERATIONS.zh-CN.md)；密钥通过 `.env` 或 Docker Secret 注入 |
+| 可观测性 | `OTEL_EXPORTER_OTLP_ENDPOINT`、`OTEL_SERVICE_NAME`、`MANAGEMENT_TRACING_SAMPLING_PROBABILITY` | 抓取 Java `/actuator/prometheus` 与 AI `/metrics`；观测栈位于 `infra/observability/`（详见 [OBSERVABILITY.zh-CN.md](OBSERVABILITY.zh-CN.md)） |
+
+### 数据库迁移 V24-V27
+
+- `V24__audit_log.sql`：只追加的 `sys_audit_log` 表。
+- `V25__outbox_webhooks.sql`：`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`。
+- `V26__user_permissions.sql`：`sys_user_permission` 按用户 ALLOW / DENY 权限覆盖。
+- `V27__maintenance_proposals.sql`：`ai_maintenance_proposal`。
+
+全部迁移幂等，`init.sql` 已同步为相同的 39 张表结构。清洁演示环境可执行 `npm run demo:reset`（优先通过 Docker `mes-mysql`，否则使用本地 `mysql` 客户端重建 `mes_db` 并导入 `sql/init.sql`；默认账号 admin / admin123）。
+
+### 高可用与 Helm
+
+生产参考 Helm Chart 位于 `deploy/helm/virtual-path-mes`，配合外部托管的高可用 MySQL、Redis、Kafka、InfluxDB 与 EMQX 使用。生产拓扑、密钥注入、PDB/HPA、备份与迁移实践见 [HA_DEPLOYMENT.zh-CN.md](HA_DEPLOYMENT.zh-CN.md)。

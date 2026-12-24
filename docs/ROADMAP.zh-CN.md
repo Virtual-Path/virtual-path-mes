@@ -53,7 +53,7 @@ Virtual Path MES 是一款面向离散制造业的开源制造执行系统（MES
 - 可配置的 AI 提供商（OpenAI 兼容、Ollama / vLLM、智谱），并提供评测及成本 / 延迟遥测
 - 预测性维护建议经审批流程转为工单，并保留完整审计轨迹
 
-> **实现进展（未发布）**：Modbus TCP、OPC UA 与 SECS/GEM（HSMS-SS）适配器、可复用边缘网关配置模板、WPF 模拟器协议端点、设备协议字段（`V22`）、集成架构方案、Phase 1 契约 / 适配器项目拆分、统一事件契约以及限定范围的 API 令牌（`V23`，#101，管理员接口 / 界面与网关 / 服务 / AI 校验）已在 `master` 实现（#75 / #77 首批交付项）。详见 [设备连接指南](DEVICE_CONNECTIVITY.zh-CN.md)、[集成架构方案](INTEGRATION_ARCHITECTURE.zh-CN.md) 与 [限定范围的 API 令牌](API_TOKENS.zh-CN.md)。v1.3.0 其余交付项（SSO / OIDC、OpenTelemetry、审计日志查看器、Webhook、HA / Helm）仍按计划推进。
+> **实现进展（未发布）：** 上述全部路线图交付项均已在 `master` 实现（附双语文档与测试）：v1.2.0 车间体验（操作员 PWA 模式、条码/二维码扫描、按班次/工位/工单/产品型号的 OEE 钻取、报表筛选保存与 CSV/Excel/PDF 导出、批量工单操作、BOM 版本对比、可打印流转单、前端组件测试扩展），开发者平台（网关统一 OpenAPI 聚合、限定范围 API 令牌 `V23`、签名 Webhook/Outbox `V25`、审计日志 `V24`、按用户权限策略 `V26`、Helm Chart 与高可用参考、一键 `npm run demo:reset`、示例适配器插件、发布工作流与贡献者认可），以及 v1.3.0 企业与 AI 能力（OIDC 单点登录、Prometheus/OpenTelemetry 观测栈与仪表盘、预测性维护流程 `V27`、可插拔 LLM 提供商、异常/RUL 接口、知识库摄入界面、AI 指标/护栏与评估工具）。后续持续通过跟进 Issue 进行加固与迭代。
 
 ---
 

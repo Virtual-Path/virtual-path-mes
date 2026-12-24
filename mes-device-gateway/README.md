@@ -133,3 +133,9 @@ The suite covers Modbus address parsing and fake-server polling, SECS-II encodin
 - [Development Guide](../docs/DEVELOPMENT.md)
 
 *Last updated: 2026-12-22*
+
+---
+
+## Sample Adapter Plugin
+
+`src/MesDeviceGateway.Adapters.Sample` is a reference implementation of `IDeviceProtocolAdapter` (protocol key `sample`) producing deterministic sine-wave telemetry. Copy it as a template for new protocols, register the protocol in `AdapterConfigValidator` and `ProtocolAdapterFactory`, and see `templates/sample-adapter.json` for a disabled-by-default configuration example. Tests are in `tests/MesDeviceGateway.Tests/SampleAdapterTests.cs`.

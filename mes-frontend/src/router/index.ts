@@ -19,6 +19,23 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/login/LoginView.vue')
   },
   {
+    path: '/oidc/callback',
+    name: 'OidcCallback',
+    component: () => import('@/views/login/OidcCallbackView.vue')
+  },
+  {
+    path: '/operator',
+    name: 'Operator',
+    component: () => import('@/views/operator/OperatorView.vue'),
+    meta: { permission: 'workorder:view' }
+  },
+  {
+    path: '/workorder/:id/traveler',
+    name: 'WorkOrderTraveler',
+    component: () => import('@/views/workorder/WorkOrderTravelerView.vue'),
+    meta: { permission: 'workorder:view' }
+  },
+  {
     path: '/',
     component: () => import('@/views/layout/MainLayout.vue'),
     redirect: '/dashboard',
@@ -111,6 +128,35 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'user:manage' }
       },
       {
+        path: 'audit-log',
+        name: 'AuditLog',
+        component: () => import('@/views/audit/AuditLogView.vue'),
+        meta: { permission: 'user:manage' }
+      },
+      {
+        path: 'webhook',
+        name: 'Webhook',
+        component: () => import('@/views/webhook/WebhookView.vue'),
+        meta: { permission: 'user:manage' }
+      },
+      {
+        path: 'api-docs',
+        name: 'ApiDocs',
+        component: () => import('@/views/api-docs/ApiDocsView.vue')
+      },
+      {
+        path: 'maintenance',
+        name: 'Maintenance',
+        component: () => import('@/views/maintenance/MaintenanceView.vue'),
+        meta: { permission: 'workorder:view' }
+      },
+      {
+        path: 'knowledge-base',
+        name: 'KnowledgeBase',
+        component: () => import('@/views/knowledge-base/KnowledgeBaseView.vue'),
+        meta: { permission: 'dashboard' }
+      },
+      {
         path: 'production-line',
         name: 'ProductionLine',
         component: () => import('@/views/production/ProductionLineView.vue'),
@@ -178,6 +224,12 @@ router.beforeEach(async (to, _from, next) => {
     } else {
       next()
     }
+    return
+  }
+
+  // OIDC callback route handles its own token parsing and redirect.
+  if (to.path === '/oidc/callback') {
+    next()
     return
   }
   

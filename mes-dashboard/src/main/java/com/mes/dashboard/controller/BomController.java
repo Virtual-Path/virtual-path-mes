@@ -43,6 +43,12 @@ public class BomController {
         return Result.ok(bomService.getBom(id));
     }
 
+    @GetMapping("/compare")
+    @Operation(summary = "BOM 版本对比")
+    public Result<java.util.Map<String, Object>> compare(@RequestParam Long leftId, @RequestParam Long rightId) {
+        return Result.ok(bomService.compareBoms(leftId, rightId));
+    }
+
     @PostMapping
     @Operation(summary = "创建BOM")
     @RequireRole({"ADMIN", "MANAGER"})
