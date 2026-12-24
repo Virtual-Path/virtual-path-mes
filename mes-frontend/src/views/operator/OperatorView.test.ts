@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { i18n } from '@/i18n'
 import OperatorView from './OperatorView.vue'
@@ -43,7 +44,7 @@ describe('OperatorView', () => {
 
     const wrapper = mount(OperatorView, {
       global: {
-        plugins: [ElementPlus, i18n],
+        plugins: [createPinia(), ElementPlus, i18n],
         stubs: {
           BarcodeScanner: {
             props: ['placeholder'],

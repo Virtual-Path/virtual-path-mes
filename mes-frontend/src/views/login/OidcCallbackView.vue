@@ -61,8 +61,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.oidc-callback { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-page, #f5f7fa); padding: 24px; }
-.oidc-card { width: 420px; text-align: center; padding: 24px; }
-.oidc-card h2 { margin: 14px 0 8px; font-size: 18px; }
+.oidc-callback { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-app); padding: 24px; }
+.oidc-card { width: 420px; text-align: center; padding: 24px; background: var(--bg-card); border-color: var(--border-color); }
+.oidc-card h2 { color: var(--text-primary); }
 .oidc-error { color: var(--danger); font-size: 13px; margin-bottom: 16px; word-break: break-word; }
 </style>

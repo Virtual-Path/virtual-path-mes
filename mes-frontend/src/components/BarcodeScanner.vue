@@ -121,9 +121,11 @@ onBeforeUnmount(closeCamera)
 </script>
 
 <style scoped>
-.barcode-scanner { display: flex; gap: 8px; width: 100%; }
-.barcode-scanner :deep(.el-input) { flex: 1; }
+.barcode-scanner { display: flex; gap: 8px; width: 100%; align-items: stretch; }
+.barcode-scanner :deep(.el-input) { flex: 1; min-width: 0; }
+.barcode-scanner :deep(.el-input__wrapper) { border-radius: 12px !important; background: var(--bg-input) !important; border-color: var(--border-color) !important; }
+.barcode-scanner :deep(.el-button) { border-radius: 12px; min-height: 40px; }
 .camera-box { display: flex; flex-direction: column; gap: 10px; }
-.camera-hint { margin: 0; font-size: 13px; color: var(--text-muted); text-align: center; }
+.camera-hint { margin: 0; font-size: 13px; color: var(--text-tertiary); text-align: center; }
 .camera-error { margin: 0; font-size: 13px; color: var(--danger); text-align: center; }
 </style>
