@@ -36,6 +36,7 @@
 | `V25__outbox_webhooks.sql` | Create `sys_outbox_event`, `sys_webhook_subscription` and `sys_webhook_delivery` for outbox / signed webhooks (idempotent) |
 | `V26__user_permissions.sql` | Create `sys_user_permission` for per-user ALLOW / DENY permission overrides (idempotent) |
 | `V27__maintenance_proposals.sql` | Create `ai_maintenance_proposal` for predictive maintenance approval workflow (idempotent) |
+| `V29__dispatch_exceptions.sql` | M6: create `dispatch_batch`, `dispatch_command`, `dispatch_whitelist` (parameter dispatch + writable-point whitelist) and `exception_rule`, `exception_case` (exception grading), with demo whitelist rows and four demo rules seeded via `INSERT IGNORE` (idempotent). `V28` is reserved by another milestone |
 
 ## Usage
 
@@ -91,7 +92,7 @@ done
 | `V21` | Stored procedure adds `sys_user.token_version` only when missing; `INSERT IGNORE` + `NOT EXISTS` seed `basic:view` / `inventory:view` permissions and role assignments; `schema_migration_marker` uses `INSERT IGNORE` |
 | `V22` | Checks `information_schema` for `dash_device_status.protocol` and skips when present; `schema_migration_marker` uses `INSERT IGNORE` |
 | `V23` | `sys_api_token` uses `CREATE TABLE IF NOT EXISTS`; `schema_migration_marker` uses `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` |
-| `V24` / `V25` / `V26` / `V27` | New tables use `CREATE TABLE IF NOT EXISTS`; markers use `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` |
+| `V24` / `V25` / `V26` / `V27` / `V29` | New tables use `CREATE TABLE IF NOT EXISTS`; seed rows and markers use `INSERT IGNORE` (unique keys / explicit ids) |
 
 > **About `V10_1`**: Early versions rescheduled the planned times of all work orders on every execution, so re-running would overwrite the production order already scheduled by users; a marker table guard has now been added. `init.sql` contains `DROP TABLE IF EXISTS` and is only for **fresh deployments**; for existing databases, execute `V*.sql` in order.
 
@@ -100,6 +101,7 @@ done
 ## Schema Consistency Guarantee
 
 `init.sql` is maintained in sync with the migration chain and verified on MySQL 8.0.33: a fresh import of `init.sql` and the upgrade path "previous `init.sql` + `V2 ~ V27`" produce identical structures, columns and indexes (`information_schema.COLUMNS` / `STATISTICS` / `TABLES`) across all 39 tables (513 columns, 142 indexes), including `sys_user.settings`, `sys_user.token_version`, `dash_alarm_event.level`, `dash_device_status.protocol`, `wo_work_report.audit_*`, `bom_item.update_time`, `wo_work_order.product_id` / `bom_id` / `finished_stock_posted`, `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission`, `ai_maintenance_proposal` and `schema_migration_marker`.
+`V29__dispatch_exceptions.sql` delivers the M6 dispatch/exception tables (`dispatch_batch`, `dispatch_command`, `dispatch_whitelist`, `exception_rule`, `exception_case`) as an idempotent migration; fold them into `init.sql` when preparing the next fresh-install snapshot. `V28` is reserved for another milestone.
 For local development you can also directly run `npm run dev:db -- migrate` (natural version-number sorting, idempotent) or `npm run dev` (a fresh database automatically executes `init.sql` + all migrations).
 
 Correct workflow when modifying table structures:

@@ -114,6 +114,39 @@ public class DashboardWebSocketHandler extends TextWebSocketHandler {
     }
 
     /**
+     * 推送业务事件（如 M6 异常分级通知）给所有已连接客户端。
+     * 消息格式：{@code {"type": type, "timestamp": ..., "data": {...}}}。
+     * 发送失败只记录日志，不影响调用方业务事务。
+     *
+     * @param type    事件类型，例如 {@code EXCEPTION}
+     * @param payload 事件负载
+     */
+    public void broadcastEvent(String type, Map<String, Object> payload) {
+        if (sessions.isEmpty()) {
+            return;
+        }
+        try {
+            Map<String, Object> message = new java.util.LinkedHashMap<>();
+            message.put("type", type);
+            message.put("timestamp", System.currentTimeMillis());
+            message.put("data", payload == null ? Map.of() : payload);
+            String json = objectMapper.writeValueAsString(message);
+            for (WebSocketSession session : sessions) {
+                if (session.isOpen()) {
+                    synchronized (session) {
+                        session.sendMessage(new TextMessage(json));
+                    }
+                } else {
+                    sessions.remove(session);
+                    sessionSubscriptions.remove(session);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("WebSocket 事件推送失败 (type={}): {}", type, e.getMessage());
+        }
+    }
+
+    /**
      * 广播数据给所有客户端
      */
     private void broadcastData() {

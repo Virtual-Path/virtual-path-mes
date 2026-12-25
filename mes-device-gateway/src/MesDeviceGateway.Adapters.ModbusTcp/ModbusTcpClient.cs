@@ -34,7 +34,8 @@ public static class ModbusAddressParser
         {
             var prefix = value[..colon].Trim().ToUpperInvariant();
             var offsetText = value[(colon + 1)..].Trim();
-            if (!ushort.TryParse(offsetText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var offset))
+            if (!int.TryParse(offsetText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var raw) ||
+                raw < 0 || raw > 65535)
             {
                 return false;
             }
@@ -53,7 +54,7 @@ public static class ModbusAddressParser
                 return false;
             }
 
-            address = new ModbusAddress(type.Value, offset);
+            address = new ModbusAddress(type.Value, NormalizeTypedOffset(type.Value, raw, offsetText.Length));
             return true;
         }
 
@@ -96,6 +97,31 @@ public static class ModbusAddressParser
 
         return false;
     }
+
+    /// <summary>
+    /// Prefix-qualified addresses accept both 0-based offsets (<c>holding:5</c>) and 5-digit
+    /// reference notation (<c>holding:40001</c> → offset 0, <c>coil:00001</c> → offset 0), mirroring
+    /// the untyped reference rules so <c>holding:40011</c> resolves to holding offset 10.
+    /// </summary>
+    private static ushort NormalizeTypedOffset(ModbusRegisterType type, int raw, int digits)
+    {
+        if (digits == 5)
+        {
+            switch (type)
+            {
+                case ModbusRegisterType.HoldingRegister when raw is >= 40001 and <= 49999:
+                    return (ushort)(raw - 40001);
+                case ModbusRegisterType.InputRegister when raw is >= 30001 and <= 39999:
+                    return (ushort)(raw - 30001);
+                case ModbusRegisterType.DiscreteInput when raw is >= 10001 and <= 19999:
+                    return (ushort)(raw - 10001);
+                case ModbusRegisterType.Coil when raw is >= 1 and <= 9999:
+                    return (ushort)(raw - 1);
+            }
+        }
+
+        return (ushort)raw;
+    }
 }
 
 public sealed class ModbusException : Exception
@@ -127,7 +153,8 @@ public sealed class ModbusException : Exception
 }
 
 /// <summary>
-/// Minimal Modbus TCP master supporting function codes 01, 02, 03 and 04.
+/// Minimal Modbus TCP master supporting function codes 01, 02, 03, 04 (reads),
+/// 05 (write single coil), 06 (write single register) and 16 (write multiple registers).
 /// Implemented without external dependencies so the gateway can talk to PLCs and
 /// remote I/O out of the box.
 /// </summary>
@@ -252,11 +279,124 @@ public sealed class ModbusTcpClient : IAsyncDisposable
         return registers;
     }
 
-    private async Task<byte[]> RequestAsync(
+    /// <summary>Function 05: write a single coil (value true → 0xFF00, false → 0x0000).</summary>
+    public async Task WriteSingleCoilAsync(
+        byte unitId,
+        ushort address,
+        bool value,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        var pdu = new byte[5];
+        pdu[0] = 0x05;
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(1, 2), address);
+        var raw = value ? (ushort)0xFF00 : (ushort)0x0000;
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(3, 2), raw);
+
+        var response = await SendPduAsync(0x05, unitId, pdu, timeoutMs, cancellationToken).ConfigureAwait(false);
+        if (response.Length < 5)
+        {
+            throw new IOException("Modbus write single coil response is too short.");
+        }
+
+        var echoAddress = BinaryPrimitives.ReadUInt16BigEndian(response.AsSpan(1, 2));
+        var echoValue = BinaryPrimitives.ReadUInt16BigEndian(response.AsSpan(3, 2));
+        if (echoAddress != address || echoValue != raw)
+        {
+            throw new IOException(
+                $"Modbus write single coil echo mismatch: expected address={address} value=0x{raw:X4}, " +
+                $"got address={echoAddress} value=0x{echoValue:X4}.");
+        }
+    }
+
+    /// <summary>Function 06: write a single holding register.</summary>
+    public async Task WriteSingleRegisterAsync(
+        byte unitId,
+        ushort address,
+        ushort value,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        var pdu = new byte[5];
+        pdu[0] = 0x06;
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(1, 2), address);
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(3, 2), value);
+
+        var response = await SendPduAsync(0x06, unitId, pdu, timeoutMs, cancellationToken).ConfigureAwait(false);
+        if (response.Length < 5)
+        {
+            throw new IOException("Modbus write single register response is too short.");
+        }
+
+        var echoAddress = BinaryPrimitives.ReadUInt16BigEndian(response.AsSpan(1, 2));
+        var echoValue = BinaryPrimitives.ReadUInt16BigEndian(response.AsSpan(3, 2));
+        if (echoAddress != address || echoValue != value)
+        {
+            throw new IOException(
+                $"Modbus write single register echo mismatch: expected address={address} value={value}, " +
+                $"got address={echoAddress} value={echoValue}.");
+        }
+    }
+
+    /// <summary>Function 16 (0x10): write consecutive holding registers (1..123 registers).</summary>
+    public async Task WriteMultipleRegistersAsync(
+        byte unitId,
+        ushort address,
+        ushort[] values,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        if (values.Length is < 1 or > 123)
+        {
+            throw new ArgumentOutOfRangeException(nameof(values), "Register write count must be between 1 and 123.");
+        }
+
+        var pdu = new byte[6 + (values.Length * 2)];
+        pdu[0] = 0x10;
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(1, 2), address);
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(3, 2), (ushort)values.Length);
+        pdu[5] = (byte)(values.Length * 2);
+        for (var i = 0; i < values.Length; i++)
+        {
+            BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(6 + (i * 2), 2), values[i]);
+        }
+
+        var response = await SendPduAsync(0x10, unitId, pdu, timeoutMs, cancellationToken).ConfigureAwait(false);
+        if (response.Length < 5)
+        {
+            throw new IOException("Modbus write multiple registers response is too short.");
+        }
+
+        var echoAddress = BinaryPrimitives.ReadUInt16BigEndian(response.AsSpan(1, 2));
+        var echoQuantity = BinaryPrimitives.ReadUInt16BigEndian(response.AsSpan(3, 2));
+        if (echoAddress != address || echoQuantity != values.Length)
+        {
+            throw new IOException(
+                $"Modbus write multiple registers echo mismatch: expected address={address} quantity={values.Length}, " +
+                $"got address={echoAddress} quantity={echoQuantity}.");
+        }
+    }
+
+    private Task<byte[]> RequestAsync(
         byte function,
         byte unitId,
         ushort address,
         ushort quantity,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        var pdu = new byte[5];
+        pdu[0] = function;
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(1, 2), address);
+        BinaryPrimitives.WriteUInt16BigEndian(pdu.AsSpan(3, 2), quantity);
+        return SendPduAsync(function, unitId, pdu, timeoutMs, cancellationToken);
+    }
+
+    private async Task<byte[]> SendPduAsync(
+        byte function,
+        byte unitId,
+        byte[] requestPdu,
         int timeoutMs,
         CancellationToken cancellationToken)
     {
@@ -271,14 +411,12 @@ public sealed class ModbusTcpClient : IAsyncDisposable
             var token = timeoutCts.Token;
 
             var transactionId = unchecked(++_transactionId);
-            var request = new byte[12];
+            var request = new byte[7 + requestPdu.Length];
             BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(0, 2), transactionId);
             BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(2, 2), 0);
-            BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(4, 2), 6);
+            BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(4, 2), (ushort)(requestPdu.Length + 1));
             request[6] = unitId;
-            request[7] = function;
-            BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(8, 2), address);
-            BinaryPrimitives.WriteUInt16BigEndian(request.AsSpan(10, 2), quantity);
+            requestPdu.CopyTo(request, 7);
 
             try
             {

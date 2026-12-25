@@ -34,6 +34,8 @@ public sealed class OpcUaAdapter : IDeviceProtocolAdapter
         }
     }
 
+    public bool SupportsWrite => true;
+
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         var options = Config.OpcUa
@@ -162,6 +164,333 @@ public sealed class OpcUaAdapter : IDeviceProtocolAdapter
             DataType = "opc-ua",
             Data = data
         });
+    }
+
+    /// <summary>
+    /// Writes one OPC UA node. The address is either a configured metric name or a raw NodeId
+    /// (<c>ns=2;s=Line1.CNC.Program</c>). The current node value is read first (best effort) to
+    /// infer the server-side data type so numeric values are written with the matching built-in
+    /// type; <paramref name="DeviceWriteRequest.DataType"/> overrides the inferred type when given.
+    /// When <see cref="DeviceWriteRequest.ReadBack"/> is set the node is read again and the value
+    /// is returned in <c>ReadbackValue</c>.
+    /// </summary>
+    public Task<DeviceWriteResult> WriteAsync(DeviceWriteRequest request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var options = Config.OpcUa
+            ?? throw new InvalidOperationException($"Adapter '{Config.Id}' is missing OpcUa options.");
+        if (!TryResolveNodeId(request.Address, options, out var nodeId))
+        {
+            return Task.FromResult(DeviceWriteResult.Invalid(
+                $"Invalid OPC UA NodeId or metric name '{request.Address}'."));
+        }
+
+        var session = GetSession();
+
+        object? currentValue = null;
+        try
+        {
+            session.Read(
+                null,
+                0,
+                TimestampsToReturn.Neither,
+                new ReadValueIdCollection { new ReadValueId { NodeId = nodeId, AttributeId = Attributes.Value } },
+                out DataValueCollection current,
+                out DiagnosticInfoCollection _);
+            if (current is { Count: > 0 } && StatusCode.IsGood(current[0].StatusCode))
+            {
+                currentValue = current[0].Value;
+            }
+        }
+        catch
+        {
+            // Type inference is best effort; explicit dataType / auto conversion below still applies.
+        }
+
+        if (!TryConvertWriteValue(request.Value, request.DataType, currentValue, out var converted, out var conversionError))
+        {
+            return Task.FromResult(DeviceWriteResult.Invalid(conversionError ?? "Invalid OPC UA value."));
+        }
+
+        var written = FormatOpcValue(converted) ?? request.Value ?? string.Empty;
+        try
+        {
+            session.Write(
+                null,
+                new WriteValueCollection
+                {
+                    new WriteValue
+                    {
+                        NodeId = nodeId,
+                        AttributeId = Attributes.Value,
+                        Value = new DataValue(new Variant(converted))
+                    }
+                },
+                out StatusCodeCollection results,
+                out DiagnosticInfoCollection _);
+            if (results == null || results.Count == 0 || StatusCode.IsBad(results[0]))
+            {
+                var status = results is { Count: > 0 } ? results[0] : StatusCodes.BadUnexpectedError;
+                return Task.FromResult(DeviceWriteResult.Failed(written, null, $"OPC UA write failed: {status}"));
+            }
+        }
+        catch (Exception ex)
+        {
+            return Task.FromResult(DeviceWriteResult.Failed(written, null, $"OPC UA write failed: {ex.Message}"));
+        }
+
+        string? readback = null;
+        if (request.ReadBack)
+        {
+            try
+            {
+                session.Read(
+                    null,
+                    0,
+                    TimestampsToReturn.Neither,
+                    new ReadValueIdCollection { new ReadValueId { NodeId = nodeId, AttributeId = Attributes.Value } },
+                    out DataValueCollection back,
+                    out DiagnosticInfoCollection _);
+                if (back == null || back.Count == 0 || StatusCode.IsNotGood(back[0].StatusCode))
+                {
+                    return Task.FromResult(DeviceWriteResult.Failed(
+                        written, null, "OPC UA read-back failed after write.", "readback_failed"));
+                }
+
+                readback = FormatOpcValue(back[0].Value);
+            }
+            catch (Exception ex)
+            {
+                return Task.FromResult(DeviceWriteResult.Failed(
+                    written, null, $"OPC UA read-back failed after write: {ex.Message}", "readback_failed"));
+            }
+        }
+
+        return Task.FromResult(DeviceWriteResult.Success(written, readback));
+    }
+
+    /// <summary>Resolves a metric name (configured in <c>OpcUa.Metrics</c>) or a raw NodeId string.</summary>
+    public static bool TryResolveNodeId(string? address, OpcUaAdapterOptions? options, out NodeId nodeId)
+    {
+        nodeId = NodeId.Null;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return false;
+        }
+
+        var text = address.Trim();
+        var metric = options?.Metrics?.FirstOrDefault(m =>
+            !string.IsNullOrWhiteSpace(m.Name) && string.Equals(m.Name.Trim(), text, StringComparison.OrdinalIgnoreCase));
+        var nodeText = metric != null ? metric.NodeId : text;
+        try
+        {
+            nodeId = NodeId.Parse(nodeText);
+            return !NodeId.IsNull(nodeId);
+        }
+        catch
+        {
+            nodeId = NodeId.Null;
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Converts a textual command value into a CLR value suitable for an OPC UA Variant.
+    /// When <paramref name="dataType"/> is blank the type is inferred from the node's current
+    /// value, falling back to number → boolean → string auto-detection.
+    /// </summary>
+    public static bool TryConvertWriteValue(
+        string? rawValue,
+        string? dataType,
+        object? currentValue,
+        out object converted,
+        out string? error)
+    {
+        converted = string.Empty;
+        error = null;
+        var text = rawValue?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            error = "OPC UA value is required.";
+            return false;
+        }
+
+        var requestedType = (dataType ?? string.Empty).Trim().ToLowerInvariant();
+        if (requestedType is "" or "auto")
+        {
+            requestedType = InferTypeName(currentValue);
+        }
+
+        if (requestedType is "" or "auto")
+        {
+            // No hint at all: try number, then boolean, then string.
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var autoNumber))
+            {
+                converted = autoNumber;
+                return true;
+            }
+
+            if (bool.TryParse(text, out var autoBool))
+            {
+                converted = autoBool;
+                return true;
+            }
+
+            converted = text;
+            return true;
+        }
+
+        switch (requestedType)
+        {
+            case "boolean" or "bool":
+                if (bool.TryParse(text, out var boolValue))
+                {
+                    converted = boolValue;
+                    return true;
+                }
+
+                if (text == "1" || text == "0")
+                {
+                    converted = text == "1";
+                    return true;
+                }
+
+                error = $"Value '{rawValue}' is not a valid Boolean.";
+                return false;
+
+            case "string" or "text":
+                converted = text;
+                return true;
+
+            case "byte":
+                return TryConvertInteger(text, byte.MinValue, byte.MaxValue, rawValue, out converted, out error, v => (byte)v);
+            case "sbyte":
+                return TryConvertInteger(text, sbyte.MinValue, sbyte.MaxValue, rawValue, out converted, out error, v => (sbyte)v);
+            case "int16" or "short":
+                return TryConvertInteger(text, short.MinValue, short.MaxValue, rawValue, out converted, out error, v => (short)v);
+            case "uint16" or "ushort":
+                return TryConvertInteger(text, ushort.MinValue, ushort.MaxValue, rawValue, out converted, out error, v => (ushort)v);
+            case "int32" or "int":
+                return TryConvertInteger(text, int.MinValue, int.MaxValue, rawValue, out converted, out error, v => (int)v);
+            case "uint32" or "uint":
+                return TryConvertInteger(text, uint.MinValue, uint.MaxValue, rawValue, out converted, out error, v => (uint)v);
+            case "int64" or "long":
+                if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var longValue))
+                {
+                    converted = longValue;
+                    return true;
+                }
+
+                error = $"Value '{rawValue}' is not a valid Int64.";
+                return false;
+
+            case "uint64" or "ulong":
+                if (ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var ulongValue))
+                {
+                    converted = ulongValue;
+                    return true;
+                }
+
+                error = $"Value '{rawValue}' is not a valid UInt64.";
+                return false;
+
+            case "float" or "float32" or "single":
+                if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var floatValue) &&
+                    !float.IsNaN(floatValue) && !float.IsInfinity(floatValue))
+                {
+                    converted = floatValue;
+                    return true;
+                }
+
+                error = $"Value '{rawValue}' is not a valid Float.";
+                return false;
+
+            case "double" or "float64":
+                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var doubleValue) &&
+                    !double.IsNaN(doubleValue) && !double.IsInfinity(doubleValue))
+                {
+                    converted = doubleValue;
+                    return true;
+                }
+
+                error = $"Value '{rawValue}' is not a valid Double.";
+                return false;
+
+            default:
+                error = $"Unsupported OPC UA data type '{dataType}'.";
+                return false;
+        }
+    }
+
+    /// <summary>Formats an OPC UA value as invariant text for command acks and read-back values.</summary>
+    public static string? FormatOpcValue(object? value)
+    {
+        switch (value)
+        {
+            case null:
+                return null;
+            case bool boolean:
+                return boolean ? "true" : "false";
+            case string text:
+                return text;
+            case float single:
+                return single.ToString("R", CultureInfo.InvariantCulture);
+            case double number:
+                return number.ToString("R", CultureInfo.InvariantCulture);
+            case IFormattable formattable:
+                return formattable.ToString(null, CultureInfo.InvariantCulture);
+            default:
+                return value.ToString();
+        }
+    }
+
+    private static bool TryConvertInteger(
+        string text,
+        long min,
+        long max,
+        string? rawValue,
+        out object converted,
+        out string? error,
+        Func<long, object> cast)
+    {
+        converted = string.Empty;
+        error = null;
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ||
+            double.IsNaN(number) || double.IsInfinity(number))
+        {
+            error = $"Value '{rawValue}' is not a valid integer.";
+            return false;
+        }
+
+        var rounded = Math.Round(number, MidpointRounding.AwayFromZero);
+        if (rounded < min || rounded > max)
+        {
+            error = $"Value '{rawValue}' is out of range ({min}..{max}).";
+            return false;
+        }
+
+        converted = cast((long)rounded);
+        return true;
+    }
+
+    private static string InferTypeName(object? currentValue)
+    {
+        return currentValue switch
+        {
+            bool => "boolean",
+            sbyte => "sbyte",
+            byte => "byte",
+            short => "int16",
+            ushort => "uint16",
+            int => "int32",
+            uint => "uint32",
+            long => "int64",
+            ulong => "uint64",
+            float => "float",
+            double => "double",
+            string => "string",
+            _ => string.Empty
+        };
     }
 
     public Task DisconnectAsync()
