@@ -16,6 +16,7 @@ export default {
   '工单管理': 'Work Orders',
   '生产调度看板': 'Planning Board',
   '方案工作台': 'Scenario Workbench',
+  '整厂孪生': 'Plant Twin',
   '工艺管理': 'Process Management',
   '质量管理': 'Quality Management',
   '生产报表': 'Production Reports',

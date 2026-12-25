@@ -27,6 +27,7 @@ import maintenance from './maintenance'
 import scenario from './scenario'
 import dispatch from './dispatch'
 import exceptions from './exceptions'
+import plantTwin from './plantTwin'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -58,6 +59,7 @@ const enUS: Record<string, string> = {
   ...scenario,
   ...dispatch,
   ...exceptions,
+  ...plantTwin,
 }
 
 export default enUS
