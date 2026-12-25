@@ -17,6 +17,7 @@ from src.router.analysis import router as analysis_router
 from src.router.agent import router as agent_router
 from src.router.form_check import router as form_check_router
 from src.router.predictive import router as predictive_router
+from src.router.orchestrator import router as orchestrator_router, close_orchestrator
 from src.services.ai_metrics import record_http_request, render_prometheus, snapshot as ai_metrics_snapshot
 from datetime import datetime, timezone
 import yaml
@@ -44,6 +45,10 @@ async def lifespan(app: FastAPI):
         close_llm_service()
     except Exception as e:  # pragma: no cover - 关闭失败不应影响退出
         logger.warning("关闭 LLM 客户端失败: %s", e)
+    try:
+        close_orchestrator()
+    except Exception as e:  # pragma: no cover
+        logger.warning("关闭编排器失败: %s", e)
 
 
 def create_app() -> FastAPI:
@@ -156,5 +161,6 @@ def create_app() -> FastAPI:
     app.include_router(agent_router, dependencies=auth_deps)
     app.include_router(form_check_router, dependencies=auth_deps)
     app.include_router(predictive_router, dependencies=auth_deps)
+    app.include_router(orchestrator_router, dependencies=auth_deps)
 
     return app

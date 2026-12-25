@@ -91,11 +91,10 @@ public class OpenApiController {
 
         for (ServiceDoc serviceDoc : docs) {
             JsonNode doc = serviceDoc.doc;
-            String prefix = normalizePrefix(serviceDoc.target.getPathPrefix());
             JsonNode sourcePaths = doc.path("paths");
             if (sourcePaths.isObject()) {
                 sourcePaths.fields().forEachRemaining(entry -> {
-                    String gatewayPath = joinPath(prefix, entry.getKey());
+                    String gatewayPath = gatewayPath(serviceDoc.target, entry.getKey());
                     paths.set(gatewayPath, prefixOperations(entry.getValue(), serviceDoc.target.getName(), tagSeen));
                 });
             }
@@ -178,7 +177,33 @@ public class OpenApiController {
         }
     }
 
-    private String normalizePrefix(String prefix) {
+    /**
+     * Maps a downstream OpenAPI path to the gateway-facing path. When the route rewrites the
+     * downstream path (see {@link OpenApiProperties.ServiceTarget#getStripPathPrefix()}), the
+     * rewritten leading segment is removed before the gateway prefix is applied.
+     */
+    static String gatewayPath(OpenApiProperties.ServiceTarget target, String path) {
+        String prefix = normalizePrefix(target.getPathPrefix());
+        String stripped = stripLeading(path, target.getStripPathPrefix());
+        return joinPath(prefix, stripped);
+    }
+
+    private static String stripLeading(String path, String stripPrefix) {
+        if (!StringUtils.hasText(stripPrefix)) {
+            return path;
+        }
+        String normalizedPath = path.startsWith("/") ? path : "/" + path;
+        String normalizedStrip = normalizePrefix(stripPrefix);
+        if (normalizedPath.equals(normalizedStrip)) {
+            return "";
+        }
+        if (normalizedPath.startsWith(normalizedStrip + "/")) {
+            return normalizedPath.substring(normalizedStrip.length());
+        }
+        return path;
+    }
+
+    private static String normalizePrefix(String prefix) {
         if (!StringUtils.hasText(prefix)) {
             return "/api";
         }
@@ -189,7 +214,7 @@ public class OpenApiController {
         return normalized.endsWith("/") ? normalized.substring(0, normalized.length() - 1) : normalized;
     }
 
-    private String joinPath(String prefix, String path) {
+    private static String joinPath(String prefix, String path) {
         String suffix = path.startsWith("/") ? path : "/" + path;
         String joined = ("/".equals(prefix) ? "" : prefix) + suffix;
         return joined.replaceAll("/{2,}", "/");

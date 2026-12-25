@@ -38,6 +38,13 @@ services:
       MES_PROCESS_URL: http://mes-process:8083
       MES_QUALITY_URL: http://mes-quality:8084
       MES_AUTH_URL: http://mes-auth:8081
+      # 仿真服务（virtual-path-sim）：场景校验/仿真运行/对比/快照（编排器依赖）
+      SIM_SERVICE_URL: ${SIM_SERVICE_URL:-http://mes-sim:8090}
+      # Scenario v1 契约不在镜像内，由下方只读挂载提供
+      SIM_CONTRACTS_DIR: /app/contracts/sim
+    volumes:
+      # 镜像构建上下文是 ./mes-ai-service，Scenario v1 契约不在镜像内，挂载供 Schema 闸门读取
+      - ./contracts/sim:/app/contracts/sim:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8087/api/v1/health', timeout=3)"]
       interval: 30s

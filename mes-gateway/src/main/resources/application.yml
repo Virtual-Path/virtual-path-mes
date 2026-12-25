@@ -97,6 +97,14 @@ spring:
             - Path=/api/ai/**
           filters:
             - StripPrefix=2
+        # 仿真服务（virtual-path-sim）：/api/sim/v1/** → sim 原生 /api/v1/**
+        # $\{segment} 是 Spring Cloud Gateway 的转义写法（避免被当作属性占位符解析）
+        - id: mes-sim
+          uri: ${SIM_SERVICE_URI:http://localhost:8090}
+          predicates:
+            - Path=/api/sim/v1/**
+          filters:
+            - RewritePath=/api/sim/(?<segment>.*), /api/$\{segment}
         # WebSocket 实时推送：StripPrefix 后为 mes-dashboard 的 /ws/dashboard
         - id: mes-dashboard-ws
           uri: ${MES_DASHBOARD_WS_URI:ws://localhost:8085}
@@ -154,6 +162,13 @@ mes:
         url: http://localhost:8087
         docsPath: /v3/api-docs
         pathPrefix: /api/ai
+      # 仿真服务：OpenAPI 可选（sim 尚未暴露 /v3/api-docs 时聚合会把它记入 failedServices，不影响其他服务）
+      - name: sim
+        url: ${SIM_OPENAPI_URL:http://localhost:8090}
+        docsPath: /v3/api-docs
+        pathPrefix: /api/sim
+        # sim 文档路径以 /api/v1 开头，网关对外是 /api/sim/v1（去掉文档路径的 /api 再拼接）
+        stripPathPrefix: /api
 
   rate-limit:
     # 是否采信 X-Forwarded-For 作为限流 Key。仅在网关前置可信反向代理时开启，

@@ -74,6 +74,7 @@ docker run -p 127.0.0.1:8087:8087 \
 > 说明：镜像默认官方 PyPI 源，国内构建可用 `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`。
 > 容器内建表自动完成（`CREATE TABLE IF NOT EXISTS`），无需手工导入 SQL。
 > 模型文件位于 `src/models/saved_models/`：优先加载 ONNX；旧版 Pickle 回退默认禁用，仅可通过 `AI_ALLOW_PICKLE_MODEL=true` 显式开启（不推荐，仓库不再提交 `.pkl` 文件）。
+> **Docker 中的方案编排器**：镜像构建上下文是 `./mes-ai-service`，Scenario v1 契约不在镜像内。`docker-compose.prod.yml` 已只读挂载 `./contracts/sim:/app/contracts/sim:ro` 并设置 `SIM_CONTRACTS_DIR=/app/contracts/sim` 与 `SIM_SERVICE_URL`（默认 `http://mes-sim:8090`）。单独运行容器时请自行挂载同一目录并传入 `-e SIM_CONTRACTS_DIR=/app/contracts/sim -e SIM_SERVICE_URL=http://<sim-host>:8090`。
 
 ### 本地开发
 ```bash
@@ -93,7 +94,7 @@ py -3.12 -m venv .venv
 
 | 权限码 | 接口 |
 |--------|------|
-| `dashboard` | `/api/v1/agent/**`（含对话与分析历史）、`/api/v1/llm/chat`、`/api/v1/llm/analyze` |
+| `dashboard` | `/api/v1/agent/**`（含对话与分析历史）、`/api/v1/llm/chat`、`/api/v1/llm/analyze`、`/orchestrator/**`（AI 方案编排） |
 | `quality:view` | `/api/v1/predict/quality`、`/api/v1/predict/batch`、`/api/v1/analysis/root-cause/analyze` |
 | `device:view` | `/api/v1/predict/device/fault`、`/api/v1/predict/anomaly`、`/api/v1/analysis/energy/optimize` |
 | `process:view` | `/api/v1/predict/process/recommend`、`/api/v1/llm/recommend`、`/api/v1/analysis/spc/analyze` |
@@ -283,6 +284,11 @@ feature:
 | `ZHIPU_API_KEY` | 否 | - | 智谱 AI Key；为空时 LLM 功能降级 |
 | `CORS_ALLOWED_ORIGINS` | 否 | `http://localhost:3000,http://localhost:5173` | 允许的浏览器来源 |
 | `AI_ENABLE_DOCS` | 否 | `false` | 开放受 JWT 保护的 `/docs`、`/redoc` 与 `/openapi.json` |
+| `LLM_PROVIDER` | 否 | `auto` | LLM 提供商：`auto` / `zhipu` / `openai` / `ollama` / `mock`（编排器演示与测试用 `mock`） |
+| `SIM_SERVICE_URL` | 否 | `http://localhost:8090` | 编排器访问 virtual-path-sim 的地址（`docker-compose.prod.yml` 中为 `http://mes-sim:8090`） |
+| `SIM_CONTRACTS_DIR` | 否 | `<repo>/contracts/sim` | Scenario v1 契约目录（含 `schemas/scenario.v1.schema.json` 与 `examples/`），默认由 `src/orchestrator/schema_gate.py` 位置推导；Docker 中指向 `/app/contracts/sim` |
+| `ORCHESTRATOR_DATA_DIR` | 否 | `mes-ai-service/data/orchestrator` | 编排数据根目录；轨迹写入 `<root>/runs/<runId>.json`（已 gitignore） |
+| `SIM_RUN_TIMEOUT_SECONDS` / `SIM_POLL_INTERVAL_SECONDS` | 否 | `60` / `0.5` | 异步 sim 运行未返回 KPI 时的最长等待与轮询间隔 |
 
 **Redis 缓存说明**（业务缓存与限流在 Redis 不可用时自动降级；但启用 Redis 后认证黑名单查询失败时按 fail-closed 拒绝）：
 
@@ -292,6 +298,69 @@ feature:
 | LLM 结果缓存 | `llm:cache:{hash}` | 内容寻址（消息+上下文+历史+模型），命中直接复用，TTL 1h |
 | LLM 限流 | `ratelimit:llm` | INCR+TTL 60s 滑动窗口，超限返回"服务繁忙" |
 | 确认令牌防重放 | `ai:confirm:used:{sha256(nonce)}` | 一次性 nonce，TTL 至令牌过期；Redis 异常时降级为进程内有界去重表 |
+
+## AI 方案编排器（M4）
+
+`src/orchestrator/` 把自然语言需求转换为经过校验、仿真与排序的 Scenario v1 候选方案，交给 `virtual-path-sim` 推演。LLM 只输出配置 JSON（完整 Scenario v1 对象或 RFC 6902 JSON Patch），不执行任何生成代码；每个候选在发送给 sim 之前都必须通过 Scenario v1 JSON Schema 闸门。
+
+### 工作流
+
+1. 可选 `baseScenarioId` 从 sim 读取（`GET /api/v1/scenarios/{id}`），否则从零生成完整方案。提供基础方案时，LLM 输出 JSON Patch（仅 `add` / `replace` / `remove`），由编排器原子地应用到基础方案副本。
+2. 每个候选先过 Schema 闸门（`contracts/sim/schemas/scenario.v1.schema.json`，Draft 2020-12），再调用 sim 规则校验（`POST /api/v1/validate`）。失败反馈（Schema 错误或带 `fixHint` 的 sim `violations`）会回传给 LLM，每个候选最多 `maxRounds` 次修复。
+3. 生成 `variants` 个候选（1 个主候选 + `variants - 1` 个 LLM 变体，同样校验）。变体在修复预算用尽后仍无效时，回退为主候选（Patch 模式可回退基础方案）并换用不同随机种子。
+4. 有效候选以唯一 `scenarioId` 后缀（`<id>-<run8>`，变体追加 `-v2`、`-v3` …）写入 sim，并以 `[s + 1009 * index for s in baseSeeds]` 作为种子调用 `POST /api/v1/sim-runs`（主候选保留 `seeds` 或场景自带 `simulation.seeds`）。
+5. 收集每次运行的 KPI，通过 `POST /api/v1/comparisons` 对比，按确定性公式评分排序，第 1 名为 `recommended`。
+6. `saveSnapshot=true` 时为推荐方案/运行创建标签为 `AI <goal>` 的快照（快照失败只记录在 `snapshotError` 与步骤轨迹中，不丢弃结果）。
+7. 完整轨迹保存在内存并落盘到 `data/orchestrator/runs/<runId>.json`（已 gitignore；可用 `ORCHESTRATOR_DATA_DIR` 覆盖根目录）。
+
+### 接口
+
+| 方法 | 直连路径 | 经网关 | 说明 |
+|------|----------|--------|------|
+| POST | `/orchestrator/scenarios:generate` | `POST /api/ai/orchestrator/scenarios:generate` | 执行一次编排。需要 `dashboard` 权限。 |
+| GET | `/orchestrator/runs` | `GET /api/ai/orchestrator/runs` | 运行摘要列表（`{success, runs, total}`），按时间倒序。需要 `dashboard` 权限。 |
+| GET | `/orchestrator/runs/{runId}` | `GET /api/ai/orchestrator/runs/{runId}` | 完整运行记录（steps、candidates、KPI、score、rank、recommended、traceRef）；不存在返回 404。需要 `dashboard` 权限。 |
+
+`POST /orchestrator/scenarios:generate` 请求体：
+
+```json
+{
+  "goal": "为年产 10 万件传动轴设计一条机加线，两班制，交期 8 小时",
+  "baseScenarioId": "scn_machining_cell",
+  "variants": 2,
+  "maxRounds": 3,
+  "seeds": [101, 102, 103],
+  "saveSnapshot": true
+}
+```
+
+- `goal`（必填，1–2000 字符）、`baseScenarioId`（可选，≤ 128 字符）、`variants`（1–5，默认 2）、`maxRounds`（1–5，默认 3）、`seeds`（可选非负整数数组）、`saveSnapshot`（默认 `false`；快照标签固定为 `AI <goal>`）。
+- 响应（同时作为轨迹落盘）：`runId`、`goal`、`baseScenarioId`、`timestamp`、`llm`、`params`、`steps[]`（`step`、`stepName`、`tool`、`inputSummary`、`outputSummary`、`ok`、`error?`）、`candidates[]`（`index`、`scenarioId`、`name`、`valid`、`violations[]`、`runId`、`kpis`、`score`、`rank`、`seeds[]`、`notes[]`（字符串数组）、`fallback`，无效候选另含 `schemaErrors[]`/`patchErrors[]`）、`recommended`（第 1 名候选副本或 `null`）、`recommendedScenarioId`、`recommendedRunId`、`comparison`、`snapshot`、`traceRef`。
+- 错误映射：sim 不可达/超时/5xx → `503`；`baseScenarioId` 或 run 不存在 → `404`；请求体非法或 sim 拒绝候选 → `422`（sim violations 位于 `detail.violations`）；LLM 不可用 → `503`；其他 sim 4xx → `502`。
+
+### 工具注册表、Schema 闸门与 SimClient
+
+- `src/orchestrator/tools.py` 暴露 8 个 LLM function-calling 工具，处理器全部基于 `SimClient`：`get_scenario`、`validate_scenario`、`propose_scenario`、`propose_patch`、`run_simulation`、`get_run_kpis`、`compare_runs`、`create_snapshot`。`execute(name, args)` 永不抛异常（供 LLM 工具调用，返回规范化的 `{success, errorType?, ...}`）；`invoke(name, args)` 向上抛出类型化异常（供工作流）。propose 类工具不会写入 sim。
+- `src/orchestrator/schema_gate.py` 从 `$SIM_CONTRACTS_DIR` 或 `<repo>/contracts/sim/schemas/scenario.v1.schema.json` 加载 Scenario v1 Schema（默认路径由 `__file__` 推导）。Patch 仅允许 `add` / `replace` / `remove` 与 JSON Pointer 路径；`move` / `copy` / `test` 与未知字段都会被拒绝（不依赖 `jsonpatch` 包，内置精简实现）。
+- `src/orchestrator/sim_client.py` 是基于 `httpx` 的 `SIM_SERVICE_URL` 客户端（`/api/v1/scenarios`、`/validate`、`/sim-runs`、`/comparisons`、`/snapshots`、`/health`）。异步运行响应缺少 KPI 时会轮询到终态或 `SIM_RUN_TIMEOUT_SECONDS` 超时。错误映射为 `SimUnavailable`（503）、`SimNotFound`（404）、`SimValidationFailed`（422，携带 `violations`）、`SimRequestError`（502）。
+
+### 确定性评分
+
+评分在本地完成（不调用 LLM），输入为每个有效候选的运行 KPI（0–100）：
+
+| KPI（兼容别名） | 权重 | 分项得分 |
+|-----------------|------|----------|
+| `throughput`（`throughputPerHour`、`output` 等） | 0.35 | `throughput_i / max_j(throughput_j)` |
+| `onTimeDeliveryRate`（`dueDateCompliance`、`deliveryRate` 等） | 0.25 | `clip(rate, 0, 1)` |
+| `oee`（`averageOee`，或 `availability * performance * quality`） | 0.20 | `clip(oee, 0, 1)` |
+| `avgLeadTime`（`meanLeadTime`、`leadTime` 等，秒） | 0.10 | `min_j(leadTime_j) / leadTime_i`（≤ 0 记 1.0） |
+| `scrapRate`（`defectRate`、`scrap` 等） | 0.10 | `1 - clip(scrap, 0, 1)` |
+
+`score = 100 * Σ(权重 × 分项得分) / Σ(权重)`；缺失指标不参与计算并重新归一化权重；以百分数（1 < v ≤ 100）给出的 0–1 比率自动除以 100。同分按候选序号升序；没有任何可识别 KPI 的候选得 `0.0`。五项指标齐全时权重合计为 1。
+
+### Mock / 演示行为
+
+设置 `LLM_PROVIDER=mock`（测试中构造 `LLmService({"llm": {"provider": "mock"}})`）即可在不调用 LLM 网络的情况下运行完整流程并得到确定性候选：mock 生成器使用 `contracts/sim/examples/scenario-inspection-line.json`（缺失时回退到内置合法模板），由 goal 稳定派生 `scenarioId`/`name`；Patch 模式输出 `/name`、`/description` 的 `replace`/`add` 操作；变体把首个工位 `cycleTime` 缩放 `1 + 0.1 × variantIndex`。sim 服务仍需真实可用（测试中用 fake sim）；sim 不可达时接口返回 503。
 
 ## 项目结构
 
@@ -305,6 +374,14 @@ mes-ai-service/
 │   │   ├── prediction_model.py   # 质量预测模型（ONNX；默认禁用 Pickle 回退）
 │   │   ├── regression_model.py   # 产量预测模型
 │   │   └── saved_models/         # ONNX 模型文件（默认禁用 Pickle 回退）
+│   ├── orchestrator/       # AI 方案编排器（M4）
+│   │   ├── orchestrator.py       # ScenarioOrchestrator 工作流（生成/修复/仿真/排序/快照）
+│   │   ├── sim_client.py         # virtual-path-sim HTTP 客户端（错误 → 503/404/422）
+│   │   ├── schema_gate.py        # Scenario v1 JSON Schema 闸门 + add/replace/remove Patch 应用
+│   │   ├── tools.py              # 8 个基于 SimClient 的 LLM function-calling 工具
+│   │   ├── scoring.py            # 确定性 KPI 评分与排序
+│   │   ├── store.py              # 运行内存存储 + data/orchestrator/runs/<runId>.json 轨迹
+│   │   └── errors.py             # 映射为 HTTP 状态码的类型化异常
 │   ├── services/            # 业务逻辑
 │   │   ├── quality_predictor.py   # 质量预测服务
 │   │   ├── inference_service.py   # 推理服务
@@ -321,12 +398,14 @@ mes-ai-service/
 │   │   ├── prediction.py   # 预测路由
 │   │   ├── llm.py          # 大模型路由
 │   │   ├── analysis.py     # 分析路由
-│   │   └── agent.py        # Agent 路由（含对话历史CRUD）
+│   │   ├── agent.py        # Agent 路由（含对话历史CRUD）
+│   │   └── orchestrator.py # 编排路由（/orchestrator/scenarios:generate、/orchestrator/runs）
 │   ├── schemas/
 │   │   ├── schemas.py      # 核心数据模型
 │   │   └── conversation.py # 对话历史模型
 ├── knowledge/              # RAG 知识库文档（.json，可自行扩展）
-├── tests/                  # 单元测试
+├── tests/                  # 单元测试（编排器：test_orchestrator_*.py + orchestrator_fakes.py）
+├── data/                   # 运行时输出（orchestrator/runs/*.json），已 gitignore
 ├── train_models.py         # 训练脚本（训练 LightGBM/XGBoost 并可选导出 ONNX）
 ├── config.yaml             # 配置文件
 ├── .env.local              # 本地敏感配置（不提交）
@@ -355,6 +434,7 @@ mes-ai-service/
 
 ```bash
 pytest tests/test_prediction.py -v
+pytest tests/test_orchestrator_*.py -v
 ```
 
 ---
@@ -371,4 +451,5 @@ pytest tests/test_prediction.py -v
 - **指标与护栏**：`GET /metrics`（Prometheus 文本）与 `GET /api/v1/metrics`（JSON），覆盖请求计数、LLM 调用/延迟、Token 用量与护栏拒绝。
 - **评估工具**：`py mes-ai-service/evals/run_eval.py --provider reference|mock` 度量工具准确率、关键词覆盖率与中英文一致性。
 - **审计**：AI 写操作确认与知识库摄入/删除通过 `services/audit_store.py` 写入 `sys_audit_log`。
+- **方案编排器（M4）**：`POST /orchestrator/scenarios:generate`、`GET /orchestrator/runs`、`GET /orchestrator/runs/{runId}` — Schema 闸门约束下的 LLM 配置 JSON / JSON Patch、修复循环、多变体仿真、确定性 KPI 评分、`AI <goal>` 快照与 JSON 轨迹；经网关暴露为 `/api/ai/orchestrator/**`。详见上方编排器章节。
 - 详见 `docs/AI_OPERATIONS.zh-CN.md`。

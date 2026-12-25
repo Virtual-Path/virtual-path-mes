@@ -206,8 +206,18 @@ class LLmService:
             return bool(getattr(self, "base_url", "")) and getattr(self, "http_client", None) is not None
         return self.client is not None
 
-    def _complete(self, messages: List[Dict[str, str]]) -> Dict[str, Any]:
-        """Call the configured provider and return {content, usage}."""
+    def _complete(
+        self,
+        messages: List[Dict[str, str]],
+        *,
+        temperature: float = 0.7,
+        max_tokens: int = 1024,
+    ) -> Dict[str, Any]:
+        """Call the configured provider and return {content, usage}.
+
+        ``temperature`` / ``max_tokens`` default to the chat behaviour; the scenario
+        orchestrator overrides them for longer, lower-temperature structured JSON output.
+        """
         provider = getattr(self, "provider", "none")
         if provider == "mock":
             last = messages[-1].get("content", "") if messages else ""
@@ -219,8 +229,8 @@ class LLmService:
             response = self.client.chat.completions.create(
                 model=self.model_name,
                 messages=messages,
-                temperature=0.7,
-                max_tokens=1024,
+                temperature=temperature,
+                max_tokens=max_tokens,
             )
             content = response.choices[0].message.content if response.choices else ""
             prompt_tokens = response.usage.prompt_tokens if response.usage else 0
@@ -230,7 +240,7 @@ class LLmService:
             headers = {"Content-Type": "application/json"}
             if self.api_key:
                 headers["Authorization"] = f"Bearer {self.api_key}"
-            payload = {"model": self.model_name, "messages": messages, "temperature": 0.7, "max_tokens": 1024}
+            payload = {"model": self.model_name, "messages": messages, "temperature": temperature, "max_tokens": max_tokens}
             response = self.http_client.post(self.base_url + "/chat/completions", json=payload, headers=headers, timeout=60.0)
             if response.status_code >= 400:
                 raise RuntimeError(f"LLM provider HTTP {response.status_code}: {response.text[:200]}")

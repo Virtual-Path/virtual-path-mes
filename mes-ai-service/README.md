@@ -74,6 +74,7 @@ docker run -p 127.0.0.1:8087:8087 \
 > Notes: The image uses the official PyPI source by default; builds in mainland China can use `--build-arg PIP_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple`.
 > Tables are created automatically inside the container (`CREATE TABLE IF NOT EXISTS`); no manual SQL import is required.
 > Model files are located in `src/models/saved_models/`: ONNX is loaded first; the legacy Pickle fallback is disabled by default and can only be enabled explicitly with `AI_ALLOW_PICKLE_MODEL=true` (not recommended; Pickle files are no longer committed).
+> **Scenario orchestrator in Docker**: the image build context is `./mes-ai-service`, so the Scenario v1 contract is not baked into the image. `docker-compose.prod.yml` mounts `./contracts/sim:/app/contracts/sim:ro` and sets `SIM_CONTRACTS_DIR=/app/contracts/sim` + `SIM_SERVICE_URL` (`http://mes-sim:8090` by default). For a standalone container, mount the same directory read-only and pass `-e SIM_CONTRACTS_DIR=/app/contracts/sim -e SIM_SERVICE_URL=http://<sim-host>:8090`.
 
 ### Local Development
 ```bash
@@ -93,7 +94,7 @@ Except for `GET /api/v1/health`, every endpoint requires `Authorization: Bearer 
 
 | Permission | Endpoints |
 |------------|-----------|
-| `dashboard` | `/api/v1/agent/**` (including conversations and analysis history), `/api/v1/llm/chat`, `/api/v1/llm/analyze` |
+| `dashboard` | `/api/v1/agent/**` (including conversations and analysis history), `/api/v1/llm/chat`, `/api/v1/llm/analyze`, `/orchestrator/**` (AI scenario orchestrator) |
 | `quality:view` | `/api/v1/predict/quality`, `/api/v1/predict/batch`, `/api/v1/analysis/root-cause/analyze` |
 | `device:view` | `/api/v1/predict/device/fault`, `/api/v1/predict/anomaly`, `/api/v1/analysis/energy/optimize` |
 | `process:view` | `/api/v1/predict/process/recommend`, `/api/v1/llm/recommend`, `/api/v1/analysis/spc/analyze` |
@@ -283,6 +284,11 @@ feature:
 | `ZHIPU_API_KEY` | No | - | Zhipu AI key; LLM features degrade when empty |
 | `CORS_ALLOWED_ORIGINS` | No | `http://localhost:3000,http://localhost:5173` | Allowed browser origins |
 | `AI_ENABLE_DOCS` | No | `false` | Expose JWT-protected `/docs`, `/redoc` and `/openapi.json` |
+| `LLM_PROVIDER` | No | `auto` | LLM provider: `auto` / `zhipu` / `openai` / `ollama` / `mock` (orchestrator demo & tests use `mock`) |
+| `SIM_SERVICE_URL` | No | `http://localhost:8090` | virtual-path-sim base URL used by the orchestrator (`http://mes-sim:8090` in `docker-compose.prod.yml`) |
+| `SIM_CONTRACTS_DIR` | No | `<repo>/contracts/sim` | Scenario v1 contract directory containing `schemas/scenario.v1.schema.json` and `examples/` (derived from `src/orchestrator/schema_gate.py`; in Docker point it to `/app/contracts/sim`) |
+| `ORCHESTRATOR_DATA_DIR` | No | `data/orchestrator` under `mes-ai-service/` | Orchestrator data root; traces are written to `<root>/runs/<runId>.json` (gitignored) |
+| `SIM_RUN_TIMEOUT_SECONDS` / `SIM_POLL_INTERVAL_SECONDS` | No | `60` / `0.5` | Maximum wait and poll interval when an async sim run returns without KPIs |
 
 **Redis cache notes** (business caches and rate limits degrade automatically when Redis is unavailable; auth blacklist checks fail closed while Redis is enabled but unreachable):
 
@@ -292,6 +298,69 @@ feature:
 | LLM result cache | `llm:cache:{hash}` | Content-addressed (message + context + history + model); reused directly on hit, TTL 1h |
 | LLM rate limiting | `ratelimit:llm` | INCR+TTL 60s sliding window; returns a "service busy" error when exceeded |
 | Confirmation replay protection | `ai:confirm:used:{sha256(nonce)}` | Single-use nonce with TTL until token expiry; falls back to an in-process bounded set if Redis fails |
+
+## AI Scenario Orchestrator (M4)
+
+`src/orchestrator/` turns a natural-language goal into validated, simulated and ranked Scenario v1 candidates for `virtual-path-sim`. The LLM only ever produces configuration JSON (a full Scenario v1 object or an RFC 6902 JSON Patch); no generated code is executed, and every candidate must pass the Scenario v1 JSON Schema gate before it is sent to sim.
+
+### Workflow
+
+1. Optional `baseScenarioId` is loaded from sim (`GET /api/v1/scenarios/{id}`); otherwise a full scenario is generated from scratch. When a base is given, the LLM outputs a JSON Patch (`add` / `replace` / `remove` only) that is applied atomically to a copy of the base.
+2. Each candidate is validated by the schema gate (`contracts/sim/schemas/scenario.v1.schema.json`, Draft 2020-12) and then by sim rule validation (`POST /api/v1/validate`). Failures (schema errors or sim `violations` with `fixHint`) are fed back to the LLM for up to `maxRounds` repair calls per candidate.
+3. `variants` candidates are produced (1 primary + `variants - 1` LLM variants, validated the same way). If a variant is still invalid after its repair budget it falls back to the primary candidate (or the base in patch mode) with different seeds.
+4. Valid candidates are stored in sim under a unique `scenarioId` suffix (`<id>-<run8>`, variants add `-v2`, `-v3`, …) and simulated via `POST /api/v1/sim-runs` with seeds `[s + 1009 * index for s in baseSeeds]` (the primary keeps `seeds`, or the scenario's `simulation.seeds`).
+5. KPIs are collected for every run, compared via `POST /api/v1/comparisons`, deterministically scored and ranked; the rank-1 candidate is `recommended`.
+6. With `saveSnapshot=true`, a snapshot labelled `AI <goal>` is created for the recommended scenario/run (a snapshot failure is reported in `snapshotError` and the step trace, but does not discard the result).
+7. The full trace is kept in memory and persisted to `data/orchestrator/runs/<runId>.json` (gitignored; override the root with `ORCHESTRATOR_DATA_DIR`).
+
+### Endpoints
+
+| Method | Path (direct) | Via gateway | Description |
+|--------|---------------|-------------|-------------|
+| POST | `/orchestrator/scenarios:generate` | `POST /api/ai/orchestrator/scenarios:generate` | Run the orchestration loop. Requires `dashboard`. |
+| GET | `/orchestrator/runs` | `GET /api/ai/orchestrator/runs` | List run summaries (`{success, runs, total}`), newest first. Requires `dashboard`. |
+| GET | `/orchestrator/runs/{runId}` | `GET /api/ai/orchestrator/runs/{runId}` | Full run record (steps, candidates, KPIs, score, rank, recommended, traceRef); 404 if unknown. Requires `dashboard`. |
+
+Request body for `POST /orchestrator/scenarios:generate`:
+
+```json
+{
+  "goal": "为年产 10 万件传动轴设计一条机加线，两班制，交期 8 小时",
+  "baseScenarioId": "scn_machining_cell",
+  "variants": 2,
+  "maxRounds": 3,
+  "seeds": [101, 102, 103],
+  "saveSnapshot": true
+}
+```
+
+- `goal` (required, 1–2000 chars), `baseScenarioId` (optional, ≤ 128 chars), `variants` (1–5, default 2), `maxRounds` (1–5, default 3), `seeds` (optional non-negative ints), `saveSnapshot` (default `false`; the snapshot label is always `AI <goal>`).
+- Response (also stored as the trace): `runId`, `goal`, `baseScenarioId`, `timestamp`, `llm`, `params`, `steps[]` (`step`, `stepName`, `tool`, `inputSummary`, `outputSummary`, `ok`, `error?`), `candidates[]` (`index`, `scenarioId`, `name`, `valid`, `violations[]`, `runId`, `kpis`, `score`, `rank`, `seeds[]`, `notes[]` (list of strings), `fallback`, plus `schemaErrors[]`/`patchErrors[]` for invalid candidates), `recommended` (copy of the rank-1 candidate or `null`), `recommendedScenarioId`, `recommendedRunId`, `comparison`, `snapshot`, `traceRef`.
+- Error mapping: sim unreachable/timeout/5xx → `503`; unknown `baseScenarioId` or run → `404`; invalid body or sim rejecting a candidate → `422` (sim violations are returned under `detail.violations`); LLM provider unavailable → `503`; other sim 4xx → `502`.
+
+### Tool Registry, Schema Gate and SimClient
+
+- `src/orchestrator/tools.py` exposes 8 LLM function-calling tools with handlers backed by `SimClient`: `get_scenario`, `validate_scenario`, `propose_scenario`, `propose_patch`, `run_simulation`, `get_run_kpis`, `compare_runs`, `create_snapshot`. `execute(name, args)` never raises (normalised `{success, errorType?, ...}` for LLM tool calls); `invoke(name, args)` propagates typed errors for the workflow. Proposal tools never write to sim.
+- `src/orchestrator/schema_gate.py` loads the Scenario v1 schema from `$SIM_CONTRACTS_DIR` or `<repo>/contracts/sim/schemas/scenario.v1.schema.json` (path derived from `__file__`). Patches are restricted to `add` / `replace` / `remove` with JSON Pointer paths; `move` / `copy` / `test` and unknown fields are rejected (`jsonpatch` is not required — a small built-in applier is used).
+- `src/orchestrator/sim_client.py` is an `httpx` client for `SIM_SERVICE_URL` (`/api/v1/scenarios`, `/validate`, `/sim-runs`, `/comparisons`, `/snapshots`, `/health`). Async run submissions without KPIs are polled until terminal or `SIM_RUN_TIMEOUT_SECONDS`. Errors map to `SimUnavailable` (503), `SimNotFound` (404), `SimValidationFailed` (422, carries `violations`), `SimRequestError` (502).
+
+### Deterministic scoring
+
+Scores are computed locally (no LLM) from each valid candidate's run KPIs (0–100):
+
+| KPI (aliases accepted) | Weight | Component score |
+|------------------------|--------|-----------------|
+| `throughput` (`throughputPerHour`, `output`, …) | 0.35 | `throughput_i / max_j(throughput_j)` |
+| `onTimeDeliveryRate` (`dueDateCompliance`, `deliveryRate`, …) | 0.25 | `clip(rate, 0, 1)` |
+| `oee` (`averageOee`, or `availability * performance * quality`) | 0.20 | `clip(oee, 0, 1)` |
+| `avgLeadTime` (`meanLeadTime`, `leadTime`, …, seconds) | 0.10 | `min_j(leadTime_j) / leadTime_i` (≤ 0 counts as 1.0) |
+| `scrapRate` (`defectRate`, `scrap`, …) | 0.10 | `1 - clip(scrap, 0, 1)` |
+
+`score = 100 * Σ(weight × component) / Σ(weight)`; missing metrics are dropped and the remaining weights are renormalised; 0–1 ratios given as percentages (1 < v ≤ 100) are divided by 100. Ties are broken by candidate index; candidates with no recognised KPI score `0.0`. With all five metrics present the weights sum to 100.
+
+### Mock / demo behaviour
+
+Set `LLM_PROVIDER=mock` (tests construct `LLmService({"llm": {"provider": "mock"}})`) to run the whole loop with deterministic candidates and no LLM network calls: the mock generator uses `contracts/sim/examples/scenario-inspection-line.json` (falling back to an embedded valid template) and derives `scenarioId`/`name` from the goal; in patch mode it emits `replace`/`add` operations for `/name` and `/description`; variants scale the first station's `cycleTime` by `1 + 0.1 × variantIndex`. The sim service is still real (or faked in tests); without a reachable sim the endpoint returns 503.
 
 ## Project Structure
 
@@ -305,6 +374,14 @@ mes-ai-service/
 │   │   ├── prediction_model.py   # Quality prediction model (ONNX; Pickle fallback disabled by default)
 │   │   ├── regression_model.py   # Output prediction model
 │   │   └── saved_models/         # ONNX model files (Pickle fallback disabled by default)
+│   ├── orchestrator/       # AI scenario orchestrator (M4)
+│   │   ├── orchestrator.py       # ScenarioOrchestrator workflow (generate / repair / simulate / rank / snapshot)
+│   │   ├── sim_client.py         # virtual-path-sim HTTP client (errors -> 503/404/422)
+│   │   ├── schema_gate.py        # Scenario v1 JSON Schema gate + add/replace/remove JSON Patch applier
+│   │   ├── tools.py              # 8 LLM function-calling tools backed by SimClient
+│   │   ├── scoring.py            # Deterministic KPI scoring and ranking
+│   │   ├── store.py              # Run memory store + data/orchestrator/runs/<runId>.json traces
+│   │   └── errors.py             # Typed errors mapped to HTTP status codes
 │   ├── services/            # Business logic
 │   │   ├── quality_predictor.py   # Quality prediction service
 │   │   ├── inference_service.py   # Inference service
@@ -321,12 +398,14 @@ mes-ai-service/
 │   │   ├── prediction.py   # Prediction routes
 │   │   ├── llm.py          # LLM routes
 │   │   ├── analysis.py     # Analysis routes
-│   │   └── agent.py        # Agent routes (including conversation history CRUD)
+│   │   ├── agent.py        # Agent routes (including conversation history CRUD)
+│   │   └── orchestrator.py # Orchestrator routes (/orchestrator/scenarios:generate, /orchestrator/runs)
 │   ├── schemas/
 │   │   ├── schemas.py      # Core data models
 │   │   └── conversation.py # Conversation history models
 ├── knowledge/              # RAG knowledge base documents (.json, extensible)
-├── tests/                  # Unit tests
+├── tests/                  # Unit tests (orchestrator: test_orchestrator_*.py + orchestrator_fakes.py)
+├── data/                   # Runtime output (orchestrator/runs/*.json), gitignored
 ├── train_models.py         # Training script (trains LightGBM/XGBoost and optionally exports ONNX)
 ├── config.yaml             # Configuration file
 ├── .env.local              # Local sensitive configuration (not committed)
@@ -355,6 +434,7 @@ mes-ai-service/
 
 ```bash
 pytest tests/test_prediction.py -v
+pytest tests/test_orchestrator_*.py -v
 ```
 
 ---
@@ -371,4 +451,5 @@ pytest tests/test_prediction.py -v
 - **Metrics and guardrails**: `GET /metrics` (Prometheus text) and `GET /api/v1/metrics` (JSON) for request counts, LLM calls/latency, token usage and guardrail rejections.
 - **Evaluation harness**: `py mes-ai-service/evals/run_eval.py --provider reference|mock` measures tool accuracy, keyword coverage and EN/ZH adherence.
 - **Audit**: AI write confirmations and KB ingestion/deletion write `sys_audit_log` entries via `services/audit_store.py`.
+- **Scenario orchestrator (M4)**: `POST /orchestrator/scenarios:generate`, `GET /orchestrator/runs`, `GET /orchestrator/runs/{runId}` — schema-gated LLM configuration JSON / JSON Patch, repair loops, multi-variant sim runs, deterministic KPI scoring, `AI <goal>` snapshots and JSON traces; exposed through the gateway as `/api/ai/orchestrator/**`. See the orchestrator section above.
 - See `docs/AI_OPERATIONS.md` for details.

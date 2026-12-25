@@ -23,5 +23,11 @@ public class OpenApiProperties {
         private String url;
         private String docsPath = "/v3/api-docs";
         private String pathPrefix = "/api";
+        /**
+         * Optional leading prefix of downstream document paths that must be removed before
+         * {@link #pathPrefix} is applied (for paths rewritten by the gateway, e.g. sim serves
+         * {@code /api/v1/**} while the gateway exposes it under {@code /api/sim/v1/**}).
+         */
+        private String stripPathPrefix;
     }
 }

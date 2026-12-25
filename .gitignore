@@ -107,6 +107,8 @@ mqtt-broker.js
 
 # ==================== Local Dev Artifacts ====================
 var/
+# AI orchestrator run traces (data/orchestrator/runs/<runId>.json)
+mes-ai-service/data/
 
 # ==================== Tooling State ====================
 .openchamber/
