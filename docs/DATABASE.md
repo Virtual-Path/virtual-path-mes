@@ -747,7 +747,7 @@ One-time migration marker used by `V10_1`; a marker row is inserted for each mig
 | migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
 | applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
 
-**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27`), so fresh installs contain the same 39 tables as upgraded databases.
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` / `V28`), so fresh installs contain the same 40 tables as upgraded databases.
 
 ---
 
@@ -951,6 +951,31 @@ Stores predictive maintenance findings and approval decisions; approving creates
 | update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
 
 **Indexes**: `idx_maint_proposal_status` (status, create_time), `idx_maint_proposal_device` (device_code), `idx_maint_proposal_wo` (work_order_id)
+
+---
+
+### 40. Twin Point Binding Table twin_point_binding
+
+Maps PLC / telemetry point keys to 3D twin model instance properties (M5); added by `V28__twin_point_binding.sql`. The runtime dispatcher (`TwinPointDispatcher`, triggered by the `mes-device-data` Kafka consumer) compiles enabled rows into an in-memory snapshot and broadcasts mapped values over `/ws/dashboard` as `twin.point.update`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| device_id | varchar(64) | Device code (`dash_device_status.device_code`) or `*` for any device | NOT NULL |
+| point_key | varchar(128) | Telemetry point key, e.g. `holding:40001`, `db:1:0`, `mqtt:speed`, `temperature` | NOT NULL |
+| model_instance_id | varchar(128) | 3D twin model instance id (scenario station id) | NOT NULL |
+| property | varchar(64) | Target model property: `state` / `runState` / `speed` / `temperature` / `utilization` ... | NOT NULL |
+| value_type | varchar(16) | `number` / `boolean` / `string` / `enum` | NOT NULL, DEFAULT 'number' |
+| mapping | json | Mapping spec: `scale`, `offset`, `enumMap`, `enumDefault`, `bitIndex`, `min`, `max`, `trueValue`, `falseValue` | |
+| enabled | tinyint(1) | 1 enabled / 0 disabled (only enabled rows are loaded into the runtime snapshot) | NOT NULL, DEFAULT 1 |
+| remark | varchar(255) | Remark | |
+| deleted | int | Logical delete flag (kept 0; CRUD uses physical delete) | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_twin_binding_point` (device_id, point_key, model_instance_id, property), `idx_twin_binding_device` (device_id, enabled), `idx_twin_binding_model` (model_instance_id), `idx_twin_binding_property` (property)
+
+**Description**: Application-level validation mirrors the columns (device id / point key / model instance / property patterns, mapping keys and ranges). CRUD invalidates the runtime snapshot revision so the next Kafka telemetry record reloads enabled bindings.
 
 ---
 
@@ -1257,7 +1282,7 @@ erDiagram
 
 ### Table Record Count Statistics
 
-Fresh `sql/init.sql` import (39 tables):
+Fresh `sql/init.sql` import (40 tables):
 
 | Table | Record Count |
 |-----|-------|
@@ -1282,7 +1307,7 @@ Fresh `sql/init.sql` import (39 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 9 |
+| schema_migration_marker | 10 |
 | ai_maintenance_proposal | 0 |
 | sys_api_token | 0 |
 | sys_audit_log | 0 |
@@ -1295,6 +1320,7 @@ Fresh `sql/init.sql` import (39 tables):
 | sys_user_permission | 0 |
 | sys_webhook_delivery | 0 |
 | sys_webhook_subscription | 0 |
+| twin_point_binding | 0 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
@@ -1328,15 +1354,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Demo Seed Data
 
-`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission` and `ai_maintenance_proposal` start empty; no API tokens or webhook subscriptions are seeded. Work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission`, `ai_maintenance_proposal` and `twin_point_binding` start empty; no API tokens or webhook subscriptions are seeded. Work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V27`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; V22 conditionally adds `dash_device_status.protocol`; V23 uses `CREATE TABLE IF NOT EXISTS` for `sys_api_token` + `INSERT IGNORE` marker; V24/V25/V26/V27 create `sys_audit_log`, the outbox/webhook tables, `sys_user_permission` and `ai_maintenance_proposal` with `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` markers; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions. V22 adds `dash_device_status.protocol`; V23 adds `sys_api_token` for scoped integration tokens. V24 adds `sys_audit_log`; V25 adds outbox and webhook tables; V26 adds per-user permission overrides; V27 adds predictive maintenance proposals.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V28`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; V22 conditionally adds `dash_device_status.protocol`; V23 uses `CREATE TABLE IF NOT EXISTS` for `sys_api_token` + `INSERT IGNORE` marker; V24/V25/V26/V27/V28 create `sys_audit_log`, the outbox/webhook tables, `sys_user_permission`, `ai_maintenance_proposal` and `twin_point_binding` with `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` markers; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions. V22 adds `dash_device_status.protocol`; V23 adds `sys_api_token` for scoped integration tokens. V24 adds `sys_audit_log`; V25 adds outbox and webhook tables; V26 adds per-user permission overrides; V27 adds predictive maintenance proposals; V28 adds `twin_point_binding` for PLC/telemetry point → 3D twin model property bindings.
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1370,7 +1396,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V25 | 2026-12-23 | Create `sys_outbox_event`, `sys_webhook_subscription` and `sys_webhook_delivery` for signed webhook delivery (idempotent) |
 | V26 | 2026-12-24 | Create `sys_user_permission` for per-user ALLOW / DENY permission overrides (idempotent) |
 | V27 | 2026-12-24 | Create `ai_maintenance_proposal` for predictive maintenance approval workflow (idempotent) |
+| V28 | 2026-12-25 | Create `twin_point_binding` for PLC / telemetry point → 3D twin model property bindings with mapping spec (M5, idempotent) |
 
 ---
 
-*Last updated: 2026-12-24*
+*Last updated: 2026-12-25*

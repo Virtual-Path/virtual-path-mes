@@ -142,6 +142,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       INFLUXDB_URL: http://influxdb:8086
       INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:?INFLUXDB_TOKEN 未设置，请在 .env 中配置}
+      # M5: 节拍校准访问 virtual-path-sim（GET/PUT /api/v1/scenarios/{id}）
+      SIM_SERVICE_URL: ${SIM_SERVICE_URL:-http://mes-sim:8090}
     depends_on:
       mysql:
         condition: service_healthy

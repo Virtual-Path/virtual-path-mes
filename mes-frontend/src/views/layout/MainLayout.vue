@@ -383,6 +383,7 @@ const menuGroups = computed<MG[]>(() => [
     { path: '/operator', title: '操作员模式', icon: 'Cellphone', perm: 'workorder:view' },
     { path: '/planning-board', title: '生产调度看板', icon: 'Calendar', perm: 'planning:view' },
     { path: '/scenario-workbench', title: '方案工作台', icon: 'DataBoard', perm: 'planning:view' },
+    { path: '/plant-twin', title: '整厂孪生', icon: 'OfficeBuilding', perm: 'planning:view' },
     { path: '/process', title: '工艺管理', icon: 'Setting', perm: 'process:view' },
     { path: '/quality', title: '质量管理', icon: 'CircleCheck', perm: 'quality:view' },
     { path: '/report', title: '生产报表', icon: 'DataAnalysis', perm: 'report:view' },

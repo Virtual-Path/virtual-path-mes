@@ -25,6 +25,7 @@ import uiExtras from './uiExtras'
 import apiDocs from './apiDocs'
 import maintenance from './maintenance'
 import scenario from './scenario'
+import plantTwin from './plantTwin'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -54,6 +55,7 @@ const enUS: Record<string, string> = {
   ...apiDocs,
   ...maintenance,
   ...scenario,
+  ...plantTwin,
 }
 
 export default enUS

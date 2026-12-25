@@ -635,6 +635,29 @@ CREATE TABLE `ai_maintenance_proposal` (
   KEY `idx_maint_proposal_wo` (`work_order_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Predictive maintenance proposals';
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `twin_point_binding`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `twin_point_binding` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT 'Primary key ID',
+  `device_id` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Device code (dash_device_status.device_code) or * for any device',
+  `point_key` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Telemetry point key, e.g. holding:40001 / db:1:0 / mqtt:speed / temperature',
+  `model_instance_id` varchar(128) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '3D twin model instance id (scenario station id)',
+  `property` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Target model property: state / runState / speed / temperature / utilization ...',
+  `value_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'number' COMMENT 'Value type: number / boolean / string / enum',
+  `mapping` json DEFAULT NULL COMMENT 'Mapping spec: {scale, offset, enumMap, bitIndex, min, max, enumDefault, ...}',
+  `enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '1 enabled / 0 disabled',
+  `remark` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Remark',
+  `deleted` int DEFAULT '0' COMMENT 'Logical delete flag (kept 0; CRUD uses physical delete)',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT 'Creation time',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_twin_binding_point` (`device_id`,`point_key`,`model_instance_id`,`property`),
+  KEY `idx_twin_binding_device` (`device_id`,`enabled`),
+  KEY `idx_twin_binding_model` (`model_instance_id`),
+  KEY `idx_twin_binding_property` (`property`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='PLC / telemetry point to 3D twin model property bindings';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `sys_menu`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -902,7 +925,7 @@ CREATE TABLE `schema_migration_marker` (
   PRIMARY KEY (`migration`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='数据库迁移标记表';
 
-INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20'), ('V21'), ('V22'), ('V23'), ('V24'), ('V25'), ('V26'), ('V27');
+INSERT INTO `schema_migration_marker` (`migration`) VALUES ('V10_1'), ('V20'), ('V21'), ('V22'), ('V23'), ('V24'), ('V25'), ('V26'), ('V27'), ('V28');
 
 INSERT INTO `bom` (`id`, `bom_code`, `bom_name`, `product_id`, `product_quantity`, `version`, `status`, `description`, `deleted`, `create_time`, `update_time`, `create_by`, `update_by`) VALUES (1,'BOM-2026-001','智能手机外壳A款 BOM V1.0',8,1.00,'V1.0','PUBLISHED',NULL,0,'2026-10-10 07:24:42','2026-10-10 07:24:42',NULL,NULL);
 INSERT INTO `bom_item` (`id`, `bom_id`, `material_id`, `quantity`, `unit`, `scrap_rate`, `sequence`, `remark`, `deleted`, `create_time`) VALUES (1,1,1,0.5000,'张',3.00,10,NULL,0,'2026-10-10 07:24:42'),(2,1,4,0.3000,'m',1.00,20,NULL,0,'2026-10-10 07:24:42'),(3,1,5,2.0000,'个',0.50,30,NULL,0,'2026-10-10 07:24:42'),(4,1,10,0.0200,'桶',0.00,40,NULL,0,'2026-10-10 07:24:42'),(5,1,11,2.0000,'张',5.00,50,NULL,0,'2026-10-10 07:24:42');

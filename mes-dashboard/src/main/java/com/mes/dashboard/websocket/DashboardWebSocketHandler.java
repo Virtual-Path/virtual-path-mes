@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Component
-public class DashboardWebSocketHandler extends TextWebSocketHandler {
+public class DashboardWebSocketHandler extends TextWebSocketHandler implements TwinRealtimePublisher {
 
     private final DashboardService dashboardService;
     private final ObjectMapper objectMapper;
@@ -129,19 +129,50 @@ public class DashboardWebSocketHandler extends TextWebSocketHandler {
             payload.put("devices", devices);
             payload.put("timestamp", System.currentTimeMillis());
             String json = objectMapper.writeValueAsString(payload);
-
-            for (WebSocketSession session : sessions) {
-                if (session.isOpen()) {
-                    synchronized (session) {
-                        session.sendMessage(new TextMessage(json));
-                    }
-                } else {
-                    sessions.remove(session);
-                    sessionSubscriptions.remove(session);
-                }
-            }
+            broadcastText(json);
         } catch (Exception e) {
             log.error("广播数据失败", e);
+        }
+    }
+
+    /**
+     * 广播点位绑定分发产生的孪生更新消息（{@code type=twin.point.update}）。
+     * 由 Kafka 消费线程调用，线程安全；无在线会话时直接丢弃。
+     */
+    @Override
+    public void publishTwinPointUpdates(Map<String, Object> message) {
+        broadcastJson(message);
+    }
+
+    /** 将任意负载序列化为 JSON 并广播给所有在线会话，序列化/发送失败只记日志不抛出。 */
+    public void broadcastJson(Map<String, Object> payload) {
+        if (payload == null || sessions.isEmpty()) {
+            return;
+        }
+        try {
+            broadcastText(objectMapper.writeValueAsString(payload));
+        } catch (Exception e) {
+            log.warn("序列化 WebSocket 广播消息失败: {}", e.getMessage());
+        }
+    }
+
+    /** 向所有在线会话发送文本帧（按会话加锁，避免并发 sendMessage 触发 IllegalStateException）。 */
+    public void broadcastText(String json) {
+        for (WebSocketSession session : sessions) {
+            if (session.isOpen()) {
+                synchronized (session) {
+                    try {
+                        session.sendMessage(new TextMessage(json));
+                    } catch (IOException | IllegalStateException e) {
+                        log.debug("WebSocket 发送失败，移除会话 {}: {}", session.getId(), e.getMessage());
+                        sessions.remove(session);
+                        sessionSubscriptions.remove(session);
+                    }
+                }
+            } else {
+                sessions.remove(session);
+                sessionSubscriptions.remove(session);
+            }
         }
     }
 }

@@ -64,6 +64,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'planning:view', title: '方案工作台' }
       },
       {
+        path: 'plant-twin',
+        name: 'PlantTwin',
+        component: () => import('@/views/plant-twin/index.vue'),
+        meta: { permission: 'planning:view', title: '整厂孪生' }
+      },
+      {
         path: 'process',
         name: 'Process',
         component: () => import('@/views/process/ProcessView.vue'),

@@ -747,7 +747,7 @@ BOM 明细行，关联物料主数据。
 | migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
 | applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` 记录，使全新安装与旧库升级最终都包含相同的 39 张表。
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` / `V28` 记录，使全新安装与旧库升级最终都包含相同的 40 张表。
 
 ---
 
@@ -951,6 +951,31 @@ BOM 明细行，关联物料主数据。
 | update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
 
 **索引**: `idx_maint_proposal_status` (status, create_time)、`idx_maint_proposal_device` (device_code)、`idx_maint_proposal_wo` (work_order_id)
+
+---
+
+### 40. 孪生点位绑定表 twin_point_binding
+
+把 PLC / 遥测点位键映射到 3D 孪生模型实例属性（M5），由 `V28__twin_point_binding.sql` 新增。运行时由 `TwinPointDispatcher`（挂在 `mes-device-data` Kafka 消费者主链路上）把启用中的绑定编译为内存快照，映射结果通过 `/ws/dashboard` 以 `twin.point.update` 广播。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键 ID | PK, AUTO_INCREMENT |
+| device_id | varchar(64) | 设备编码（`dash_device_status.device_code`），或 `*` 匹配任意设备 | NOT NULL |
+| point_key | varchar(128) | 点位键，例如 `holding:40001`、`db:1:0`、`mqtt:speed`、`temperature` | NOT NULL |
+| model_instance_id | varchar(128) | 3D 孪生模型实例 ID（方案工位 ID） | NOT NULL |
+| property | varchar(64) | 目标模型属性：`state` / `runState` / `speed` / `temperature` / `utilization` 等 | NOT NULL |
+| value_type | varchar(16) | `number` / `boolean` / `string` / `enum` | NOT NULL, DEFAULT 'number' |
+| mapping | json | 映射配置：`scale`、`offset`、`enumMap`、`enumDefault`、`bitIndex`、`min`、`max`、`trueValue`、`falseValue` | |
+| enabled | tinyint(1) | 1 启用 / 0 禁用（仅启用项进入运行时快照） | NOT NULL, DEFAULT 1 |
+| remark | varchar(255) | 备注 | |
+| deleted | int | 逻辑删除标记（保持 0；CRUD 使用物理删除） | DEFAULT 0 |
+| create_time | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `uk_twin_binding_point` (device_id, point_key, model_instance_id, property)、`idx_twin_binding_device` (device_id, enabled)、`idx_twin_binding_model` (model_instance_id)、`idx_twin_binding_property` (property)
+
+**说明**：应用层校验与列约束一致（设备 ID / 点位键 / 模型实例 / 属性命名规则、mapping 字段与取值范围）；CRUD 变更会递增运行时快照版本号，下一条 Kafka 遥测到达时重新加载启用中的绑定。
 
 ---
 
@@ -1257,7 +1282,7 @@ erDiagram
 
 ### 表记录数统计
 
-全新导入 `sql/init.sql` 后（39 张表）：
+全新导入 `sql/init.sql` 后（40 张表）：
 
 | 表名 | 记录数 |
 |-----|-------|
@@ -1282,7 +1307,7 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 9 |
+| schema_migration_marker | 10 |
 | ai_maintenance_proposal | 0 |
 | sys_api_token | 0 |
 | sys_audit_log | 0 |
@@ -1295,6 +1320,7 @@ erDiagram
 | sys_user_permission | 0 |
 | sys_webhook_delivery | 0 |
 | sys_webhook_subscription | 0 |
+| twin_point_binding | 0 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
@@ -1328,15 +1354,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 示例种子数据
 
-`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission` 与 `ai_maintenance_proposal` 初始为空（不预置 API 令牌与 Webhook 订阅）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
+`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission`、`ai_maintenance_proposal` 与 `twin_point_binding` 初始为空（不预置 API 令牌与 Webhook 订阅）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
 
 ---
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V27`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记；V24/V25/V26/V27 使用 `CREATE TABLE IF NOT EXISTS` 创建 `sys_audit_log`、Outbox/Webhook 表、`sys_user_permission` 与 `ai_maintenance_proposal` 并写入标记，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌；V24 新增 `sys_audit_log`；V25 新增 Outbox 与 Webhook 表；V26 新增用户权限覆盖表；V27 新增预测性维护建议表。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V28`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记；V24/V25/V26/V27/V28 使用 `CREATE TABLE IF NOT EXISTS` 创建 `sys_audit_log`、Outbox/Webhook 表、`sys_user_permission`、`ai_maintenance_proposal` 与 `twin_point_binding` 并写入标记，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌；V24 新增 `sys_audit_log`；V25 新增 Outbox 与 Webhook 表；V26 新增用户权限覆盖表；V27 新增预测性维护建议表；V28 新增 `twin_point_binding` 支持 PLC/遥测点位 → 3D 孪生模型属性绑定。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1370,7 +1396,8 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V25 | 2026-12-23 | 创建 `sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery` 支持签名 Webhook 投递（幂等） |
 | V26 | 2026-12-24 | 创建 `sys_user_permission` 支持按用户 ALLOW / DENY 权限覆盖（幂等） |
 | V27 | 2026-12-24 | 创建 `ai_maintenance_proposal` 支持预测性维护审批流程（幂等） |
+| V28 | 2026-12-25 | 创建 `twin_point_binding` 支持 PLC / 遥测点位 → 3D 孪生模型属性绑定与映射配置（M5，幂等） |
 
 ---
 
-*最后更新: 2026-12-24*
+*最后更新: 2026-12-25*
