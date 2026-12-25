@@ -55,6 +55,11 @@ public sealed class SampleAdapter : IDeviceProtocolAdapter
         return Task.FromResult(message);
     }
 
+    /// <summary>The reference sample adapter produces synthetic read-only telemetry.</summary>
+    public Task<DeviceWriteResult> WriteAsync(DeviceWriteRequest request, CancellationToken cancellationToken)
+        => Task.FromResult(DeviceWriteResult.Unsupported(
+            "unsupported: sample adapter is read-only synthetic telemetry"));
+
     public ValueTask DisposeAsync()
     {
         IsConnected = false;

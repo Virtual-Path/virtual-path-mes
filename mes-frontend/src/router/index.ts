@@ -64,6 +64,18 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'planning:view', title: '方案工作台' }
       },
       {
+        path: 'dispatch',
+        name: 'Dispatch',
+        component: () => import('@/views/dispatch/index.vue'),
+        meta: { permission: 'planning:view', title: '下发中心' }
+      },
+      {
+        path: 'exceptions',
+        name: 'Exceptions',
+        component: () => import('@/views/exceptions/index.vue'),
+        meta: { permission: 'device:view', title: '异常分级' }
+      },
+      {
         path: 'process',
         name: 'Process',
         component: () => import('@/views/process/ProcessView.vue'),

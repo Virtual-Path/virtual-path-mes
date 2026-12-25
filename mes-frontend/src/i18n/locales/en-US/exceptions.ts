@@ -1,0 +1,115 @@
+/**
+ * Exception Grading (M6 异常分级决策) translations.
+ * Convention: the key is the original Simplified Chinese UI string; zh-CN reuses the key verbatim.
+ */
+export default {
+  // Header / tabs
+  '异常分级': 'Exception Grading',
+  '异常分级规则 → 自动处置 / 降级运行 / 人工介入 → AI 诊断建议 → 升级与解决闭环':
+    'Grading rules → auto-resolve / degrade / manual handling → AI diagnostic suggestion → escalation and resolution',
+  '刷新': 'Refresh',
+  '触发评估': 'Run Evaluation',
+  '异常案例': 'Exception Cases',
+  '异常规则': 'Exception Rules',
+
+  // Cases table
+  '全部状态': 'All Statuses',
+  '全部级别': 'All Levels',
+  '当前降级设备：': 'Degraded devices:',
+  '暂无异常案例': 'No exception cases yet',
+  '案例 ID': 'Case ID',
+  '异常标题': 'Title',
+  '来源': 'Source',
+  '设备': 'Device',
+  '级别': 'Level',
+  '动作': 'Action',
+  '状态': 'Status',
+  '创建时间': 'Created At',
+  '操作': 'Actions',
+  '详情': 'Details',
+
+  // Level / status / source labels
+  '自动处置': 'Auto-resolve',
+  '降级运行': 'Degrade',
+  '人工介入': 'Manual',
+  '待处理': 'Open',
+  '已降级': 'Degraded',
+  '已升级': 'Escalated',
+  '已解决': 'Resolved',
+  '报警': 'Alarm',
+  '质量': 'Quality',
+  '人工': 'Manual',
+
+  // Rules table
+  '新增规则': 'New Rule',
+  '暂无异常规则': 'No exception rules yet',
+  '规则名称': 'Rule Name',
+  '优先级': 'Priority',
+  '处置级别': 'Level',
+  '启用': 'Enabled',
+  '是': 'Yes',
+  '否': 'No',
+  '条件 JSON': 'Condition JSON',
+  '动作配置': 'Action Config',
+  '编辑': 'Edit',
+  '删除': 'Delete',
+
+  // Rule dialog
+  '编辑异常规则': 'Edit Exception Rule',
+  '新增异常规则': 'New Exception Rule',
+  '取消': 'Cancel',
+  '保存': 'Save',
+
+  // Evaluate dialog
+  '触发异常评估': 'Trigger Exception Evaluation',
+  '示例场景': 'Preset Scenario',
+  '选择示例自动填充表单': 'Choose a preset to fill the form',
+  '来源类型': 'Source Type',
+  '设备 ID': 'Device ID',
+  '来源 ID': 'Source ID',
+  '异常事实': 'Facts',
+  '开始评估': 'Evaluate',
+  '严重设备报警（自动处置）': 'Critical device alarm (auto-resolve)',
+  '设备故障（降级运行）': 'Device fault (degrade)',
+  '质量不良率超标（降级运行）': 'Quality defect rate exceeded (degrade)',
+  '工单延误（人工介入）': 'Work order delayed (manual)',
+
+  // Case detail drawer
+  '异常案例详情': 'Exception Case Details',
+  '升级处理': 'Escalate',
+  '标记解决': 'Resolve',
+  '命中规则': 'Matched Rule',
+  '默认策略': 'Default Policy',
+  '处理人': 'Handled By',
+  '处理时间': 'Handled At',
+  'AI 诊断建议': 'AI Diagnostic Suggestion',
+  '暂无诊断建议': 'No suggestion available',
+
+  // Validation / feedback
+  '请输入规则名称': 'Enter a rule name',
+  '规则名称不能超过 200 个字符': 'Rule name must be at most 200 characters',
+  '优先级必须为 0 到 1000000 的整数': 'Priority must be an integer between 0 and 1000000',
+  '请选择处置级别': 'Select a handling level',
+  'JSON 不能为空': 'JSON must not be empty',
+  'JSON 格式不合法': 'Invalid JSON',
+  '必须是 JSON 对象（{...}）': 'Must be a JSON object ({...})',
+  'JSON 对象不能为空': 'JSON object must not be empty',
+  '请输入异常标题': 'Enter an exception title',
+  '加载异常规则失败': 'Failed to load exception rules',
+  '规则已保存': 'Rule saved',
+  '保存规则失败': 'Failed to save rule',
+  '确认删除规则“{name}”？': 'Delete rule "{name}"?',
+  '删除规则': 'Delete Rule',
+  '规则已删除': 'Rule deleted',
+  '删除规则失败': 'Failed to delete rule',
+  '加载异常案例失败': 'Failed to load exception cases',
+  '加载案例详情失败': 'Failed to load case details',
+  '确认升级该异常案例并通知人工介入？': 'Escalate this exception case and notify manual handling?',
+  '升级': 'Escalate',
+  '升级失败': 'Escalation failed',
+  '确认将该异常案例标记为已解决？': 'Mark this exception case as resolved?',
+  '解决': 'Resolve',
+  '解决失败': 'Resolve failed',
+  '评估完成：{level}': 'Evaluation complete: {level}',
+  '评估失败': 'Evaluation failed',
+} as Record<string, string>

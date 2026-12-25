@@ -76,5 +76,13 @@ public sealed class SecsGemAdapter : IDeviceProtocolAdapter
         };
     }
 
+    /// <summary>
+    /// SECS/GEM has no generic point-write primitive in this baseline adapter (host commands such
+    /// as S2F41 / S10F3 are out of scope), so write commands are explicitly rejected as unsupported.
+    /// </summary>
+    public Task<DeviceWriteResult> WriteAsync(DeviceWriteRequest request, CancellationToken cancellationToken)
+        => Task.FromResult(DeviceWriteResult.Unsupported(
+            "unsupported: SECS/GEM equipment does not support point write commands in this gateway"));
+
     public ValueTask DisposeAsync() => _client.DisposeAsync();
 }

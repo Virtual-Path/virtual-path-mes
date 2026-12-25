@@ -85,3 +85,13 @@ management:
     health:
       show-details: when-authorized
 
+# M6: 方案下发（设备网关写命令）与异常分级 AI 诊断建议
+# 均带默认值/可关闭：未配置 AI_SERVICE_URL 时仅使用确定性规则建议
+mes:
+  device-gateway:
+    command-url: ${DEVICE_GATEWAY_URL:http://localhost:5000}
+    timeout-ms: ${DEVICE_GATEWAY_TIMEOUT_MS:3000}
+  ai:
+    url: ${AI_SERVICE_URL:}
+    timeout-ms: ${AI_TIMEOUT_MS:1500}
+

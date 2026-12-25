@@ -31,6 +31,8 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 | `/workorder` | 工单管理 | 交期风险/进度瓶颈/异常排查/产能负荷 |
 | `/planning-board` | 生产调度看板（甘特图 + 拖拽排产） | 产能负荷/冲突检查/交期优化 |
 | `/scenario-workbench` | 方案工作台（方案校验、快照、仿真运行与对比、AI 方案生成） | — |
+| `/dispatch` | 下发中心（批次列表、粘贴 / 上传 / 从仿真方案加载 Scenario JSON 创建批次、详情抽屉内干跑 / 审批 / 下发 / 回滚、命令与事件记录、可写点白名单管理） | — |
+| `/exceptions` | 异常分级（分级规则 CRUD 与条件 / 动作 JSON 编辑、案例列表与级别 / 动作 / 状态标签、带示例的触发评估弹窗、详情抽屉展示 AI 诊断建议与事实并支持升级 / 解决、降级设备提示条） | — |
 | `/process` | 工艺管理 | 参数合理性/配置建议/工序优化 |
 | `/quality` | 质量管理 | 不良趋势/缺陷定位/改善建议 |
 | `/report` | 生产报表 | 报表解读/异常预警/趋势分析 |
@@ -103,3 +105,9 @@ src/
 ## 新增页面与测试
 
 新增路由：`/operator`（PWA 平板操作员模式，含条码扫码、离线报工队列与 SN 追溯）、`/workorder/:id/traveler`（可打印流转单）、`/maintenance`（预测性维护建议 + 异常/RUL + AI 指标）、`/knowledge-base`（知识库管理与摄入）、`/audit-log`、`/webhook`、`/api-docs`、`/oidc/callback`（SSO 回调）。PWA Manifest/Service Worker 位于 `public/`。组件测试使用 `src/test/mount.ts` 中的轻量 `mountComponent` 辅助函数（Vitest + happy-dom；示例见 `src/components/BarcodeScanner.test.ts`、`src/views/operator/OperatorView.test.ts`）。
+
+### M6 页面：下发中心与异常分级
+
+- `src/api/dispatch.ts` + `src/views/dispatch/` — `/dispatch`（菜单权限 `planning:view`，写操作后端要求 `planning:edit`）。批次列表带状态标签；新建弹窗支持粘贴 Scenario v1 JSON、选择 `.json` 文件或从 `/sim/v1/scenarios` 加载方案；详情抽屉提供干跑 / 审批（`X-Approved-By`）/ 下发 / 回滚（均带二次确认）、命令表（地址、设备、类型、目标值、状态、回读值、错误）与批次事件记录；白名单页签支持列出、新增、编辑、启停与删除可写点模式。
+- `src/api/exceptions.ts` + `src/views/exceptions/` — `/exceptions`（菜单权限 `device:view`，写操作后端要求 `device:control`）。案例页签支持状态 / 级别筛选、降级设备提示条、详情抽屉展示 AI 诊断建议与事实并支持升级 / 解决；规则页签提供带校验的条件 / 动作 JSON 编辑器；"触发评估"弹窗内置覆盖预置规则的示例（`CRITICAL` 设备报警 → 自动处置，`deviceStatus=FAULT` / `qualityDefectRate>0.05` → 降级运行，`delayMinutes>30` → 人工介入）。
+- 两个页面均完成中英双语（中文源键 + `dispatch.ts` / `exceptions.ts` 英文字典），通过归一化函数兼容 camelCase / snake_case 载荷，并配有 API、辅助函数、i18n 与页面测试（前端共 207 个 Vitest 测试）。

@@ -75,7 +75,8 @@ try
         service = "mes-device-gateway",
         health = "/health",
         liveness = "/health/live",
-        adapters = "/api/adapters"
+        adapters = "/api/adapters",
+        commands = "/api/commands"
     })).AllowAnonymous();
 
     // 工业协议适配器运行状态（不包含密码等敏感配置）
@@ -83,6 +84,16 @@ try
     {
         adapters = status.Snapshot()
     })).AllowAnonymous();
+
+    // M6 写命令接口：{idempotencyKey, deviceId, address, dataType, value, readBack?}
+    // -> {accepted, acked, value, readbackValue, error}
+    // 400 参数非法 / 404 未配置设备 / 422 协议不支持写（SECS-GEM 等）/ 502 设备写入或回读失败 / 200 已确认
+    var commandService = app.Services.GetRequiredService<DeviceCommandService>();
+    app.MapPost("/api/commands", async (MesDeviceGateway.Models.DeviceCommandRequest? request, CancellationToken ct) =>
+    {
+        var result = await commandService.ExecuteAsync(request, ct);
+        return Results.Json(result.Body, statusCode: result.StatusCode);
+    }).AllowAnonymous();
 
     // MQTT 凭据为可选项：未配置时以匿名方式连接（EMQX 默认未开启认证时可用）；
     // 生产环境应通过环境变量 Gateway__MqttUsername / Gateway__MqttPassword 注入凭据。

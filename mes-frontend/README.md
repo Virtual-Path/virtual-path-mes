@@ -31,6 +31,8 @@ MES management console built with Vue 3 + TypeScript + Vite.
 | `/workorder` | Work order management | Delivery risk / progress bottleneck / anomaly troubleshooting / capacity load |
 | `/planning-board` | Production planning board (Gantt chart + drag-and-drop scheduling) | Capacity load / conflict check / delivery optimization |
 | `/scenario-workbench` | Scenario Workbench (scenario validation, snapshots, simulation runs & comparison, AI scenario generation) | — |
+| `/dispatch` | Dispatch Center (batch list, create from Scenario JSON / file / simulation scenario, detail drawer with dry-run / approve / dispatch / rollback, commands & event log, writable-point whitelist management) | — |
+| `/exceptions` | Exception Grading (grading rules CRUD with condition/action JSON editor, cases with level/action/status tags, evaluate dialog with presets, detail drawer with AI suggestion, facts, escalate / resolve, degraded device strip) | — |
 | `/process` | Process management | Parameter reasonableness / configuration suggestions / operation optimization |
 | `/quality` | Quality management | Defect trends / defect localization / improvement suggestions |
 | `/report` | Production reports | Report interpretation / anomaly alerts / trend analysis |
@@ -103,3 +105,9 @@ src/
 ## Additional Pages and Testing
 
 New routes: `/operator` (PWA tablet operator mode with barcode scanner, offline report queue and SN traceability), `/workorder/:id/traveler` (printable traveler), `/maintenance` (predictive maintenance proposals + anomaly/RUL + AI metrics), `/knowledge-base` (KB management/ingestion), `/audit-log`, `/webhook`, `/api-docs`, `/oidc/callback` (SSO callback). PWA manifest/service worker live in `public/`. Component tests use the lightweight `mountComponent` helper in `src/test/mount.ts` (Vitest + happy-dom; examples in `src/components/BarcodeScanner.test.ts` and `src/views/operator/OperatorView.test.ts`).
+
+### M6 pages: Dispatch Center & Exception Grading
+
+- `src/api/dispatch.ts` + `src/views/dispatch/` — `/dispatch` (menu permission `planning:view`, writes require `planning:edit` on the backend). Batch table with status tags; create dialog accepts pasted Scenario v1 JSON, a `.json` file, or a scenario loaded from `/sim/v1/scenarios`; detail drawer exposes dry-run / approve (`X-Approved-By`) / dispatch / rollback with confirmations, command table (address, device, type, target value, status, read-back, error) and the batch event log; the whitelist tab lists, adds, edits, toggles and deletes writable-point patterns.
+- `src/api/exceptions.ts` + `src/views/exceptions/` — `/exceptions` (menu permission `device:view`, writes require `device:control`). Cases tab with status/level filters, degraded-device strip, detail drawer with AI suggestion + facts + escalate/resolve; rules tab with validated condition/action JSON editors; "Run Evaluation" dialog with demo presets covering the seeded rules (`CRITICAL` device alarm → auto-resolve, `deviceStatus=FAULT` / `qualityDefectRate>0.05` → degrade, `delayMinutes>30` → manual).
+- Both pages are fully bilingual (zh-CN source keys + en-US dictionaries `dispatch.ts` / `exceptions.ts`), tolerant of camelCase/snake_case payloads via normalisers, and covered by API, helper, i18n and page tests (207 Vitest tests in total).
