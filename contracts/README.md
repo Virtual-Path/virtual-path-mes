@@ -15,6 +15,21 @@ Cross-language JSON Schema contracts and examples for Virtual Path MES integrati
 | `examples/device-status.json` | Valid status event example |
 | `tests/test_contracts.py` | Schema and example contract tests |
 
+### Virtual Path Sim contract copies
+
+Copies of the `virtual-path-sim` contract schemas and fixtures consumed by MES (AI orchestrator and scenario workbench) live under `sim/`:
+
+| Path | Description |
+| --- | --- |
+| `sim/schemas/scenario.v1.schema.json` | Whole-plant scenario v1 (zones → lines → stations, products, orders, shifts, aisles, connections, simulation) |
+| `sim/schemas/sim-event.v1.schema.json` | Simulation event log line (NDJSON) |
+| `sim/schemas/validation-result.v1.schema.json` | Deterministic rule validation result |
+| `sim/schemas/feasibility-report.v1.schema.json` | Vision quality feasibility report |
+| `sim/examples/` | Example scenarios, event log, validation results and feasibility report |
+| `tests/test_sim_contracts.py` | Contract tests for the synced copies plus a drift check against the sibling `virtual-path-sim` repository |
+
+The single source of truth is `virtual-path-sim/contracts` — refresh these copies from there instead of editing them in place.
+
 ## Envelope Fields
 
 | Field | Required | Description |

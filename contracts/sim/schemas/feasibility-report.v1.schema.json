@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-sim/contracts/schemas/feasibility-report.v1.schema.json",
+  "title": "Virtual Path Quality Feasibility Report v1",
+  "description": "Quality feasibility conclusion produced by virtual-path-vision from synthetic samples rendered by the Virtual Path Core virtual camera for a Scenario.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "feasible",
+    "sampleCount",
+    "defectTypeBreakdown",
+    "algorithmProfile",
+    "generatedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "feasible": { "type": "boolean" },
+    "scenarioId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sampleCount": { "type": "integer", "minimum": 0 },
+    "detectionRate": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "falsePositiveRate": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "minDefectSizeMm": {
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "defectTypeBreakdown": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["defectType", "total", "detected"],
+        "properties": {
+          "defectType": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "total": { "type": "integer", "minimum": 0 },
+          "detected": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "algorithmProfile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "cameraSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "focalLengthMm": { "type": "number", "exclusiveMinimum": 0 },
+        "workingDistanceMm": { "type": "number", "exclusiveMinimum": 0 },
+        "resolution": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 512 }
+    },
+    "notes": { "type": "string", "maxLength": 4000 },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}
