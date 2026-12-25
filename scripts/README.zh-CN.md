@@ -81,6 +81,25 @@ py -3 scripts/e2e_sim_orchestrator.py --dump-fixtures mes-frontend/src/api/__fix
 
 *最后更新: 2026-12-25*
 
+## verify-live-mes.py
+
+「网关 → 微服务 → 基础设施」全链路实跑验证。与无需 Docker 的 `e2e_sim_orchestrator.py` 不同，本脚本假定**基础设施容器已运行**（`mes-mysql`、`mes-redis`、`mes-influxdb`、`mes-kafka`；不需要 EMQX），且应用服务已就绪：`virtual-path-sim`（:8090）、`mes-auth`（:8081）、`mes-dashboard`（:8085）、`mes-gateway`（:9090）与 `mes-ai-service`（:8087，`LLM_PROVIDER=mock`、`SIM_SERVICE_URL=http://localhost:8090`）。脚本经网关登录（默认 `admin / admin123`，或使用 `MES_USERNAME` / `MES_PASSWORD`），持真实 JWT 验证：
+
+- **Sim API**：场景列表/创建/校验、仿真运行与 KPI、NDJSON 事件（`?from=0&to=600&stationId=st_10`）、方案对比与快照
+- **M4 编排器**：`scenarios:generate`（2 个变体 + 快照）、运行轨迹查询与审批
+- **M5 点位绑定与实时同步**：绑定 CRUD + 映射试算；向 Kafka `mes-device-data` 写入遥测并断言经网关的 `/api/ws/dashboard` 收到 `twin.point.update`
+- **M5 InfluxDB 节拍校准**：为 `st_20` 写入 40 条 `station_cycle_time` 样本，调用 `fit`，审批并 `apply` 建议的 `normal` 分布，再确认仿真方案中 `st_20.process.cycleTime` 已改变
+- **M6 方案下发**：创建 → 干跑 → 审批 → 下发 → 回滚（未运行 .NET 设备网关时每条命令记录为 `FAILED`、批次最终 `FAILED`，不会 500）以及白名单 CRUD
+- **M6 异常分级**：内置规则列表、规则 CRUD、按 `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` 评估、升级/解决、降级设备列表与持久化检查
+
+```bash
+py -3 scripts/verify-live-mes.py
+py -3 scripts/verify-live-mes.py --base-url http://localhost:9090 --skip-ws
+MES_PASSWORD='<管理员密码>' py -3 scripts/verify-live-mes.py
+```
+
+需要 Python 3.10+ 及 `httpx`；WebSocket 检查另需 `websocket-client`，Kafka 生产端需要 `PATH` 中存在 `docker`（`--skip-ws` 可跳过实时检查）。InfluxDB 配置从环境变量或仓库根目录 `.env` 读取 `INFLUXDB_URL` / `INFLUXDB_TOKEN` / `INFLUXDB_ORG` / `INFLUXDB_BUCKET`。每项检查打印 `[PASS]` / `[FAIL]` / `[SKIP]`，失败时退出码非 0。注意：脚本会向 `mes_db` 追加下发批次、异常工单与审计日志，并更新运行中 sim 数据目录里 `scn_inspection_line` 的 `st_20` 节拍分布；脚本自己创建的绑定、白名单条目与测试规则会在结束时删除。
+
 ---
 
 ## demo-reset.mjs

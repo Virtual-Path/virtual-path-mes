@@ -108,13 +108,13 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose
 
 ### 3.5 初始化数据库
 
-**全新部署**：只需导入 `sql/init.sql`（已含全部 39 张表的最新结构，含 device_type 等所有修复）：
+**全新部署**：只需导入 `sql/init.sql`（已含全部 45 张表的最新结构，含 device_type 等所有修复及 M5/M6 新表）：
 
 ```bash
 docker exec -i mes-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 mes_db' < sql/init.sql
 ```
 
-**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V27，幂等可重复执行；全新安装只导 init.sql）：
+**已有部署升级**：按版本号自然顺序执行 `sql/V*.sql` 迁移（V2~V29，幂等可重复执行；全新安装只导 init.sql）：
 
 ```bash
 # 示例：仅执行 V14（其余 V*.sql 同理，按版本号升序）
@@ -365,8 +365,8 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 
 ## 11. 数据库迁移说明
 
-- `sql/init.sql`：全量最新 schema（39 张表），**全新部署只导这一个**
-- `sql/V2__*.sql` ~ `sql/V27__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
+- `sql/init.sql`：全量最新 schema（45 张表），**全新部署只导这一个**
+- `sql/V2__*.sql` ~ `sql/V29__*.sql`：历史增量迁移，已有部署按版本号自然顺序补执行（脚本幂等，可重复执行）
 - `V21__security_hardening.sql` 新增 `sys_user.token_version`（缺少 `tokenVersion` 的旧 Token 会被拒绝，升级后所有现有会话需重新登录），并补齐 `basic:view` / `inventory:view` 读权限及内置角色分配
 - `V23__api_tokens.sql` 创建 `sys_api_token` 表支持限定范围的集成令牌（哈希存储、scopes、过期与吊销），不预置任何默认令牌
 - 全新部署可直接运行 `npm run dev:db -- migrate` 校验迁移幂等性；`npm run dev:db -- init --yes` 会重建业务表（慎用）
@@ -385,14 +385,16 @@ docker exec mes-mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default
 | AI 提供商 | `LLM_PROVIDER`、`OPENAI_BASE_URL`、`OPENAI_API_KEY`、`OPENAI_MODEL`、`OLLAMA_BASE_URL`、`OLLAMA_MODEL` | 详见 [AI_OPERATIONS.zh-CN.md](AI_OPERATIONS.zh-CN.md)；密钥通过 `.env` 或 Docker Secret 注入 |
 | 可观测性 | `OTEL_EXPORTER_OTLP_ENDPOINT`、`OTEL_SERVICE_NAME`、`MANAGEMENT_TRACING_SAMPLING_PROBABILITY` | 抓取 Java `/actuator/prometheus` 与 AI `/metrics`；观测栈位于 `infra/observability/`（详见 [OBSERVABILITY.zh-CN.md](OBSERVABILITY.zh-CN.md)） |
 
-### 数据库迁移 V24-V27
+### 数据库迁移 V24-V29
 
 - `V24__audit_log.sql`：只追加的 `sys_audit_log` 表。
 - `V25__outbox_webhooks.sql`：`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`。
 - `V26__user_permissions.sql`：`sys_user_permission` 按用户 ALLOW / DENY 权限覆盖。
 - `V27__maintenance_proposals.sql`：`ai_maintenance_proposal`。
+- `V28__twin_point_binding.sql`：`twin_point_binding`（M5，PLC / 遥测点位 → 3D 孪生模型属性绑定）。
+- `V29__dispatch_exceptions.sql`：`dispatch_batch`、`dispatch_command`、`dispatch_whitelist`、`exception_rule`、`exception_case`，并预置演示白名单（演示设备 + 随仓库提供的参考场景 ID）与 4 条演示异常规则（M6；已合并进 `init.sql`）。
 
-全部迁移幂等，`init.sql` 已同步为相同的 39 张表结构。清洁演示环境可执行 `npm run demo:reset`（优先通过 Docker `mes-mysql`，否则使用本地 `mysql` 客户端重建 `mes_db` 并导入 `sql/init.sql`；默认账号 admin / admin123）。
+全部迁移幂等，`init.sql` 已同步为相同的 45 张表结构。清洁演示环境可执行 `npm run demo:reset`（优先通过 Docker `mes-mysql`，否则使用本地 `mysql` 客户端重建 `mes_db` 并导入 `sql/init.sql`；默认账号 admin / admin123）。
 
 ### 高可用与 Helm
 

@@ -100,6 +100,7 @@ scripts/*
 !scripts/check-docs.mjs
 !scripts/device-simulator.py
 !scripts/e2e_sim_orchestrator.py
+!scripts/verify-live-mes.py
 mqtt-broker.js
 *.exe
 *.pdb

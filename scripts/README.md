@@ -81,6 +81,25 @@ Prints `[PASS]` / `[FAIL]` per check, exits non-zero on failure, and always term
 
 *Last updated: 2026-12-25*
 
+## verify-live-mes.py
+
+Live full-stack verification of the `gateway → services → infrastructure` chain. Unlike `e2e_sim_orchestrator.py` (which needs no Docker), this script assumes the **infrastructure containers are running** (`mes-mysql`, `mes-redis`, `mes-influxdb`, `mes-kafka`; EMQX is not required) and the application stack is already up: `virtual-path-sim` (:8090), `mes-auth` (:8081), `mes-dashboard` (:8085), `mes-gateway` (:9090) and `mes-ai-service` (:8087, `LLM_PROVIDER=mock`, `SIM_SERVICE_URL=http://localhost:8090`). It logs in through the gateway (`admin / admin123` by default, or `MES_USERNAME` / `MES_PASSWORD`), then verifies with a real JWT:
+
+- **Sim API**: scenario list / create / validate, sim-runs + KPIs, NDJSON events (`?from=0&to=600&stationId=st_10`), comparisons and snapshots
+- **M4 orchestrator**: `scenarios:generate` (2 variants + snapshot), run trace lookup and approval
+- **M5 bindings & realtime sync**: binding CRUD + mapping dry-run; produces a telemetry message to Kafka `mes-device-data` and asserts a `twin.point.update` arrives on `/api/ws/dashboard` through the gateway
+- **M5 InfluxDB calibration**: writes 40 `station_cycle_time` samples for `st_20`, calls `fit`, applies the approved `normal` distribution and confirms `st_20.process.cycleTime` changed in the sim scenario
+- **M6 dispatch**: create → dry-run → approve → dispatch → rollback (with the .NET device gateway absent, every command is recorded as `FAILED` and the batch ends `FAILED`, never a 500) plus whitelist CRUD
+- **M6 exception grading**: seeded rules, rule CRUD, evaluate `AUTO_RESOLVE` / `DEGRADE` / `MANUAL`, escalate/resolve, degraded list and persistence checks
+
+```bash
+py -3 scripts/verify-live-mes.py
+py -3 scripts/verify-live-mes.py --base-url http://localhost:9090 --skip-ws
+MES_PASSWORD='<admin password>' py -3 scripts/verify-live-mes.py
+```
+
+Requires Python 3.10+ with `httpx`, plus `websocket-client` for the WebSocket check and `docker` on `PATH` for the Kafka producer (`--skip-ws` skips the realtime check). InfluxDB settings are read from `INFLUXDB_URL` / `INFLUXDB_TOKEN` / `INFLUXDB_ORG` / `INFLUXDB_BUCKET` (environment or repo-root `.env`). Prints `[PASS]` / `[FAIL]` / `[SKIP]` per check and exits non-zero on failure. Note: it appends dispatch batches, exception cases and audit rows to `mes_db`, and updates the `scn_inspection_line` `st_20` cycle-time distribution in the running sim data directory; bindings, whitelist entries and test rules it creates are deleted afterwards.
+
 ---
 
 ## demo-reset.mjs

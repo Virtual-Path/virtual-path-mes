@@ -747,7 +747,7 @@ BOM 明细行，关联物料主数据。
 | migration | varchar(100) | 迁移标识（如 `V10_1`） | PK |
 | applied_at | datetime | 执行时间 | DEFAULT CURRENT_TIMESTAMP |
 
-**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` / `V28` 记录，使全新安装与旧库升级最终都包含相同的 40 张表。
+**说明**：升级路径由 `V10_1` / `V19` 创建；`sql/init.sql` 也包含该表并预置 `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` / `V28` / `V29` 记录，使全新安装与旧库升级最终都包含相同的 45 张表。
 
 ---
 
@@ -976,6 +976,121 @@ BOM 明细行，关联物料主数据。
 **索引**: `uk_twin_binding_point` (device_id, point_key, model_instance_id, property)、`idx_twin_binding_device` (device_id, enabled)、`idx_twin_binding_model` (model_instance_id)、`idx_twin_binding_property` (property)
 
 **说明**：应用层校验与列约束一致（设备 ID / 点位键 / 模型实例 / 属性命名规则、mapping 字段与取值范围）；CRUD 变更会递增运行时快照版本号，下一条 Kafka 遥测到达时重新加载启用中的绑定。
+
+---
+
+### 41. 参数下发批次表 dispatch_batch
+
+由 Scenario v1 文档派生的参数下发批次（M6）：记录生命周期状态（`DRAFT` / `DRY_RUN` / `APPROVED` / `DISPATCHING` / `COMPLETED` / `FAILED` / `ROLLED_BACK`）、审批人与只追加事件日志；由 `V29__dispatch_exceptions.sql` 新增并已合并进 `sql/init.sql`。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键 ID | PK, AUTO_INCREMENT |
+| scenario_id | varchar(128) | 来源方案 ID | |
+| scenario_json | longtext | 用于生成命令的 Scenario v1 文档快照 | |
+| snapshot_id | varchar(128) | 可选仿真快照 ID | |
+| version | int | 批次版本（按方案递增） | NOT NULL, DEFAULT 1 |
+| status | varchar(20) | `DRAFT` / `DRY_RUN` / `APPROVED` / `DISPATCHING` / `COMPLETED` / `FAILED` / `ROLLED_BACK` | NOT NULL, DEFAULT 'DRAFT' |
+| created_by | varchar(100) | 创建人 | |
+| approved_by | varchar(100) | 审批人（`X-Approved-By` 或已认证用户） | |
+| note | varchar(500) | 备注 | |
+| events_json | longtext | 只追加的 JSON 事件数组（状态迁移 / 审计） | |
+| created_at | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `idx_dispatch_batch_status` (status, created_at)、`idx_dispatch_batch_scenario` (scenario_id)
+
+---
+
+### 42. 参数下发命令表 dispatch_command
+
+批次下每条可写设备点位一行；记录发送 / 回执 / 回读 / 错误状态，是回滚的最小单元（M6）；由 `V29__dispatch_exceptions.sql` 新增并已合并进 `sql/init.sql`。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键 ID | PK, AUTO_INCREMENT |
+| batch_id | bigint | 所属 `dispatch_batch.id` | NOT NULL |
+| device_id | varchar(64) | 目标设备 ID | NOT NULL |
+| address | varchar(64) | 设备点位地址（如 `holding:40001`） | NOT NULL |
+| data_type | varchar(20) | `UInt16` / `Int16` / `UInt32` / `Int32` / `Float32` / `Boolean` | NOT NULL, DEFAULT 'UInt16' |
+| value_text | varchar(100) | 解析后的目标值（文本） | NOT NULL |
+| previous_value_text | varchar(100) | 下发前原值（用于回滚；NULL 表示按类型默认值） | |
+| status | varchar(20) | `PENDING` / `SENT` / `ACKED` / `FAILED` / `ROLLED_BACK` | NOT NULL, DEFAULT 'PENDING' |
+| idempotency_key | varchar(160) | 发往设备网关的唯一幂等键（`dsp-<batchId>-<seq>`，回滚带 `-rb` 后缀） | NOT NULL, UNIQUE |
+| sent_at | datetime | 发往设备网关的时间 | |
+| acked_at | datetime | 设备网关确认时间 | |
+| readback_value | varchar(100) | 写入后从设备回读的值 | |
+| error_message | varchar(500) | 网关 / 设备错误信息 | |
+| created_at | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `uk_dispatch_command_idem` (idempotency_key)、`idx_dispatch_command_batch` (batch_id, id)、`idx_dispatch_command_device` (device_id, address)
+
+---
+
+### 43. 下发白名单表 dispatch_whitelist
+
+创建与干跑下发批次时校验的可写点位白名单（M6）；由 `V29__dispatch_exceptions.sql` 新增并已合并进 `sql/init.sql`。演示种子：`line-mes-01`、`PLC-01` 的启用行（`holding:*` / `coil:*`，以及 `PLC-01` 的 `holding:400*` UInt16），以及随仓库提供的参考场景 ID `scn_inspection_line`、`scn_machining_cell` 的 `holding:*` 行。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键 ID | PK, AUTO_INCREMENT |
+| device_id | varchar(64) | 适用设备 ID | NOT NULL |
+| address_pattern | varchar(100) | 精确地址或以 `*` 结尾的前缀（如 `holding:40001`、`holding:400*`、`holding:*`） | NOT NULL |
+| data_type | varchar(20) | 允许的数据类型，`*` 表示任意 | NOT NULL, DEFAULT '*' |
+| enabled | tinyint(1) | 1 启用 / 0 禁用 | NOT NULL, DEFAULT 1 |
+| remark | varchar(255) | 备注 | |
+| created_at | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `uk_dispatch_whitelist_device_pattern` (device_id, address_pattern)
+
+---
+
+### 44. 异常分级规则表 exception_rule
+
+按优先级排序的异常分级规则（M6）：用扁平谓词 DSL 条件匹配事实，映射到 `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` 级别及动作开关；由 `V29__dispatch_exceptions.sql` 新增并已合并进 `sql/init.sql`。预置 4 条演示规则（id 1–4：严重设备告警自动处置、设备故障降级运行、质量不良率超阈值降级、订单延期人工介入）。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键 ID | PK, AUTO_INCREMENT |
+| name | varchar(200) | 规则名称 | NOT NULL |
+| priority | int | 数值越大优先级越高（相同则 id 小者优先） | NOT NULL, DEFAULT 100 |
+| enabled | tinyint(1) | 1 启用 / 0 禁用 | NOT NULL, DEFAULT 1 |
+| condition_json | text | 谓词 DSL 条件（JSON 对象） | NOT NULL |
+| level | varchar(20) | `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` | NOT NULL, DEFAULT 'MANUAL' |
+| action_config | text | 动作开关 JSON，如 `{"notify":true,"markDegraded":true,"createMaintenanceProposal":false}` | |
+| created_at | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `idx_exception_rule_enabled_priority` (enabled, priority)
+
+---
+
+### 45. 异常工单表 exception_case
+
+一条已评估的异常工单（M6）：来源、事实、命中规则、分级级别 / 执行动作、状态、AI 建议与处理信息；由 `V29__dispatch_exceptions.sql` 新增并已合并进 `sql/init.sql`。
+
+| 字段 | 类型 | 说明 | 约束 |
+|-----|------|------|------|
+| id | bigint | 主键 ID | PK, AUTO_INCREMENT |
+| source_type | varchar(20) | `ALARM` / `QUALITY` / `DEVICE` / `MANUAL` | NOT NULL |
+| source_id | varchar(128) | 来源实体 ID（告警 ID、工单 ID 等） | |
+| device_id | varchar(64) | 关联设备 ID | |
+| title | varchar(255) | 工单标题 | NOT NULL |
+| detail | varchar(1000) | 工单详情 | |
+| facts_json | text | 用于规则评估的事实（JSON 对象） | |
+| rule_id | bigint | 命中的 `exception_rule.id`（NULL 表示默认兜底 MANUAL） | |
+| level | varchar(20) | `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` | NOT NULL |
+| action | varchar(20) | 执行动作（`AUTO_RESOLVE` / `DEGRADE` / `MANUAL`） | NOT NULL |
+| status | varchar(20) | `OPEN` / `AUTO_RESOLVED` / `DEGRADED` / `ESCALATED` / `RESOLVED` | NOT NULL, DEFAULT 'OPEN' |
+| ai_suggestion | text | AI / 规则生成的处置建议 | |
+| handled_by | varchar(100) | 处理人（`system` 或用户） | |
+| handled_at | datetime | 处理时间 | |
+| created_at | datetime | 创建时间 | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | 更新时间 | ON UPDATE CURRENT_TIMESTAMP |
+
+**索引**: `idx_exception_case_status` (status, created_at)、`idx_exception_case_level` (level)、`idx_exception_case_device` (device_id)
 
 ---
 
@@ -1282,7 +1397,7 @@ erDiagram
 
 ### 表记录数统计
 
-全新导入 `sql/init.sql` 后（40 张表）：
+全新导入 `sql/init.sql` 后（45 张表）：
 
 | 表名 | 记录数 |
 |-----|-------|
@@ -1295,6 +1410,11 @@ erDiagram
 | dash_device_status | 12 |
 | dash_oee_data | 15 |
 | dash_production_stats | 14 |
+| dispatch_batch | 0 |
+| dispatch_command | 0 |
+| dispatch_whitelist | 7 |
+| exception_case | 0 |
+| exception_rule | 4 |
 | inventory | 11 |
 | inventory_transaction | 8 |
 | material | 11 |
@@ -1307,7 +1427,7 @@ erDiagram
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 10 |
+| schema_migration_marker | 11 |
 | ai_maintenance_proposal | 0 |
 | sys_api_token | 0 |
 | sys_audit_log | 0 |
@@ -1354,15 +1474,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## 示例种子数据
 
-`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历与 2 个班次。`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission`、`ai_maintenance_proposal` 与 `twin_point_binding` 初始为空（不预置 API 令牌与 Webhook 订阅）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
+`sql/init.sql` 自带可直接运行的演示数据：5 个用户（`admin / admin123`）、30 条权限码、5 个内置角色的 71 条角色权限分配、8 个工单、12 条报工记录、6 个工艺模板、10 个工艺参数、17 条工序步骤、4 个工位 / 2 条生产线、1 个 BOM 及 5 条明细、11 个物料、11 条库存、8 条库存流水、12 条设备状态、15 条 OEE 数据、14 条生产统计、10 条质检记录、4 条追溯记录、60 天工作日历、2 个班次、7 条下发白名单（演示设备与随仓库提供的参考场景 ID）与 4 条异常分级规则。`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission`、`ai_maintenance_proposal`、`twin_point_binding`、`dispatch_batch`、`dispatch_command` 与 `exception_case` 初始为空（不预置 API 令牌与 Webhook 订阅）；工单可在创建时或 `CREATED` 状态下关联产品物料与 BOM。具体记录可通过上方常用查询查看或直接查阅 `sql/init.sql`。
 
 ---
 
 ## 版本历史
 
-> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V28`。
-> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记；V24/V25/V26/V27/V28 使用 `CREATE TABLE IF NOT EXISTS` 创建 `sys_audit_log`、Outbox/Webhook 表、`sys_user_permission`、`ai_maintenance_proposal` 与 `twin_point_binding` 并写入标记，**全部脚本可安全重复执行**。
-> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌；V24 新增 `sys_audit_log`；V25 新增 Outbox 与 Webhook 表；V26 新增用户权限覆盖表；V27 新增预测性维护建议表；V28 新增 `twin_point_binding` 支持 PLC/遥测点位 → 3D 孪生模型属性绑定。
+> **执行方式**：全新库先执行 `sql/init.sql`（全量最新 schema + 种子数据），旧库升级按 `V*.sql` 版本号升序执行 `V2 ~ V29`。
+> **幂等性**：V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 使用存储过程或存在性判断（列/索引存在即跳过），V6/V7/V8 使用 `CREATE TABLE IF NOT EXISTS` / 去重插入；V19 条件新增 `bom_item.update_time`、规范旧物料类型并同步状态/字段注释；V20 条件新增工单产品/BOM 关联列与索引并创建 `wo_material_issue`；V21 条件新增 `sys_user.token_version`，并补齐 `basic:view` / `inventory:view` 权限及角色分配；V22 条件新增 `dash_device_status.protocol`；V23 对 `sys_api_token` 使用 `CREATE TABLE IF NOT EXISTS` 并以 `INSERT IGNORE` 写入标记；V24/V25/V26/V27/V28/V29 使用 `CREATE TABLE IF NOT EXISTS` 创建 `sys_audit_log`、Outbox/Webhook 表、`sys_user_permission`、`ai_maintenance_proposal`、`twin_point_binding`、`dispatch_batch`、`dispatch_command`、`dispatch_whitelist`、`exception_rule` 与 `exception_case` 并写入标记/种子，**全部脚本可安全重复执行**。
+> **注意**：V9 已移除"统一重置所有用户密码为 admin123"的破坏性语句；V18 新增的 `wo_work_report.audit_*` 字段默认将历史报工视为 `APPROVED`；V19 统一 `material_type` 编码（`RAW/SEMI/FINISHED/SUPPLY`）、补齐 `bom_item.update_time`，并使状态注释与后端校验规则一致；V20 将工单关联到产品物料与 BOM，并新增 `wo_material_issue` 及完工成品入库标记；V21 新增 `sys_user.token_version` 实现旧 Token 立即吊销，并新增 `basic:view` / `inventory:view` 读权限；V22 新增 `dash_device_status.protocol`；V23 新增 `sys_api_token` 支持限定范围的集成令牌；V24 新增 `sys_audit_log`；V25 新增 Outbox 与 Webhook 表；V26 新增用户权限覆盖表；V27 新增预测性维护建议表；V28 新增 `twin_point_binding` 支持 PLC/遥测点位 → 3D 孪生模型属性绑定；V29 新增参数下发（`dispatch_batch`、`dispatch_command`、`dispatch_whitelist` 及演示白名单种子）与异常分级（`exception_rule` 含 4 条演示规则、`exception_case`）。
 
 | 版本 | 日期 | 说明 |
 |-----|------|------|
@@ -1397,6 +1517,7 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V26 | 2026-12-24 | 创建 `sys_user_permission` 支持按用户 ALLOW / DENY 权限覆盖（幂等） |
 | V27 | 2026-12-24 | 创建 `ai_maintenance_proposal` 支持预测性维护审批流程（幂等） |
 | V28 | 2026-12-25 | 创建 `twin_point_binding` 支持 PLC / 遥测点位 → 3D 孪生模型属性绑定与映射配置（M5，幂等） |
+| V29 | 2026-12-25 | 创建 `dispatch_batch`、`dispatch_command`、`dispatch_whitelist`、`exception_rule` 与 `exception_case`；以 `INSERT IGNORE` 预置演示白名单（演示设备 + 随仓库提供的参考场景 ID）与 4 条演示异常规则（M6，幂等；已合并进 `sql/init.sql`） |
 
 ---
 

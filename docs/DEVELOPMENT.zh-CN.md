@@ -334,7 +334,7 @@ npm run dev
 | dash_production_stats | 生产统计 |
 | dash_oee_data | OEE数据 |
 
-> 全部 39 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
+> 全部 45 张表的完整结构、索引与迁移历史见 [DATABASE.zh-CN.md](DATABASE.zh-CN.md)。
 
 ---
 

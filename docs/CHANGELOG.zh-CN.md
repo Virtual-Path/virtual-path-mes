@@ -24,7 +24,7 @@ Virtual Path MES - 虚拟路径MES系统
 - **开发者平台（#77）**：网关统一 OpenAPI 聚合（`GET /api/openapi`）与 API 文档页面；Helm Chart（`deploy/helm/virtual-path-mes`）与高可用参考（`docs/HA_DEPLOYMENT.md`）；`npm run demo:reset` 演示数据重置脚本；示例协议适配器项目/模板与测试；引入轻量 Vue `createApp` 挂载辅助函数扩展前端组件测试（BarcodeScanner/OperatorView）；GitHub Release 发布工作流与贡献者说明
 - **企业身份与可观测性（#75）**：`mes-auth` 通用 OIDC 授权码登录（Redis state 校验、自动创建 USER 账号、前端 SSO 按钮与回调页面，`docs/SSO_OIDC.md`）；按用户 ALLOW/DENY 权限覆盖（`sys_user_permission`、`V26__user_permissions.sql`、管理员界面）；Prometheus 指标（`/actuator/prometheus`、AI `/metrics`）、Micrometer OpenTelemetry 链路桥接、观测 Compose 栈（Collector/Prometheus/Grafana 预置）与总览仪表盘（`docs/OBSERVABILITY.md`）
 - **AI 运营（#76）**：可插拔 LLM 提供商（智谱AI、OpenAI 兼容、Ollama/vLLM、mock）与输入护栏；可配置 MAD/z-score 异常检测与线性 RUL 接口；预测性维护建议 → 审批 → 自动创建维护工单流程（`ai_maintenance_proposal`、`V27__maintenance_proposals.sql`、`/maintenance` 界面）；知识库管理界面与分块摄入/持久化（`/knowledge-base`）；AI 请求/Token/延迟/护栏指标；评估工具（`mes-ai-service/evals/run_eval.py`）与数据集/测试；双语 `docs/AI_OPERATIONS.md`
-- **数据库与测试**：MySQL 8.0 上验证全新与升级路径 schema 一致（39 张表、513 列、142 个索引；标记 V10_1/V20/V21/V22/V23/V24/V25/V26/V27）；后端 Maven、AI/契约 pytest、.NET 网关（32 项）与前端组件测试/构建全部通过
+- **数据库与测试**：MySQL 8.0.33 上验证全新与升级路径 schema 一致（45 张表、585 列、172 个索引列 = 137 个独立索引；标记 V10_1/V20/V21/V22/V23/V24/V25/V26/V27/V28/V29；`V29__dispatch_exceptions.sql` 已连同演示白名单/异常规则种子合并进 `sql/init.sql`）；后端 Maven、AI/契约 pytest、.NET 网关（32 项）与前端组件测试/构建全部通过。经网关的全链路实跑验证（`scripts/verify-live-mes.py`：sim API、AI 编排器、M5 绑定/InfluxDB 校准/WebSocket 实时同步、M6 下发/异常分级）在 Docker MySQL/Redis/InfluxDB/Kafka 上全部通过
 
 ### 设备连接层
 

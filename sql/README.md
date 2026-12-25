@@ -44,7 +44,7 @@
 ### Fresh Installation
 
 ```bash
-# For a fresh deployment import only this file — it already contains the final structure of all 40 tables
+# For a fresh deployment import only this file — it already contains the final structure of all 45 tables
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
@@ -101,8 +101,8 @@ done
 
 ## Schema Consistency Guarantee
 
-`init.sql` is maintained in sync with the migration chain and was verified on MySQL 8.0.33: a fresh import of `init.sql` and the upgrade path "previous `init.sql` + `V2 ~ V27`" produce identical structures, columns and indexes (`information_schema.COLUMNS` / `STATISTICS` / `TABLES`) across 39 tables (513 columns, 142 indexes), including `sys_user.settings`, `sys_user.token_version`, `dash_alarm_event.level`, `dash_device_status.protocol`, `wo_work_report.audit_*`, `bom_item.update_time`, `wo_work_order.product_id` / `bom_id` / `finished_stock_posted`, `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission`, `ai_maintenance_proposal` and `schema_migration_marker`.
-`V28__twin_point_binding.sql` (M5) adds `twin_point_binding` and is already folded into `init.sql` (40 tables). `V29__dispatch_exceptions.sql` (M6) delivers `dispatch_batch`, `dispatch_command`, `dispatch_whitelist`, `exception_rule` and `exception_case` (45 tables in total) as an idempotent migration; fold it into the next `init.sql` snapshot and re-run the two-path `information_schema` comparison when MySQL 8.0.33 is available.
+`init.sql` is maintained in sync with the migration chain and was verified on MySQL 8.0.33: a fresh import of `init.sql` and the upgrade path "previous `init.sql` + `V2 ~ V29`" produce identical structures, columns and indexes (`information_schema.COLUMNS` / `STATISTICS` / `TABLES`) across all 45 tables (585 columns, 172 index columns = 137 distinct indexes), including `sys_user.settings`, `sys_user.token_version`, `dash_alarm_event.level`, `dash_device_status.protocol`, `wo_work_report.audit_*`, `bom_item.update_time`, `wo_work_order.product_id` / `bom_id` / `finished_stock_posted`, `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission`, `ai_maintenance_proposal`, `twin_point_binding` (V28, M5) and `dispatch_batch` / `dispatch_command` / `dispatch_whitelist` / `exception_rule` / `exception_case` (V29, M6) plus `schema_migration_marker`.
+`V28__twin_point_binding.sql` (M5) and `V29__dispatch_exceptions.sql` (M6) are both folded into `init.sql`, including the V29 demo whitelist rows, the four demo exception rules and the `V28` / `V29` migration marker rows.
 For local development you can also directly run `npm run dev:db -- migrate` (natural version-number sorting, idempotent) or `npm run dev` (a fresh database automatically executes `init.sql` + all migrations).
 
 Correct workflow when modifying table structures:

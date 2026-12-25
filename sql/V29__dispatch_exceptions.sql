@@ -73,13 +73,17 @@ CREATE TABLE IF NOT EXISTS `dispatch_whitelist` (
     UNIQUE KEY `uk_dispatch_whitelist_device_pattern` (`device_id`, `address_pattern`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Writable point whitelist for parameter dispatch';
 
--- Demo whitelist rows so the scenario demo device (line-mes-01) and PLC-01 work out of the box.
+-- Demo whitelist rows so the scenario demo devices (line-mes-01, PLC-01) and the shipped
+-- reference scenarios (whose scenarioId is the default device fallback when a station has no
+-- `device:<id>` tag and metadata.deviceId is absent) work out of the box.
 INSERT IGNORE INTO `dispatch_whitelist` (`device_id`, `address_pattern`, `data_type`, `enabled`, `remark`) VALUES
     ('line-mes-01', 'holding:*', '*', 1, 'Demo: allow all holding registers on the MES demo line device'),
     ('line-mes-01', 'coil:*', '*', 1, 'Demo: allow all coils on the MES demo line device'),
     ('PLC-01', 'holding:*', '*', 1, 'Demo: allow all holding registers on PLC-01'),
     ('PLC-01', 'coil:*', '*', 1, 'Demo: allow all coils on PLC-01'),
-    ('PLC-01', 'holding:400*', 'UInt16', 1, 'Demo: prefix whitelist for 400xx holding registers');
+    ('PLC-01', 'holding:400*', 'UInt16', 1, 'Demo: prefix whitelist for 400xx holding registers'),
+    ('scn_inspection_line', 'holding:*', '*', 1, 'Demo: allow holding registers for the inspection line reference scenario'),
+    ('scn_machining_cell', 'holding:*', '*', 1, 'Demo: allow holding registers for the machining cell reference scenario');
 
 -- -----------------------------------------------------
 -- 4. Exception grading rules

@@ -44,7 +44,7 @@
 ### 全新安装
 
 ```bash
-# 全新部署只导这一个文件——它已包含全部 40 张表的最终结构
+# 全新部署只导这一个文件——它已包含全部 45 张表的最终结构
 mysql -uroot -p --default-character-set=utf8mb4 mes_db < sql/init.sql
 ```
 
@@ -106,8 +106,8 @@ done
 
 ## schema 一致性保证
 
-`init.sql` 与迁移链保持同步，已在 MySQL 8.0.33 上验证：全新导入 `init.sql` 与「旧版 `init.sql` + `V2 ~ V27` 升级链」两条路径最终的表结构、列定义与索引（`information_schema.COLUMNS` / `STATISTICS` / `TABLES`）在全部 39 张表（513 列、142 个索引）上完全一致（含 `sys_user.settings`、`sys_user.token_version`、`dash_alarm_event.level`、`dash_device_status.protocol`、`wo_work_report.audit_*`、`bom_item.update_time`、`wo_work_order.product_id` / `bom_id` / `finished_stock_posted`、`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission`、`ai_maintenance_proposal` 与 `schema_migration_marker`）。
-`V28__twin_point_binding.sql`（M5）新增 `twin_point_binding`，并已合并进 `init.sql`（40 张表）；`V29__dispatch_exceptions.sql`（M6）以幂等迁移提供 `dispatch_batch`、`dispatch_command`、`dispatch_whitelist`、`exception_rule`、`exception_case`（合计 45 张表），下次刷新 `init.sql` 快照时再合并，并在 MySQL 8.0.33 可用时重跑两条路径的 `information_schema` 对比。
+`init.sql` 与迁移链保持同步，已在 MySQL 8.0.33 上验证：全新导入 `init.sql` 与「旧版 `init.sql` + `V2 ~ V29` 升级链」两条路径最终的表结构、列定义与索引（`information_schema.COLUMNS` / `STATISTICS` / `TABLES`）在全部 45 张表（585 列、172 个索引列 = 137 个独立索引）上完全一致（含 `sys_user.settings`、`sys_user.token_version`、`dash_alarm_event.level`、`dash_device_status.protocol`、`wo_work_report.audit_*`、`bom_item.update_time`、`wo_work_order.product_id` / `bom_id` / `finished_stock_posted`、`wo_material_issue`、`sys_api_token`、`sys_audit_log`、`sys_outbox_event`、`sys_webhook_subscription`、`sys_webhook_delivery`、`sys_user_permission`、`ai_maintenance_proposal`、`twin_point_binding`（V28，M5）与 `dispatch_batch` / `dispatch_command` / `dispatch_whitelist` / `exception_rule` / `exception_case`（V29，M6）以及 `schema_migration_marker`）。
+`V28__twin_point_binding.sql`（M5）与 `V29__dispatch_exceptions.sql`（M6）均已合并进 `init.sql`，包含 V29 的演示白名单、4 条演示异常规则以及 `V28` / `V29` 迁移标记行。
 本地开发也可直接执行 `npm run dev:db -- migrate`（按版本号自然排序、幂等）或 `npm run dev`（全新库自动执行 `init.sql` + 全部迁移）。
 
 修改表结构时的正确流程：

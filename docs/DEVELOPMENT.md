@@ -334,7 +334,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | dash_production_stats | Production statistics |
 | dash_oee_data | OEE data |
 
-> The complete schema of all 39 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
+> The complete schema of all 45 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
 
 ---
 

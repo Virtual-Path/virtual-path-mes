@@ -41,7 +41,7 @@
   `40001+20i` = `floor(mean(cycleTime) * 10)`（单位 0.1 秒），`+1` = 换型时间（秒），`+2` = 报废率（万分比，0..10000），`+10` = 产品工艺路线经过该工位的订单数量之和。
   周期时间均值：constant=value，uniform=(min+max)/2，triangular=(min+mode+max)/3，normal=mean，lognormal=exp(mu+sigma²/2)，exponential=mean，empirical=样本均值。
   设备 ID 解析：工位 `tags` 中首个 `device:<id>` → `scenario.metadata.deviceId` → 场景 ID（兜底 `line-mes-01`）。
-- 白名单（`dispatch_whitelist`）：精确地址或尾部通配前缀（`holding:400*`、`holding:*`、`*`），可选数据类型（`*` 表示任意）与启用开关。创建与干跑时都会校验，违规返回 HTTP 400 并列出全部 `设备 地址 (类型)` 组合。
+- 白名单（`dispatch_whitelist`）：精确地址或尾部通配前缀（`holding:400*`、`holding:*`、`*`），可选数据类型（`*` 表示任意）与启用开关。创建与干跑时都会校验，违规返回 HTTP 400 并列出全部 `设备 地址 (类型)` 组合。`V29__dispatch_exceptions.sql` / `init.sql` 预置了 `line-mes-01` 与 `PLC-01` 的 `holding:*` / `coil:*` 演示白名单，以及随仓库提供的参考场景 ID（`scn_inspection_line`、`scn_machining_cell`）的 `holding:*` 白名单——当工位没有 `device:<id>` 标签且场景未设置 `metadata.deviceId` 时，场景 ID 会作为设备 ID 兜底。
 - 状态机：`DRAFT → DRY_RUN → APPROVED → DISPATCHING → COMPLETED | FAILED → ROLLED_BACK`（`ROLLED_BACK` 为终态；允许从 `DRAFT` 直接审批；非法迁移返回 400）。
   审批需要 `X-Approved-By` 请求头或已认证用户；下发仅允许从 `APPROVED` 发起：逐条经可插拔的 `DeviceCommandClient` 调用设备网关 `POST {DEVICE_GATEWAY_URL}/api/commands`，携带确定性幂等键 `dsp-<batchId>-<seq>` 与 `readBack=true`；回读值与目标值按数值/字符串核对，不一致判为失败；全部 `ACKED` 批次才置为 `COMPLETED`，否则 `FAILED`。
   回滚按 `<key>-rb` 幂等键写回原值（未捕获原值时写默认值 `0`）；从未 `ACKED` 的命令直接标记 `ROLLED_BACK` 且不接触设备；回滚部分失败时批次状态保持不变并记录逐条错误，可重试（已回滚命令自动跳过）。
