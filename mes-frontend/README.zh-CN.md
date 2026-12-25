@@ -30,6 +30,7 @@ Vue 3 + TypeScript + Vite 构建的 MES 管理端。
 | `/ai-assistant` | AI 生产助理（Agent 对话） | 内置能力卡片 |
 | `/workorder` | 工单管理 | 交期风险/进度瓶颈/异常排查/产能负荷 |
 | `/planning-board` | 生产调度看板（甘特图 + 拖拽排产） | 产能负荷/冲突检查/交期优化 |
+| `/scenario-workbench` | 方案工作台（方案校验、快照、仿真运行与对比、AI 方案生成） | — |
 | `/process` | 工艺管理 | 参数合理性/配置建议/工序优化 |
 | `/quality` | 质量管理 | 不良趋势/缺陷定位/改善建议 |
 | `/report` | 生产报表 | 报表解读/异常预警/趋势分析 |

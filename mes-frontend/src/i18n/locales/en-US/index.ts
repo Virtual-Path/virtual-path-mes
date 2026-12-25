@@ -24,6 +24,7 @@ import operator from './operator'
 import uiExtras from './uiExtras'
 import apiDocs from './apiDocs'
 import maintenance from './maintenance'
+import scenario from './scenario'
 
 const enUS: Record<string, string> = {
   ...common,
@@ -52,6 +53,7 @@ const enUS: Record<string, string> = {
   ...uiExtras,
   ...apiDocs,
   ...maintenance,
+  ...scenario,
 }
 
 export default enUS

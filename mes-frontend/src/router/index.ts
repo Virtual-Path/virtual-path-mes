@@ -58,6 +58,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'planning:view' }
       },
       {
+        path: 'scenario-workbench',
+        name: 'ScenarioWorkbench',
+        component: () => import('@/views/scenario-workbench/index.vue'),
+        meta: { permission: 'planning:view', title: '方案工作台' }
+      },
+      {
         path: 'process',
         name: 'Process',
         component: () => import('@/views/process/ProcessView.vue'),

@@ -30,6 +30,7 @@ MES management console built with Vue 3 + TypeScript + Vite.
 | `/ai-assistant` | AI Production Assistant (Agent chat) | Built-in capability cards |
 | `/workorder` | Work order management | Delivery risk / progress bottleneck / anomaly troubleshooting / capacity load |
 | `/planning-board` | Production planning board (Gantt chart + drag-and-drop scheduling) | Capacity load / conflict check / delivery optimization |
+| `/scenario-workbench` | Scenario Workbench (scenario validation, snapshots, simulation runs & comparison, AI scenario generation) | — |
 | `/process` | Process management | Parameter reasonableness / configuration suggestions / operation optimization |
 | `/quality` | Quality management | Defect trends / defect localization / improvement suggestions |
 | `/report` | Production reports | Report interpretation / anomaly alerts / trend analysis |
