@@ -284,3 +284,164 @@ def test_run_simulation_times_out_polling_and_flags_result():
     run = client.run_simulation("scn_x", poll_interval=0, timeout=0.0)
     assert run.get("pollTimedOut") is True
     assert run["status"] == "RUNNING"
+
+
+def real_sim_run_record(run_id: str = "run_0123456789abcdef") -> dict:
+    """真实 virtual-path-sim SimRunRecord 形状：kpis 为逐种子列表，aggregate 为标量聚合。"""
+    return {
+        "runId": run_id,
+        "scenarioId": "scn_inspection_line",
+        "status": "COMPLETED",
+        "createdAt": "2026-12-25T14:00:00.000Z",
+        "detail": "standard",
+        "seeds": [101, 102],
+        "kpis": [
+            {
+                "scenarioId": "scn_inspection_line",
+                "seed": 101,
+                "detail": "standard",
+                "horizonSec": 28800.0,
+                "warmupSec": 1800.0,
+                "throughputUnits": 40,
+                "leadTimeAvgSec": 492.6,
+                "leadTimeP95Sec": 905.0,
+                "onTimeRate": 1.0,
+                "ordersCompleted": 1,
+                "ordersOnTime": 1,
+                "scrapUnits": 0,
+                "averageUtilization": 0.02,
+                "maximumUtilization": 0.034,
+                "stations": [{"stationId": "st_10", "utilization": 0.1, "oee": 0.1}],
+                "bottlenecks": [],
+                "warnings": [],
+                "eventCount": 3217,
+            },
+            {
+                "scenarioId": "scn_inspection_line",
+                "seed": 102,
+                "detail": "standard",
+                "horizonSec": 28800.0,
+                "warmupSec": 1800.0,
+                "throughputUnits": 42,
+                "leadTimeAvgSec": 480.0,
+                "leadTimeP95Sec": 880.0,
+                "onTimeRate": 1.0,
+                "ordersCompleted": 1,
+                "ordersOnTime": 1,
+                "scrapUnits": 1,
+                "averageUtilization": 0.021,
+                "maximumUtilization": 0.035,
+                "stations": [{"stationId": "st_10", "utilization": 0.11, "oee": 0.11}],
+                "bottlenecks": [],
+                "warnings": [],
+                "eventCount": 3211,
+            },
+        ],
+        "aggregate": {
+            "seedCount": 2,
+            "throughputUnits": 41.0,
+            "leadTimeAvgSec": 486.3,
+            "leadTimeP95Sec": 892.5,
+            "onTimeRate": 1.0,
+            "ordersCompleted": 1.0,
+            "ordersOnTime": 1.0,
+            "scrapUnits": 0.5,
+            "averageUtilization": 0.0205,
+            "maximumUtilization": 0.0345,
+            "stations": [{"stationId": "st_10", "utilization": 0.105, "oee": 0.105}],
+            "warnings": [],
+        },
+        "eventLogRefs": [
+            {
+                "seed": 101,
+                "events": 3217,
+                "file": "events-101.ndjson",
+                "href": f"/api/v1/sim-runs/{run_id}/events?seed=101",
+            },
+            {
+                "seed": 102,
+                "events": 3211,
+                "file": "events-102.ndjson",
+                "href": f"/api/v1/sim-runs/{run_id}/events?seed=102",
+            },
+        ],
+    }
+
+
+def test_real_sim_run_record_uses_aggregate_as_kpi_bag():
+    record = real_sim_run_record()
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append((request.method, request.url.path))
+        if request.method == "POST" and request.url.path == "/api/v1/sim-runs":
+            return httpx.Response(201, json=record)
+        if request.method == "GET" and request.url.path == f"/api/v1/sim-runs/{record['runId']}":
+            return httpx.Response(200, json=record)
+        return httpx.Response(404, json={"error": "NOT_FOUND", "message": "nope"})
+
+    client = SimClient(base_url="http://sim.test", transport=httpx.MockTransport(handler))
+    run = client.run_simulation("scn_inspection_line", seeds=[101, 102])
+    assert run["runId"] == record["runId"]
+    assert run["status"] == "COMPLETED"
+    # kpis 列表是逐种子明细，不能当成 KPI 字典；编排器使用 aggregate
+    assert run["kpis"] == record["aggregate"]
+    assert run["kpis"]["throughputUnits"] == 41.0
+    assert run["aggregate"]["stations"][0]["oee"] == 0.105
+    # 状态 COMPLETED 且已有聚合 KPI：无需轮询
+    assert calls == [("POST", "/api/v1/sim-runs")]
+
+    fetched = client.get_run(record["runId"])
+    assert fetched["kpis"] == record["aggregate"]
+    assert fetched["seeds"] == [101, 102]
+
+
+def test_get_run_without_aggregate_does_not_treat_per_seed_list_as_kpis():
+    record = {
+        "runId": "run_list_only",
+        "status": "RUNNING",
+        "kpis": [{"scenarioId": "scn_x", "seed": 1, "throughputUnits": 10}],
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=record)
+
+    client = SimClient(base_url="http://sim.test", transport=httpx.MockTransport(handler))
+    run = client.get_run("run_list_only")
+    assert run["kpis"] == {}
+
+
+def test_http_422_scenario_invalid_extracts_nested_validation_violations():
+    payload = {
+        "error": "SCENARIO_INVALID",
+        "message": "Scenario failed deterministic rule validation.",
+        "details": ["ROUTE_UNKNOWN_STATION: Product p_A route references unknown station 'st_missing'."],
+        "validation": {
+            "schemaVersion": "1.0",
+            "scenarioId": "scn_bad",
+            "valid": False,
+            "violations": [
+                {
+                    "code": "ROUTE_UNKNOWN_STATION",
+                    "severity": "error",
+                    "entityIds": ["p_A", "st_missing"],
+                    "message": "Product p_A route references unknown station 'st_missing' at position 1.",
+                    "fixHint": "Use an existing station id in the route of product p_A or add station st_missing to a line.",
+                }
+            ],
+            "summary": {"errors": 1, "warnings": 0, "infos": 0},
+        },
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(422, json=payload)
+
+    client = SimClient(base_url="http://sim.test", transport=httpx.MockTransport(handler))
+    with pytest.raises(SimValidationFailed) as exc:
+        client.create_scenario({"scenarioId": "scn_bad"})
+    assert exc.value.status_code == 422
+    assert exc.value.upstream_status == 422
+    assert [v["code"] for v in exc.value.violations] == ["ROUTE_UNKNOWN_STATION"]
+    assert exc.value.violations[0]["entityIds"] == ["p_A", "st_missing"]
+    assert exc.value.violations[0]["fixHint"].startswith("Use an existing station id")
+    assert exc.value.result is None

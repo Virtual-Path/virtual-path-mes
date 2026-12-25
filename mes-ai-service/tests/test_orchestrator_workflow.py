@@ -2,6 +2,7 @@
 import copy
 import json
 import shutil
+from datetime import datetime
 
 import pytest
 
@@ -697,3 +698,119 @@ def test_orchestrator_handles_patch_rejected_from_llm_and_repairs(tmp_path):
     failed_generation = [s for s in result["steps"] if s["stepName"] == "generate_candidate_1"][0]
     assert failed_generation["ok"] is False
     assert "不允许" in failed_generation["error"]
+
+
+# ---------------------------------------------------------------------------
+# 真实 sim 形状 + 审批
+# ---------------------------------------------------------------------------
+
+
+def test_real_sim_run_shape_scores_from_aggregate_and_compacts_candidate_kpis(tmp_path):
+    def kpi_fn(scenario, seeds):
+        is_variant = "_v2" in str(scenario.get("scenarioId") or "")
+        return {
+            "throughputUnits": 90.0 if is_variant else 80.0,
+            "leadTimeAvgSec": 420.0 if is_variant else 505.0,
+            "onTimeRate": 0.95 if is_variant else 0.92,
+            "scrapUnits": 2.0 if is_variant else 4.0,
+            "averageUtilization": 0.5,
+        }
+
+    fake = FakeSim(kpi_fn=kpi_fn, real_run_shape=True)
+    orchestrator = ScenarioOrchestrator(
+        llm=mock_llm(), sim=fake.make_client(), gate=SchemaGate(), data_dir=tmp_path / "data"
+    )
+    result = orchestrator.orchestrate("提升检测线产能", variants=2, max_rounds=1)
+
+    primary, variant = result["candidates"]
+    assert result["recommendedScenarioId"] == variant["scenarioId"]
+    for candidate in (primary, variant):
+        assert candidate["valid"] is True
+        assert candidate["runId"] and candidate["runId"].startswith("run-")
+        # 候选 KPI 是非空标量聚合；stations/warnings 明细不进候选 KPI 卡片
+        assert candidate["kpis"]["throughputUnits"] in (80.0, 90.0)
+        assert candidate["kpis"]["leadTimeAvgSec"] in (420.0, 505.0)
+        assert "stations" not in candidate["kpis"]
+        assert "warnings" not in candidate["kpis"]
+        assert candidate["score"] > 0
+
+    # OEE 由 fake aggregate 的 stations[].oee 均值 (0.65 + 0.75) / 2 = 0.70 推导；
+    # 报废率由 scrapUnits / (throughputUnits + scrapUnits) 推导。
+    expected_variant = round(
+        100
+        * (
+            0.35 * 1.0
+            + 0.25 * 0.95
+            + 0.20 * 0.70
+            + 0.10 * 1.0
+            + 0.10 * (1.0 - 2.0 / 92.0)
+        ),
+        2,
+    )
+    expected_primary = round(
+        100
+        * (
+            0.35 * (80.0 / 90.0)
+            + 0.25 * 0.92
+            + 0.20 * 0.70
+            + 0.10 * (420.0 / 505.0)
+            + 0.10 * (1.0 - 4.0 / 84.0)
+        ),
+        2,
+    )
+    assert variant["score"] == pytest.approx(expected_variant)
+    assert primary["score"] == pytest.approx(expected_primary)
+    assert variant["rank"] == 1 and primary["rank"] == 2
+    assert result["recommended"]["scenarioId"] == variant["scenarioId"]
+    assert result["recommended"]["kpis"] == variant["kpis"]
+    assert all(step["ok"] for step in result["steps"])
+
+
+def test_approve_run_persists_approval_fields_and_is_idempotent(tmp_path):
+    orchestrator, _fake = make_orchestrator(tmp_path)
+    result = orchestrator.orchestrate("审批测试", variants=1, max_rounds=1)
+    run_id = result["runId"]
+
+    assert result["approved"] is False
+    assert result["approvedAt"] is None and result["approvedBy"] is None
+    trace_path = orchestrator.store.trace_path(run_id)
+    persisted_before = json.loads(trace_path.read_text(encoding="utf-8"))
+    assert persisted_before["approved"] is False
+
+    summary = orchestrator.approve_run(run_id, "alice")
+    assert summary["runId"] == run_id
+    assert summary["approved"] is True
+    assert summary["approvedBy"] == "alice"
+    assert summary["approvedAt"].endswith("Z")
+    datetime.strptime(summary["approvedAt"], "%Y-%m-%dT%H:%M:%SZ")
+
+    persisted = json.loads(trace_path.read_text(encoding="utf-8"))
+    assert persisted["approved"] is True
+    assert persisted["approvedBy"] == "alice"
+    assert persisted["approvedAt"] == summary["approvedAt"]
+    # 轨迹其余内容保持完整
+    assert persisted["candidates"] == result["candidates"]
+    assert persisted["steps"] == result["steps"]
+
+    record = orchestrator.get_run(run_id)
+    assert record["approved"] is True and record["approvedBy"] == "alice"
+    listed = orchestrator.list_runs()
+    assert listed[0]["approved"] is True and listed[0]["approvedAt"] == summary["approvedAt"]
+
+    # 幂等：重复审批保留首次审批人与时间
+    again = orchestrator.approve_run(run_id, "bob")
+    assert again["approvedBy"] == "alice"
+    assert again["approvedAt"] == summary["approvedAt"]
+
+    # 新实例仅从磁盘读取时也能看到审批状态
+    reloaded, _fake_b = make_orchestrator(tmp_path)
+    assert reloaded.get_run(run_id)["approvedBy"] == "alice"
+
+    # 未知 / 非法 runId
+    assert orchestrator.approve_run("orch-missing", "alice") is None
+    assert orchestrator.approve_run("../escape", "alice") is None
+
+    # 空白审批人回落为 unknown（另一个运行的默认行为）
+    second = orchestrator.orchestrate("第二个运行", variants=1, max_rounds=1)
+    blank = orchestrator.approve_run(second["runId"], "   ")
+    assert blank["approvedBy"] == "unknown"

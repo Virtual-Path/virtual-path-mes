@@ -15,6 +15,7 @@
   6. 全部运行完成后调用 sim 对比（≥2 次运行），按 ``scoring`` 模块的确定性公式评分并排名。
   7. 产出推荐方案；可选在 sim 创建快照（标签 ``AI <goal>``）。
   8. 轨迹写入 ``data/orchestrator/runs/<runId>.json`` 并保留在内存供查询。
+  9. 审批（独立接口 ``approve_run``）：在轨迹中写入 ``approved`` / ``approvedAt`` / ``approvedBy`` 并原子落盘。
 
 Mock provider 行为（``LLM_PROVIDER=mock``，或测试中 ``LLmService({"llm": {"provider": "mock"}})``）：
   不调用网络，使用内置确定性生成器（基于仓库内的 Scenario v1 示例模板，按 goal 稳定派生
@@ -44,7 +45,7 @@ from src.orchestrator.errors import (
 from src.orchestrator.schema_gate import SchemaGate, format_schema_errors
 from src.orchestrator.scoring import rank_candidates, score_candidates
 from src.orchestrator.sim_client import SimClient
-from src.orchestrator.store import RunStore, resolve_data_dir, trace_ref_for
+from src.orchestrator.store import RunStore, resolve_data_dir, summarize_record, trace_ref_for
 from src.orchestrator.tools import OrchestratorToolRegistry
 
 logger = logging.getLogger(__name__)
@@ -80,6 +81,17 @@ class _Outcome:
 def _truncate(value: Any, limit: int = MAX_TRACE_TEXT) -> str:
     text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+#: 原生 sim KpiAggregate 里的非标量负荷字段（逐工位明细 / 内核告警），不进候选 KPI 卡片
+NON_SCALAR_KPI_KEYS = ("stations", "warnings")
+
+
+def _compact_kpis(kpis: Any) -> Dict[str, Any]:
+    """候选对外展示的 KPI 字典：保留全部标量指标，剔除 stations/warnings 明细。"""
+    if not isinstance(kpis, dict):
+        return {}
+    return {key: value for key, value in kpis.items() if key not in NON_SCALAR_KPI_KEYS}
 
 
 def _extract_json(text: Any) -> Any:
@@ -250,6 +262,25 @@ class ScenarioOrchestrator:
     def get_run(self, run_id: str) -> Optional[Dict[str, Any]]:
         return self.store.get(run_id)
 
+    def approve_run(self, run_id: str, approved_by: str = "unknown") -> Optional[Dict[str, Any]]:
+        """审批通过指定运行：写入 ``approved`` / ``approvedAt`` / ``approvedBy`` 并原子落盘。
+
+        返回更新后的运行摘要（``RunStore`` 摘要格式）；运行不存在或 runId 非法时返回 ``None``。
+        重复审批幂等：保留首次审批人与时间，仍返回当前摘要。磁盘写入失败时 ``OSError`` 向上
+        抛出，内存与磁盘都不会被标记为已审批。
+        """
+        record = self.store.get(run_id)
+        if record is None:
+            return None
+        if not record.get("approved"):
+            updated = copy.deepcopy(record)
+            updated["approved"] = True
+            updated["approvedAt"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            updated["approvedBy"] = str(approved_by or "").strip()[:100] or "unknown"
+            self.store.save(updated)
+            record = updated
+        return summarize_record(record)
+
     # ------------------------------------------------------------------
     # 编排主流程
     # ------------------------------------------------------------------
@@ -398,6 +429,7 @@ class ScenarioOrchestrator:
 
         # ---- 5. 有效候选入库、仿真、收集 KPI ----
         candidate_records: List[Dict[str, Any]] = []
+        scoring_kpis: List[Dict[str, Any]] = []
         for index, outcome in enumerate(outcomes):
             candidate_seeds = (
                 list(base_seeds)
@@ -405,6 +437,7 @@ class ScenarioOrchestrator:
                 else [seed + VARIANT_SEED_STRIDE * index for seed in base_seeds]
             )
             proposed = outcome.scenario if isinstance(outcome.scenario, dict) else None
+            full_kpis: Dict[str, Any] = {}
             candidate: Dict[str, Any] = {
                 "index": index,
                 "scenarioId": proposed.get("scenarioId") if proposed else None,
@@ -483,12 +516,16 @@ class ScenarioOrchestrator:
                             str(exc),
                         )
                         candidate["notes"].append(f"get_run_kpis failed: {exc}")
-                candidate["kpis"] = kpis
+                full_kpis = kpis if isinstance(kpis, dict) else {}
+                # 候选对外 KPI 只保留标量指标（stations/warnings 是运行明细，不是 KPI 卡片项）；
+                # 评分仍使用完整聚合负载（需要 stations[].oee 推导 OEE、scrapUnits 推导报废率）。
+                candidate["kpis"] = _compact_kpis(full_kpis)
                 if status in TERMINAL_FAILED_STATUSES:
                     candidate["notes"].append(f"simulation finished with status {status}")
                 elif not kpis:
                     candidate["notes"].append("simulation returned no KPI payload")
             candidate_records.append(candidate)
+            scoring_kpis.append(full_kpis)
 
         # ---- 6. 对比运行（≥2 次运行时才调用 sim）----
         run_ids = [c["runId"] for c in candidate_records if c.get("runId")]
@@ -522,7 +559,7 @@ class ScenarioOrchestrator:
         valid_positions = [i for i, c in enumerate(candidate_records) if c["valid"]]
         recommended: Optional[Dict[str, Any]] = None
         if valid_positions:
-            scores = score_candidates([candidate_records[i]["kpis"] for i in valid_positions])
+            scores = score_candidates([scoring_kpis[i] for i in valid_positions])
             ranks = rank_candidates(scores)
             for position, score, rank in zip(valid_positions, scores, ranks):
                 candidate_records[position]["score"] = score
@@ -605,6 +642,9 @@ class ScenarioOrchestrator:
             "recommendedScenarioId": recommended["scenarioId"] if recommended else None,
             "recommendedRunId": recommended["runId"] if recommended else None,
             "snapshot": snapshot,
+            "approved": False,
+            "approvedAt": None,
+            "approvedBy": None,
             "traceRef": trace_ref,
         }
         if comparison_error:

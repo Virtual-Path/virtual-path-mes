@@ -75,6 +75,11 @@ def _extract_error(body: Any) -> tuple[Optional[str], Optional[str], List[Dict[s
     if isinstance(raw, list):
         violations = [v for v in raw if isinstance(v, dict)]
     if not violations:
+        # 真实 sim 的 422 ScenarioInvalid 把 ValidationResult 放在 ``validation`` 字段里
+        validation = body.get("validation")
+        if isinstance(validation, dict) and isinstance(validation.get("violations"), list):
+            violations = [v for v in validation["violations"] if isinstance(v, dict)]
+    if not violations:
         details = body.get("details")
         if isinstance(details, list):
             for item in details:
@@ -98,7 +103,18 @@ def _extract_error(body: Any) -> tuple[Optional[str], Optional[str], List[Dict[s
 
 
 def _normalize_run(raw: Any) -> Dict[str, Any]:
-    """规范化 sim 运行响应：容忍 ``{data: {...}}`` 包装、``id`` 别名与 ``result.kpis``。"""
+    """规范化 sim 运行响应，统一产出标量 KPI 字典 ``kpis``。
+
+    真实 virtual-path-sim 的 ``SimRunRecord`` 形如::
+
+        {"runId": "run_…", "status": "COMPLETED", "seeds": [101, 102],
+         "kpis": [<逐种子 SimKpi>, …],          # 列表：逐种子明细
+         "aggregate": {<标量聚合 KPI>, "stations": [...], "warnings": [...]},
+         "eventLogRefs": [{"seed": 101, "events": 3217, "file": "...", "href": "..."}]}
+
+    编排/评分只需要一个 KPI 字典：优先 ``kpis`` 字典（旧式 fake/包装响应），其次真实 sim 的
+    ``aggregate``，再其次 ``result.aggregate`` / ``result.kpis``；逐种子列表不会被当成 KPI 字典。
+    """
     if not isinstance(raw, dict):
         raise SimUnavailable("仿真服务返回了无法识别的运行结果")
     data = dict(raw)
@@ -109,13 +125,27 @@ def _normalize_run(raw: Any) -> Dict[str, Any]:
     run_id = data.get("runId") or data.get("id")
     if run_id is not None:
         data["runId"] = str(run_id)
-    kpis = data.get("kpis")
-    if not isinstance(kpis, dict):
-        result = data.get("result")
-        if isinstance(result, dict) and isinstance(result.get("kpis"), dict):
-            kpis = result["kpis"]
-        else:
-            kpis = {}
+    result = data.get("result") if isinstance(data.get("result"), dict) else {}
+    aggregate = data.get("aggregate")
+    if not isinstance(aggregate, dict):
+        aggregate = result.get("aggregate") if isinstance(result.get("aggregate"), dict) else None
+    if isinstance(aggregate, dict):
+        data["aggregate"] = aggregate
+    raw_kpis = data.get("kpis")
+    kpis: Dict[str, Any] = {}
+    if isinstance(raw_kpis, dict) and raw_kpis:
+        kpis = raw_kpis
+    elif isinstance(aggregate, dict):
+        kpis = aggregate
+    elif isinstance(result.get("kpis"), dict):
+        kpis = result["kpis"]
+    elif isinstance(raw_kpis, dict):
+        kpis = raw_kpis
+    elif isinstance(raw_kpis, list):
+        # 兼容 [{key, value}] 形式的指标列表（逐种子 SimKpi 对象没有 key，不会误入）
+        for item in raw_kpis:
+            if isinstance(item, dict) and isinstance(item.get("key"), str) and "value" in item:
+                kpis[item["key"]] = item["value"]
     data["kpis"] = kpis
     if not data.get("status") and data.get("state"):
         data["status"] = data["state"]

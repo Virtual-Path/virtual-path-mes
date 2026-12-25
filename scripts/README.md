@@ -67,7 +67,19 @@ export JWT_SECRET=your-secret-at-least-32-chars
 bash scripts/ci-smoke.sh
 ```
 
-*Last updated: 2026-12-22*
+## e2e_sim_orchestrator.py
+
+Live end-to-end integration for the M4 AI orchestrator loop, with **no Docker required**: it starts the sibling `virtual-path-sim` jar (temporary scenario/run/snapshot dirs) and `mes-ai-service` (`LLM_PROVIDER=mock`, generated `JWT_SECRET`, temporary `ORCHESTRATOR_DATA_DIR`), creates the `scn_inspection_line` base scenario, runs `POST /orchestrator/scenarios:generate` with 2 variants + snapshot, and asserts candidates, sim runIds, real-sim aggregate KPIs, ranking/recommendation, snapshot persistence, trace retrieval and the approval endpoint (`POST /orchestrator/runs/{runId}/approve`). Only the MySQL/Redis lookups of the AI service's JWT auth are stubbed in memory by the script's internal `--serve-ai` launcher; the JWT signature/claims/RBAC checks are real. Requires Python 3.12 with `mes-ai-service` dependencies and Java 17+; if the sim jar is missing it is built once with `mvn -B -q -DskipTests package` in `../virtual-path-sim`.
+
+```bash
+py -3 scripts/e2e_sim_orchestrator.py
+py -3 scripts/e2e_sim_orchestrator.py --sim-port 18095 --ai-port 18096 --keep-temp
+py -3 scripts/e2e_sim_orchestrator.py --dump-fixtures mes-frontend/src/api/__fixtures__
+```
+
+Prints `[PASS]` / `[FAIL]` per check, exits non-zero on failure, and always terminates both child processes. `--dump-fixtures` re-captures the real response fixtures consumed by `mes-frontend/src/api/scenario.fixtures.test.ts`. See `mes-ai-service/README.md` for the full workflow and approval/audit details.
+
+*Last updated: 2026-12-25*
 
 ---
 

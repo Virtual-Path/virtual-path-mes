@@ -50,6 +50,7 @@ class FakeSim:
         initial_scenarios: Optional[Iterable[Dict[str, Any]]] = None,
         down: bool = False,
         create_rejection: Optional[Dict[str, Any]] = None,
+        real_run_shape: bool = False,
     ):
         self.scenarios: Dict[str, Dict[str, Any]] = {
             s["scenarioId"]: copy.deepcopy(s) for s in (initial_scenarios or [])
@@ -61,6 +62,9 @@ class FakeSim:
         self.validation_calls: List[Dict[str, Any]] = []
         self.down = down
         self.create_rejection = create_rejection
+        # True 时 /sim-runs 返回真实 virtual-path-sim 的 SimRunRecord 形状：
+        # kpis 为逐种子列表，aggregate 为标量聚合（含 stations[].oee 与 warnings）。
+        self.real_run_shape = real_run_shape
         self.kpi_fn = kpi_fn or default_kpi_fn
         self.validator = validator or (lambda scenario: {"valid": True, "violations": []})
         self._run_seq = 0
@@ -199,13 +203,44 @@ class FakeSim:
             seeds = list((body or {}).get("seeds") or scenario.get("simulation", {}).get("seeds") or [0])
             self._run_seq += 1
             rid = f"run-{self._run_seq:04d}"
-            run = {
-                "runId": rid,
-                "scenarioId": sid,
-                "status": "COMPLETED",
-                "seeds": seeds,
-                "kpis": self.kpi_fn(copy.deepcopy(scenario), seeds),
-            }
+            kpi_dict = self.kpi_fn(copy.deepcopy(scenario), seeds)
+            if self.real_run_shape:
+                aggregate = {
+                    "seedCount": len(seeds),
+                    **kpi_dict,
+                    "stations": [
+                        {"stationId": "st_10", "utilization": 0.72, "oee": 0.65},
+                        {"stationId": "st_20", "utilization": 0.81, "oee": 0.75},
+                    ],
+                    "warnings": [],
+                }
+                run = {
+                    "runId": rid,
+                    "scenarioId": sid,
+                    "status": "COMPLETED",
+                    "createdAt": "2026-12-25T00:00:00.000Z",
+                    "detail": "standard",
+                    "seeds": seeds,
+                    "kpis": [{"scenarioId": sid, "seed": seed, **kpi_dict} for seed in seeds],
+                    "aggregate": aggregate,
+                    "eventLogRefs": [
+                        {
+                            "seed": seed,
+                            "events": 12,
+                            "file": f"events-{seed}.ndjson",
+                            "href": f"/api/v1/sim-runs/{rid}/events?seed={seed}",
+                        }
+                        for seed in seeds
+                    ],
+                }
+            else:
+                run = {
+                    "runId": rid,
+                    "scenarioId": sid,
+                    "status": "COMPLETED",
+                    "seeds": seeds,
+                    "kpis": kpi_dict,
+                }
             self.runs[rid] = run
             return httpx.Response(202, json=copy.deepcopy(run))
 

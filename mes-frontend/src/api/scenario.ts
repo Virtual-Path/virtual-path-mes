@@ -309,6 +309,19 @@ function countFromSources(sources: Record<string, unknown>[], arrayKeys: string[
   return 0
 }
 
+function countZonesStations(source: Record<string, unknown>): number {
+  const zones = source.zones
+  if (!Array.isArray(zones)) return 0
+  let total = 0
+  for (const zone of zones) {
+    if (!isRecord(zone) || !Array.isArray(zone.lines)) continue
+    for (const line of zone.lines) {
+      if (isRecord(line) && Array.isArray(line.stations)) total += line.stations.length
+    }
+  }
+  return total
+}
+
 export function normalizeScenario(raw: unknown, fallbackId = ''): ScenarioSummary {
   const src = isRecord(raw) ? raw : {}
   const nestedCandidates = [src.definition, src.scenario, src.content, src.spec, src.payload, src.meta, src.stats]
@@ -325,16 +338,27 @@ export function normalizeScenario(raw: unknown, fallbackId = ''): ScenarioSummar
     text(pick(sources[1], 'name', 'title', 'label')) ||
     scenarioId
   const countSources = sources
+  // Real Scenario v1 documents nest stations under zones[].lines[].stations[]; the list endpoint
+  // sends a flat numeric `stations` count instead. Prefer explicit/flat counts, fall back to nesting.
+  const flatStationCount = countFromSources(
+    countSources,
+    ['stations', 'workstations', 'workstationList', 'workstation_list', 'stationList', 'station_list', 'resources'],
+    ['stationCount', 'station_count', 'stationsCount', 'stations_count', 'workstationCount', 'workstation_count', 'workstationsCount'],
+  )
+  let nestedStationCount = 0
+  for (const source of countSources) {
+    const count = countZonesStations(source)
+    if (count > 0) {
+      nestedStationCount = count
+      break
+    }
+  }
   const summary: ScenarioSummary = {
     scenarioId,
     name,
     description: text(pick(src, 'description', 'desc', 'summary', 'remark')) || text(pick(sources[1], 'description', 'desc')) || undefined,
     version: text(pick(src, 'version', 'schemaVersion', 'schema_version')) || text(pick(sources[1], 'version', 'schemaVersion', 'schema_version')) || undefined,
-    stationCount: countFromSources(
-      countSources,
-      ['stations', 'workstations', 'workstationList', 'workstation_list', 'stationList', 'station_list', 'resources'],
-      ['stationCount', 'station_count', 'stationsCount', 'stations_count', 'workstationCount', 'workstation_count', 'workstationsCount'],
-    ),
+    stationCount: flatStationCount || nestedStationCount,
     productCount: countFromSources(
       countSources,
       ['products', 'productList', 'product_list', 'productModels', 'product_models'],
@@ -420,9 +444,23 @@ export function normalizeValidation(raw: unknown, fallbackScenarioId = ''): Vali
     scenarioId: text(pick(src, 'scenarioId', 'scenario_id')) || fallbackScenarioId,
     valid,
     violations,
-    summary: isRecord(summaryRaw) ? ({ ...summaryRaw } as ValidationSummary) : undefined,
+    summary: isRecord(summaryRaw) ? normalizeValidationSummary(summaryRaw) : undefined,
     raw: src,
   }
+}
+
+/** Sim sends `{ errors, warnings, infos }`; the UI types also use `errorCount/warningCount/infoCount/total`. */
+function normalizeValidationSummary(raw: Record<string, unknown>): ValidationSummary {
+  const summary = { ...raw } as ValidationSummary
+  const errors = num(pick(raw, 'errorCount', 'errors'))
+  const warnings = num(pick(raw, 'warningCount', 'warnings'))
+  const infos = num(pick(raw, 'infoCount', 'infos'))
+  if (errors !== undefined) summary.errorCount = errors
+  if (warnings !== undefined) summary.warningCount = warnings
+  if (infos !== undefined) summary.infoCount = infos
+  const total = num(raw.total)
+  summary.total = total !== undefined ? total : (errors ?? 0) + (warnings ?? 0) + (infos ?? 0)
+  return summary
 }
 
 export function normalizeSnapshot(raw: unknown, fallbackScenarioId = '', fallbackIndex = 0, fallbackLabel = ''): SnapshotSummary {
@@ -446,6 +484,22 @@ export function normalizeSnapshots(raw: unknown, scenarioId = ''): SnapshotSumma
 /* ==================== KPI helpers ==================== */
 
 const KPI_WRAPPER_KEYS = ['kpis', 'kpi', 'metrics', 'aggregate', 'aggregates', 'summary', 'stats', 'values']
+
+/**
+ * Native virtual-path-sim `KpiAggregate` embeds per-station aggregates (`stations[]`) and kernel
+ * diagnostics (`warnings[]`). They are run details (stations get their own comparison table), not
+ * scalar KPI card entries, so they are kept in `raw` only.
+ */
+const STRUCTURAL_KPI_KEYS = ['stations', 'warnings']
+
+function stripStructuralKpiFields(kpi: SimKpi): SimKpi {
+  const out: SimKpi = {}
+  for (const [key, value] of Object.entries(kpi)) {
+    if (STRUCTURAL_KPI_KEYS.includes(key)) continue
+    out[key] = value
+  }
+  return out
+}
 
 function isEmptyContainer(value: unknown): boolean {
   return (isRecord(value) && Object.keys(value).length === 0) || (Array.isArray(value) && value.length === 0)
@@ -545,7 +599,8 @@ function normalizeEventLogRefs(raw: unknown): string[] {
     .map((item) => {
       if (typeof item === 'string') return item.trim()
       if (isRecord(item)) {
-        return text(pick(item, 'ref', 'id', 'path', 'url', 'key', 'eventLogRef', 'event_log_ref')) ||
+        return (
+          text(pick(item, 'href', 'url', 'path', 'ref', 'file', 'id', 'key', 'eventLogRef', 'event_log_ref')) ||
           (() => {
             try {
               return JSON.stringify(item)
@@ -553,6 +608,7 @@ function normalizeEventLogRefs(raw: unknown): string[] {
               return ''
             }
           })()
+        )
       }
       return text(item)
     })
@@ -569,8 +625,10 @@ export function normalizeSimRun(raw: unknown): SimRun {
   const scenarioId =
     text(pick(src, 'scenarioId', 'scenario_id')) ||
     (isRecord(scenarioRaw) ? text(pick(scenarioRaw, 'scenarioId', 'scenario_id', 'id')) : text(scenarioRaw))
-  let aggregate = normalizeKpi(pick(src, 'aggregate', 'aggregates', 'metrics', 'summary', 'stats'))
-  let kpis = normalizeKpi(pick(src, 'kpis', 'kpi'))
+  // Real SimRunRecord: `kpis` is the per-seed list (not a KPI bag) and `aggregate` is the scalar
+  // KPI object; `normalizeKpi` yields {} for the per-seed list, so aggregate fills kpis below.
+  let aggregate = stripStructuralKpiFields(normalizeKpi(pick(src, 'aggregate', 'aggregates', 'metrics', 'summary', 'stats')))
+  let kpis = stripStructuralKpiFields(normalizeKpi(pick(src, 'kpis', 'kpi')))
   if (!Object.keys(aggregate).length && Object.keys(kpis).length) aggregate = kpis
   if (!Object.keys(kpis).length && Object.keys(aggregate).length) kpis = aggregate
   return {
@@ -602,7 +660,7 @@ function extractRunKpis(src: Record<string, unknown>): SimKpi {
     const size = kpiEntries(candidate).length
     if (size && (!best || size > kpiEntries(best).length)) best = candidate
   }
-  if (best) return best
+  if (best) return stripStructuralKpiFields(best)
   const metaKeys = new Set([
     'runId', 'run_id', 'id', 'scenarioId', 'scenario_id', 'status', 'state', 'seeds', 'seed',
     'createdAt', 'created_at', 'updatedAt', 'updated_at', 'label', 'name', 'eventLogRefs', 'event_log_refs',
@@ -954,7 +1012,7 @@ function normalizeCandidate(raw: unknown, index: number, recommendedId?: string)
     valid,
     violations,
     runId: text(pick(src, 'runId', 'run_id', 'simRunId', 'sim_run_id')) || undefined,
-    kpis: normalizeKpi(pick(src, 'kpis', 'kpi', 'aggregate', 'metrics', 'summary')),
+    kpis: stripStructuralKpiFields(normalizeKpi(pick(src, 'kpis', 'kpi', 'aggregate', 'metrics', 'summary'))),
     score: num(pick(src, 'score', 'totalScore', 'total_score', 'rating')),
     rank: num(pick(src, 'rank', 'position', 'order')) ?? index + 1,
     recommended: flagged,

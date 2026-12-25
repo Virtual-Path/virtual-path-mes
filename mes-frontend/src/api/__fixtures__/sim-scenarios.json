@@ -1,0 +1,26 @@
+[
+  {
+    "scenarioId": "scn_inspection_line",
+    "name": "检测线 A 方案",
+    "zones": 1,
+    "stations": 4,
+    "products": 1,
+    "orders": 2
+  },
+  {
+    "scenarioId": "scn_inspection_line-f3cc0b9d",
+    "name": "AI 方案：为检测线增加一个复检工位并提升产能",
+    "zones": 1,
+    "stations": 4,
+    "products": 1,
+    "orders": 2
+  },
+  {
+    "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+    "name": "AI 变体 2：为检测线增加一个复检工位并提升产能",
+    "zones": 1,
+    "stations": 4,
+    "products": 1,
+    "orders": 2
+  }
+]

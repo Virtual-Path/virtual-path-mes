@@ -99,3 +99,77 @@ def test_rank_candidates_ignores_none_and_returns_none_for_unranked():
     assert rank_candidates([None, 70.0, None, 90.0, 70.0]) == [None, 2, None, 1, 3]
     assert rank_candidates([None, None]) == [None, None]
     assert rank_candidates([]) == []
+
+
+def native_sim_aggregate(**overrides):
+    """真实 virtual-path-sim KpiAggregate（标量聚合 + stations[].oee + warnings）。"""
+    aggregate = {
+        "seedCount": 2,
+        "throughputUnits": 80.0,
+        "leadTimeAvgSec": 505.0,
+        "leadTimeP95Sec": 924.0,
+        "onTimeRate": 1.0,
+        "ordersCompleted": 1.0,
+        "ordersOnTime": 1.0,
+        "scrapUnits": 4.0,
+        "averageUtilization": 0.024,
+        "maximumUtilization": 0.036,
+        "stations": [
+            {"stationId": "st_10", "utilization": 0.024, "oee": 0.5},
+            {"stationId": "st_20", "utilization": 0.03, "oee": 0.7},
+        ],
+        "warnings": [],
+    }
+    aggregate.update(overrides)
+    return aggregate
+
+
+def test_extract_metrics_understands_native_sim_aggregate_kpis():
+    aggregate = native_sim_aggregate()
+    metrics = extract_metrics(aggregate)
+    assert metrics["throughput"] == 80.0
+    assert metrics["on_time_delivery"] == 1.0
+    # 原生聚合没有标量 oee：取 stations[].oee 的算术平均
+    assert metrics["oee"] == pytest.approx(0.6)
+    assert metrics["avg_lead_time"] == 505.0
+    # 原生聚合只给 scrapUnits：4 / (80 + 4)
+    assert metrics["scrap_rate"] == pytest.approx(4.0 / 84.0)
+
+    score = score_candidates([aggregate])[0]
+    expected = 100 * (
+        0.35 * 1.0
+        + 0.25 * 1.0
+        + 0.20 * 0.6
+        + 0.10 * 1.0
+        + 0.10 * (1.0 - 4.0 / 84.0)
+    )
+    assert score == pytest.approx(expected, abs=0.02)
+
+
+def test_native_sim_aggregate_variants_rank_by_throughput_leadtime_and_scrap():
+    fast = native_sim_aggregate(throughputUnits=90.0, leadTimeAvgSec=420.0, onTimeRate=0.95, scrapUnits=2.0)
+    slow = native_sim_aggregate()
+    scores = score_candidates([slow, fast])
+    assert scores[1] > scores[0]
+    assert rank_candidates(scores) == [2, 1]
+
+
+def test_derived_scrap_rate_requires_units_and_handles_zero_scrap():
+    zero = extract_metrics({"throughputUnits": 80, "scrapUnits": 0, "stations": [{"oee": 0.6}]})
+    assert zero["scrap_rate"] == 0.0
+    assert zero["oee"] == pytest.approx(0.6)
+
+    empty = extract_metrics({"throughputUnits": 0, "scrapUnits": 0, "stations": [{"oee": 0.6}]})
+    assert empty["scrap_rate"] == 0.0
+
+    partial = extract_metrics({"scrapUnits": 3})
+    assert partial["scrap_rate"] is None
+    assert partial["throughput"] is None
+    assert partial["oee"] is None
+
+    # 标量 oee / scrapRate 存在时优先使用，不被推导值覆盖
+    explicit = extract_metrics(
+        {"throughputUnits": 80, "scrapUnits": 40, "scrapRate": 0.02, "stations": [{"oee": 0.6}], "averageOee": 0.8}
+    )
+    assert explicit["oee"] == pytest.approx(0.8)
+    assert explicit["scrap_rate"] == pytest.approx(0.02)

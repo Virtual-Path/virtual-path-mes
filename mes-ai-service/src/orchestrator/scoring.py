@@ -16,8 +16,11 @@
 
   * 所有候选都没有可识别 KPI 时得分为 0.0。
   * 排序：score 降序；分数相同按候选序号升序（rank 从 1 开始）。
-  * KPI 键名兼容常见别名（如 throughputPerHour / dueDateCompliance / averageOee 等）；
-    0~1 指标若以百分数（1 < v <= 100）给出会自动除以 100。
+  * KPI 键名兼容常见别名（如 throughputUnits / throughputPerHour / onTimeRate /
+    leadTimeAvgSec / averageOee 等）；0~1 指标若以百分数（1 < v <= 100）给出会自动除以 100。
+  * 原生 sim 聚合 KPI（``KpiAggregate``）没有直接给出 oee / scrapRate 时：
+      - oee = ``stations[].oee`` 的算术平均（逐工位 OEE）；
+      - scrapRate = ``scrapUnits / (throughputUnits + scrapUnits)``（两项都存在时）。
 """
 from __future__ import annotations
 
@@ -36,6 +39,7 @@ _KPI_CONTAINERS: Tuple[Optional[str], ...] = (None, "summary", "aggregate", "ove
 _KPI_ALIASES: Dict[str, Tuple[str, ...]] = {
     "throughput": (
         "throughput",
+        "throughputUnits",
         "throughputPerHour",
         "output",
         "unitsCompleted",
@@ -57,6 +61,7 @@ _KPI_ALIASES: Dict[str, Tuple[str, ...]] = {
         "avgLeadTime",
         "averageLeadTime",
         "meanLeadTime",
+        "leadTimeAvgSec",
         "leadTime",
         "avgFlowTime",
         "averageFlowTime",
@@ -109,6 +114,39 @@ def _normalize_ratio(value: Optional[float]) -> Optional[float]:
     return value
 
 
+def _mean_station_oee(kpis: Any) -> Optional[float]:
+    """从 sim 聚合 KPI 的 ``stations[].oee`` 推导整线 OEE（逐工位 OEE 的算术平均）。"""
+    if not isinstance(kpis, dict):
+        return None
+    for container in _KPI_CONTAINERS:
+        source: Any = kpis if container is None else kpis.get(container)
+        if not isinstance(source, dict):
+            continue
+        stations = source.get("stations")
+        if not isinstance(stations, list):
+            continue
+        values = [
+            value
+            for value in (_as_number(s.get("oee")) for s in stations if isinstance(s, dict))
+            if value is not None
+        ]
+        if values:
+            return sum(values) / len(values)
+    return None
+
+
+def _derived_scrap_rate(kpis: Any) -> Optional[float]:
+    """sim 聚合 KPI 只给出 scrapUnits / throughputUnits 时推导报废率。"""
+    scrap = _lookup(kpis, ("scrapUnits",))
+    throughput = _lookup(kpis, _KPI_ALIASES["throughput"])
+    if scrap is None or throughput is None:
+        return None
+    total = scrap + throughput
+    if total <= 0:
+        return 0.0
+    return max(0.0, min(1.0, scrap / total))
+
+
 def extract_metrics(kpis: Any) -> Dict[str, Optional[float]]:
     """从 KPI 负载中抽取标准化指标（未提供的为 None）。"""
     metrics: Dict[str, Optional[float]] = {
@@ -125,6 +163,10 @@ def extract_metrics(kpis: Any) -> Dict[str, Optional[float]]:
         ]
         if all(part is not None for part in parts):
             metrics["oee"] = parts[0] * parts[1] * parts[2]  # type: ignore[operator]
+        else:
+            metrics["oee"] = _normalize_ratio(_mean_station_oee(kpis))
+    if metrics["scrap_rate"] is None:
+        metrics["scrap_rate"] = _normalize_ratio(_derived_scrap_rate(kpis))
     return metrics
 
 

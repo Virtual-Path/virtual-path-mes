@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "scn_inspection_line_invalid",
+  "valid": false,
+  "violations": [
+    {
+      "code": "ORDER_UNKNOWN_PRODUCT",
+      "severity": "error",
+      "entityIds": [
+        "p_missing",
+        "wo_001"
+      ],
+      "message": "Order wo_001 references unknown product 'p_missing'.",
+      "fixHint": "Set productId of order wo_001 to an existing product id or add product p_missing."
+    },
+    {
+      "code": "ROUTE_UNKNOWN_STATION",
+      "severity": "error",
+      "entityIds": [
+        "p_A",
+        "st_missing"
+      ],
+      "message": "Product p_A route references unknown station 'st_missing' at position 1.",
+      "fixHint": "Use an existing station id in the route of product p_A or add station st_missing to a line."
+    }
+  ],
+  "summary": {
+    "errors": 2,
+    "warnings": 0,
+    "infos": 0
+  }
+}

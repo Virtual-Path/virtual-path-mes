@@ -67,7 +67,19 @@ export JWT_SECRET=your-secret-at-least-32-chars
 bash scripts/ci-smoke.sh
 ```
 
-*最后更新: 2026-12-22*
+## e2e_sim_orchestrator.py
+
+M4 AI 编排闭环的真实链路端到端联调，**无需 Docker**：启动相邻仓库的 `virtual-path-sim` jar（临时场景/运行/快照目录）与 `mes-ai-service`（`LLM_PROVIDER=mock`、脚本生成的 `JWT_SECRET`、临时 `ORCHESTRATOR_DATA_DIR`），创建 `scn_inspection_line` 基础方案，以 2 个变体 + 快照调用 `POST /orchestrator/scenarios:generate`，断言候选有效、sim runId、真实 sim 聚合 KPI、排序与推荐、快照落库、轨迹可查以及审批接口（`POST /orchestrator/runs/{runId}/approve`）。仅 AI 服务 JWT 鉴权中的 MySQL/Redis 查询由脚本内部的 `--serve-ai` 启动模式在内存中替换；JWT 签名/声明/RBAC 校验均为真实执行。需要 Python 3.12（含 `mes-ai-service` 依赖）与 Java 17+；sim jar 缺失时会先在 `../virtual-path-sim` 执行一次 `mvn -B -q -DskipTests package`。
+
+```bash
+py -3 scripts/e2e_sim_orchestrator.py
+py -3 scripts/e2e_sim_orchestrator.py --sim-port 18095 --ai-port 18096 --keep-temp
+py -3 scripts/e2e_sim_orchestrator.py --dump-fixtures mes-frontend/src/api/__fixtures__
+```
+
+每项检查打印 `[PASS]` / `[FAIL]`，失败时退出码非 0，并始终终止两个子进程。`--dump-fixtures` 可重新采集供 `mes-frontend/src/api/scenario.fixtures.test.ts` 使用的真实响应夹具。完整流程与审批/审计说明见 `mes-ai-service/README.zh-CN.md`。
+
+*最后更新: 2026-12-25*
 
 ---
 

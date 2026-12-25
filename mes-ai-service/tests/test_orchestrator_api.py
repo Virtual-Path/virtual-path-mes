@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from src.orchestrator.orchestrator import ScenarioOrchestrator
 from src.orchestrator.schema_gate import SchemaGate
+from src.router.orchestrator import _actor_from_payload
 from src.services.llm_service import LLmService
 from tests.orchestrator_fakes import FakeSim, load_example
 
@@ -70,6 +72,12 @@ def api_factory(monkeypatch, tmp_path):
         monkeypatch.setattr(redis_store, "enabled", False)
         monkeypatch.setattr(redis_store, "client", None)
         monkeypatch.setattr("src.security.load_user_auth", lambda uid: dict(ADMIN_AUTH))
+        # 测试不连接真实 MySQL：审批审计事件记录到内存列表
+        audit_calls = []
+        monkeypatch.setattr(
+            "src.services.audit_store.write_audit_event",
+            lambda action, result, **kwargs: audit_calls.append({"action": action, "result": result, **kwargs}),
+        )
         # 测试不连接真实 MySQL：src/__init__.py 在导入时已加载根目录 .env
         monkeypatch.setattr("src.app.init_db", lambda: None)
 
@@ -87,7 +95,9 @@ def api_factory(monkeypatch, tmp_path):
         created_orchestrators.append(orchestrator)
         app.dependency_overrides[get_orchestrator] = lambda: orchestrator
         client = TestClient(app)
-        return SimpleNamespace(app=app, client=client, fake=fake, orchestrator=orchestrator)
+        return SimpleNamespace(
+            app=app, client=client, fake=fake, orchestrator=orchestrator, audit_calls=audit_calls
+        )
 
     yield _build
     for orchestrator in created_orchestrators:
@@ -324,3 +334,108 @@ def test_routes_are_registered_on_app(api_factory):
     assert "/orchestrator/scenarios:generate" in paths
     assert "/orchestrator/runs" in paths
     assert "/orchestrator/runs/{runId}" in paths
+    assert "/orchestrator/runs/{runId}/approve" in paths
+
+
+# ---------------------------------------------------------------------------
+# Approval
+# ---------------------------------------------------------------------------
+
+
+def test_approve_endpoint_updates_trace_returns_summary_and_emits_audit(api_factory):
+    env = api_factory()
+    generated = env.client.post(
+        "/orchestrator/scenarios:generate",
+        json={"goal": "审批流程验证", "variants": 1, "maxRounds": 1},
+        headers=auth_headers(),
+    )
+    assert generated.status_code == 200, generated.text
+    run_id = generated.json()["runId"]
+
+    response = env.client.post(f"/orchestrator/runs/{run_id}/approve", headers=auth_headers())
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["success"] is True
+    summary = body["run"]
+    assert summary["runId"] == run_id
+    assert summary["goal"] == "审批流程验证"
+    assert summary["approved"] is True
+    assert summary["approvedBy"] == "admin"
+    assert summary["approvedAt"].endswith("Z")
+    datetime.strptime(summary["approvedAt"], "%Y-%m-%dT%H:%M:%SZ")
+    assert summary["candidateCount"] == 1 and summary["validCandidateCount"] == 1
+    assert summary["traceRef"] == f"data/orchestrator/runs/{run_id}.json"
+
+    # 轨迹 JSON 已落盘更新；GET run / list runs 都能看到审批字段
+    trace_file = env.orchestrator.store.trace_path(run_id)
+    persisted = json.loads(trace_file.read_text(encoding="utf-8"))
+    assert persisted["approved"] is True
+    assert persisted["approvedBy"] == "admin"
+    assert persisted["approvedAt"] == summary["approvedAt"]
+
+    detail = env.client.get(f"/orchestrator/runs/{run_id}", headers=auth_headers())
+    assert detail.status_code == 200
+    assert detail.json()["approved"] is True
+    assert detail.json()["approvedAt"] == summary["approvedAt"]
+
+    listed = env.client.get("/orchestrator/runs", headers=auth_headers()).json()["runs"]
+    assert listed[0]["runId"] == run_id and listed[0]["approved"] is True
+    assert listed[0]["approvedBy"] == "admin"
+
+    # 审计记录（best-effort write_audit_event）在审批成功后发出
+    assert len(env.audit_calls) == 1
+    audit = env.audit_calls[0]
+    assert audit["action"] == "ai.orchestrator.approve"
+    assert audit["result"] == "SUCCESS"
+    assert audit["resource_type"] == "orchestrator_run"
+    assert audit["resource_id"] == run_id
+    assert audit["actor_user_id"] == "1"
+    assert audit["actor_name"] == "admin"
+    assert audit["detail"]["recommendedScenarioId"] == summary["recommendedScenarioId"]
+
+    # 幂等：其他人再次审批不会覆盖首次审批人与时间，但仍返回 200 和当前摘要
+    other_headers = auth_headers(
+        {"sub": "2", "username": "reviewer", "exp": time.time() + 3600, "tokenVersion": 0}
+    )
+    second = env.client.post(f"/orchestrator/runs/{run_id}/approve", headers=other_headers)
+    assert second.status_code == 200
+    assert second.json()["run"]["approvedBy"] == "admin"
+    assert second.json()["run"]["approvedAt"] == summary["approvedAt"]
+    persisted_after = json.loads(trace_file.read_text(encoding="utf-8"))
+    assert persisted_after["approvedBy"] == "admin"
+    assert len(env.audit_calls) == 2
+    assert env.audit_calls[1]["actor_name"] == "reviewer"
+
+
+def test_approve_endpoint_unknown_run_returns_404(api_factory):
+    env = api_factory()
+    response = env.client.post("/orchestrator/runs/orch-doesnotexist/approve", headers=auth_headers())
+    assert response.status_code == 404
+    assert "不存在" in response.json()["detail"]
+    assert env.audit_calls == []
+
+
+def test_approve_endpoint_requires_auth_and_dashboard_permission(api_factory, monkeypatch):
+    env = api_factory()
+    assert env.client.post("/orchestrator/runs/orch-x/approve").status_code == 401
+    assert env.client.post("/orchestrator/runs/orch-x/approve", headers={"Authorization": "Bearer bad"}).status_code == 401
+
+    monkeypatch.setattr(
+        "src.security.load_user_auth",
+        lambda uid: {"user_id": 2, "status": 1, "deleted": 0, "token_version": 0, "role": "USER", "permissions": {"basic:view"}},
+    )
+    denied = env.client.post(
+        "/orchestrator/runs/orch-x/approve",
+        headers=auth_headers({"sub": "2", "exp": time.time() + 3600, "tokenVersion": 0}),
+    )
+    assert denied.status_code == 403
+    assert env.audit_calls == []
+
+
+def test_approve_actor_falls_back_to_sub_or_unknown():
+    assert _actor_from_payload({"username": "alice", "sub": "7"}) == "alice"
+    assert _actor_from_payload({"userName": "bob", "sub": "8"}) == "bob"
+    assert _actor_from_payload({"sub": "9"}) == "9"
+    assert _actor_from_payload({"sub": "  "}) == "unknown"
+    assert _actor_from_payload({}) == "unknown"
+    assert _actor_from_payload({"username": "x" * 200}) == "x" * 100

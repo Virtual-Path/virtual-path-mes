@@ -5,6 +5,7 @@
   POST /orchestrator/scenarios:generate
   GET  /orchestrator/runs
   GET  /orchestrator/runs/{runId}
+  POST /orchestrator/runs/{runId}/approve
 
 鉴权与其它路由一致：``app.py`` 以 ``Depends(verify_token)`` 全局挂载，
 本路由额外要求 ``dashboard`` 权限（与 Agent / LLM 接口一致）。
@@ -17,7 +18,7 @@ import threading
 from typing import Any, Dict, List, Optional
 
 import yaml
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
 from src.orchestrator.errors import (
@@ -32,7 +33,8 @@ from src.orchestrator.errors import (
 from src.orchestrator.orchestrator import ScenarioOrchestrator
 from src.orchestrator.schema_gate import SchemaGate
 from src.orchestrator.sim_client import SimClient
-from src.security import require_permission
+from src.security import require_permission, verify_token
+from src.services import audit_store
 from src.services.llm_service import get_llm_service
 
 logger = logging.getLogger(__name__)
@@ -269,7 +271,7 @@ def list_orchestrator_runs(
 @router.get(
     "/runs/{runId}",
     summary="Get an AI orchestration run trace",
-    description="Returns the full orchestration record (steps, candidates, KPIs, rank, recommended, traceRef). Requires `dashboard`.",
+    description="Returns the full orchestration record (steps, candidates, KPIs, rank, recommended, approval fields, traceRef). Requires `dashboard`.",
 )
 def get_orchestrator_run(
     runId: str,
@@ -279,3 +281,92 @@ def get_orchestrator_run(
     if record is None:
         raise HTTPException(status_code=404, detail="编排运行记录不存在")
     return record
+
+
+def _actor_from_payload(payload: Dict[str, Any]) -> str:
+    """从已校验的 JWT / API Token 载荷中提取审批人：username 优先，其次 sub，否则 unknown。"""
+    for claim in ("username", "userName", "name", "preferred_username", "sub", "userId"):
+        value = payload.get(claim)
+        if isinstance(value, (str, int)) and not isinstance(value, bool) and str(value).strip():
+            return str(value).strip()[:100]
+    return "unknown"
+
+
+def _audit_approval(
+    *,
+    run_id: str,
+    actor: str,
+    actor_user_id: Optional[str],
+    result: str,
+    detail: Dict[str, Any],
+) -> None:
+    """写入审计记录（best-effort：audit_store 内部吞掉日志/DB 异常，绝不阻断审批响应）。"""
+    try:
+        audit_store.write_audit_event(
+            "ai.orchestrator.approve",
+            result,
+            resource_type="orchestrator_run",
+            resource_id=run_id,
+            actor_user_id=actor_user_id,
+            actor_name=actor,
+            actor_type="USER",
+            detail=detail,
+        )
+    except Exception as exc:  # pragma: no cover - audit_store 自身已兜底
+        logger.warning("记录编排审批审计事件失败: %s", exc)
+
+
+@router.post(
+    "/runs/{runId}/approve",
+    summary="Approve an AI orchestration run",
+    description=(
+        "Marks the persisted orchestration trace as approved (`approved: true`, UTC ISO-8601 `approvedAt`, "
+        "`approvedBy` from the authenticated caller's username/subject, or `unknown`), persists the trace JSON, "
+        "emits a best-effort `ai.orchestrator.approve` audit event and returns the updated run summary. "
+        "Re-approving keeps the first approver/time (idempotent); unknown runs return 404. Requires `dashboard`."
+    ),
+    responses={
+        200: {"description": "Updated run summary"},
+        404: {"description": "Unknown orchestrator run"},
+    },
+)
+def approve_orchestrator_run(
+    runId: str,
+    request: Request,
+    payload: Dict[str, Any] = Depends(verify_token),
+    orchestrator: ScenarioOrchestrator = Depends(get_orchestrator),
+) -> Dict[str, Any]:
+    """审批通过一次 AI 编排运行（写入轨迹并记审计）。"""
+    actor = _actor_from_payload(payload)
+    actor_user_id = str(payload.get("sub") or "").strip() or None
+    try:
+        summary = orchestrator.approve_run(runId, approved_by=actor)
+    except ValueError:
+        summary = None
+    except OSError as exc:
+        logger.error("编排审批结果落盘失败 [%s]: %s", runId, exc)
+        _audit_approval(
+            run_id=runId,
+            actor=actor,
+            actor_user_id=actor_user_id,
+            result="FAILURE",
+            detail={"runId": runId, "error": "trace persist failed"},
+        )
+        raise HTTPException(status_code=500, detail="审批结果持久化失败，请稍后重试") from exc
+    if summary is None:
+        raise HTTPException(status_code=404, detail="编排运行记录不存在")
+    _audit_approval(
+        run_id=runId,
+        actor=actor,
+        actor_user_id=actor_user_id,
+        result="SUCCESS",
+        detail={
+            "runId": runId,
+            "goal": summary.get("goal"),
+            "recommendedScenarioId": summary.get("recommendedScenarioId"),
+            "approvedAt": summary.get("approvedAt"),
+            "approvedBy": summary.get("approvedBy"),
+            "client": getattr(getattr(request, "client", None), "host", None),
+        },
+    )
+    return {"success": True, "run": summary}

@@ -124,12 +124,13 @@ class RunStore:
                     continue
                 if isinstance(data, dict) and data.get("runId") == run_id:
                     records[run_id] = data
-        summaries = [_summarize(record) for record in records.values()]
+        summaries = [summarize_record(record) for record in records.values()]
         summaries.sort(key=lambda item: (str(item.get("timestamp") or ""), str(item.get("runId") or "")), reverse=True)
         return summaries
 
 
-def _summarize(record: Dict[str, Any]) -> Dict[str, Any]:
+def summarize_record(record: Dict[str, Any]) -> Dict[str, Any]:
+    """运行摘要（列表接口与审批接口共用），包含审批状态字段。"""
     candidates = record.get("candidates") if isinstance(record.get("candidates"), list) else []
     recommended = record.get("recommended") if isinstance(record.get("recommended"), dict) else None
     return {
@@ -143,4 +144,10 @@ def _summarize(record: Dict[str, Any]) -> Dict[str, Any]:
         "recommendedRunId": record.get("recommendedRunId"),
         "recommendedScore": recommended.get("score") if recommended else None,
         "traceRef": record.get("traceRef"),
+        "approved": bool(record.get("approved")),
+        "approvedAt": record.get("approvedAt"),
+        "approvedBy": record.get("approvedBy"),
     }
+
+
+_summarize = summarize_record
