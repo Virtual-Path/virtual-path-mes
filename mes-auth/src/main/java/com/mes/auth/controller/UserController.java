@@ -12,6 +12,10 @@ import com.mes.common.security.PermissionService;
 import com.mes.common.security.RequirePermission;
 import com.mes.common.security.RequireRole;
 import com.mes.common.security.UserContext;
+import com.mes.common.service.AuditService;
+import com.mes.common.entity.SysUserPermission;
+import com.mes.common.mapper.SysUserPermissionMapper;
+import com.mes.common.mapper.PermissionMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -39,6 +43,15 @@ public class UserController {
     private final PermissionService permissionService;
     private final PasswordPolicy passwordPolicy;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditService auditService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SysUserPermissionMapper sysUserPermissionMapper;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private PermissionMapper permissionMapper;
 
     /**
      * 获取用户列表
@@ -110,6 +123,10 @@ public class UserController {
         user.setTokenVersion(0);
         userMapper.insert(user);
         log.info("管理员 {} 创建用户 {} (role={})", UserContext.getUserId(), user.getUsername(), roleCode);
+        if (auditService != null) {
+            auditService.record("user.create", "user", String.valueOf(user.getId()), "SUCCESS",
+                    java.util.Map.of("username", user.getUsername(), "role", roleCode));
+        }
         return Result.ok();
     }
 
@@ -187,6 +204,9 @@ public class UserController {
         userMapper.deleteById(id);
         permissionService.evict(id);
         log.info("管理员 {} 删除用户 {}", UserContext.getUserId(), id);
+        if (auditService != null) {
+            auditService.record("user.delete", "user", String.valueOf(id), "SUCCESS", java.util.Map.of());
+        }
         return Result.ok();
     }
 
@@ -212,6 +232,75 @@ public class UserController {
         // 角色变更后立即清除该用户的权限缓存并吊销旧 Token
         permissionService.evict(id);
         log.info("管理员 {} 将用户 {} 角色变更为 {}", UserContext.getUserId(), id, roleCode);
+        if (auditService != null) {
+            auditService.record("user.role.assign", "user", String.valueOf(id), "SUCCESS",
+                    java.util.Map.of("role", roleCode));
+        }
+        return Result.ok();
+    }
+
+    @GetMapping("/{id}/permissions")
+    @Operation(summary = "查询用户权限覆盖策略")
+    public Result<List<SysUserPermission>> listPermissionOverrides(@PathVariable Long id) {
+        if (sysUserPermissionMapper == null) {
+            return Result.ok(List.of());
+        }
+        List<SysUserPermission> list = sysUserPermissionMapper.selectList(
+                new LambdaQueryWrapper<SysUserPermission>()
+                        .eq(SysUserPermission::getUserId, id)
+                        .orderByAsc(SysUserPermission::getPermissionCode));
+        return Result.ok(list);
+    }
+
+    @PutMapping("/{id}/permissions")
+    @Operation(summary = "设置用户权限覆盖策略（ALLOW / DENY）")
+    public Result<Void> savePermissionOverrides(@PathVariable Long id,
+                                                @Valid @RequestBody com.mes.auth.dto.UserPermissionPolicyDTO dto) {
+        if (sysUserPermissionMapper == null) {
+            return Result.fail(503, "权限策略存储未配置");
+        }
+        User user = userMapper.selectById(id);
+        if (user == null) {
+            return Result.fail(404, "用户不存在");
+        }
+        List<com.mes.auth.dto.UserPermissionPolicyDTO.OverrideItem> items =
+                dto == null || dto.getOverrides() == null ? List.of() : dto.getOverrides();
+        java.util.Set<String> validCodes = new java.util.HashSet<>();
+        if (permissionMapper != null) {
+            permissionMapper.selectList(null).forEach(p -> {
+                if (p != null && p.getPermissionCode() != null) {
+                    validCodes.add(p.getPermissionCode());
+                }
+            });
+        }
+        List<SysUserPermission> toSave = new java.util.ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.mes.auth.dto.UserPermissionPolicyDTO.OverrideItem item : items) {
+            String code = item.getPermissionCode() == null ? "" : item.getPermissionCode().trim();
+            if (code.isEmpty() || !seen.add(code)) {
+                continue;
+            }
+            if (!validCodes.isEmpty() && !validCodes.contains(code)) {
+                return Result.fail(400, "权限码不存在: " + code);
+            }
+            SysUserPermission override = new SysUserPermission();
+            override.setUserId(id);
+            override.setPermissionCode(code);
+            override.setEffect(item.getEffect().toUpperCase());
+            override.setRemark(item.getRemark());
+            override.setCreateBy(UserContext.getUserId());
+            toSave.add(override);
+        }
+        sysUserPermissionMapper.delete(new LambdaQueryWrapper<SysUserPermission>()
+                .eq(SysUserPermission::getUserId, id));
+        for (SysUserPermission override : toSave) {
+            sysUserPermissionMapper.insert(override);
+        }
+        permissionService.evict(id);
+        if (auditService != null) {
+            auditService.record("user.permissions.update", "user", String.valueOf(id), "SUCCESS",
+                    java.util.Map.of("count", String.valueOf(toSave.size())));
+        }
         return Result.ok();
     }
 }

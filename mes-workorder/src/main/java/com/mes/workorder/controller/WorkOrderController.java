@@ -167,4 +167,39 @@ public class WorkOrderController {
     public Result<Void> delete(@PathVariable Long id) {
         return workOrderService.delete(id);
     }
+
+    @PostMapping("/batch")
+    @Operation(summary = "批量执行工单动作（下达/开始/完成/关闭）")
+    @RequirePermission("workorder:edit")
+    public Result<Map<String, Object>> batch(@Valid @RequestBody com.mes.workorder.dto.BatchWorkOrderDTO dto) {
+        String action = dto.getAction() == null ? "" : dto.getAction().trim().toUpperCase();
+        if (!List.of("ISSUE", "START", "COMPLETE", "CLOSE").contains(action)) {
+            return Result.fail(400, "不支持的批量动作: " + dto.getAction());
+        }
+        int success = 0;
+        List<Map<String, Object>> errors = new java.util.ArrayList<>();
+        for (Long id : dto.getIds()) {
+            try {
+                switch (action) {
+                    case "ISSUE" -> workOrderService.issue(id);
+                    case "START" -> workOrderService.startProduction(id);
+                    case "COMPLETE" -> workOrderService.complete(id);
+                    case "CLOSE" -> workOrderService.close(id);
+                    default -> { }
+                }
+                success++;
+            } catch (Exception e) {
+                Map<String, Object> err = new java.util.HashMap<>();
+                err.put("id", id == null ? null : String.valueOf(id));
+                err.put("message", e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+                errors.add(err);
+            }
+        }
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("action", action);
+        result.put("success", success);
+        result.put("failed", errors.size());
+        result.put("errors", errors);
+        return Result.ok(result);
+    }
 }

@@ -97,6 +97,14 @@ spring:
             - Path=/api/ai/**
           filters:
             - StripPrefix=2
+        # 仿真服务（virtual-path-sim）：/api/sim/v1/** → sim 原生 /api/v1/**
+        # $\{segment} 是 Spring Cloud Gateway 的转义写法（避免被当作属性占位符解析）
+        - id: mes-sim
+          uri: ${SIM_SERVICE_URI:http://localhost:8090}
+          predicates:
+            - Path=/api/sim/v1/**
+          filters:
+            - RewritePath=/api/sim/(?<segment>.*), /api/$\{segment}
         # WebSocket 实时推送：StripPrefix 后为 mes-dashboard 的 /ws/dashboard
         - id: mes-dashboard-ws
           uri: ${MES_DASHBOARD_WS_URI:ws://localhost:8085}
@@ -123,9 +131,45 @@ mes:
     # 免鉴权路径（显式声明，新增路由无需改代码）。
     # 仅网关自身 Actuator 健康检查 + mes-auth 的登录/注册（StripPrefix 1 后即 /auth/login、/auth/register）。
     # 注意：/api/actuator/** 不在白名单，网关自身的 Actuator 路径是 /actuator/**。
-    whitelist: ${MES_SECURITY_WHITELIST:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}
+    whitelist: ${MES_SECURITY_WHITELIST:/api/auth/login,/api/auth/register,/api/auth/oidc/**,/actuator/health,/actuator/prometheus,/api/ai/api/v1/health}
     # WebSocket 握手路径：仅该路径允许从 Sec-WebSocket-Protocol 头 / ?token= 读取 Token
     websocket-path: ${MES_SECURITY_WS_PATH:/api/ws/**}
+  openapi:
+    title: Virtual Path MES API
+    version: 1.0.0
+    services:
+      - name: auth
+        url: http://localhost:8081
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: workorder
+        url: http://localhost:8082
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: process
+        url: http://localhost:8083
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: quality
+        url: http://localhost:8084
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: dashboard
+        url: http://localhost:8085
+        docsPath: /v3/api-docs
+        pathPrefix: /api
+      - name: ai
+        url: http://localhost:8087
+        docsPath: /v3/api-docs
+        pathPrefix: /api/ai
+      # 仿真服务：OpenAPI 可选（sim 尚未暴露 /v3/api-docs 时聚合会把它记入 failedServices，不影响其他服务）
+      - name: sim
+        url: ${SIM_OPENAPI_URL:http://localhost:8090}
+        docsPath: /v3/api-docs
+        pathPrefix: /api/sim
+        # sim 文档路径以 /api/v1 开头，网关对外是 /api/sim/v1（去掉文档路径的 /api 再拼接）
+        stripPathPrefix: /api
+
   rate-limit:
     # 是否采信 X-Forwarded-For 作为限流 Key。仅在网关前置可信反向代理时开启，
     # 否则客户端可伪造该头绕过限流。默认关闭，使用 TCP 对端地址。
@@ -136,7 +180,7 @@ management:
     web:
       # 仅暴露健康检查，避免 /actuator/metrics、/actuator/info 未授权可达
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: when-authorized

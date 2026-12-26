@@ -57,6 +57,10 @@ export function deleteWorkOrder(id: string | number) {
   return request({ url: `/workorder/${id}`, method: 'delete' })
 }
 
+export function batchWorkOrders(data: { ids: Array<string | number>; action: string }) {
+  return request({ url: '/workorder/batch', method: 'post', data })
+}
+
 // ==================== 工单物料 / 领料 / 退料 ====================
 export function getWorkOrderMaterials(id: string | number) {
   return request({ url: `/workorder/${id}/materials`, method: 'get' })
@@ -257,6 +261,41 @@ export function getProductionReport(params: any) {
   return request({ url: `/dashboard/report/production`, method: 'get', params })
 }
 
+// ==================== Predictive maintenance & AI operations ====================
+export function getMaintenanceProposals(status?: string) {
+  return request({ url: '/workorder/maintenance-proposal/list', method: 'get', params: { status: status || undefined } })
+}
+export function createMaintenanceProposal(data: any) {
+  return request({ url: '/workorder/maintenance-proposal', method: 'post', data })
+}
+export function approveMaintenanceProposal(id: string | number, remark?: string) {
+  return request({ url: `/workorder/maintenance-proposal/${id}/approve`, method: 'post', data: { remark: remark || '' } })
+}
+export function rejectMaintenanceProposal(id: string | number, remark?: string) {
+  return request({ url: `/workorder/maintenance-proposal/${id}/reject`, method: 'post', data: { remark: remark || '' } })
+}
+export function detectAnomaly(data: any) {
+  return request({ url: `${AI_BASE_URL}/api/v1/predictive/anomaly`, method: 'post', data })
+}
+export function estimateRul(data: any) {
+  return request({ url: `${AI_BASE_URL}/api/v1/predictive/rul`, method: 'post', data })
+}
+export function getAiMetrics() {
+  return request({ url: `${AI_BASE_URL}/api/v1/metrics`, method: 'get' })
+}
+export function getLlmInfo() {
+  return request({ url: `${AI_BASE_URL}/api/v1/llm/info`, method: 'get' })
+}
+export function getKbDocuments() {
+  return request({ url: `${AI_BASE_URL}/api/v1/agent/kb/documents`, method: 'get' })
+}
+export function ingestKbDocument(data: { title: string; category: string; content: string }) {
+  return request({ url: `${AI_BASE_URL}/api/v1/agent/kb/documents`, method: 'post', data })
+}
+export function deleteKbDocument(id: string) {
+  return request({ url: `${AI_BASE_URL}/api/v1/agent/kb/documents/${encodeURIComponent(id)}`, method: 'delete' })
+}
+
 export function getAllAlarms() {
   return request({ url: '/alarm', method: 'get' })
 }
@@ -291,6 +330,10 @@ export function deleteBom(id: number) {
 
 export function validateBom(id: number) {
   return request({ url: `/dashboard/bom/${id}/validate`, method: 'post' })
+}
+
+export function compareBoms(leftId: string | number, rightId: string | number) {
+  return request({ url: '/dashboard/bom/compare', method: 'get', params: { leftId, rightId } })
 }
 
 export function getBomItems(bomId: number) {

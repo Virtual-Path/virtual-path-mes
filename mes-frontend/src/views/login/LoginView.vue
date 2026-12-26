@@ -185,6 +185,14 @@
               <el-icon v-if="!loading" class="login-btn-arrow"><ArrowRight /></el-icon>
             </el-button>
           </el-form>
+
+          <template v-if="oidcConfig.enabled">
+            <div class="oidc-divider"><span>{{ $t('或') }}</span></div>
+            <el-button size="large" class="oidc-login-btn" :loading="oidcLoading" @click="handleOidcLogin">
+              <el-icon><Connection /></el-icon>
+              {{ $t('使用 {provider} 单点登录', { provider: oidcConfig.providerName }) }}
+            </el-button>
+          </template>
         </div>
 
         <p class="mobile-footer">© 2026 {{ APP_NAME }} · MES v{{ APP_VERSION }}</p>
@@ -206,6 +214,7 @@ import { useUserStore } from '@/stores/user'
 import { useThemeStore } from '@/stores/theme'
 import { useSettingsStore } from '@/stores/settings'
 import { APP_NAME, APP_VERSION } from '@/utils/appMeta'
+import { getOidcConfig } from '@/api/auth'
 
 const router = useRouter()
 const { t, locale } = useI18n()
@@ -225,6 +234,29 @@ const captchaRef = ref<HTMLCanvasElement>()
 const captchaText = ref('')
 
 const form = reactive({ username: '', password: '', captcha: '' })
+const oidcConfig = ref<{ enabled: boolean; providerName: string; loginUrl?: string }>({ enabled: false, providerName: 'OIDC' })
+const oidcLoading = ref(false)
+
+const loadOidcConfig = async () => {
+  try {
+    const res: any = await getOidcConfig()
+    const data = res?.data || res
+    if (data && typeof data === 'object') {
+      oidcConfig.value = {
+        enabled: Boolean(data.enabled),
+        providerName: data.providerName || 'OIDC',
+        loginUrl: data.loginUrl || '/api/auth/oidc/authorize',
+      }
+    }
+  } catch {
+    oidcConfig.value = { enabled: false, providerName: 'OIDC' }
+  }
+}
+
+const handleOidcLogin = () => {
+  oidcLoading.value = true
+  window.location.href = oidcConfig.value.loginUrl || '/api/auth/oidc/authorize'
+}
 
 /* ===== Announcements (rotating) ===== */
 const notices = computed(() => [
@@ -357,6 +389,7 @@ const handleLogin = async () => {
 onMounted(() => {
   drawCaptcha()
   probeSystem()
+  loadOidcConfig()
   sysTimer = window.setInterval(probeSystem, 15000)
   noticeTimer = window.setInterval(() => {
     noticeIndex.value = (noticeIndex.value + 1) % notices.value.length
@@ -821,4 +854,7 @@ onUnmounted(() => {
   .login-btn,
   .login-btn-arrow { animation: none; transition: none; }
 }
+.oidc-divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text-muted); font-size: 12px; }
+.oidc-divider::before, .oidc-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-light); }
+.oidc-login-btn { width: 100%; }
 </style>

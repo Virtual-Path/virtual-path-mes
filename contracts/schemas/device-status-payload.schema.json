@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-mes/schemas/device-status-payload.schema.json",
+  "title": "Device Status Payload",
+  "description": "Device state change event payload.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ONLINE",
+        "OFFLINE",
+        "ALARM",
+        "MAINTENANCE"
+      ]
+    },
+    "heartbeatTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "Last heartbeat time in UTC ISO-8601 format."
+    },
+    "extraInfo": {
+      "type": "object",
+      "description": "Optional protocol-specific metadata."
+    }
+  }
+}

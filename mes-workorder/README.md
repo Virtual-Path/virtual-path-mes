@@ -75,3 +75,12 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 - [Frontend Pages](../mes-frontend/README.md)
 
 *Last updated: 2026-12-22*
+
+---
+
+## Additional Capabilities
+
+- **Batch actions**: `POST /workorder/batch` with `{ids, action}` where action is `ISSUE`, `START`, `COMPLETE` or `CLOSE`; returns success/failed counts and per-id errors.
+- **Predictive maintenance proposals**: `/workorder/maintenance-proposal` list/create/approve/reject; approving automatically creates a maintenance work order and links `work_order_id` (`ai_maintenance_proposal`, `V27`).
+- **Outbox events**: work order create/issue/start/complete/close and report submission publish canonical events via `OutboxService` for webhook delivery.
+- **Audit**: maintenance proposal create/approve/reject actions are written to `sys_audit_log`.

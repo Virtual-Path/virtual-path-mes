@@ -243,6 +243,91 @@ async def get_kb_categories():
     }
 
 
+class KbDocumentRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=120)
+    category: str = Field("通用文档", min_length=1, max_length=50)
+    content: str = Field(..., min_length=1, max_length=30000)
+
+
+@router.get(
+    "/kb/documents",
+    summary="List knowledge base documents",
+    description="Lists built-in and custom knowledge base documents. Requires `dashboard`.",
+)
+async def list_kb_documents():
+    docs = kb.list_documents()
+    return {"success": True, "documents": docs, "total": len(docs)}
+
+
+@router.post(
+    "/kb/documents",
+    summary="Ingest a knowledge base document",
+    description="Adds a custom document; long content is automatically split into searchable chunks. Requires `dashboard`.",
+)
+async def ingest_kb_document(request: KbDocumentRequest):
+    import uuid
+    content = request.content.strip()
+    if not content:
+        raise HTTPException(status_code=400, detail="文档内容不能为空")
+    # Ingestion pipeline: split long content into ~1200 character chunks on paragraph boundaries.
+    chunks: List[str] = []
+    max_chunk = 1200
+    current = ""
+    for para in content.split("\n"):
+        if len(current) + len(para) + 1 > max_chunk and current:
+            chunks.append(current.strip())
+            current = ""
+        current = (current + "\n" + para).strip() if current else para
+    if current.strip():
+        chunks.append(current.strip())
+    if not chunks:
+        chunks = [content[:max_chunk]]
+    base_id = "doc-custom-" + uuid.uuid4().hex[:12]
+    added = []
+    for idx, chunk in enumerate(chunks):
+        title = request.title if len(chunks) == 1 else f"{request.title} ({idx + 1}/{len(chunks)})"
+        doc = {
+            "id": base_id if idx == 0 else f"{base_id}-{idx + 1}",
+            "title": title,
+            "category": request.category.strip() or "通用文档",
+            "content": chunk,
+        }
+        kb.add_document(doc, persist=True)
+        added.append({"id": doc["id"], "title": title})
+    try:
+        from src.services.audit_store import write_audit_event
+        write_audit_event("ai.kb.ingest", "SUCCESS", resource_type="kb_document", resource_id=base_id,
+                          detail={"title": request.title, "category": request.category, "chunks": len(added)})
+    except Exception:
+        pass
+    return {"success": True, "document_id": base_id, "chunks": len(added), "documents": added}
+
+
+@router.delete(
+    "/kb/documents/{doc_id}",
+    summary="Delete a custom knowledge base document",
+    description="Deletes a custom document (built-in documents cannot be deleted). Requires `dashboard`.",
+)
+async def delete_kb_document(doc_id: str):
+    if not doc_id.startswith("doc-custom-"):
+        raise HTTPException(status_code=400, detail="内置知识库文档不可删除")
+    candidates = [doc_id] + [d.get("id") for d in kb.documents
+                             if str(d.get("id", "")).startswith(doc_id + "-")]
+    removed = 0
+    for cid in candidates:
+        if cid and kb.remove_document(cid):
+            removed += 1
+    if removed == 0:
+        raise HTTPException(status_code=404, detail="知识库文档不存在")
+    try:
+        from src.services.audit_store import write_audit_event
+        write_audit_event("ai.kb.delete", "SUCCESS", resource_type="kb_document", resource_id=doc_id,
+                          detail={"chunks_removed": removed})
+    except Exception:
+        pass
+    return {"success": True, "removed": removed}
+
+
 @router.post(
     "/kb/search",
     summary="Search the knowledge base",

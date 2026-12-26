@@ -37,7 +37,7 @@ public partial class LoginDialog : Window
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
-            ErrorText.Text = "用户名与密码均不能为空。";
+            ErrorText.Text = Localization.Instance.T("login.error.empty");
             return;
         }
 
@@ -54,7 +54,7 @@ public partial class LoginDialog : Window
         }
         catch (Exception ex)
         {
-            ErrorText.Text = $"凭据保存失败（将以内存态继续）: {ex.Message}";
+            ErrorText.Text = Localization.Instance.T("login.error.saveFailed", ex.Message);
         }
 
         Credentials = (username, password);

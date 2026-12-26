@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-sim/contracts/schemas/validation-result.v1.schema.json",
+  "title": "Virtual Path Sim Validation Result v1",
+  "description": "Deterministic rule validation outcome for a Scenario. A result with valid=true must not contain any violation with severity=error.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "valid", "violations"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "scenarioId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "valid": {
+      "type": "boolean"
+    },
+    "violations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/violation" }
+    },
+    "summary": { "$ref": "#/$defs/summary" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "valid": { "const": true } },
+        "required": ["valid"]
+      },
+      "then": {
+        "properties": {
+          "violations": {
+            "not": {
+              "contains": {
+                "type": "object",
+                "properties": { "severity": { "const": "error" } },
+                "required": ["severity"]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "maxLength": 64,
+          "description": "Stable rule code, e.g. LAYOUT_FOOTPRINT_OVERLAP."
+        },
+        "severity": { "enum": ["error", "warning", "info"] },
+        "entityIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true
+        },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "fixHint": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["errors", "warnings", "infos"],
+      "properties": {
+        "errors": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "infos": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

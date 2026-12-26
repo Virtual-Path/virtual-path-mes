@@ -70,4 +70,4 @@ Keep secrets (OPC UA password, etc.) out of JSON files and inject them via envir
 
 - Modbus address formats: 0-based offsets with `RegisterType`, prefixes (`HR:0`, `IR:10`, `COIL:2`, `DI:3`), or 5-digit references (`40001`, `30001`, `10001`, `00001`).
 - SECS/GEM adapter baseline supports HSMS-SS Select / Linktest and S1F3 / S1F4 polling; S6F11 event reports are not implemented yet.
-- See [mes-device-gateway README](../README.md) for the full configuration reference.
+- See [mes-device-gateway README](../README.md) for the full configuration reference and [Device Connectivity Guide](../../docs/DEVICE_CONNECTIVITY.md) for protocol details, local testing and troubleshooting.

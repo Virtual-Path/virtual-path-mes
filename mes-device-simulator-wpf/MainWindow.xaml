@@ -1,7 +1,8 @@
 <Window x:Class="MESDeviceSimulator.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Virtual Path MES 设备模拟器" Height="800" Width="1360"
+        xmlns:loc="clr-namespace:MESDeviceSimulator"
+        Title="{loc:Loc app.title}" Height="800" Width="1360"
         WindowStartupLocation="CenterScreen"
         MinHeight="680" MinWidth="1150"
         Background="#0B1220">
@@ -213,8 +214,8 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="/Assets/AppIcon.png" Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Center"/>
                     <StackPanel>
-                        <TextBlock x:Name="subtitleText" Text="设备模拟器" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
-                        <TextBlock x:Name="descText" Text="SCADA 上位机风格 · 实时数据模拟" FontSize="10" Foreground="{DynamicResource ThemeMuted}"/>
+                        <TextBlock x:Name="subtitleText" Text="{loc:Loc app.subtitle}" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource ThemeText}"/>
+                        <TextBlock x:Name="descText" Text="{loc:Loc app.desc}" FontSize="10" Foreground="{DynamicResource ThemeMuted}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -223,13 +224,13 @@
                     <Border Background="{DynamicResource ThemePanelBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="4" Padding="8,5" Margin="0,0,6,0">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="apiDot" Width="8" Height="8" Fill="#F87171" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="apiStatusText" Text="API 未连接" FontSize="10" Foreground="{DynamicResource ThemeFaint}" FontFamily="Consolas"/>
+                            <TextBlock x:Name="apiStatusText" Text="{loc:Loc status.api.disconnected}" FontSize="10" Foreground="{DynamicResource ThemeFaint}" FontFamily="Consolas"/>
                         </StackPanel>
                     </Border>
                     <Border Background="{DynamicResource ThemePanelBg}" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1" CornerRadius="4" Padding="8,5">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="mqttDot" Width="8" Height="8" Fill="#F87171" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="mqttStatusText" Text="MQTT 未连接" FontSize="10" Foreground="{DynamicResource ThemeFaint}" FontFamily="Consolas"/>
+                            <TextBlock x:Name="mqttStatusText" Text="{loc:Loc status.mqtt.disconnected}" FontSize="10" Foreground="{DynamicResource ThemeFaint}" FontFamily="Consolas"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -237,7 +238,8 @@
                 <!-- 时间 + 主题 -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="clockText" Text="--:--:--" FontSize="13" Foreground="#38BDF8" FontFamily="Consolas" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <Button x:Name="btnTheme" Content="🌙" Style="{StaticResource Btn}" Click="BtnTheme_Click" Padding="9,5" ToolTip="切换主题"/>
+                    <Button x:Name="btnLanguage" Content="EN" Style="{StaticResource Btn}" Click="BtnLanguage_Click" Padding="9,5" Margin="0,0,6,0" ToolTip="{loc:Loc top.lang.toggle}"/>
+                    <Button x:Name="btnTheme" Content="{loc:Loc top.theme.dark}" Style="{StaticResource Btn}" Click="BtnTheme_Click" Padding="9,5" ToolTip="{loc:Loc top.theme.toggle}"/>
                 </StackPanel>
             </Grid>
         </Border>
@@ -258,9 +260,9 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Ellipse Width="6" Height="6" Fill="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="通信配置" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="{loc:Loc comm.title}" Style="{StaticResource PanelTitle}"/>
                             </StackPanel>
-                            <TextBlock x:Name="lblApiAddress" Text="API 地址" Style="{StaticResource Lbl}"/>
+                            <TextBlock x:Name="lblApiAddress" Text="{loc:Loc comm.apiAddress}" Style="{StaticResource Lbl}"/>
                             <TextBox x:Name="apiServerInput" Text="http://localhost:8085" Style="{StaticResource Input}" Margin="0,0,0,8"/>
 
                             <Grid Margin="0,0,0,8">
@@ -269,11 +271,11 @@
                                     <ColumnDefinition Width="64"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,6,0">
-                                    <TextBlock x:Name="lblMqttServer" Text="MQTT 服务器 (EMQX)" Style="{StaticResource Lbl}"/>
+                                    <TextBlock x:Name="lblMqttServer" Text="{loc:Loc comm.mqttServer}" Style="{StaticResource Lbl}"/>
                                     <TextBox x:Name="mqttServerInput" Text="localhost" Style="{StaticResource Input}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
-                                    <TextBlock Text="端口" Style="{StaticResource Lbl}"/>
+                                    <TextBlock Text="{loc:Loc comm.port}" Style="{StaticResource Lbl}"/>
                                     <TextBox x:Name="mqttPortInput" Text="1883" Style="{StaticResource Input}" HorizontalContentAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
@@ -284,11 +286,11 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,4,0">
-                                    <TextBlock Text="MQTT 用户名" Style="{StaticResource Lbl}"/>
+                                    <TextBlock Text="{loc:Loc comm.mqttUsername}" Style="{StaticResource Lbl}"/>
                                     <TextBox x:Name="mqttUsernameInput" Text="mes-device" Style="{StaticResource Input}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="4,0,0,0">
-                                    <TextBlock Text="MQTT 密码（不落盘）" Style="{StaticResource Lbl}"/>
+                                    <TextBlock Text="{loc:Loc comm.mqttPassword}" Style="{StaticResource Lbl}"/>
                                     <PasswordBox x:Name="mqttPasswordInput" Height="30"
                                                  Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}"
                                                  BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1"
@@ -301,8 +303,8 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="btnConnect" Content="连 接" Style="{StaticResource BtnPrimary}" Click="BtnConnect_Click" Margin="0,0,4,0"/>
-                                <Button x:Name="btnDisconnect" Content="断 开" Style="{StaticResource BtnDanger}" Grid.Column="1" Click="BtnDisconnect_Click" IsEnabled="False" Margin="4,0,0,0"/>
+                                <Button x:Name="btnConnect" Content="{loc:Loc comm.connect}" Style="{StaticResource BtnPrimary}" Click="BtnConnect_Click" Margin="0,0,4,0"/>
+                                <Button x:Name="btnDisconnect" Content="{loc:Loc comm.disconnect}" Style="{StaticResource BtnDanger}" Grid.Column="1" Click="BtnDisconnect_Click" IsEnabled="False" Margin="4,0,0,0"/>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -312,7 +314,7 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Ellipse Width="6" Height="6" Fill="#34D399" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="titleText" Text="设备管理" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock x:Name="titleText" Text="{loc:Loc device.title}" Style="{StaticResource PanelTitle}"/>
                             </StackPanel>
 
                             <Grid Margin="0,0,0,8">
@@ -321,12 +323,12 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,4,0">
-                                    <TextBlock x:Name="lblDeviceId" Text="设备编码" Style="{StaticResource Lbl}"/>
+                                    <TextBlock x:Name="lblDeviceId" Text="{loc:Loc device.code}" Style="{StaticResource Lbl}"/>
                                     <TextBox x:Name="devIdInput" Text="DEV-001" Style="{StaticResource Input}"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="4,0,0,0">
-                                    <TextBlock x:Name="lblDeviceName" Text="设备名称" Style="{StaticResource Lbl}"/>
-                                    <TextBox x:Name="devNameInput" Text="CNC加工中心" Style="{StaticResource Input}"/>
+                                    <TextBlock x:Name="lblDeviceName" Text="{loc:Loc device.name}" Style="{StaticResource Lbl}"/>
+                                    <TextBox x:Name="devNameInput" Text="{loc:Loc device.defaultName}" Style="{StaticResource Input}"/>
                                 </StackPanel>
                             </Grid>
 
@@ -336,22 +338,22 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,6,0">
-                                    <TextBlock x:Name="lblDeviceType" Text="设备类型" Style="{StaticResource Lbl}"/>
+                                    <TextBlock x:Name="lblDeviceType" Text="{loc:Loc device.type}" Style="{StaticResource Lbl}"/>
                                     <ComboBox x:Name="cmbDeviceType" SelectedIndex="0" Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}" BorderBrush="{DynamicResource ThemeBorder}" Padding="6,5" FontSize="12">
-                                        <ComboBoxItem Content="CNC"/>
-                                        <ComboBoxItem Content="PLC"/>
-                                        <ComboBoxItem Content="机器人"/>
-                                        <ComboBoxItem Content="检测设备"/>
-                                        <ComboBoxItem Content="输送线"/>
+                                        <ComboBoxItem Content="CNC" Tag="CNC"/>
+                                        <ComboBoxItem Content="PLC" Tag="PLC"/>
+                                        <ComboBoxItem Content="{loc:Loc device.type.robot}" Tag="机器人"/>
+                                        <ComboBoxItem Content="{loc:Loc device.type.inspection}" Tag="检测设备"/>
+                                        <ComboBoxItem Content="{loc:Loc device.type.conveyor}" Tag="输送线"/>
                                     </ComboBox>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
-                                    <TextBlock x:Name="lblStatus" Text="状态" Style="{StaticResource Lbl}"/>
-                                    <ComboBox x:Name="cmbStatus" SelectedIndex="0" Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}" BorderBrush="{DynamicResource ThemeBorder}" Padding="6,5" FontSize="12" Width="96">
-                                        <ComboBoxItem Content="运行" Tag="ONLINE"/>
-                                        <ComboBoxItem Content="离线" Tag="OFFLINE"/>
-                                        <ComboBoxItem Content="报警" Tag="ALARM"/>
-                                        <ComboBoxItem Content="维护" Tag="MAINTENANCE"/>
+                                    <TextBlock x:Name="lblStatus" Text="{loc:Loc device.status}" Style="{StaticResource Lbl}"/>
+                                    <ComboBox x:Name="cmbStatus" SelectedIndex="0" Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}" BorderBrush="{DynamicResource ThemeBorder}" Padding="6,5" FontSize="12" Width="108">
+                                        <ComboBoxItem Content="{loc:Loc device.status.online}" Tag="ONLINE"/>
+                                        <ComboBoxItem Content="{loc:Loc device.status.offline}" Tag="OFFLINE"/>
+                                        <ComboBoxItem Content="{loc:Loc device.status.alarm}" Tag="ALARM"/>
+                                        <ComboBoxItem Content="{loc:Loc device.status.maintenance}" Tag="MAINTENANCE"/>
                                     </ComboBox>
                                 </StackPanel>
                             </Grid>
@@ -362,9 +364,9 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="btnCreate" Content="创建" Style="{StaticResource Btn}" Click="BtnCreate_Click" Margin="0,0,3,0"/>
-                                <Button x:Name="btnUpdate" Content="更新" Style="{StaticResource Btn}" Grid.Column="1" Click="BtnUpdate_Click" Margin="3,0"/>
-                                <Button x:Name="btnDelete" Content="删除" Style="{StaticResource BtnDanger}" Grid.Column="2" Click="BtnDelete_Click" Margin="3,0,0,0"/>
+                                <Button x:Name="btnCreate" Content="{loc:Loc device.create}" Style="{StaticResource Btn}" Click="BtnCreate_Click" Margin="0,0,3,0"/>
+                                <Button x:Name="btnUpdate" Content="{loc:Loc device.update}" Style="{StaticResource Btn}" Grid.Column="1" Click="BtnUpdate_Click" Margin="3,0"/>
+                                <Button x:Name="btnDelete" Content="{loc:Loc device.delete}" Style="{StaticResource BtnDanger}" Grid.Column="2" Click="BtnDelete_Click" Margin="3,0,0,0"/>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -374,7 +376,7 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Ellipse Width="6" Height="6" Fill="#F59E0B" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="批量模拟" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="{loc:Loc batch.title}" Style="{StaticResource PanelTitle}"/>
                             </StackPanel>
 
                             <Grid Margin="0,0,0,8">
@@ -384,10 +386,10 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="设备数量 (1-1000)" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Loc batch.count}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                                 <TextBox x:Name="batchCountInput" Text="50" Style="{StaticResource Input}" Grid.Column="1" HorizontalContentAlignment="Center" Margin="6,0"/>
-                                <Button x:Name="btnBatchCreate" Content="批量创建" Style="{StaticResource BtnPrimary}" Grid.Column="2" Click="BtnBatchCreate_Click" Padding="10,6" Margin="0,0,4,0"/>
-                                <Button x:Name="btnDeleteAll" Content="清空" Style="{StaticResource BtnDanger}" Grid.Column="3" Click="BtnDeleteAll_Click" Padding="10,6"/>
+                                <Button x:Name="btnBatchCreate" Content="{loc:Loc batch.create}" Style="{StaticResource BtnPrimary}" Grid.Column="2" Click="BtnBatchCreate_Click" Padding="10,6" Margin="0,0,4,0"/>
+                                <Button x:Name="btnDeleteAll" Content="{loc:Loc batch.clear}" Style="{StaticResource BtnDanger}" Grid.Column="3" Click="BtnDeleteAll_Click" Padding="10,6"/>
                             </Grid>
 
                             <Grid Margin="0,0,0,8">
@@ -395,13 +397,13 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="场景预设" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="cmbScenario" Grid.Column="1" SelectedIndex="0" Width="150" Padding="6,5" Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}" BorderBrush="{DynamicResource ThemeBorder}" FontSize="12" SelectionChanged="CmbScenario_SelectionChanged">
-                                    <ComboBoxItem Content="正常运行" Tag="正常运行"/>
-                                    <ComboBoxItem Content="满载生产" Tag="满载生产"/>
-                                    <ComboBoxItem Content="高温告警" Tag="高温告警"/>
-                                    <ComboBoxItem Content="突发故障" Tag="突发故障"/>
-                                    <ComboBoxItem Content="维护停机" Tag="维护停机"/>
+                                <TextBlock Text="{loc:Loc batch.scenario}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="cmbScenario" Grid.Column="1" SelectedIndex="0" Width="170" Padding="6,5" Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}" BorderBrush="{DynamicResource ThemeBorder}" FontSize="12" SelectionChanged="CmbScenario_SelectionChanged">
+                                    <ComboBoxItem Content="{loc:Loc batch.scenario.normal}" Tag="正常运行"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.scenario.full}" Tag="满载生产"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.scenario.highTemp}" Tag="高温告警"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.scenario.fault}" Tag="突发故障"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.scenario.maintenance}" Tag="维护停机"/>
                                 </ComboBox>
                             </Grid>
 
@@ -410,12 +412,12 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="发送频率" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Loc batch.interval}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                                 <ComboBox x:Name="cmbSendInterval" Grid.Column="1" SelectedIndex="1" Width="150" Padding="6,5" Background="{DynamicResource ThemePanelBg}" Foreground="{DynamicResource ThemeText}" BorderBrush="{DynamicResource ThemeBorder}" FontSize="12" SelectionChanged="CmbSendInterval_SelectionChanged">
-                                    <ComboBoxItem Content="0.5秒" Tag="500"/>
-                                    <ComboBoxItem Content="1秒" Tag="1000"/>
-                                    <ComboBoxItem Content="2秒" Tag="2000"/>
-                                    <ComboBoxItem Content="5秒" Tag="5000"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.interval.05}" Tag="500"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.interval.1}" Tag="1000"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.interval.2}" Tag="2000"/>
+                                    <ComboBoxItem Content="{loc:Loc batch.interval.5}" Tag="5000"/>
                                 </ComboBox>
                             </Grid>
                         </StackPanel>
@@ -426,31 +428,31 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Ellipse Width="6" Height="6" Fill="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="协议模拟（边缘网关测试）" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="{loc:Loc protocol.title}" Style="{StaticResource PanelTitle}"/>
                             </StackPanel>
 
-                            <CheckBox x:Name="chkModbusSlave" Content="Modbus TCP 从站" IsChecked="False" Foreground="{DynamicResource ThemeText}" FontSize="11" Margin="0,0,0,6"/>
+                            <CheckBox x:Name="chkModbusSlave" Content="{loc:Loc protocol.modbus}" IsChecked="False" Foreground="{DynamicResource ThemeText}" FontSize="11" Margin="0,0,0,6"/>
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="80"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="Modbus 端口" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Loc protocol.modbusPort}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                                 <TextBox x:Name="modbusPortInput" Text="1502" Style="{StaticResource Input}" Grid.Column="1" HorizontalContentAlignment="Center"/>
                             </Grid>
 
-                            <CheckBox x:Name="chkSecsSlave" Content="SECS/GEM HSMS 被动端" IsChecked="False" Foreground="{DynamicResource ThemeText}" FontSize="11" Margin="0,0,0,6"/>
+                            <CheckBox x:Name="chkSecsSlave" Content="{loc:Loc protocol.secs}" IsChecked="False" Foreground="{DynamicResource ThemeText}" FontSize="11" Margin="0,0,0,6"/>
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="80"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="HSMS 端口" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Loc protocol.hsmsPort}" Style="{StaticResource Lbl}" VerticalAlignment="Center"/>
                                 <TextBox x:Name="secsPortInput" Text="5000" Style="{StaticResource Input}" Grid.Column="1" HorizontalContentAlignment="Center"/>
                             </Grid>
 
-                            <Button x:Name="btnProtocolApply" Content="应用协议模拟" Style="{StaticResource Btn}" Click="BtnProtocolApply_Click"/>
-                            <TextBlock x:Name="txtProtocolStatus" Text="协议模拟未启动" Style="{StaticResource Lbl}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            <Button x:Name="btnProtocolApply" Content="{loc:Loc protocol.apply}" Style="{StaticResource Btn}" Click="BtnProtocolApply_Click"/>
+                            <TextBlock x:Name="txtProtocolStatus" Text="{loc:Loc protocol.status.idle}" Style="{StaticResource Lbl}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                         </StackPanel>
                     </Border>
 
@@ -459,7 +461,7 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                 <Ellipse Width="6" Height="6" Fill="#8B5CF6" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="在线设备" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="{loc:Loc devices.title}" Style="{StaticResource PanelTitle}"/>
                             </StackPanel>
                             <Border Background="{DynamicResource ThemePanelBg}" CornerRadius="5" Padding="4" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
                                 <ListBox x:Name="deviceListBox" Height="120" SelectionChanged="DeviceListBox_SelectionChanged" BorderThickness="0" Background="Transparent">
@@ -472,7 +474,7 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <!-- 参与模拟复选框 -->
-                                                <CheckBox IsChecked="{Binding Selected}" ToolTip="勾选后参与模拟" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <CheckBox IsChecked="{Binding Selected}" ToolTip="{loc:Loc devices.selectTip}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                                 <StackPanel Grid.Column="1">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding DeviceCode}" FontWeight="SemiBold" Margin="0,0,6,0" Width="56" FontSize="11" Foreground="{DynamicResource ThemeText}" FontFamily="Consolas"/>
@@ -497,13 +499,13 @@
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <Ellipse Width="6" Height="6" Fill="#06B6D4" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="参数控制" Style="{StaticResource PanelTitle}"/>
+                                <TextBlock Text="{loc:Loc params.title}" Style="{StaticResource PanelTitle}"/>
                             </StackPanel>
 
                             <Border x:Name="bgTemp" Background="{DynamicResource ThemePanelBg}" CornerRadius="5" Padding="10,8" Margin="0,0,0,6">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,2">
-                                        <TextBlock x:Name="lblTemp" Text="温度 °C" FontSize="11" Foreground="#F59E0B"/>
+                                        <TextBlock x:Name="lblTemp" Text="{loc:Loc params.temp}" FontSize="11" Foreground="#F59E0B"/>
                                         <TextBlock x:Name="tempValue" Text="45.0" FontSize="16" FontWeight="Bold" Foreground="#F59E0B" HorizontalAlignment="Right" FontFamily="Consolas"/>
                                     </Grid>
                                     <Slider x:Name="sliderTemp" Minimum="20" Maximum="100" Value="45" ValueChanged="SliderTemp_ValueChanged"/>
@@ -513,7 +515,7 @@
                             <Border x:Name="bgSpeed" Background="{DynamicResource ThemePanelBg}" CornerRadius="5" Padding="10,8" Margin="0,0,0,6">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,2">
-                                        <TextBlock x:Name="lblSpeed" Text="转速 rpm" FontSize="11" Foreground="#06B6D4"/>
+                                        <TextBlock x:Name="lblSpeed" Text="{loc:Loc params.speed}" FontSize="11" Foreground="#06B6D4"/>
                                         <TextBlock x:Name="speedValue" Text="1200" FontSize="16" FontWeight="Bold" Foreground="#06B6D4" HorizontalAlignment="Right" FontFamily="Consolas"/>
                                     </Grid>
                                     <Slider x:Name="sliderSpeed" Minimum="0" Maximum="2000" Value="1200" ValueChanged="SliderSpeed_ValueChanged"/>
@@ -523,7 +525,7 @@
                             <Border x:Name="bgPressure" Background="{DynamicResource ThemePanelBg}" CornerRadius="5" Padding="10,8" Margin="0,0,0,6">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,2">
-                                        <TextBlock x:Name="lblPressure" Text="压力 MPa" FontSize="11" Foreground="#8B5CF6"/>
+                                        <TextBlock x:Name="lblPressure" Text="{loc:Loc params.pressure}" FontSize="11" Foreground="#8B5CF6"/>
                                         <TextBlock x:Name="pressureValue" Text="1.50" FontSize="16" FontWeight="Bold" Foreground="#8B5CF6" HorizontalAlignment="Right" FontFamily="Consolas"/>
                                     </Grid>
                                     <Slider x:Name="sliderPressure" Minimum="0" Maximum="3" Value="1.5" ValueChanged="SliderPressure_ValueChanged"/>
@@ -533,7 +535,7 @@
                             <Border x:Name="bgPower" Background="{DynamicResource ThemePanelBg}" CornerRadius="5" Padding="10,8" Margin="0,0,0,8">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,2">
-                                        <TextBlock x:Name="lblPower" Text="功率 kW" FontSize="11" Foreground="#34D399"/>
+                                        <TextBlock x:Name="lblPower" Text="{loc:Loc params.power}" FontSize="11" Foreground="#34D399"/>
                                         <TextBlock x:Name="powerValue" Text="50" FontSize="16" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Right" FontFamily="Consolas"/>
                                     </Grid>
                                     <Slider x:Name="sliderPower" Minimum="0" Maximum="100" Value="50" ValueChanged="SliderPower_ValueChanged"/>
@@ -542,17 +544,17 @@
 
                             <Border x:Name="bgAuto" Background="{DynamicResource ThemePanelBg}" CornerRadius="5" Padding="10,8" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock x:Name="lblAuto" Text="自动模拟" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
+                                    <TextBlock x:Name="lblAuto" Text="{loc:Loc params.auto}" Style="{StaticResource Lbl}" Margin="0,0,0,6"/>
                                     <WrapPanel>
-                                        <CheckBox x:Name="chkAutoTemperature" Content="温度波动" Margin="0,0,14,0" FontSize="11" Foreground="{DynamicResource ThemeFaint}"/>
-                                        <CheckBox x:Name="chkAutoSpeed" Content="速度波动" Margin="0,0,14,0" FontSize="11" Foreground="{DynamicResource ThemeFaint}"/>
-                                        <CheckBox x:Name="chkAutoStatus" Content="状态变化" FontSize="11" Foreground="{DynamicResource ThemeFaint}"/>
+                                        <CheckBox x:Name="chkAutoTemperature" Content="{loc:Loc params.autoTemp}" Margin="0,0,14,0" FontSize="11" Foreground="{DynamicResource ThemeFaint}"/>
+                                        <CheckBox x:Name="chkAutoSpeed" Content="{loc:Loc params.autoSpeed}" Margin="0,0,14,0" FontSize="11" Foreground="{DynamicResource ThemeFaint}"/>
+                                        <CheckBox x:Name="chkAutoStatus" Content="{loc:Loc params.autoStatus}" FontSize="11" Foreground="{DynamicResource ThemeFaint}"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </Border>
 
-                            <Button x:Name="btnApplyParams" Content="应用参数" Style="{StaticResource Btn}" Click="BtnApplyParams_Click" Margin="0,0,0,8"/>
-                            <Button x:Name="btnStartSimulation" Content="▶ 开始模拟" Style="{StaticResource BtnSuccess}" Click="BtnStartSimulation_Click" IsEnabled="False" Padding="18,11" FontSize="13"/>
+                            <Button x:Name="btnApplyParams" Content="{loc:Loc params.apply}" Style="{StaticResource Btn}" Click="BtnApplyParams_Click" Margin="0,0,0,8"/>
+                            <Button x:Name="btnStartSimulation" Content="{loc:Loc params.start}" Style="{StaticResource BtnSuccess}" Click="BtnStartSimulation_Click" IsEnabled="False" Padding="18,11" FontSize="13"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -578,25 +580,25 @@
 
                     <Border x:Name="stat1" Background="{DynamicResource ThemeCardBg}" CornerRadius="6" Padding="12,8" Margin="0,0,4,0" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
                         <Grid>
-                            <TextBlock x:Name="lblMsgCount" Text="消息总数" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblMsgCount" Text="{loc:Loc stats.messages}" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="txtMessageCount" Text="0" FontSize="17" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Right" FontFamily="Consolas"/>
                         </Grid>
                     </Border>
                     <Border x:Name="stat2" Grid.Column="1" Background="{DynamicResource ThemeCardBg}" CornerRadius="6" Padding="12,8" Margin="4,0" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
                         <Grid>
-                            <TextBlock x:Name="lblSimStatus" Text="模拟状态" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="txtSimulationStatus" Text="停止" FontSize="17" FontWeight="Bold" Foreground="#F87171" HorizontalAlignment="Right" FontFamily="Consolas"/>
+                            <TextBlock x:Name="lblSimStatus" Text="{loc:Loc stats.status}" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="txtSimulationStatus" Text="{loc:Loc stats.stopped}" FontSize="17" FontWeight="Bold" Foreground="#F87171" HorizontalAlignment="Right" FontFamily="Consolas"/>
                         </Grid>
                     </Border>
                     <Border x:Name="stat3" Grid.Column="2" Background="{DynamicResource ThemeCardBg}" CornerRadius="6" Padding="12,8" Margin="4,0" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
                         <Grid>
-                            <TextBlock x:Name="lblLastSend" Text="最后发送" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblLastSend" Text="{loc:Loc stats.lastSend}" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="txtLastSend" Text="--:--:--" FontSize="17" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Right" FontFamily="Consolas"/>
                         </Grid>
                     </Border>
                     <Border x:Name="stat4" Grid.Column="3" Background="{DynamicResource ThemeCardBg}" CornerRadius="6" Padding="12,8" Margin="4,0,0,0" BorderBrush="{DynamicResource ThemeBorder}" BorderThickness="1">
                         <Grid>
-                            <TextBlock x:Name="lblSendRate" Text="发送速率" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblSendRate" Text="{loc:Loc stats.rate}" FontSize="10" Foreground="{DynamicResource ThemeMuted}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="txtSendRate" Text="0/s" FontSize="17" FontWeight="Bold" Foreground="#A78BFA" HorizontalAlignment="Right" FontFamily="Consolas"/>
                         </Grid>
                     </Border>
@@ -611,11 +613,11 @@
                         </Grid.RowDefinitions>
                         <Grid Margin="0,0,0,4">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="实时趋势" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeFaint}"/>
+                                <TextBlock Text="{loc:Loc chart.title}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeFaint}"/>
                                 <Ellipse Width="7" Height="7" Fill="#F59E0B" Margin="14,0,4,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="温度" FontSize="10" Foreground="#F59E0B" VerticalAlignment="Center" FontFamily="Consolas"/>
+                                <TextBlock Text="{loc:Loc chart.temp}" FontSize="10" Foreground="#F59E0B" VerticalAlignment="Center" FontFamily="Consolas"/>
                                 <Ellipse Width="7" Height="7" Fill="#06B6D4" Margin="12,0,4,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="转速" FontSize="10" Foreground="#06B6D4" VerticalAlignment="Center" FontFamily="Consolas"/>
+                                <TextBlock Text="{loc:Loc chart.speed}" FontSize="10" Foreground="#06B6D4" VerticalAlignment="Center" FontFamily="Consolas"/>
                             </StackPanel>
                             <TextBlock x:Name="chartStatsText" Text="" FontSize="10" Foreground="{DynamicResource ThemeMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Consolas"/>
                         </Grid>
@@ -632,7 +634,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock x:Name="dataTitle" Text="推送日志" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeFaint}" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="dataTitle" Text="{loc:Loc log.title}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeFaint}" Margin="0,0,0,8"/>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Style="{StaticResource ScrollViewerTheme}">
                             <TextBox x:Name="txtRealTimeData" IsReadOnly="True" Background="Transparent"
                                      Foreground="{DynamicResource ThemeLogText}" FontFamily="Consolas" FontSize="11"
@@ -652,7 +654,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="apiEndpoint" Text="http://localhost:8085/api/dashboard/device/simulate" FontSize="10" Foreground="{DynamicResource ThemeDimmer}" VerticalAlignment="Center" FontFamily="Consolas"/>
-                <TextBlock x:Name="statusBar" Text="就绪" Grid.Column="2" FontSize="11" Foreground="{DynamicResource ThemeFaint}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="statusBar" Text="{loc:Loc bottom.ready}" Grid.Column="2" FontSize="11" Foreground="{DynamicResource ThemeFaint}" VerticalAlignment="Center"/>
             </Grid>
         </Border>
     </Grid>

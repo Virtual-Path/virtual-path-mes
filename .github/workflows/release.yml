@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (for example v1.2.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release tag: $TAG"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Extract changelog section
+        shell: bash
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          VER="${TAG#v}"
+          python3 - "$VER" > release-notes.md <<'PY'
+          import re, sys, pathlib
+          version = sys.argv[1]
+          text = pathlib.Path('docs/CHANGELOG.md').read_text(encoding='utf-8')
+          lines = text.splitlines()
+          start = None
+          for i, line in enumerate(lines):
+              if re.match(rf'^##\s+v?{re.escape(version)}(\s|$)', line.strip()):
+                  start = i
+                  break
+          if start is None:
+              print(f'See docs/CHANGELOG.md for release notes of v{version}.')
+          else:
+              out = []
+              for line in lines[start + 1:]:
+                  if line.startswith('## '):
+                      break
+                  out.append(line)
+              print('\n'.join(out).strip())
+          PY
+          if [ ! -s release-notes.md ]; then
+            echo "See docs/CHANGELOG.md for release notes." > release-notes.md
+          fi
+
+      - name: Create release with generated contributor notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; skipping."
+            exit 0
+          fi
+          {
+            cat release-notes.md
+            echo ""
+            echo "---"
+            echo ""
+            echo "### Contributors"
+            echo ""
+            echo "Thanks to everyone who contributed to this release. Full contributor list: https://github.com/${{ github.repository }}/graphs/contributors"
+          } > release-body.md
+          gh release create "$TAG" --title "Virtual Path MES $TAG" --notes-file release-body.md --generate-notes

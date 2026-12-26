@@ -1,0 +1,839 @@
+{
+  "runId": "orch-6f43f3cc0b9d",
+  "goal": "为检测线增加一个复检工位并提升产能",
+  "baseScenarioId": "scn_inspection_line",
+  "timestamp": "2026-12-25T14:19:50Z",
+  "llm": {
+    "provider": "mock",
+    "model": "glm-4-flash"
+  },
+  "params": {
+    "variants": 2,
+    "maxRounds": 3,
+    "seeds": [
+      101,
+      102
+    ],
+    "saveSnapshot": true
+  },
+  "steps": [
+    {
+      "step": 1,
+      "stepName": "load_base_scenario",
+      "tool": "get_scenario",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line\"}",
+      "outputSummary": "scenarioId=scn_inspection_line, name=检测线 A 方案",
+      "ok": true
+    },
+    {
+      "step": 2,
+      "stepName": "generate_candidate_1",
+      "tool": "llm.patch",
+      "inputSummary": "{\"goal\": \"为检测线增加一个复检工位并提升产能\", \"task\": \"patch\", \"attempt\": 0, \"variantIndex\": 0, \"mode\": \"patch\"}",
+      "outputSummary": "180 chars, scenarioId=scn_inspection_line, mode=patch",
+      "ok": true
+    },
+    {
+      "step": 3,
+      "stepName": "validate_candidate_1",
+      "tool": "validate_scenario",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line\", \"source\": \"draft\"}",
+      "outputSummary": "valid=true, violations=0",
+      "ok": true
+    },
+    {
+      "step": 4,
+      "stepName": "generate_variant_2",
+      "tool": "llm.patch",
+      "inputSummary": "{\"goal\": \"为检测线增加一个复检工位并提升产能\", \"task\": \"variant_patch\", \"attempt\": 0, \"variantIndex\": 1, \"mode\": \"patch\"}",
+      "outputSummary": "303 chars, scenarioId=scn_inspection_line, mode=patch",
+      "ok": true
+    },
+    {
+      "step": 5,
+      "stepName": "validate_variant_2",
+      "tool": "validate_scenario",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line\", \"source\": \"draft\"}",
+      "outputSummary": "valid=true, violations=0",
+      "ok": true
+    },
+    {
+      "step": 6,
+      "stepName": "create_scenario_candidate_1",
+      "tool": "create_scenario",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line-f3cc0b9d\", \"sourceScenarioId\": \"scn_inspection_line\"}",
+      "outputSummary": "stored scenarioId=scn_inspection_line-f3cc0b9d",
+      "ok": true
+    },
+    {
+      "step": 7,
+      "stepName": "run_simulation_candidate_1",
+      "tool": "run_simulation",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line-f3cc0b9d\", \"seeds\": [101, 102]}",
+      "outputSummary": "runId=run_15e44d9fc022c212, status=COMPLETED, kpiKeys=['averageUtilization', 'leadTimeAvgSec', 'leadTimeP95Sec', 'maximumUtilization', 'onTimeRate', 'ordersCompleted', 'ordersOnTime', 'scrapUnits']",
+      "ok": true
+    },
+    {
+      "step": 8,
+      "stepName": "create_scenario_candidate_2",
+      "tool": "create_scenario",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line-f3cc0b9d-v2\", \"sourceScenarioId\": \"scn_inspection_line\"}",
+      "outputSummary": "stored scenarioId=scn_inspection_line-f3cc0b9d-v2",
+      "ok": true
+    },
+    {
+      "step": 9,
+      "stepName": "run_simulation_candidate_2",
+      "tool": "run_simulation",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line-f3cc0b9d-v2\", \"seeds\": [1110, 1111]}",
+      "outputSummary": "runId=run_e428ce71987d6cc3, status=COMPLETED, kpiKeys=['averageUtilization', 'leadTimeAvgSec', 'leadTimeP95Sec', 'maximumUtilization', 'onTimeRate', 'ordersCompleted', 'ordersOnTime', 'scrapUnits']",
+      "ok": true
+    },
+    {
+      "step": 10,
+      "stepName": "compare_runs",
+      "tool": "compare_runs",
+      "inputSummary": "{\"runIds\": [\"run_15e44d9fc022c212\", \"run_e428ce71987d6cc3\"]}",
+      "outputSummary": "compared 2 run(s)",
+      "ok": true
+    },
+    {
+      "step": 11,
+      "stepName": "score_candidates",
+      "tool": "scoring",
+      "inputSummary": "{\"candidates\": 2}",
+      "outputSummary": "scored=2, weights=throughput:0.35,onTime:0.25,oee:0.20,leadTime:0.10,scrap:0.10, recommended=scn_inspection_line-f3cc0b9d-v2 score=80.5",
+      "ok": true
+    },
+    {
+      "step": 12,
+      "stepName": "create_snapshot",
+      "tool": "create_snapshot",
+      "inputSummary": "{\"scenarioId\": \"scn_inspection_line-f3cc0b9d-v2\", \"label\": \"AI 为检测线增加一个复检工位并提升产能\", \"runIds\": [\"run_e428ce71987d6cc3\"]}",
+      "outputSummary": "snapshotId=snp_1a4a0c6de52ab696",
+      "ok": true
+    },
+    {
+      "step": 13,
+      "stepName": "persist_trace",
+      "tool": "trace_store",
+      "inputSummary": "{\"runId\": \"orch-6f43f3cc0b9d\"}",
+      "outputSummary": "data/orchestrator/runs/orch-6f43f3cc0b9d.json",
+      "ok": true
+    }
+  ],
+  "candidates": [
+    {
+      "index": 0,
+      "scenarioId": "scn_inspection_line-f3cc0b9d",
+      "name": "AI 方案：为检测线增加一个复检工位并提升产能",
+      "valid": true,
+      "violations": [],
+      "runId": "run_15e44d9fc022c212",
+      "kpis": {
+        "seedCount": 2,
+        "throughputUnits": 80.0,
+        "leadTimeAvgSec": 519.2217554422289,
+        "leadTimeP95Sec": 942.2969412202283,
+        "onTimeRate": 1.0,
+        "ordersCompleted": 1.0,
+        "ordersOnTime": 1.0,
+        "scrapUnits": 0.0,
+        "averageUtilization": 0.02425401515331515,
+        "maximumUtilization": 0.03652776878387681
+      },
+      "score": 80.25,
+      "rank": 2,
+      "seeds": [
+        101,
+        102
+      ],
+      "notes": [],
+      "fallback": false,
+      "runStatus": "COMPLETED"
+    },
+    {
+      "index": 1,
+      "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+      "name": "AI 变体 2：为检测线增加一个复检工位并提升产能",
+      "valid": true,
+      "violations": [],
+      "runId": "run_e428ce71987d6cc3",
+      "kpis": {
+        "seedCount": 2,
+        "throughputUnits": 80.0,
+        "leadTimeAvgSec": 507.1016218737614,
+        "leadTimeP95Sec": 938.5234546099,
+        "onTimeRate": 1.0,
+        "ordersCompleted": 1.0,
+        "ordersOnTime": 1.0,
+        "scrapUnits": 0.0,
+        "averageUtilization": 0.02482654680692826,
+        "maximumUtilization": 0.03630743184420687
+      },
+      "score": 80.5,
+      "rank": 1,
+      "seeds": [
+        1110,
+        1111
+      ],
+      "notes": [],
+      "fallback": false,
+      "runStatus": "COMPLETED"
+    }
+  ],
+  "comparison": {
+    "baselineRunId": "run_15e44d9fc022c212",
+    "runIds": [
+      "run_15e44d9fc022c212",
+      "run_e428ce71987d6cc3"
+    ],
+    "runs": [
+      {
+        "runId": "run_15e44d9fc022c212",
+        "scenarioId": "scn_inspection_line-f3cc0b9d",
+        "createdAt": "2026-12-25T14:19:50.890Z",
+        "detail": "standard",
+        "seeds": [
+          101,
+          102
+        ],
+        "aggregate": {
+          "seedCount": 2,
+          "throughputUnits": 80.0,
+          "leadTimeAvgSec": 519.2217554422289,
+          "leadTimeP95Sec": 942.2969412202283,
+          "onTimeRate": 1.0,
+          "ordersCompleted": 1.0,
+          "ordersOnTime": 1.0,
+          "scrapUnits": 0.0,
+          "averageUtilization": 0.02425401515331515,
+          "maximumUtilization": 0.03652776878387681,
+          "stations": [
+            {
+              "stationId": "st_10",
+              "availableSec": 26400.0,
+              "processingSec": 640.0,
+              "setupSec": 0.0,
+              "blockedSec": 0.0,
+              "starvedSec": 10200.0,
+              "downSec": 0.0,
+              "idleSec": 15560.0,
+              "utilization": 0.024242424242424242,
+              "processingFraction": 0.024242424242424242,
+              "setupFraction": 0.0,
+              "blockedFraction": 0.0,
+              "starvedFraction": 0.38636363636363635,
+              "downFraction": 0.0,
+              "idleFraction": 0.5893939393939394,
+              "completedUnits": 80.0,
+              "scrapUnits": 0.0,
+              "availability": 1.0,
+              "performance": 0.024242424242424242,
+              "quality": 1.0,
+              "oee": 0.024242424242424242
+            },
+            {
+              "stationId": "st_20",
+              "availableSec": 26400.0,
+              "processingSec": 529.0005394232303,
+              "setupSec": 0.0,
+              "blockedSec": 275.48415827323333,
+              "starvedSec": 10245.724850221115,
+              "downSec": 0.0,
+              "idleSec": 15349.790452082421,
+              "utilization": 0.020037899220576902,
+              "processingFraction": 0.020037899220576902,
+              "setupFraction": 0.0,
+              "blockedFraction": 0.010435005995198234,
+              "starvedFraction": 0.3880956382659513,
+              "downFraction": 0.0,
+              "idleFraction": 0.5814314565182735,
+              "completedUnits": 80.0,
+              "scrapUnits": 0.0,
+              "availability": 1.0,
+              "performance": 0.020202020202020204,
+              "quality": 1.0,
+              "oee": 0.020202020202020204
+            }
+          ],
+          "warnings": []
+        }
+      },
+      {
+        "runId": "run_e428ce71987d6cc3",
+        "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+        "createdAt": "2026-12-25T14:19:51.170Z",
+        "detail": "standard",
+        "seeds": [
+          1110,
+          1111
+        ],
+        "aggregate": {
+          "seedCount": 2,
+          "throughputUnits": 80.0,
+          "leadTimeAvgSec": 507.1016218737614,
+          "leadTimeP95Sec": 938.5234546099,
+          "onTimeRate": 1.0,
+          "ordersCompleted": 1.0,
+          "ordersOnTime": 1.0,
+          "scrapUnits": 0.0,
+          "averageUtilization": 0.02482654680692826,
+          "maximumUtilization": 0.03630743184420687,
+          "stations": [
+            {
+              "stationId": "st_10",
+              "availableSec": 26400.0,
+              "processingSec": 703.9999999999418,
+              "setupSec": 0.0,
+              "blockedSec": 0.0,
+              "starvedSec": 10200.0,
+              "downSec": 0.0,
+              "idleSec": 15496.000000000058,
+              "utilization": 0.026666666666664462,
+              "processingFraction": 0.026666666666664462,
+              "setupFraction": 0.0,
+              "blockedFraction": 0.0,
+              "starvedFraction": 0.38636363636363635,
+              "downFraction": 0.0,
+              "idleFraction": 0.5869696969696991,
+              "completedUnits": 80.0,
+              "scrapUnits": 0.0,
+              "availability": 1.0,
+              "performance": 0.02666666666666667,
+              "quality": 1.0,
+              "oee": 0.02666666666666667
+            },
+            {
+              "stationId": "st_20",
+              "availableSec": 26400.0,
+              "processingSec": 532.1101160861836,
+              "setupSec": 0.0,
+              "blockedSec": 205.65047564603537,
+              "starvedSec": 10301.913411326335,
+              "downSec": 0.0,
+              "idleSec": 15360.325996941445,
+              "utilization": 0.020155686215385743,
+              "processingFraction": 0.020155686215385743,
+              "setupFraction": 0.0,
+              "blockedFraction": 0.007789790744168006,
+              "starvedFraction": 0.3902239928532703,
+              "downFraction": 0.0,
+              "idleFraction": 0.581830530187176,
+              "completedUnits": 80.0,
+              "scrapUnits": 0.0,
+              "availability": 1.0,
+              "performance": 0.020202020202020204,
+              "quality": 1.0,
+              "oee": 0.020202020202020204
+            }
+          ],
+          "warnings": []
+        }
+      }
+    ],
+    "kpis": [
+      {
+        "kpi": "throughputUnits",
+        "baseline": 80.0,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "value": 80.0,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "value": 80.0,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          }
+        ]
+      },
+      {
+        "kpi": "leadTimeAvgSec",
+        "baseline": 519.2217554422289,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "value": 519.2217554422289,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "value": 507.1016218737614,
+            "absoluteDelta": -12.120133568467452,
+            "percentageDelta": -2.334288469508477
+          }
+        ]
+      },
+      {
+        "kpi": "leadTimeP95Sec",
+        "baseline": 942.2969412202283,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "value": 942.2969412202283,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "value": 938.5234546099,
+            "absoluteDelta": -3.773486610328291,
+            "percentageDelta": -0.4004562092116961
+          }
+        ]
+      },
+      {
+        "kpi": "onTimeRate",
+        "baseline": 1.0,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "value": 1.0,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "value": 1.0,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          }
+        ]
+      }
+    ],
+    "stations": [
+      {
+        "stationId": "st_10",
+        "baseline": 0.024242424242424242,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "utilization": 0.024242424242424242,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "utilization": 0.026666666666664462,
+            "absoluteDelta": 0.0024242424242402194,
+            "percentageDelta": 9.999999999990905
+          }
+        ]
+      },
+      {
+        "stationId": "st_20",
+        "baseline": 0.020037899220576902,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "utilization": 0.020037899220576902,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "utilization": 0.020155686215385743,
+            "absoluteDelta": 0.00011778699480884114,
+            "percentageDelta": 0.5878210760132269
+          }
+        ]
+      },
+      {
+        "stationId": "st_30",
+        "baseline": 0.016207968366382643,
+        "values": [
+          {
+            "runId": "run_15e44d9fc022c212",
+            "utilization": 0.016207968366382643,
+            "absoluteDelta": 0.0,
+            "percentageDelta": 0.0
+          },
+          {
+            "runId": "run_e428ce71987d6cc3",
+            "utilization": 0.016176402501455966,
+            "absoluteDelta": -3.156586492667618e-05,
+            "percentageDelta": -0.1947552229442139
+          }
+        ]
+      }
+    ]
+  },
+  "recommended": {
+    "index": 1,
+    "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+    "name": "AI 变体 2：为检测线增加一个复检工位并提升产能",
+    "valid": true,
+    "violations": [],
+    "runId": "run_e428ce71987d6cc3",
+    "kpis": {
+      "seedCount": 2,
+      "throughputUnits": 80.0,
+      "leadTimeAvgSec": 507.1016218737614,
+      "leadTimeP95Sec": 938.5234546099,
+      "onTimeRate": 1.0,
+      "ordersCompleted": 1.0,
+      "ordersOnTime": 1.0,
+      "scrapUnits": 0.0,
+      "averageUtilization": 0.02482654680692826,
+      "maximumUtilization": 0.03630743184420687
+    },
+    "score": 80.5,
+    "rank": 1,
+    "seeds": [
+      1110,
+      1111
+    ],
+    "notes": [],
+    "fallback": false,
+    "runStatus": "COMPLETED"
+  },
+  "recommendedScenarioId": "scn_inspection_line-f3cc0b9d-v2",
+  "recommendedRunId": "run_e428ce71987d6cc3",
+  "snapshot": {
+    "snapshotId": "snp_1a4a0c6de52ab696",
+    "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+    "label": "AI 为检测线增加一个复检工位并提升产能",
+    "createdAt": "2026-12-25T14:19:51.365Z",
+    "contentHash": "1b475ee3536637afe0b1380b1afdcbbef947b35c54af9e2dd755b692c3a72646",
+    "runIds": [
+      "run_e428ce71987d6cc3"
+    ],
+    "runKpis": [
+      {
+        "runId": "run_e428ce71987d6cc3",
+        "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+        "seeds": [
+          1110,
+          1111
+        ],
+        "aggregate": {
+          "seedCount": 2,
+          "throughputUnits": 80.0,
+          "leadTimeAvgSec": 507.1016218737614,
+          "leadTimeP95Sec": 938.5234546099,
+          "onTimeRate": 1.0,
+          "ordersCompleted": 1.0,
+          "ordersOnTime": 1.0,
+          "scrapUnits": 0.0,
+          "averageUtilization": 0.02482654680692826,
+          "maximumUtilization": 0.03630743184420687,
+          "stations": [
+            {
+              "stationId": "st_10",
+              "availableSec": 26400.0,
+              "processingSec": 703.9999999999418,
+              "setupSec": 0.0,
+              "blockedSec": 0.0,
+              "starvedSec": 10200.0,
+              "downSec": 0.0,
+              "idleSec": 15496.000000000058,
+              "utilization": 0.026666666666664462,
+              "processingFraction": 0.026666666666664462,
+              "setupFraction": 0.0,
+              "blockedFraction": 0.0,
+              "starvedFraction": 0.38636363636363635,
+              "downFraction": 0.0,
+              "idleFraction": 0.5869696969696991,
+              "completedUnits": 80.0,
+              "scrapUnits": 0.0,
+              "availability": 1.0,
+              "performance": 0.02666666666666667,
+              "quality": 1.0,
+              "oee": 0.02666666666666667
+            },
+            {
+              "stationId": "st_20",
+              "availableSec": 26400.0,
+              "processingSec": 532.1101160861836,
+              "setupSec": 0.0,
+              "blockedSec": 205.65047564603537,
+              "starvedSec": 10301.913411326335,
+              "downSec": 0.0,
+              "idleSec": 15360.325996941445,
+              "utilization": 0.020155686215385743,
+              "processingFraction": 0.020155686215385743,
+              "setupFraction": 0.0,
+              "blockedFraction": 0.007789790744168006,
+              "starvedFraction": 0.3902239928532703,
+              "downFraction": 0.0,
+              "idleFraction": 0.581830530187176,
+              "completedUnits": 80.0,
+              "scrapUnits": 0.0,
+              "availability": 1.0,
+              "performance": 0.020202020202020204,
+              "quality": 1.0,
+              "oee": 0.020202020202020204
+            }
+          ],
+          "warnings": []
+        }
+      }
+    ],
+    "scenario": {
+      "schemaVersion": "1.0",
+      "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+      "name": "AI 变体 2：为检测线增加一个复检工位并提升产能",
+      "description": "由 AI 编排器（mock 模式）根据需求生成：为检测线增加一个复检工位并提升产能",
+      "units": {
+        "length": "mm",
+        "time": "s",
+        "upAxis": "Y"
+      },
+      "zones": [
+        {
+          "id": "zone_1",
+          "name": "检测车间",
+          "lines": [
+            {
+              "id": "line_1",
+              "name": "检测线 A",
+              "stations": [
+                {
+                  "id": "st_10",
+                  "name": "上料输送",
+                  "modelId": "eq.conveyor.belt@1.0.0",
+                  "transform": {
+                    "pos": [
+                      2000.0,
+                      0.0,
+                      5000.0
+                    ],
+                    "rotY": 0.0,
+                    "scale": 1.0
+                  },
+                  "footprint": {
+                    "size": [
+                      3000.0,
+                      900.0
+                    ],
+                    "clearance": 600.0
+                  },
+                  "process": {
+                    "cycleTime": {
+                      "dist": "constant",
+                      "value": 8.8
+                    }
+                  },
+                  "buffer": {
+                    "out": {
+                      "capacity": 20
+                    }
+                  }
+                },
+                {
+                  "id": "st_20",
+                  "name": "视觉检测",
+                  "modelId": "eq.vision.station@1.0.0",
+                  "transform": {
+                    "pos": [
+                      5600.0,
+                      0.0,
+                      5000.0
+                    ],
+                    "rotY": 0.0,
+                    "scale": 1.0
+                  },
+                  "footprint": {
+                    "size": [
+                      1200.0,
+                      1200.0
+                    ],
+                    "clearance": 800.0
+                  },
+                  "process": {
+                    "cycleTime": {
+                      "dist": "triangular",
+                      "min": 5.0,
+                      "mode": 6.0,
+                      "max": 9.0
+                    },
+                    "mtbf": 36000.0,
+                    "mttr": 600.0
+                  },
+                  "buffer": {
+                    "in": {
+                      "capacity": 10
+                    },
+                    "out": {
+                      "capacity": 10
+                    }
+                  },
+                  "tags": [
+                    "vision",
+                    "quality-gate"
+                  ]
+                },
+                {
+                  "id": "st_30",
+                  "name": "分拣",
+                  "modelId": "eq.sorter.delta@1.0.0",
+                  "transform": {
+                    "pos": [
+                      8200.0,
+                      0.0,
+                      5000.0
+                    ],
+                    "rotY": 0.0,
+                    "scale": 1.0
+                  },
+                  "footprint": {
+                    "size": [
+                      1600.0,
+                      1600.0
+                    ],
+                    "clearance": 600.0
+                  },
+                  "process": {
+                    "cycleTime": {
+                      "dist": "triangular",
+                      "min": 4.0,
+                      "mode": 5.0,
+                      "max": 7.0
+                    }
+                  }
+                },
+                {
+                  "id": "st_40",
+                  "name": "装箱",
+                  "modelId": "eq.packer.carton@1.0.0",
+                  "transform": {
+                    "pos": [
+                      11400.0,
+                      0.0,
+                      5000.0
+                    ],
+                    "rotY": 0.0,
+                    "scale": 1.0
+                  },
+                  "footprint": {
+                    "size": [
+                      2400.0,
+                      1800.0
+                    ],
+                    "clearance": 900.0
+                  },
+                  "process": {
+                    "cycleTime": {
+                      "dist": "normal",
+                      "mean": 12.0,
+                      "stdDev": 2.0,
+                      "min": 8.0,
+                      "max": 20.0
+                    },
+                    "setup": 120.0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "products": [
+        {
+          "id": "p_A",
+          "name": "控制盒组件",
+          "route": [
+            "st_10",
+            "st_20",
+            "st_30",
+            "st_40"
+          ],
+          "bom": [
+            "mat_housing",
+            "mat_label"
+          ]
+        }
+      ],
+      "orders": [
+        {
+          "id": "wo_001",
+          "productId": "p_A",
+          "qty": 120,
+          "releaseAt": 0.0,
+          "dueAt": 28000.0,
+          "priority": 5
+        },
+        {
+          "id": "wo_002",
+          "productId": "p_A",
+          "qty": 80,
+          "releaseAt": 12000.0,
+          "dueAt": 28800.0,
+          "priority": 1
+        }
+      ],
+      "shifts": [
+        {
+          "id": "shift_day",
+          "name": "白班",
+          "start": 0.0,
+          "end": 28800.0,
+          "breaks": [
+            {
+              "start": 14400.0,
+              "end": 15000.0
+            }
+          ]
+        }
+      ],
+      "aisles": [
+        {
+          "id": "aisle_1",
+          "name": "主通道",
+          "width": 1600.0,
+          "minWidth": 1500.0
+        },
+        {
+          "id": "aisle_2",
+          "name": "设备检修通道",
+          "width": 1400.0,
+          "minWidth": 1200.0
+        }
+      ],
+      "connections": [
+        {
+          "from": "st_10",
+          "to": "st_20",
+          "type": "conveyor",
+          "travelTime": 2.0
+        },
+        {
+          "from": "st_20",
+          "to": "st_30",
+          "type": "conveyor",
+          "travelTime": 2.0
+        },
+        {
+          "from": "st_30",
+          "to": "st_40",
+          "type": "conveyor",
+          "travelTime": 3.0
+        }
+      ],
+      "simulation": {
+        "horizon": 28800.0,
+        "warmup": 1800.0,
+        "seeds": [
+          1,
+          2,
+          3
+        ],
+        "detail": "standard"
+      },
+      "metadata": {
+        "author": "Virtual Path",
+        "createdAt": "2026-12-25T00:00:00Z",
+        "notes": "Inspection line reference scenario used by contract tests and M2 golden runs."
+      }
+    }
+  },
+  "approved": false,
+  "approvedAt": null,
+  "approvedBy": null,
+  "traceRef": "data/orchestrator/runs/orch-6f43f3cc0b9d.json"
+}

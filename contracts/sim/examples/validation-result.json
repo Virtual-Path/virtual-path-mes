@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "scenarioId": "scn_machining_cell",
+  "valid": false,
+  "violations": [
+    {
+      "code": "LAYOUT_FOOTPRINT_OVERLAP",
+      "severity": "error",
+      "entityIds": ["st_20", "st_30"],
+      "message": "Stations st_20 and st_30 footprints overlap.",
+      "fixHint": "Increase the spacing along X by at least 420 mm."
+    },
+    {
+      "code": "AISLE_WIDTH_BELOW_MIN",
+      "severity": "error",
+      "entityIds": ["aisle_2"],
+      "message": "Aisle aisle_2 is 900 mm wide but requires at least 1200 mm.",
+      "fixHint": "Widen aisle_2 to at least 1200 mm or remove blocking equipment."
+    },
+    {
+      "code": "ORDER_DUE_UNREACHABLE",
+      "severity": "warning",
+      "entityIds": ["wo_202"],
+      "message": "Order wo_202 dueAt is earlier than the estimated completion time for its quantity.",
+      "fixHint": "Relax dueAt or add capacity."
+    }
+  ],
+  "summary": { "errors": 2, "warnings": 1, "infos": 0 }
+}

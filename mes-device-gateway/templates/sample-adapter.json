@@ -1,0 +1,18 @@
+{
+  "Adapters": [
+    {
+      "Id": "sample-dev-001",
+      "Protocol": "sample",
+      "Enabled": false,
+      "DeviceId": "DEV-SAMPLE-001",
+      "DeviceName": "Sample Synthetic Device",
+      "PollIntervalMs": 2000,
+      "TimeoutMs": 2000,
+      "Sample": {
+        "BaseValue": 25.0,
+        "Amplitude": 2.0,
+        "MetricName": "temperature"
+      }
+    }
+  ]
+}

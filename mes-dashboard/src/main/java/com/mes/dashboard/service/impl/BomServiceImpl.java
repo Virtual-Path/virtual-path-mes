@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -497,6 +498,79 @@ public class BomServiceImpl implements BomService {
         query.eq(BomItem::getDeleted, 0);
         query.orderByAsc(BomItem::getSequence).orderByAsc(BomItem::getId);
         return bomItemMapper.selectList(query);
+    }
+
+    @Override
+    public Map<String, Object> compareBoms(Long leftId, Long rightId) {
+        if (leftId == null || rightId == null) {
+            throw new BizException(400, "版本对比需要指定两个 BOM");
+        }
+        Bom left = bomMapper.selectById(leftId);
+        Bom right = bomMapper.selectById(rightId);
+        if (left == null || right == null) {
+            throw new BizException(404, "BOM 不存在");
+        }
+        List<BomItem> leftItems = listBomItems(leftId);
+        List<BomItem> rightItems = listBomItems(rightId);
+        Map<Long, BigDecimal> leftQty = new java.util.LinkedHashMap<>();
+        Map<Long, BigDecimal> rightQty = new java.util.LinkedHashMap<>();
+        Map<Long, String> units = new HashMap<>();
+        for (BomItem item : leftItems) {
+            if (item.getMaterialId() == null) continue;
+            leftQty.merge(item.getMaterialId(), item.getQuantity() == null ? BigDecimal.ZERO : item.getQuantity(), BigDecimal::add);
+            units.putIfAbsent(item.getMaterialId(), item.getUnit());
+        }
+        for (BomItem item : rightItems) {
+            if (item.getMaterialId() == null) continue;
+            rightQty.merge(item.getMaterialId(), item.getQuantity() == null ? BigDecimal.ZERO : item.getQuantity(), BigDecimal::add);
+            units.putIfAbsent(item.getMaterialId(), item.getUnit());
+        }
+        java.util.Set<Long> materialIds = new java.util.LinkedHashSet<>();
+        materialIds.addAll(leftQty.keySet());
+        materialIds.addAll(rightQty.keySet());
+        Map<Long, Material> materials = new HashMap<>();
+        if (!materialIds.isEmpty()) {
+            List<Material> list = materialMapper.selectBatchIds(materialIds);
+            if (list != null) {
+                for (Material m : list) materials.put(m.getId(), m);
+            }
+        }
+        List<Map<String, Object>> rows = new ArrayList<>();
+        int added = 0, removed = 0, changed = 0, same = 0;
+        for (Long materialId : materialIds) {
+            BigDecimal lq = leftQty.get(materialId);
+            BigDecimal rq = rightQty.get(materialId);
+            Material material = materials.get(materialId);
+            String change;
+            if (lq == null) {
+                change = "ADDED"; added++;
+            } else if (rq == null) {
+                change = "REMOVED"; removed++;
+            } else if (lq.compareTo(rq) != 0) {
+                change = "CHANGED"; changed++;
+            } else {
+                change = "UNCHANGED"; same++;
+            }
+            BigDecimal delta = rq == null ? (lq == null ? BigDecimal.ZERO : lq.negate())
+                    : (lq == null ? rq : rq.subtract(lq));
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("materialId", String.valueOf(materialId));
+            row.put("materialCode", material == null ? String.valueOf(materialId) : material.getMaterialCode());
+            row.put("materialName", material == null ? null : material.getMaterialName());
+            row.put("unit", units.get(materialId) != null ? units.get(materialId) : (material == null ? "" : material.getUnit()));
+            row.put("leftQuantity", lq);
+            row.put("rightQuantity", rq);
+            row.put("delta", delta);
+            row.put("changeType", change);
+            rows.add(row);
+        }
+        rows.sort((a, b) -> String.valueOf(a.get("materialCode")).compareTo(String.valueOf(b.get("materialCode"))));
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("left", left);
+        result.put("right", right);
+        result.put("summary", Map.of("added", added, "removed", removed, "changed", changed, "unchanged", same, "total", rows.size()));
+        result.put("rows", rows);
+        return result;
     }
 
     private void normalizeAndValidateBomItem(Long bomId, BomItem bomItem) {

@@ -10,21 +10,50 @@ internal sealed class FakeModbusTcpServer : IAsyncDisposable
     private readonly TcpListener _listener;
     private readonly Func<byte, ushort, ushort, ushort[]> _registerProvider;
     private readonly Func<byte, ushort, ushort, bool[]>? _bitProvider;
+    private readonly Func<byte, ushort, ushort[], bool>? _writeHandler;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _acceptTask;
+    private readonly object _writesLock = new();
+    private readonly List<(byte Function, ushort Address, ushort[] Values)> _writes = new();
 
     public int Port { get; }
 
+    /// <summary>
+    /// Optional <paramref name="writeHandler"/> receives (function, address, values) for FC05/06/16
+    /// writes; FC05 passes the raw 16-bit coil value (0xFF00 / 0x0000). Returning false answers with
+    /// Modbus exception 0x04 (slave device failure). When omitted, all writes are acknowledged.
+    /// </summary>
     public FakeModbusTcpServer(
         Func<byte, ushort, ushort, ushort[]> registerProvider,
-        Func<byte, ushort, ushort, bool[]>? bitProvider = null)
+        Func<byte, ushort, ushort, bool[]>? bitProvider = null,
+        Func<byte, ushort, ushort[], bool>? writeHandler = null)
     {
         _registerProvider = registerProvider;
         _bitProvider = bitProvider;
+        _writeHandler = writeHandler;
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _acceptTask = Task.Run(AcceptLoopAsync);
+    }
+
+    public IReadOnlyList<(byte Function, ushort Address, ushort[] Values)> Writes
+    {
+        get
+        {
+            lock (_writesLock)
+            {
+                return _writes.ToList();
+            }
+        }
+    }
+
+    private void RecordWrite(byte function, ushort address, ushort[] values)
+    {
+        lock (_writesLock)
+        {
+            _writes.Add((function, address, values));
+        }
     }
 
     private async Task AcceptLoopAsync()
@@ -34,21 +63,26 @@ internal sealed class FakeModbusTcpServer : IAsyncDisposable
             using var client = await _listener.AcceptTcpClientAsync(_cts.Token);
             var stream = client.GetStream();
             var header = new byte[7];
-            var pdu = new byte[5];
             while (!_cts.IsCancellationRequested)
             {
                 await stream.ReadExactlyAsync(header, _cts.Token);
-                await stream.ReadExactlyAsync(pdu, _cts.Token);
-
                 var transactionId = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(0, 2));
                 var unitId = header[6];
+                var length = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(4, 2));
+                if (length < 2)
+                {
+                    break;
+                }
+
+                var pdu = new byte[length - 1];
+                await stream.ReadExactlyAsync(pdu, _cts.Token);
                 var function = pdu[0];
-                var address = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(1, 2));
-                var quantity = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(3, 2));
 
                 byte[] responsePdu;
                 if (function is 1 or 2)
                 {
+                    var address = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(1, 2));
+                    var quantity = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(3, 2));
                     var bits = _bitProvider?.Invoke(function, address, quantity) ?? new bool[quantity];
                     var byteCount = (quantity + 7) / 8;
                     responsePdu = new byte[2 + byteCount];
@@ -64,6 +98,8 @@ internal sealed class FakeModbusTcpServer : IAsyncDisposable
                 }
                 else if (function is 3 or 4)
                 {
+                    var address = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(1, 2));
+                    var quantity = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(3, 2));
                     var registers = _registerProvider(function, address, quantity);
                     responsePdu = new byte[2 + (registers.Length * 2)];
                     responsePdu[0] = function;
@@ -71,6 +107,38 @@ internal sealed class FakeModbusTcpServer : IAsyncDisposable
                     for (var i = 0; i < registers.Length; i++)
                     {
                         BinaryPrimitives.WriteUInt16BigEndian(responsePdu.AsSpan(2 + (i * 2), 2), registers[i]);
+                    }
+                }
+                else if (function is 5 or 6)
+                {
+                    var address = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(1, 2));
+                    var value = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(3, 2));
+                    RecordWrite(function, address, new[] { value });
+                    var ok = _writeHandler?.Invoke(function, address, new[] { value }) ?? true;
+                    responsePdu = ok ? pdu.ToArray() : new byte[] { (byte)(function | 0x80), 0x04 };
+                }
+                else if (function is 16)
+                {
+                    var address = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(1, 2));
+                    var quantity = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(3, 2));
+                    var values = new ushort[quantity];
+                    for (var i = 0; i < quantity; i++)
+                    {
+                        values[i] = BinaryPrimitives.ReadUInt16BigEndian(pdu.AsSpan(6 + (i * 2), 2));
+                    }
+
+                    RecordWrite(function, address, values);
+                    var ok = _writeHandler?.Invoke(function, address, values) ?? true;
+                    if (ok)
+                    {
+                        responsePdu = new byte[5];
+                        responsePdu[0] = 16;
+                        BinaryPrimitives.WriteUInt16BigEndian(responsePdu.AsSpan(1, 2), address);
+                        BinaryPrimitives.WriteUInt16BigEndian(responsePdu.AsSpan(3, 2), quantity);
+                    }
+                    else
+                    {
+                        responsePdu = new byte[] { (byte)(function | 0x80), 0x04 };
                     }
                 }
                 else

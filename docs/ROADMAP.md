@@ -53,6 +53,8 @@ Dates are targets, not guarantees. Priorities may shift based on community feedb
 - Configurable AI providers (OpenAI-compatible, Ollama / vLLM, Zhipu) with evaluation and cost / latency telemetry
 - Predictive maintenance proposals converted to work orders through an approval flow with full audit trail
 
+> **Implementation progress (unreleased):** All roadmap deliverables listed above are now implemented on `master` (with bilingual docs and tests): v1.2.0 shop-floor features (operator PWA mode, barcode/QR scanning, OEE drill-down by shift/station/work order/product, saved report filters, CSV/Excel/PDF export, batch work-order actions, BOM version comparison, printable traveler, expanded component tests), developer platform features (unified gateway OpenAPI aggregation, scoped API tokens `V23`, signed webhook/outbox `V25`, audit log `V24`, per-user permission policies `V26`, Helm chart and HA reference, one-command `npm run demo:reset`, sample adapter plugin, release workflow and contributor recognition), and v1.3.0 enterprise/AI features (OIDC SSO, Prometheus/OpenTelemetry observability stack and dashboards, predictive maintenance workflow `V27`, pluggable LLM providers, anomaly/RUL endpoints, knowledge base ingestion UI, AI metrics/guardrails and evaluation harness). Further hardening iterations continue through follow-up issues.
+
 ---
 
 ## Good First Issues

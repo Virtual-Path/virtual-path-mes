@@ -1,0 +1,167 @@
+# Production reference values for Virtual Path MES.
+# Data stores (MySQL/Redis/Kafka/InfluxDB/EMQX) are expected to be managed HA
+# services or operators outside this chart; point the services at them via env.
+
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+image:
+  repository: virtual-path-mes
+  tag: "1.1.1"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop: ["ALL"]
+
+# Shared environment injected into every application service.
+globalEnv:
+  MYSQL_HOST: mysql-ha.default.svc.cluster.local
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: mes_db
+  REDIS_HOST: redis-ha.default.svc.cluster.local
+  REDIS_PORT: "6379"
+  KAFKA_BOOTSTRAP_SERVERS: kafka-ha.default.svc.cluster.local:9092
+  INFLUXDB_URL: http://influxdb.default.svc.cluster.local:8086
+  MQTT_BROKER_URL: tcp://emqx.default.svc.cluster.local:1883
+  JAVA_OPTS: "-XX:MaxRAMPercentage=75 -XX:+UseG1GC"
+
+# Secrets are injected from an existing Kubernetes Secret when existingSecret is set;
+# otherwise the secret values below are rendered (use a sealed-secret/ESO in production).
+existingSecret: ""
+secretValues:
+  JWT_SECRET: ""
+  MYSQL_PASSWORD: ""
+  REDIS_PASSWORD: ""
+  INFLUXDB_TOKEN: ""
+  MQTT_PASSWORD: ""
+  MQTT_SUBSCRIBE_PASSWORD: ""
+  MQTT_PUBLISH_PASSWORD: ""
+  ZHIPU_API_KEY: ""
+
+apps:
+  auth:
+    enabled: true
+    kind: java
+    port: 8081
+    replicas: 2
+    healthPath: /actuator/health
+    env:
+      SPRING_PROFILES_ACTIVE: docker
+  workorder:
+    enabled: true
+    kind: java
+    port: 8082
+    replicas: 2
+    healthPath: /actuator/health
+    env:
+      SPRING_PROFILES_ACTIVE: docker
+  process:
+    enabled: true
+    kind: java
+    port: 8083
+    replicas: 2
+    healthPath: /actuator/health
+    env:
+      SPRING_PROFILES_ACTIVE: docker
+  quality:
+    enabled: true
+    kind: java
+    port: 8084
+    replicas: 2
+    healthPath: /actuator/health
+    env:
+      SPRING_PROFILES_ACTIVE: docker
+  dashboard:
+    enabled: true
+    kind: java
+    port: 8085
+    replicas: 2
+    healthPath: /actuator/health
+    env:
+      SPRING_PROFILES_ACTIVE: docker
+  gateway:
+    enabled: true
+    kind: java
+    port: 9090
+    replicas: 2
+    healthPath: /actuator/health
+    env:
+      SPRING_PROFILES_ACTIVE: docker
+      MES_AUTH_URI: http://mes-auth:8081
+      MES_WORKORDER_URI: http://mes-workorder:8082
+      MES_PROCESS_URI: http://mes-process:8083
+      MES_QUALITY_URI: http://mes-quality:8084
+      MES_DASHBOARD_URI: http://mes-dashboard:8085
+      MES_AI_URI: http://mes-ai:8087
+  ai:
+    enabled: true
+    kind: python
+    port: 8087
+    replicas: 2
+    healthPath: /api/v1/health
+    env:
+      AI_HOST: 0.0.0.0
+      AI_ENABLE_DOCS: "true"
+  frontend:
+    enabled: true
+    kind: nginx
+    port: 80
+    replicas: 2
+    healthPath: /
+    env: {}
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  hosts:
+    - host: mes.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: gateway
+  tls:
+    - secretName: mes-tls
+      hosts:
+        - mes.example.com
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway

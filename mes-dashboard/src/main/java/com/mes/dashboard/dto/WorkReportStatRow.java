@@ -12,6 +12,8 @@ public class WorkReportStatRow {
     private Long workstationId;
     private String orderNo;
     private String productName;
+    private String productModel;
+    private Integer reportHour;
     private Long outputQuantity;
     private Long qualifiedQuantity;
     private Long defectiveQuantity;

@@ -58,8 +58,19 @@ public static class ServiceCollectionExtensions
 
         // 工业协议适配器（Modbus TCP / OPC UA / SECS-GEM）：由配置驱动，未配置时自动跳过
         services.AddSingleton<AdapterStatusRegistry>();
+        // 当前已连接适配器实例注册表：写命令（POST /api/commands）优先复用轮询连接
+        services.AddSingleton<ActiveAdapterRegistry>();
         services.AddSingleton<IndustrialAdapterHostedService>();
         services.AddHostedService(provider => provider.GetRequiredService<IndustrialAdapterHostedService>());
+
+        // 写命令执行服务（POST /api/commands）：白名单校验在 MES 后端完成，网关负责路由、写入、回读与幂等
+        services.AddSingleton(provider =>
+        {
+            var config = provider.GetRequiredService<GatewayConfig>();
+            var activeAdapters = provider.GetRequiredService<ActiveAdapterRegistry>();
+            var logger = provider.GetRequiredService<ILogger<DeviceCommandService>>();
+            return new DeviceCommandService(config, activeAdapters, logger);
+        });
 
         return services;
     }

@@ -57,8 +57,9 @@ cd mes-frontend && npm run lint:check && npm run type-check && npm test && npm r
 # Python AI 服务（语法检查 + 测试）
 cd mes-ai-service && python -m compileall -q src && pytest tests -q
 
-# .NET 设备网关
-cd mes-device-gateway && dotnet build
+# .NET 设备网关（构建 + 协议适配器测试）
+dotnet test mes-device-gateway/MesDeviceGateway.sln
+dotnet test mes-device-simulator-wpf/MesDeviceSimulator.Core.Tests/MesDeviceSimulator.Core.Tests.csproj
 ```
 
 > 注意：`vue-tsc` 存在全局类型声明漏检，页面改动请确认 vite 构建（`npm run build`）通过。

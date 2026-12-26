@@ -252,7 +252,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 - Channel<T> high-throughput message queue
 - MQTT automatic reconnection mechanism
 - Kafka idempotent producer
-- Optional industrial protocol adapters driven by `Gateway:Adapters` or `Gateway:AdapterConfigFile`; reusable templates live in `mes-device-gateway/templates/` (see [mes-device-gateway README](../mes-device-gateway/README.md))
+- Optional industrial protocol adapters driven by `Gateway:Adapters` or `Gateway:AdapterConfigFile`; reusable templates live in `mes-device-gateway/templates/` (see [Device Connectivity Guide](../docs/DEVICE_CONNECTIVITY.md) and [mes-device-gateway README](../mes-device-gateway/README.md))
 - Adapter runtime status at `GET http://localhost:5000/api/adapters`
 - Health check support
 - .NET test suite: `dotnet test mes-device-gateway/MesDeviceGateway.sln`
@@ -334,7 +334,7 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 | dash_production_stats | Production statistics |
 | dash_oee_data | OEE data |
 
-> The complete schema of all 32 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
+> The complete schema of all 45 tables, indexes and migration history is documented in [DATABASE.md](DATABASE.md).
 
 ---
 
@@ -453,3 +453,21 @@ Open http://localhost:3000 (if the port is in use, Vite uses the next available 
 ---
 
 *Last updated: 2026-12-22*
+
+---
+
+## 13. New Feature Development Notes
+
+### Integration and platform features
+
+- `mes-auth` owns audit log API/UI (`/auth/audit-log`), webhook subscriptions and delivery worker (`/auth/webhook`), OIDC login (`/auth/oidc`), API tokens (`/auth/api-token`) and per-user permission overrides (`/auth/user/{id}/permissions`). Scheduling is enabled on `AuthApplication` for audit retention and webhook workers.
+- `mes-common` provides `AuditService`, `AuditLog`, `OutboxService`, webhook entities/mappers and permission override evaluation.
+- `mes-gateway` exposes unified OpenAPI aggregation at `GET /api/openapi` (config `mes.openapi.services`); the frontend **API Docs** page renders the aggregated operations.
+- `mes-workorder` supports batch actions (`POST /workorder/batch`) and predictive maintenance proposals (`/workorder/maintenance-proposal`); domain lifecycle operations emit outbox events.
+- `mes-dashboard` production reports accept dimensions `day`, `shift`, `workstation`, `workOrder`, `product`; BOM comparison is available at `GET /dashboard/bom/compare`.
+- `mes-ai-service` supports pluggable LLM providers (`LLM_PROVIDER`), predictive endpoints `/api/v1/predictive/anomaly` and `/api/v1/predictive/rul`, KB ingestion endpoints `/api/v1/agent/kb/documents`, `/metrics`, `/api/v1/metrics`, and the eval harness `py mes-ai-service/evals/run_eval.py`.
+- Device gateway includes `MesDeviceGateway.Adapters.Sample` as a reference adapter and `templates/sample-adapter.json`.
+
+### Frontend additions
+
+New routes: `/operator` (PWA tablet mode + barcode scanner + offline report queue), `/workorder/:id/traveler` (printable traveler), `/maintenance`, `/knowledge-base`, `/audit-log`, `/webhook`, `/api-docs`, `/oidc/callback`. Component tests use the lightweight `mountComponent` helper (`src/test/mount.ts`, Vitest + happy-dom) — see `BarcodeScanner.test.ts` and `OperatorView.test.ts` (`npm test`). Run `npm run demo:reset` to reset demo data.

@@ -26,6 +26,8 @@ protobuf>=3.20,<5
 
 # 单元测试
 pytest==9.2.0
+# 集成契约测试（contracts/tests）
+jsonschema==4.26.0
 
 # 训练并导出 ONNX 时额外安装（train_models.py 为可选导入，缺失时自动 fallback 保存 pkl）：
 #   pip install onnxmltools onnx

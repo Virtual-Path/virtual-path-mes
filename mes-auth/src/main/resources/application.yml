@@ -61,7 +61,7 @@ cors:
 mes:
   security:
     # 免鉴权路径（显式声明，新增路由无需改代码）。只放开健康检查，不放开 metrics/info。
-    whitelist: ${MES_SECURITY_WHITELIST:/auth/login,/auth/register,/actuator/health}
+    whitelist: ${MES_SECURITY_WHITELIST:/auth/login,/auth/register,/auth/oidc/**,/actuator/health,/actuator/prometheus}
     # WebSocket 握手路径：仅该路径允许从 Sec-WebSocket-Protocol 头 / ?token= 读取 Token
     websocket-path: ${MES_SECURITY_WS_PATH:/ws/**}
     # 注册/改密的服务端密码强度策略
@@ -82,7 +82,7 @@ management:
     web:
       # 仅暴露健康检查，避免 /actuator/metrics、/actuator/info 未授权可达
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: when-authorized

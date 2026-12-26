@@ -35,6 +35,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -326,10 +327,23 @@ public class DashboardServiceImpl implements DashboardService {
             existing.setTemperature(data.getTemperature());
             existing.setSpeed(data.getSpeed());
             existing.setStatus(data.getStatus());
-            existing.setDeviceType(data.getDeviceType());
+            if (data.getDeviceName() != null && !data.getDeviceName().trim().isEmpty()) {
+                existing.setDeviceName(data.getDeviceName().trim());
+            }
+            if (data.getDeviceType() != null && !data.getDeviceType().trim().isEmpty()) {
+                existing.setDeviceType(data.getDeviceType().trim());
+            }
+            if (data.getProtocol() != null && !data.getProtocol().trim().isEmpty()) {
+                existing.setProtocol(normalizeDeviceProtocol(data.getProtocol()));
+            }
             existing.setLastHeartbeat(data.getLastHeartbeat());
             deviceStatusMapper.updateById(existing);
         } else {
+            if (data.getProtocol() == null || data.getProtocol().trim().isEmpty()) {
+                data.setProtocol("HTTP");
+            } else {
+                data.setProtocol(normalizeDeviceProtocol(data.getProtocol()));
+            }
             deviceStatusMapper.insert(data);
         }
 
@@ -357,6 +371,7 @@ public class DashboardServiceImpl implements DashboardService {
         }
         String name = validateDeviceName(device.getDeviceName());
         String type = normalizeOptionalText(device.getDeviceType(), 50, "设备类型");
+        String protocol = normalizeDeviceProtocol(device.getProtocol());
         String status = normalizeDeviceStatus(device.getStatus(), "OFFLINE");
         validateDeviceMetrics(device);
 
@@ -364,6 +379,7 @@ public class DashboardServiceImpl implements DashboardService {
         device.setDeviceCode(code);
         device.setDeviceName(name);
         device.setDeviceType(type);
+        device.setProtocol(protocol);
         device.setStatus(status);
         device.setDeleted(0);
         if (device.getLastHeartbeat() == null) {
@@ -429,6 +445,9 @@ public class DashboardServiceImpl implements DashboardService {
         }
         if (device.getDeviceType() != null) {
             existing.setDeviceType(normalizeOptionalText(device.getDeviceType(), 50, "设备类型"));
+        }
+        if (device.getProtocol() != null) {
+            existing.setProtocol(normalizeDeviceProtocol(device.getProtocol()));
         }
         if (device.getStatus() != null) {
             existing.setStatus(normalizeDeviceStatus(device.getStatus(), existing.getStatus()));
@@ -498,6 +517,30 @@ public class DashboardServiceImpl implements DashboardService {
             throw new BizException(400, label + "长度不能超过" + maxLength + "个字符");
         }
         return trimmed;
+    }
+
+    private String normalizeDeviceProtocol(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String normalized = trimmed.toUpperCase(Locale.ROOT)
+                .replace('-', '_')
+                .replace(' ', '_');
+        normalized = switch (normalized) {
+            case "MODBUS", "MODBUSTCP", "MODBUS_TCP" -> "MODBUS_TCP";
+            case "OPCUA", "OPC_UA" -> "OPC_UA";
+            case "SECSGEM", "SECS", "HSMS", "SECS_GEM" -> "SECS_GEM";
+            case "TELEMETRY" -> "MQTT";
+            default -> normalized;
+        };
+        if (!normalized.matches("^[A-Z0-9_]{1,32}$")) {
+            throw new BizException(400, "设备协议无效: " + raw);
+        }
+        return normalized;
     }
 
     private String normalizeDeviceStatus(String raw, String defaultValue) {
@@ -658,6 +701,43 @@ public class DashboardServiceImpl implements DashboardService {
                 row.put("workOrderId", woId == 0L ? null : String.valueOf(woId));
                 row.put("orderNo", first == null ? null : first.getOrderNo());
                 row.put("productName", first == null ? null : first.getProductName());
+                row.put("productModel", first == null ? null : first.getProductModel());
+                putMetrics(row, totals, rangeAvailability, rangePerformance);
+                dailyData.add(row);
+            });
+        } else if ("product".equals(dim)) {
+            Map<String, List<WorkReportStatRow>> byProduct = reportRows.stream()
+                    .collect(Collectors.groupingBy(r -> {
+                        String model = r.getProductModel();
+                        if (model != null && !model.isBlank()) return model;
+                        String name = r.getProductName();
+                        return name != null && !name.isBlank() ? name : "未指定产品";
+                    }, java.util.TreeMap::new, Collectors.toList()));
+            byProduct.forEach((productKey, list) -> {
+                ReportTotals totals = sumReports(list);
+                WorkReportStatRow first = list.get(0);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("key", productKey);
+                row.put("date", productKey);
+                row.put("productName", first == null ? null : first.getProductName());
+                row.put("productModel", first == null ? null : first.getProductModel());
+                putMetrics(row, totals, rangeAvailability, rangePerformance);
+                dailyData.add(row);
+            });
+        } else if ("shift".equals(dim)) {
+            List<com.mes.dashboard.dto.ShiftRef> shifts = workReportStatsMapper.selectShifts();
+            if (shifts == null) shifts = List.of();
+            Map<String, List<WorkReportStatRow>> byShift = new LinkedHashMap<>();
+            for (WorkReportStatRow statRow : reportRows) {
+                String shiftName = resolveShiftName(shifts, statRow.getReportHour());
+                byShift.computeIfAbsent(shiftName, k -> new ArrayList<>()).add(statRow);
+            }
+            byShift.forEach((shiftName, list) -> {
+                ReportTotals totals = sumReports(list);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("key", shiftName);
+                row.put("date", shiftName);
+                row.put("shiftName", shiftName);
                 putMetrics(row, totals, rangeAvailability, rangePerformance);
                 dailyData.add(row);
             });
@@ -705,6 +785,33 @@ public class DashboardServiceImpl implements DashboardService {
         report.put("dataSource", "WORK_REPORT");
 
         return report;
+    }
+
+    private String resolveShiftName(List<com.mes.dashboard.dto.ShiftRef> shifts, Integer hour) {
+        if (hour == null || shifts == null || shifts.isEmpty()) {
+            return "未分班次";
+        }
+        int h = hour;
+        for (com.mes.dashboard.dto.ShiftRef shift : shifts) {
+            if (shift.getStartTime() == null || shift.getEndTime() == null) {
+                continue;
+            }
+            int start = shift.getStartTime().getHour();
+            int end = shift.getEndTime().getHour();
+            boolean match;
+            if (start == end) {
+                match = true;
+            } else if (start < end) {
+                match = h >= start && h < end;
+            } else {
+                match = h >= start || h < end;
+            }
+            if (match) {
+                return shift.getShiftName() != null && !shift.getShiftName().isBlank()
+                        ? shift.getShiftName() : shift.getShiftCode();
+            }
+        }
+        return "未分班次";
     }
 
     private ReportTotals sumReports(List<WorkReportStatRow> rows) {

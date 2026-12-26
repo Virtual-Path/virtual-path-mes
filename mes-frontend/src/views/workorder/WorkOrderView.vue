@@ -58,6 +58,15 @@
       <el-button @click="handleReset">{{ $t('重置') }}</el-button>
     </div>
 
+    <div v-if="canEditOrder && tableData.length" class="batch-bar">
+      <el-checkbox :model-value="allSelected" @change="toggleSelectAll">{{ $t('全选') }}</el-checkbox>
+      <span class="batch-count">{{ $t('已选 {n} 项', { n: selectedIds.length }) }}</span>
+      <el-button size="small" :disabled="!selectedIds.length || batchLoading" @click="handleBatch('ISSUE')">{{ $t('批量下达') }}</el-button>
+      <el-button size="small" :disabled="!selectedIds.length || batchLoading" @click="handleBatch('START')">{{ $t('批量开始') }}</el-button>
+      <el-button size="small" :disabled="!selectedIds.length || batchLoading" @click="handleBatch('COMPLETE')">{{ $t('批量完成') }}</el-button>
+      <el-button size="small" :disabled="!selectedIds.length || batchLoading" @click="handleBatch('CLOSE')">{{ $t('批量关闭') }}</el-button>
+    </div>
+
     <div v-if="loading" class="card-grid">
       <el-skeleton v-for="i in 6" :key="i" animated>
         <template #template>
@@ -74,7 +83,15 @@
         @click="handleDetail(row)"
       >
         <div class="card-header">
-          <span class="order-no">{{ row.orderNo }}</span>
+          <div class="card-header-left">
+            <el-checkbox
+              v-if="canEditOrder"
+              :model-value="selectedIds.includes(String(row.id))"
+              @click.stop
+              @change="(val: any) => toggleSelect(row, val)"
+            />
+            <span class="order-no">{{ row.orderNo }}</span>
+          </div>
           <span :class="['status-dot', `status-dot--${statusConfig[row.status]?.tag}`]"></span>
         </div>
         
@@ -130,6 +147,7 @@
                   <el-dropdown-item v-if="canReport(row)" command="report">{{ $t('报工') }}</el-dropdown-item>
                   <el-dropdown-item v-if="canComplete(row)" command="complete">{{ $t('完成') }}</el-dropdown-item>
                   <el-dropdown-item v-if="canClose(row)" command="close">{{ $t('关闭') }}</el-dropdown-item>
+                  <el-dropdown-item command="traveler">{{ $t('打印流转单') }}</el-dropdown-item>
                   <el-dropdown-item v-if="canEdit(row)" command="edit" divided>{{ $t('编辑') }}</el-dropdown-item>
                   <el-dropdown-item v-if="canDelete(row)" command="delete" :class="'danger-item'">{{ $t('删除') }}</el-dropdown-item>
                 </el-dropdown-menu>
@@ -550,7 +568,7 @@
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport, getWorkOrderMaterials, issueWorkOrderMaterial, returnWorkOrderMaterial, getBomList, getMaterialList } from '@/api/services'
+import { getWorkOrderPage, getWorkOrderDetail, getWorkOrderReports, createWorkOrder, updateWorkOrder, issueWorkOrder, startWorkOrder, completeWorkOrder, closeWorkOrder, deleteWorkOrder, submitReport, getTemplatePage, getPendingReports, approveReport, rejectReport, getWorkOrderMaterials, issueWorkOrderMaterial, returnWorkOrderMaterial, getBomList, getMaterialList, batchWorkOrders } from '@/api/services'
 import { createQualityRecord } from '@/api/services'
 import { getWorkstationList } from '@/api/dashboard'
 import { Document, Plus, Search, Coin, CircleCheck, Calendar, MoreFilled, MagicStick, DataAnalysis, Warning, TrendCharts, Loading, Box, Download } from '@element-plus/icons-vue'
@@ -560,6 +578,9 @@ import { useSettingsStore } from '@/stores/settings'
 import { useNotificationStore } from '@/stores/notification'
 import { usePermissionStore } from '@/stores/permission'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 const settingsStore = useSettingsStore()
 const settings = settingsStore.settings
@@ -570,6 +591,39 @@ const { t } = useI18n()
 
 const loading = ref(false)
 const exporting = ref(false)
+const batchLoading = ref(false)
+const selectedIds = ref<string[]>([])
+const allSelected = computed(() => tableData.value.length > 0 && tableData.value.every((r: any) => selectedIds.value.includes(String(r.id))))
+const toggleSelect = (row: any, checked: boolean) => {
+  const id = String(row.id)
+  if (checked) {
+    if (!selectedIds.value.includes(id)) selectedIds.value = [...selectedIds.value, id]
+  } else {
+    selectedIds.value = selectedIds.value.filter(x => x !== id)
+  }
+}
+const toggleSelectAll = (checked: boolean) => {
+  selectedIds.value = checked ? tableData.value.map((r: any) => String(r.id)) : []
+}
+const handleBatch = async (action: string) => {
+  if (!selectedIds.value.length || batchLoading.value) return
+  batchLoading.value = true
+  try {
+    const res: any = await batchWorkOrders({ ids: selectedIds.value, action })
+    const data = res?.data || res || {}
+    if (data.failed) {
+      ElMessage.warning(t('批量操作完成：成功 {ok}，失败 {fail}', { ok: data.success || 0, fail: data.failed || 0 }))
+    } else {
+      ElMessage.success(t('批量操作成功（{n} 项）', { n: data.success || 0 }))
+    }
+    selectedIds.value = []
+    await loadData()
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || e?.message || t('批量操作失败'))
+  } finally {
+    batchLoading.value = false
+  }
+}
 const formSubmitting = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新建工单')
@@ -1228,6 +1282,7 @@ const handleCommand = (cmd: string, row: any) => {
   else if (cmd === 'report') handleReport(row)
   else if (cmd === 'complete') handleComplete(row)
   else if (cmd === 'close') handleClose(row)
+  else if (cmd === 'traveler') router.push(`/workorder/${row.id}/traveler`)
   else if (cmd === 'edit') handleEdit(row)
   else if (cmd === 'delete') handleDelete(row)
 }
@@ -1882,4 +1937,8 @@ onUnmounted(() => {
   .report-hint-box { margin-left: 0; }
   .link-hint { margin-left: 0; }
 }
+
+.batch-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-light); background: var(--bg-card); }
+.batch-count { font-size: 13px; color: var(--text-muted); }
+.card-header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
 </style>

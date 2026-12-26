@@ -16,6 +16,8 @@ namespace MESDeviceSimulator;
 
 public partial class MainWindow : Window
 {
+    private static Localization Loc => Localization.Instance;
+
     private readonly HttpClient _httpClient = new();
     private readonly DispatcherTimer _simulationTimer;
     private readonly DispatcherTimer _clockTimer;
@@ -55,7 +57,7 @@ public partial class MainWindow : Window
             return dialog.ShowDialog() == true ? dialog.Credentials : null;
         });
         if (credentials == null)
-            throw new HttpRequestException("已取消登录，无法连接后端 API");
+            throw new HttpRequestException(Loc.T("auth.cancelled"));
         var (username, password) = credentials.Value;
 
         try
@@ -75,7 +77,7 @@ public partial class MainWindow : Window
                     return;
                 }
             }
-            throw new HttpRequestException($"认证失败: HTTP {(int)resp.StatusCode}（请确认网关 {apiBase} 与 mes-auth 已启动）");
+            throw new HttpRequestException(Loc.T("auth.failed", (int)resp.StatusCode, apiBase));
         }
         catch (HttpRequestException)
         {
@@ -83,7 +85,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            throw new HttpRequestException($"无法连接 API 网关 {apiBase}（{ex.Message}）");
+            throw new HttpRequestException(Loc.T("auth.unreachable", apiBase, ex.Message));
         }
     }
 
@@ -126,8 +128,9 @@ public partial class MainWindow : Window
 
         ApplyLightTheme();
 
-        // 恢复上次配置（API/MQTT地址、参数、频率、场景）
+        // 恢复上次配置（API/MQTT地址、参数、频率、场景、语言）
         LoadConfig();
+        ApplyLanguage();
 
         // 启动时自动探测 API 网关与 EMQX 地址
         _ = AutoDetectServicesAsync();
@@ -182,13 +185,68 @@ public partial class MainWindow : Window
         if (_isDarkTheme)
         {
             ApplyDarkTheme();
-            btnTheme.Content = "☀️ 亮色模式";
         }
         else
         {
             ApplyLightTheme();
-            btnTheme.Content = "🌙 暗色模式";
         }
+
+        UpdateThemeButtonText();
+        UpdateSimulationStatusText();
+    }
+
+    private void BtnLanguage_Click(object sender, RoutedEventArgs e)
+    {
+        Localization.Instance.SetLanguage(Localization.Instance.IsEnglish ? Localization.Chinese : Localization.English);
+        ApplyLanguage();
+        SaveConfig();
+    }
+
+    private void UpdateThemeButtonText()
+    {
+        btnTheme.Content = Loc.T(_isDarkTheme ? "top.theme.light" : "top.theme.dark");
+        btnTheme.ToolTip = Loc.T("top.theme.toggle");
+    }
+
+    private void UpdateConnectionStatusText()
+    {
+        apiStatusText.Text = Loc.T(_isConnected ? "status.api.connected" : "status.api.disconnected");
+        mqttStatusText.Text = Loc.T(_mqttConnected ? "status.mqtt.connected" : "status.mqtt.disconnected");
+    }
+
+    private void UpdateSimulationButtonText()
+    {
+        btnStartSimulation.Content = Loc.T(_isSimulating ? "params.stop" : "params.start");
+    }
+
+    private void UpdateSimulationStatusText()
+    {
+        txtSimulationStatus.Text = Loc.T(_isSimulating ? "stats.running" : "stats.stopped");
+        txtSimulationStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(_isSimulating ? "#10B981" : "#F87171"));
+    }
+
+    private void UpdateProtocolStatusText()
+    {
+        var running = new List<string>();
+        if (_modbusServer?.IsRunning == true) running.Add($"Modbus TCP :{_modbusServer.Port}");
+        if (_secsServer?.IsRunning == true) running.Add($"HSMS-SS :{_secsServer.Port}");
+        txtProtocolStatus.Text = running.Count > 0
+            ? Loc.T("protocol.status.running", string.Join(" / ", running))
+            : Loc.T("protocol.status.idle");
+    }
+
+    private void ApplyLanguage()
+    {
+        btnLanguage.Content = Loc.IsEnglish ? "中文" : "EN";
+        btnLanguage.ToolTip = Loc.T("top.lang.toggle");
+        UpdateThemeButtonText();
+        UpdateConnectionStatusText();
+        UpdateSimulationButtonText();
+        UpdateSimulationStatusText();
+        UpdateProtocolStatusText();
+        chartStatsText.Text = _chartTemps.Count > 0
+            ? Loc.T("chart.stats", _chartTemps[^1], _chartSpeeds[^1])
+            : string.Empty;
     }
 
     private void ApplyDarkTheme()
@@ -284,9 +342,9 @@ public partial class MainWindow : Window
             if (response.IsSuccessStatusCode)
             {
                 _isConnected = true;
-                apiStatusText.Text = "API:已连";
+                UpdateConnectionStatusText();
                 apiDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
-                statusBar.Text = $"已连接到 {apiBase}";
+                statusBar.Text = Loc.T("status.connectedApi", apiBase);
 
                 btnConnect.IsEnabled = false;
                 btnDisconnect.IsEnabled = true;
@@ -304,8 +362,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"连接失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            statusBar.Text = $"连接失败: {ex.Message}";
+            MessageBox.Show(Loc.T("status.connectFailed", ex.Message), Loc.T("dialog.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            statusBar.Text = Loc.T("status.connectFailed", ex.Message);
         }
     }
 
@@ -344,9 +402,9 @@ public partial class MainWindow : Window
                 _mqttReconnectAttempts = 0;
                 Dispatcher.Invoke(() =>
                 {
-                    mqttStatusText.Text = "MQTT:已连";
+                    UpdateConnectionStatusText();
                     mqttDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
-                    statusBar.Text = $"已连接 API + MQTT ({host}:{port})";
+                    statusBar.Text = Loc.T("status.connectedBoth", host, port);
                 });
                 return Task.CompletedTask;
             };
@@ -355,9 +413,9 @@ public partial class MainWindow : Window
                 _mqttConnected = false;
                 Dispatcher.Invoke(() =>
                 {
-                    mqttStatusText.Text = "MQTT:断连";
+                    UpdateConnectionStatusText();
                     mqttDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
-                    statusBar.Text = "MQTT 已断开，模拟数据仅走HTTP";
+                    statusBar.Text = Loc.T("status.mqttDisconnectedHttpOnly");
                 });
                 // 自动重连（最多重试 5 次，间隔 5 秒）
                 if (_isConnected && !_isDisconnecting)
@@ -370,7 +428,7 @@ public partial class MainWindow : Window
                             _mqttReconnectAttempts++;
                             if (_mqttReconnectAttempts <= 5)
                             {
-                                Dispatcher.Invoke(() => statusBar.Text = $"MQTT 重连中 ({_mqttReconnectAttempts}/5)...");
+                                Dispatcher.Invoke(() => statusBar.Text = Loc.T("status.mqttReconnecting", _mqttReconnectAttempts));
                                 try { await ConnectMqttAsync(); } catch { /* 下轮再试 */ }
                             }
                         }
@@ -383,17 +441,17 @@ public partial class MainWindow : Window
             _mqttConnected = _mqttClient.IsConnected;
             if (_mqttConnected)
             {
-                mqttStatusText.Text = "MQTT:已连";
+                UpdateConnectionStatusText();
                 mqttDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
-                statusBar.Text = $"已连接 API + MQTT ({host}:{port})";
+                statusBar.Text = Loc.T("status.connectedBoth", host, port);
             }
         }
         catch (Exception ex)
         {
             _mqttConnected = false;
-            mqttStatusText.Text = "MQTT:未连";
+            UpdateConnectionStatusText();
             mqttDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
-            statusBar.Text = $"API已连接，MQTT连接失败: {ex.Message}（模拟数据仅走HTTP）";
+            statusBar.Text = Loc.T("status.apiConnectedMqttFailed", ex.Message);
         }
     }
 
@@ -432,7 +490,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            statusBar.Text = $"MQTT发布失败: {ex.Message}";
+            statusBar.Text = Loc.T("status.mqttPublishFailed", ex.Message);
             return false;
         }
     }
@@ -473,13 +531,13 @@ public partial class MainWindow : Window
                         });
                     }
                     RefreshDeviceListBox();
-                    statusBar.Text = $"设备列表加载成功：{devices.Count} 台（已同步到模拟列表）";
+                    statusBar.Text = Loc.T("status.devicesLoaded", devices.Count);
                 }
             }
         }
         catch (Exception ex)
         {
-            statusBar.Text = $"加载设备列表失败: {ex.Message}";
+            statusBar.Text = Loc.T("status.loadDevicesFailed", ex.Message);
         }
     }
 
@@ -493,7 +551,7 @@ public partial class MainWindow : Window
             for (int i = 0; i < cmbDeviceType.Items.Count; i++)
             {
                 var item = cmbDeviceType.Items[i] as ComboBoxItem;
-                if (item?.Content?.ToString() == selected.DeviceType)
+                if (item?.Tag?.ToString() == selected.DeviceType || item?.Content?.ToString() == selected.DeviceType)
                 {
                     cmbDeviceType.SelectedIndex = i;
                     break;
@@ -506,7 +564,7 @@ public partial class MainWindow : Window
     {
         if (!_isConnected)
         {
-            MessageBox.Show("请先连接API", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("msg.connectFirst"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -514,7 +572,7 @@ public partial class MainWindow : Window
         {
             string deviceCode = devIdInput.Text.Trim();
             string deviceName = devNameInput.Text.Trim();
-            string deviceType = (cmbDeviceType.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "CNC";
+            string deviceType = (cmbDeviceType.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "CNC";
 
             var deviceData = new
             {
@@ -532,7 +590,7 @@ public partial class MainWindow : Window
 
             if (response.IsSuccessStatusCode)
             {
-                statusBar.Text = $"设备 {deviceCode} 更新成功";
+                statusBar.Text = Loc.T("status.deviceUpdated", deviceCode);
                 LoadDeviceList();
             }
             else
@@ -542,8 +600,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"更新设备失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            statusBar.Text = $"更新设备失败: {ex.Message}";
+            MessageBox.Show(Loc.T("status.updateDeviceFailed", ex.Message), Loc.T("dialog.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            statusBar.Text = Loc.T("status.updateDeviceFailed", ex.Message);
         }
     }
 
@@ -551,7 +609,7 @@ public partial class MainWindow : Window
     {
         if (!_isConnected)
         {
-            MessageBox.Show("请先连接API", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("msg.connectFirst"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -559,7 +617,7 @@ public partial class MainWindow : Window
         {
             string deviceCode = devIdInput.Text.Trim();
             string deviceName = devNameInput.Text.Trim();
-            string deviceType = (cmbDeviceType.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "CNC";
+            string deviceType = (cmbDeviceType.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "CNC";
             string status = (cmbStatus.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "ONLINE";
 
             var deviceData = new
@@ -596,8 +654,8 @@ public partial class MainWindow : Window
                     });
                     RefreshDeviceListBox();
                 }
-                statusBar.Text = $"设备 {deviceCode} 创建成功（共 {_devices.Count} 台模拟设备）";
-                MessageBox.Show($"设备 {deviceCode} 创建成功", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                statusBar.Text = Loc.T("status.deviceCreated", deviceCode, _devices.Count);
+                MessageBox.Show(Loc.T("msg.deviceCreated", deviceCode), Loc.T("dialog.success"), MessageBoxButton.OK, MessageBoxImage.Information);
                 LoadDeviceList();
             }
             else
@@ -607,8 +665,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"创建设备失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            statusBar.Text = $"创建设备失败: {ex.Message}";
+            MessageBox.Show(Loc.T("status.createDeviceFailed", ex.Message), Loc.T("dialog.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            statusBar.Text = Loc.T("status.createDeviceFailed", ex.Message);
         }
     }
 
@@ -616,13 +674,13 @@ public partial class MainWindow : Window
     {
         if (!_isConnected)
         {
-            MessageBox.Show("请先连接API", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("msg.connectFirst"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
-            var result = MessageBox.Show($"确定要删除设备 {devIdInput.Text} 吗?", "确认删除", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            var result = MessageBox.Show(Loc.T("confirm.deleteDevice", devIdInput.Text), Loc.T("confirm.deleteTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (result != MessageBoxResult.Yes) return;
 
             string code = devIdInput.Text.Trim();
@@ -635,8 +693,8 @@ public partial class MainWindow : Window
                 // 同步移除本地模拟设备
                 _devices.RemoveAll(d => d.DeviceCode == code);
                 RefreshDeviceListBox();
-                statusBar.Text = $"设备 {code} 删除成功（剩余 {_devices.Count} 台）";
-                MessageBox.Show($"设备 {code} 删除成功", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                statusBar.Text = Loc.T("status.deviceDeleted", code, _devices.Count);
+                MessageBox.Show(Loc.T("msg.deviceDeleted", code), Loc.T("dialog.success"), MessageBoxButton.OK, MessageBoxImage.Information);
                 LoadDeviceList();
             }
             else
@@ -646,8 +704,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"删除设备失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            statusBar.Text = $"删除设备失败: {ex.Message}";
+            MessageBox.Show(Loc.T("status.deleteDeviceFailed", ex.Message), Loc.T("dialog.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            statusBar.Text = Loc.T("status.deleteDeviceFailed", ex.Message);
         }
     }
 
@@ -658,19 +716,19 @@ public partial class MainWindow : Window
     {
         if (!_isConnected)
         {
-            MessageBox.Show("请先连接API", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("msg.connectFirst"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
-        var result = MessageBox.Show("确定要清空全部设备吗？", "确认清空", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        var result = MessageBox.Show(Loc.T("confirm.clearAll"), Loc.T("confirm.clearTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (result != MessageBoxResult.Yes) return;
 
         try
         {
             _isSimulating = false;
             _simulationTimer.Stop();
-            btnStartSimulation.Content = "开始模拟";
-            txtSimulationStatus.Text = "停止";
+            UpdateSimulationButtonText();
+            UpdateSimulationStatusText();
 
             string apiBase = apiServerInput.Text.TrimEnd('/');
             await EnsureAuthAsync();
@@ -680,8 +738,8 @@ public partial class MainWindow : Window
             {
                 _devices.Clear();
                 RefreshDeviceListBox();
-                statusBar.Text = "已清空全部设备";
-                AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] 清空全部设备");
+                statusBar.Text = Loc.T("status.clearedAll");
+                AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] {Loc.T("log.clearedAll")}");
                 LoadDeviceList();
             }
             else
@@ -691,8 +749,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"清空设备失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            statusBar.Text = $"清空设备失败: {ex.Message}";
+            MessageBox.Show(Loc.T("status.clearFailed", ex.Message), Loc.T("dialog.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            statusBar.Text = Loc.T("status.clearFailed", ex.Message);
         }
     }
 
@@ -703,17 +761,16 @@ public partial class MainWindow : Window
         _isDisconnecting = true;
 
         _isConnected = false;
-        apiStatusText.Text = "API:未连";
+        UpdateConnectionStatusText();
         apiDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
-        mqttStatusText.Text = "MQTT:未连";
         mqttDot.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
-        statusBar.Text = "已断开连接";
+        statusBar.Text = Loc.T("status.disconnected");
 
         btnConnect.IsEnabled = true;
         btnDisconnect.IsEnabled = false;
         btnStartSimulation.IsEnabled = false;
-        btnStartSimulation.Content = "开始模拟";
-        txtSimulationStatus.Text = "停止";
+        UpdateSimulationButtonText();
+        UpdateSimulationStatusText();
 
         // 断开 MQTT
         if (_mqttClient != null)
@@ -739,24 +796,21 @@ public partial class MainWindow : Window
         {
             _isSimulating = false;
             _simulationTimer.Stop();
-            btnStartSimulation.Content = "开始模拟";
-            txtSimulationStatus.Text = "停止";
-            txtSimulationStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EF4444"));
         }
         else
         {
             if (!_isConnected)
             {
-                MessageBox.Show("请先连接后端API", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Loc.T("msg.connectBackendFirst"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             _isSimulating = true;
             _simulationTimer.Start();
-            btnStartSimulation.Content = "停止模拟";
-            txtSimulationStatus.Text = "运行中";
-            txtSimulationStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
         }
+
+        UpdateSimulationButtonText();
+        UpdateSimulationStatusText();
     }
 
     private async void SimulationTimer_Tick(object? sender, EventArgs e)
@@ -840,7 +894,7 @@ public partial class MainWindow : Window
         {
             string deviceId = devIdInput.Text;
             string deviceName = devNameInput.Text;
-            string deviceType = (cmbDeviceType.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "CNC";
+            string deviceType = (cmbDeviceType.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "CNC";
             var statusTag = ((cmbStatus.SelectedItem as ComboBoxItem)?.Tag?.ToString()) ?? "ONLINE";
 
             var deviceData = new
@@ -866,7 +920,7 @@ public partial class MainWindow : Window
 
                 var json = JsonConvert.SerializeObject(deviceData, Formatting.None);
                 AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] {json}");
-                statusBar.Text = "数据已发送";
+                statusBar.Text = Loc.T("status.dataSent");
             }
             else
             {
@@ -879,7 +933,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppendRealTimeData($"[ERROR] {ex.Message}");
-            statusBar.Text = $"发送失败: {ex.Message}";
+            statusBar.Text = Loc.T("status.sendFailed", ex.Message);
         }
     }
 
@@ -931,18 +985,18 @@ public partial class MainWindow : Window
                 _messageCount += Math.Max(httpSent, mqttSent);
                 txtMessageCount.Text = _messageCount.ToString();
                 txtLastSend.Text = DateTime.Now.ToString("HH:mm:ss");
-                AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] 批量推送 {targets.Count} 台 (HTTP {httpSent} + MQTT {mqttSent})");
-                statusBar.Text = $"批量推送 {targets.Count} 台设备 (HTTP {httpSent})";
+                AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] {Loc.T("log.batchPush", targets.Count, httpSent, mqttSent)}");
+                statusBar.Text = Loc.T("status.batchPush", targets.Count, httpSent);
             }
             else
             {
-                AppendRealTimeData($"[ERROR] 批量推送全部失败");
+                AppendRealTimeData($"[ERROR] {Loc.T("log.batchAllFailed")}");
             }
         }
         catch (Exception ex)
         {
             AppendRealTimeData($"[ERROR] {ex.Message}");
-            statusBar.Text = $"批量发送失败: {ex.Message}";
+            statusBar.Text = Loc.T("status.batchSendFailed", ex.Message);
         }
     }
 
@@ -953,26 +1007,26 @@ public partial class MainWindow : Window
     {
         if (!_isConnected)
         {
-            MessageBox.Show("请先连接API", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("msg.connectFirst"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         int count = 0;
         if (!int.TryParse(batchCountInput.Text.Trim(), out count) || count <= 0)
         {
-            MessageBox.Show("请输入有效的设备数量(1-1000)", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Loc.T("batch.invalidCount"), Loc.T("dialog.notice"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         count = Math.Min(count, 1000);
 
         try
         {
-            statusBar.Text = $"正在批量创建 {count} 台设备...";
+            statusBar.Text = Loc.T("status.batchCreating", count);
             var payload = new List<object>();
             for (int i = 1; i <= count; i++)
             {
                 var code = $"DEV-{i:D3}";
-                var dev = new SimulatedDevice(code, $"设备{i:D3}", "CNC")
+                var dev = new SimulatedDevice(code, Loc.T("batch.defaultName", i), "CNC")
                 {
                     Temperature = _scenario.BaseTemp + (_random.NextDouble() - 0.5) * 6,
                     Speed = _scenario.BaseSpeed + (_random.NextDouble() - 0.5) * _scenario.SpeedJitter * 2,
@@ -1003,30 +1057,29 @@ public partial class MainWindow : Window
                 var body = await response.Content.ReadAsStringAsync();
                 var result = JsonConvert.DeserializeObject<dynamic>(body);
                 int created = result?.data ?? count;
-                statusBar.Text = $"批量创建完成：{created} 台设备（共 {_devices.Count} 台）";
-                AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] 批量创建 {created} 台设备成功");
+                statusBar.Text = Loc.T("status.batchCreated", created, _devices.Count);
+                AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] {Loc.T("log.batchCreated", created)}");
                 RefreshDeviceListBox();
                 // 批量创建后自动开始模拟
                 if (!_isSimulating && btnStartSimulation.IsEnabled)
                 {
                     _isSimulating = true;
                     _simulationTimer.Start();
-                    btnStartSimulation.Content = "停止模拟";
-                    txtSimulationStatus.Text = "运行中";
-                    txtSimulationStatus.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"));
+                    UpdateSimulationButtonText();
+                    UpdateSimulationStatusText();
                 }
             }
             else
             {
-                statusBar.Text = $"批量创建失败: HTTP {(int)response.StatusCode}（本地 {_devices.Count} 台已保留）";
-                AppendRealTimeData($"[ERROR] 批量创建失败 HTTP {(int)response.StatusCode}");
+                statusBar.Text = Loc.T("status.batchFailed", (int)response.StatusCode, _devices.Count);
+                AppendRealTimeData($"[ERROR] {Loc.T("log.batchFailedHttp", (int)response.StatusCode)}");
                 RefreshDeviceListBox();
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"批量创建失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            statusBar.Text = $"批量创建失败: {ex.Message}";
+            MessageBox.Show(Loc.T("status.batchFailedEx", ex.Message), Loc.T("dialog.error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            statusBar.Text = Loc.T("status.batchFailedEx", ex.Message);
         }
     }
 
@@ -1104,7 +1157,7 @@ public partial class MainWindow : Window
             {
                 if (!int.TryParse(modbusPortInput.Text.Trim(), out var port) || port is < 1 or > 65535)
                 {
-                    throw new InvalidOperationException("Modbus 端口无效（1-65535）");
+                    throw new InvalidOperationException(Loc.T("protocol.error.modbusPort"));
                 }
 
                 _modbusServer = new ModbusTcpSlaveServer(_snapshotStore, port);
@@ -1116,7 +1169,7 @@ public partial class MainWindow : Window
             {
                 if (!int.TryParse(secsPortInput.Text.Trim(), out var port) || port is < 1 or > 65535)
                 {
-                    throw new InvalidOperationException("HSMS 端口无效（1-65535）");
+                    throw new InvalidOperationException(Loc.T("protocol.error.hsmsPort"));
                 }
 
                 _secsServer = new HsmsGemServer(_snapshotStore, port);
@@ -1124,16 +1177,14 @@ public partial class MainWindow : Window
                 started.Add($"HSMS-SS :{_secsServer.Port}");
             }
 
-            txtProtocolStatus.Text = started.Count > 0
-                ? $"已启动: {string.Join(" / ", started)}"
-                : "协议模拟未启动";
-            AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] 协议模拟: {txtProtocolStatus.Text}");
+            UpdateProtocolStatusText();
+            AppendRealTimeData($"[{DateTime.Now:HH:mm:ss}] {Loc.T("log.protocol", txtProtocolStatus.Text)}");
         }
         catch (Exception ex)
         {
             await StopProtocolServersAsync();
-            txtProtocolStatus.Text = $"启动失败: {ex.Message}";
-            MessageBox.Show(ex.Message, "协议模拟", MessageBoxButton.OK, MessageBoxImage.Warning);
+            txtProtocolStatus.Text = Loc.T("protocol.status.failed", ex.Message);
+            MessageBox.Show(ex.Message, Loc.T("protocol.dialogTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -1155,7 +1206,7 @@ public partial class MainWindow : Window
     private void BtnApplyParams_Click(object sender, RoutedEventArgs e)
     {
         _status = ((cmbStatus.SelectedItem as ComboBoxItem)?.Tag?.ToString()) ?? "ONLINE";
-        statusBar.Text = $"参数已更新 - {_status}";
+        statusBar.Text = Loc.T("status.paramsUpdated", _status);
     }
 
     // ─── 场景预设 ───
@@ -1184,7 +1235,7 @@ public partial class MainWindow : Window
             dev.Speed = scenario.BaseSpeed + dev.SpeedOffset;
         }
 
-        statusBar.Text = $"已切换场景：{scenario.Name} (温度 {scenario.BaseTemp}°C / 转速 {scenario.BaseSpeed}rpm / 故障率 {(int)(scenario.AlarmRate * 100)}%)";
+        statusBar.Text = Loc.T("status.scenarioSwitched", Loc.ScenarioName(scenario.Name), scenario.BaseTemp, scenario.BaseSpeed, (int)(scenario.AlarmRate * 100));
     }
 
     // ─── 发送频率 ───
@@ -1231,7 +1282,7 @@ public partial class MainWindow : Window
         // 统计文本
         var curT = _chartTemps[^1];
         var curS = _chartSpeeds[^1];
-        chartStatsText.Text = $"当前 {curT:F1}°C / {curS:F0}rpm";
+        chartStatsText.Text = Loc.T("chart.stats", curT, curS);
     }
 
     private void DrawSeries(List<double> data, double min, double max, string color, double w, double h)
@@ -1278,6 +1329,7 @@ public partial class MainWindow : Window
                 AutoTemp = chkAutoTemperature.IsChecked == true,
                 AutoSpeed = chkAutoSpeed.IsChecked == true,
                 AutoStatus = chkAutoStatus.IsChecked == true,
+                Language = Localization.Instance.Language,
             };
             File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(cfg, Formatting.Indented));
         }
@@ -1292,6 +1344,7 @@ public partial class MainWindow : Window
             var cfg = JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(ConfigPath));
             if (cfg == null) return;
 
+            if (cfg.TryGetValue("Language", out var lang) && !string.IsNullOrWhiteSpace(lang)) Localization.Instance.SetLanguage(lang);
             if (cfg.TryGetValue("ApiServer", out var api) && !string.IsNullOrWhiteSpace(api)) apiServerInput.Text = api;
             if (cfg.TryGetValue("MqttServer", out var mqtt) && !string.IsNullOrWhiteSpace(mqtt)) mqttServerInput.Text = mqtt;
             if (cfg.TryGetValue("MqttPort", out var port) && !string.IsNullOrWhiteSpace(port)) mqttPortInput.Text = port;

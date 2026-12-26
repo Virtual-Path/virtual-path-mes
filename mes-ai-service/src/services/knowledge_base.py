@@ -221,6 +221,7 @@ class KnowledgeBase:
 
         # 外部知识目录扩展（按 id 去重，用户自定义文档优先）
         kb_path = Path(kb_dir) if kb_dir else KNOWLEDGE_DIR
+        self.kb_dir = kb_path
         if kb_path.exists():
             self._load_from_dir(kb_path)
 
@@ -270,10 +271,52 @@ class KnowledgeBase:
             self.index.append(_simple_tokenize(doc.get("content", "")))
             self.title_index.append(_simple_tokenize(doc.get("title", "")))
 
-    def add_document(self, doc: Dict):
+    def add_document(self, doc: Dict, persist: bool = False):
+        doc_id = doc.get("id")
+        if doc_id:
+            self.documents = [d for d in self.documents if d.get("id") != doc_id]
         self.documents.append(doc)
         self.index.append(_simple_tokenize(doc.get("content", "")))
         self.title_index.append(_simple_tokenize(doc.get("title", "")))
+        if persist:
+            self._save_custom_documents()
+
+    def remove_document(self, doc_id: str) -> bool:
+        before = len(self.documents)
+        self.documents = [d for d in self.documents if d.get("id") != doc_id]
+        if len(self.documents) == before:
+            return False
+        self._build_index()
+        self._save_custom_documents()
+        return True
+
+    def _custom_document_path(self) -> Path:
+        base = getattr(self, "kb_dir", KNOWLEDGE_DIR)
+        return Path(base) / "custom.json"
+
+    def _save_custom_documents(self):
+        try:
+            custom = [d for d in self.documents if str(d.get("id", "")).startswith("doc-custom-")]
+            base = self._custom_document_path().parent
+            base.mkdir(parents=True, exist_ok=True)
+            with open(self._custom_document_path(), "w", encoding="utf-8") as f:
+                json.dump(custom, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            logger.warning("保存自定义知识库文档失败: %s", e)
+
+    def list_documents(self) -> List[Dict]:
+        result = []
+        for doc in self.documents:
+            doc_id = str(doc.get("id", ""))
+            result.append({
+                "id": doc_id,
+                "title": doc.get("title", ""),
+                "category": doc.get("category", ""),
+                "content": doc.get("content", ""),
+                "content_length": len(doc.get("content", "")),
+                "custom": doc_id.startswith("doc-custom-"),
+            })
+        return result
 
     def _rank(self, query: str) -> List[tuple]:
         query_tokens = _simple_tokenize(query)

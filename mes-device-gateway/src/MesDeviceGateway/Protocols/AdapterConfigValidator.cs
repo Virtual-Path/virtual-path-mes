@@ -7,6 +7,7 @@ public static class AdapterConfigValidator
     public const string ModbusTcp = "modbus-tcp";
     public const string OpcUa = "opc-ua";
     public const string SecsGem = "secs-gem";
+    public const string Sample = "sample";
 
     public static IReadOnlyList<string> Validate(AdapterConfig? config)
     {
@@ -53,8 +54,25 @@ public static class AdapterConfigValidator
             case SecsGem:
                 ValidateSecsGem(config.SecsGem, errors);
                 break;
+            case Sample:
+                if (config.Sample is { } sample)
+                {
+                    if (double.IsNaN(sample.BaseValue) || double.IsInfinity(sample.BaseValue))
+                    {
+                        errors.Add("Sample.BaseValue must be a finite number.");
+                    }
+                    if (double.IsNaN(sample.Amplitude) || double.IsInfinity(sample.Amplitude))
+                    {
+                        errors.Add("Sample.Amplitude must be a finite number.");
+                    }
+                    if (!string.IsNullOrWhiteSpace(sample.MetricName) && !System.Text.RegularExpressions.Regex.IsMatch(sample.MetricName, "^[A-Za-z0-9_-]{1,64}$"))
+                    {
+                        errors.Add("Sample.MetricName must be 1-64 characters using letters, digits, underscore or hyphen.");
+                    }
+                }
+                break;
             default:
-                errors.Add($"Unsupported protocol '{config.Protocol}'. Supported protocols: {ModbusTcp}, {OpcUa}, {SecsGem}.");
+                errors.Add($"Unsupported protocol '{config.Protocol}'. Supported protocols: {ModbusTcp}, {OpcUa}, {SecsGem}, {Sample}.");
                 break;
         }
 

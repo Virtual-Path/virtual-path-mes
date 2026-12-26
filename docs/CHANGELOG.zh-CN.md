@@ -14,12 +14,34 @@ Virtual Path MES - 虚拟路径MES系统
 
 ## 未发布
 
+### 集成、运营、车间体验与 AI 路线图交付
+
+- **操作员模式 UI 焕新**：重构 `/operator` 页面，完整使用深色/浅色主题变量，新增顶部控制栏（在线状态、离线队列同步角标、主题/语言切换、返回主界面）、响应式三栏布局、环形进度与指标卡、快速报工面板及追溯时间线；同步优化 BarcodeScanner 样式与 OIDC 回调页主题配色
+
+- **审计日志基础（#102）**：新增 `sys_audit_log`（`V24__audit_log.sql`）、共享 `AuditService`/`AUDIT` 日志，接入登录/OIDC/改密、管理员用户变更、权限覆盖、API 令牌、Webhook、维护建议与 AI 写操作确认；新增管理员查询页面/CSV 导出（`/auth/audit-log`）、180 天保留清理任务与双语 `docs/AUDIT_LOG.md`
+- **Outbox 与签名 Webhook（#103）**：新增 `sys_outbox_event` / `sys_webhook_subscription` / `sys_webhook_delivery`（`V25__outbox_webhooks.sql`），工单生命周期通过 `OutboxService` 写入事件；调度扇出与投递 Worker 支持 HMAC-SHA256 签名、时间戳/重放请求头、重试/退避与 DEAD 状态、测试与重放接口及系统管理 → Webhook 订阅页面；双语 `docs/WEBHOOKS.md`
+- **车间体验（#74）**：新增 PWA Manifest/Service Worker 与触控操作员模式（`/operator`），支持摄像头/键盘条码扫码、离线报工队列与 SN 追溯查询；生产报表新增班次、产品型号 OEE 钻取、筛选保存与 CSV/Excel/PDF 导出；批量工单操作；BOM 版本对比接口与界面；可打印双语工单流转单（`/workorder/:id/traveler`）
+- **开发者平台（#77）**：网关统一 OpenAPI 聚合（`GET /api/openapi`）与 API 文档页面；Helm Chart（`deploy/helm/virtual-path-mes`）与高可用参考（`docs/HA_DEPLOYMENT.md`）；`npm run demo:reset` 演示数据重置脚本；示例协议适配器项目/模板与测试；引入轻量 Vue `createApp` 挂载辅助函数扩展前端组件测试（BarcodeScanner/OperatorView）；GitHub Release 发布工作流与贡献者说明
+- **企业身份与可观测性（#75）**：`mes-auth` 通用 OIDC 授权码登录（Redis state 校验、自动创建 USER 账号、前端 SSO 按钮与回调页面，`docs/SSO_OIDC.md`）；按用户 ALLOW/DENY 权限覆盖（`sys_user_permission`、`V26__user_permissions.sql`、管理员界面）；Prometheus 指标（`/actuator/prometheus`、AI `/metrics`）、Micrometer OpenTelemetry 链路桥接、观测 Compose 栈（Collector/Prometheus/Grafana 预置）与总览仪表盘（`docs/OBSERVABILITY.md`）
+- **AI 运营（#76）**：可插拔 LLM 提供商（智谱AI、OpenAI 兼容、Ollama/vLLM、mock）与输入护栏；可配置 MAD/z-score 异常检测与线性 RUL 接口；预测性维护建议 → 审批 → 自动创建维护工单流程（`ai_maintenance_proposal`、`V27__maintenance_proposals.sql`、`/maintenance` 界面）；知识库管理界面与分块摄入/持久化（`/knowledge-base`）；AI 请求/Token/延迟/护栏指标；评估工具（`mes-ai-service/evals/run_eval.py`）与数据集/测试；双语 `docs/AI_OPERATIONS.md`
+- **数据库与测试**：MySQL 8.0.33 上验证全新与升级路径 schema 一致（45 张表、585 列、172 个索引列 = 137 个独立索引；标记 V10_1/V20/V21/V22/V23/V24/V25/V26/V27/V28/V29；`V29__dispatch_exceptions.sql` 已连同演示白名单/异常规则种子合并进 `sql/init.sql`）；后端 Maven、AI/契约 pytest、.NET 网关（32 项）与前端组件测试/构建全部通过。经网关的全链路实跑验证（`scripts/verify-live-mes.py`：sim API、AI 编排器、M5 绑定/InfluxDB 校准/WebSocket 实时同步、M6 下发/异常分级）在 Docker MySQL/Redis/InfluxDB/Kafka 上全部通过
+
 ### 设备连接层
 
 - **工业协议适配器**：.NET 8 设备网关新增配置驱动的适配器框架，内置 Modbus TCP（功能码 01/02/03/04，UInt16/Int16/UInt32/Int32/Float32，支持缩放、偏移、字序交换）、OPC UA（官方 OPC Foundation 客户端，NodeId 读取、用户名密码与可选 Sign / SignAndEncrypt）以及 SECS/GEM HSMS-SS（Active/Passive、Select/Linktest、S1F3/S1F4 状态轮询）适配器；遥测复用现有清洗、去重、Redis 心跳与 Kafka 管道，支持每适配器独立重连退避与 `GET /api/adapters` 状态接口
 - **可复用边缘网关模板**：新增 `mes-device-gateway/templates/`，包含 Modbus TCP PLC、OPC UA 单元、SECS/GEM 设备、混合产线与本地 WPF 模拟器配置；`Gateway:AdapterConfigFile` / `Gateway__AdapterConfigFile` 可直接加载模板文件，`Gateway:Adapters` 支持内联配置与环境变量绑定
-- **WPF 模拟器抽取与协议端点**：将 `SimulatedDevice`、`SimulationScenario` 以及新增的 `DeviceSimulationEngine`、`SimulationSnapshotStore` 抽取到跨平台 `MesDeviceSimulator.Core`；新增本地 Modbus TCP 从站（默认端口 1502）与 HSMS-SS 被动端（默认端口 5000），WPF 界面新增协议模拟面板；SECS-II / HSMS 帧编解码抽离至共享 `MesDeviceProtocols`
+- **WPF 模拟器抽取、协议端点与双语界面**：将 `SimulatedDevice`、`SimulationScenario` 以及新增的 `DeviceSimulationEngine`、`SimulationSnapshotStore` 抽取到跨平台 `MesDeviceSimulator.Core`；新增本地 Modbus TCP 从站（默认端口 1502）与 HSMS-SS 被动端（默认端口 5000），WPF 界面新增协议模拟面板；SECS-II / HSMS 帧编解码抽离至共享 `MesDeviceProtocols`；新增运行时中英文双语（`Localization.cs` + XAML `{loc:Loc key}` 标记扩展、顶部语言切换按钮、登录对话框 / 弹窗 / 状态消息 / 场景 / 设备类型本地化，以及 `Language` 配置持久化）
 - **测试与 CI**：新增 .NET 测试项目，覆盖 Modbus/SECS 协议编解码、假服务器轮询、模板/配置校验、OPC UA 数值转换以及网关适配器对模拟器核心端点的端到端测试；CI 新增设备网关与模拟器核心测试任务
+- **文档**：新增双语 `docs/DEVICE_CONNECTIVITY.md` / `docs/DEVICE_CONNECTIVITY.zh-CN.md`，覆盖架构、协议支持矩阵、完整适配器配置参考、地址 / SVID 映射、模板使用、WPF 模拟器端到端测试、扩展开发指南、安全检查清单与故障排查；并从 README、文档中心、部署 / 开发文档与模块 README 链接
+
+- **设备协议字段与前端设备管理**：新增 `dash_device_status.protocol`（`sql/V22__device_protocol.sql`，同步 `sql/init.sql`），规范化存储 `MQTT` / `MODBUS_TCP` / `OPC_UA` / `SECS_GEM` / `HTTP` 及自定义协议；Kafka 设备数据消费按网关 `dataType` 写入协议字段，设备创建 / 更新接口校验并持久化协议；设备监控页新增协议徽标、详情 / 搜索 / AI 上下文协议信息，并支持在设备主数据弹窗中选择或输入接入协议
+
+### 集成模块化准备
+
+- **架构方案**：新增双语 `docs/INTEGRATION_ARCHITECTURE.md` / `.zh-CN.md`，覆盖当前集成资产盘点、目标分层架构、统一事件信封草案、模块边界、配置/密钥约定、安全基线、可观测性、测试策略、阶段计划与开放决策
+- **Phase 1 契约与适配器项目拆分**：抽取 `MesDeviceGateway.Contracts`（`IDeviceProtocolAdapter`、`AdapterConfig`、`DeviceDataMessage`、`DeviceStatusMessage`），并将 Modbus TCP、OPC UA、SECS-GEM 适配器拆分为 `MesDeviceGateway.Adapters.*` 独立项目；宿主保留配置加载、校验、监督与状态接口，配置模板、现有配置键与 `/api/adapters` 行为保持兼容；网关 29 个测试与模拟器核心 4 个集成测试全部通过
+- **集成契约**：新增 `contracts/`，包含 Draft 2020-12 `event-envelope.schema.json`、`device-telemetry-payload.schema.json`、`device-status-payload.schema.json`、合法示例、双语契约文档与 18 个 pytest 契约测试（正向/负向覆盖）；CI 安装 `jsonschema` 并在 AI 测试任务中校验契约
+- **限定范围 API 令牌（#101）**：新增 `sys_api_token`（`sql/V23__api_tokens.sql`，同步 `sql/init.sql`）与 `mes_pat_<随机值>` 令牌，仅保存 SHA-256 哈希、前缀、经校验的权限码 scopes、有效期、立即吊销与最近使用时间；新增管理员接口（`/auth/api-token/list`、`POST /auth/api-token`、`DELETE /auth/api-token/{id}`）与系统管理 → API 令牌界面（选择权限范围/有效期创建、明文仅显示一次的复制弹窗、吊销），网关基于 Redis 缓存的令牌鉴权，Java 服务基于数据库的令牌校验与仅 scopes 权限，AI 服务直接校验令牌，令牌创建 / 吊销 / 使用的结构化 `AUDIT` 日志（持久化审计查看器由 #102 跟踪），双语 `docs/API_TOKENS.md` 与后端 / AI 测试
 
 ### 仓库清理与开源合规
 

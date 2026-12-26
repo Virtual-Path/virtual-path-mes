@@ -26,6 +26,9 @@ public class DeviceStatus extends BaseEntity {
     /** 设备类型 */
     private String deviceType;
 
+    /** 接入协议: MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom */
+    private String protocol;
+
     /** 状态: ONLINE/OFFLINE/ALARM */
     private String status;
 

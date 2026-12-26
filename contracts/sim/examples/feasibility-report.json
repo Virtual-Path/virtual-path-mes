@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0",
+  "feasible": true,
+  "scenarioId": "scn_inspection_line",
+  "productId": "p_A",
+  "sampleCount": 120,
+  "detectionRate": 0.958,
+  "falsePositiveRate": 0.017,
+  "minDefectSizeMm": 0.4,
+  "defectTypeBreakdown": [
+    { "defectType": "scratch", "total": 40, "detected": 38 },
+    { "defectType": "dent", "total": 40, "detected": 39 },
+    { "defectType": "stain", "total": 40, "detected": 38 }
+  ],
+  "algorithmProfile": "surface-defect-v1+agentic-recheck",
+  "cameraSpec": {
+    "model": "virtual-cam-12mm-1/2.8in",
+    "focalLengthMm": 12,
+    "workingDistanceMm": 800,
+    "resolution": [1280, 720]
+  },
+  "evidenceRefs": ["artifacts/feasibility/scn_inspection_line/sample-001.png"],
+  "notes": "Synthetic samples rendered by the Virtual Path Core CameraBridge (/cam1, /cam1/depth, /cam1/intrinsics).",
+  "generatedAt": "2026-12-25T08:00:00Z"
+}

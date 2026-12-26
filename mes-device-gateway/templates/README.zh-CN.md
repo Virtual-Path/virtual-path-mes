@@ -70,4 +70,4 @@ Gateway__Adapters__0__OpcUa__Password=change-me
 
 - Modbus 地址格式：配合 `RegisterType` 的 0 基偏移、前缀（`HR:0`、`IR:10`、`COIL:2`、`DI:3`）或 5 位参考地址（`40001`、`30001`、`10001`、`00001`）。
 - SECS/GEM 适配器基线支持 HSMS-SS Select / Linktest 与 S1F3 / S1F4 轮询；暂未实现 S6F11 事件报告。
-- 完整配置说明见 [mes-device-gateway README](../README.zh-CN.md)。
+- 完整配置说明见 [mes-device-gateway README](../README.zh-CN.md)，协议细节、本地测试与故障排查见 [设备连接指南](../../docs/DEVICE_CONNECTIVITY.zh-CN.md)。

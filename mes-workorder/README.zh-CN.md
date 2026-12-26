@@ -75,3 +75,12 @@ Spring Boot 3.3.13 · MyBatis-Plus · Druid · Redis · Knife4j
 - [前端页面](../mes-frontend/README.zh-CN.md)
 
 *最后更新: 2026-12-22*
+
+---
+
+## 新增能力
+
+- **批量操作**：`POST /workorder/batch`，请求 `{ids, action}`，action 支持 `ISSUE`、`START`、`COMPLETE`、`CLOSE`；返回成功/失败数量与逐项错误。
+- **预测性维护建议**：`/workorder/maintenance-proposal` 查询/创建/审批/驳回；审批通过自动创建维护工单并回填 `work_order_id`（`ai_maintenance_proposal`，`V27`）。
+- **Outbox 事件**：工单创建/下达/开始/完成/关闭及报工提交通过 `OutboxService` 发布规范事件，用于 Webhook 投递。
+- **审计**：维护建议创建/审批/驳回写入 `sys_audit_log`。
