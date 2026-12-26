@@ -330,11 +330,18 @@ def test_generate_llm_unavailable_returns_503(api_factory):
 
 def test_routes_are_registered_on_app(api_factory):
     env = api_factory()
-    paths = {getattr(route, "path", "") for route in env.app.routes}
-    assert "/orchestrator/scenarios:generate" in paths
-    assert "/orchestrator/runs" in paths
-    assert "/orchestrator/runs/{runId}" in paths
-    assert "/orchestrator/runs/{runId}/approve" in paths
+    # Probe through the real auth dependency instead of introspecting app.routes:
+    # registered routes answer 401 without a token, missing ones 404. This does not
+    # depend on how the installed FastAPI/Starlette version flattens app.routes.
+    probes = [
+        ("post", "/orchestrator/scenarios:generate", {"goal": "probe"}),
+        ("get", "/orchestrator/runs", None),
+        ("get", "/orchestrator/runs/does-not-exist", None),
+        ("post", "/orchestrator/runs/does-not-exist/approve", {}),
+    ]
+    for method, path, body in probes:
+        response = getattr(env.client, method)(path, json=body) if body is not None else getattr(env.client, method)(path)
+        assert response.status_code == 401, f"{method.upper()} {path} -> {response.status_code}"
 
 
 # ---------------------------------------------------------------------------
