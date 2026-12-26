@@ -19,6 +19,33 @@ export function createPermission(data: any) { return request({ url: '/auth/permi
 export function updatePermission(data: any) { return request({ url: '/auth/permission', method: 'put', data }) }
 export function deletePermission(id: number) { return request({ url: `/auth/permission/${id}`, method: 'delete' }) }
 
+export function getApiTokenList() { return request({ url: '/auth/api-token/list', method: 'get' }) }
+export function createApiToken(data: { name: string; scopes: string[]; expiresInDays: number }) {
+  return request({ url: '/auth/api-token', method: 'post', data })
+}
+export function revokeApiToken(id: string) { return request({ url: `/auth/api-token/${id}`, method: 'delete' }) }
+
+export function getAuditLogPage(params: Record<string, any>) {
+  return request({ url: '/auth/audit-log/page', method: 'get', params })
+}
+export function exportAuditLogs(params: Record<string, any>) {
+  return request({ url: '/auth/audit-log/export', method: 'get', params, responseType: 'blob' })
+}
+
+export function getWebhookSubscriptions() { return request({ url: '/auth/webhook/subscriptions', method: 'get' }) }
+export function createWebhookSubscription(data: any) { return request({ url: '/auth/webhook/subscriptions', method: 'post', data }) }
+export function updateWebhookSubscription(id: string, data: any) { return request({ url: `/auth/webhook/subscriptions/${id}`, method: 'put', data }) }
+export function deleteWebhookSubscription(id: string) { return request({ url: `/auth/webhook/subscriptions/${id}`, method: 'delete' }) }
+export function rotateWebhookSecret(id: string) { return request({ url: `/auth/webhook/subscriptions/${id}/rotate-secret`, method: 'post' }) }
+export function testWebhookSubscription(id: string) { return request({ url: `/auth/webhook/subscriptions/${id}/test`, method: 'post' }) }
+export function getWebhookDeliveries(params: Record<string, any>) { return request({ url: '/auth/webhook/deliveries', method: 'get', params }) }
+export function replayWebhookDelivery(id: string) { return request({ url: `/auth/webhook/deliveries/${id}/replay`, method: 'post' }) }
+
+export function getUserPermissionPolicy(id: string | number) { return request({ url: `/auth/user/${id}/permissions`, method: 'get' }) }
+export function saveUserPermissionPolicy(id: string | number, overrides: any[]) {
+  return request({ url: `/auth/user/${id}/permissions`, method: 'put', data: { overrides } })
+}
+
 export function getMenuList() { return request({ url: '/auth/menu/list', method: 'get' }) }
 export function createMenu(data: any) { return request({ url: '/auth/menu', method: 'post', data }) }
 export function updateMenu(data: any) { return request({ url: '/auth/menu', method: 'put', data }) }

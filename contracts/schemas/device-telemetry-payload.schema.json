@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-mes/schemas/device-telemetry-payload.schema.json",
+  "title": "Device Telemetry Payload",
+  "description": "Telemetry metrics published for a device. Additional primitive metrics are allowed.",
+  "type": "object",
+  "minProperties": 1,
+  "properties": {
+    "temperature": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 500,
+      "description": "Temperature in degrees Celsius."
+    },
+    "speed": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "Speed in rpm."
+    },
+    "pressure": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Pressure in MPa."
+    },
+    "power": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Power in kW."
+    },
+    "running": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Running flag encoded as 0 or 1."
+    }
+  },
+  "additionalProperties": {
+    "type": [
+      "number",
+      "string",
+      "boolean"
+    ]
+  }
+}

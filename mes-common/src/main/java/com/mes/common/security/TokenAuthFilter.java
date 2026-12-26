@@ -1,6 +1,8 @@
 package com.mes.common.security;
 
+import com.mes.common.entity.SysApiToken;
 import com.mes.common.entity.SysUserAuth;
+import com.mes.common.mapper.SysApiTokenMapper;
 import com.mes.common.mapper.SysUserAuthMapper;
 import com.mes.common.result.Result;
 import com.mes.common.utils.JwtUtils;
@@ -20,8 +22,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 全局 Token 认证过滤器（各服务组件扫描 com.mes.common 后自动生效）。
@@ -53,7 +57,15 @@ public class TokenAuthFilter extends OncePerRequestFilter {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private SysUserAuthMapper sysUserAuthMapper;
 
-    @Value("${mes.security.whitelist:/auth/login,/auth/register,/actuator/health}")
+    /** 可选：用于校验 API Token（单元测试直接 new 时可为 null，不启用该路径） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SysApiTokenMapper sysApiTokenMapper;
+
+    /** 可选：审计日志写入（单元测试直接 new 时为 null） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.mes.common.service.AuditService auditService;
+
+    @Value("${mes.security.whitelist:/auth/login,/auth/register,/auth/oidc/**,/actuator/health,/actuator/prometheus}")
     private String whitelist;
 
     /** WebSocket 握手路径模式；仅该路径允许从子协议头 / 查询参数读取 Token */
@@ -73,6 +85,11 @@ public class TokenAuthFilter extends OncePerRequestFilter {
             String token = resolveToken(request, uri);
             if (token == null) {
                 reject(response, "未登录或Token缺失");
+                return;
+            }
+
+            if (ApiTokenSupport.isApiToken(token)) {
+                authenticateApiToken(token, response, chain, request);
                 return;
             }
 
@@ -135,6 +152,68 @@ public class TokenAuthFilter extends OncePerRequestFilter {
     }
 
     /**
+     * 校验限定权限范围的 API Token（格式 {@code mes_pat_...}），成功后写入带 scopes 的 {@link CurrentUser}。
+     */
+    private void authenticateApiToken(String token, HttpServletResponse response, FilterChain chain,
+                                      HttpServletRequest request) throws IOException, ServletException {
+        if (isAuthPath(request.getRequestURI())) {
+            reject(response, HttpServletResponse.SC_FORBIDDEN, 403, "API Token 不可访问登录 / 账号自助接口");
+            return;
+        }
+        if (sysApiTokenMapper == null) {
+            reject(response, "API Token 校验未配置");
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        SysApiToken apiToken = sysApiTokenMapper.selectByTokenHash(ApiTokenSupport.hash(token));
+        if (apiToken == null || !ApiTokenSupport.isActive(apiToken, now)) {
+            reject(response, "API Token 无效或已过期");
+            return;
+        }
+        if (sysUserAuthMapper != null) {
+            SysUserAuth owner = sysUserAuthMapper.selectById(apiToken.getOwnerUserId());
+            if (owner == null
+                    || (owner.getStatus() != null && owner.getStatus() != 1)
+                    || (owner.getDeleted() != null && owner.getDeleted() != 0)) {
+                reject(response, "API Token 所属账号已禁用或不存在");
+                return;
+            }
+        }
+        Set<String> scopes = ApiTokenSupport.parseScopes(apiToken.getScopes());
+        if (scopes.isEmpty()) {
+            reject(response, "API Token 未配置权限范围");
+            return;
+        }
+        if (apiToken.getLastUsedAt() == null || apiToken.getLastUsedAt().isBefore(now.minusMinutes(1))) {
+            try {
+                sysApiTokenMapper.updateLastUsedAt(apiToken.getId(), now);
+            } catch (Exception e) {
+                log.debug("更新 API Token 最近使用时间失败: {}", e.getMessage());
+            }
+        }
+        CurrentUser user = new CurrentUser(
+                apiToken.getOwnerUserId(),
+                "api-token:" + apiToken.getName(),
+                "API_TOKEN",
+                true,
+                scopes);
+        UserContext.set(user);
+        if (auditService != null) {
+            auditService.record("api_token.use", "api_token", String.valueOf(apiToken.getId()), "SUCCESS",
+                    java.util.Map.of(
+                            "method", request.getMethod(),
+                            "path", request.getRequestURI(),
+                            "prefix", apiToken.getTokenPrefix() == null ? "" : apiToken.getTokenPrefix(),
+                            "ownerUserId", String.valueOf(apiToken.getOwnerUserId())));
+        } else {
+            AuditLog.event("api_token.use", "api_token:" + apiToken.getId(),
+                    request.getMethod() + " " + request.getRequestURI(), "SUCCESS",
+                    "ownerUserId=" + apiToken.getOwnerUserId() + " prefix=" + apiToken.getTokenPrefix());
+        }
+        chain.doFilter(request, response);
+    }
+
+    /**
      * 解析请求携带的 Token。
      * 普通路径只认 {@code Authorization: Bearer xxx}；
      * WebSocket 路径额外接受 {@code Sec-WebSocket-Protocol} 头与 {@code ?token=} 查询参数。
@@ -163,15 +242,27 @@ public class TokenAuthFilter extends OncePerRequestFilter {
         return paths.stream().anyMatch(p -> WebSocketTokenSupport.matchesPath(uri, p));
     }
 
+    private boolean isAuthPath(String uri) {
+        if (uri == null) {
+            return false;
+        }
+        String normalized = uri.startsWith("/api/") ? uri.substring(4) : uri;
+        return normalized.equals("/auth") || normalized.startsWith("/auth/");
+    }
+
     private void reject(HttpServletResponse response, String message) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        reject(response, HttpServletResponse.SC_UNAUTHORIZED, CODE_UNAUTHORIZED, message);
+    }
+
+    private void reject(HttpServletResponse response, int status, int code, String message) throws IOException {
+        response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
         String body;
         try {
-            body = OBJECT_MAPPER.writeValueAsString(Result.fail(CODE_UNAUTHORIZED, message));
+            body = OBJECT_MAPPER.writeValueAsString(Result.fail(code, message));
         } catch (Exception e) {
-            log.warn("序列化 401 响应失败，回退到内置报文: {}", e.getMessage());
-            body = "{\"code\":" + CODE_UNAUTHORIZED + ",\"message\":\"" + message
+            log.warn("序列化 {} 响应失败，回退到内置报文: {}", status, e.getMessage());
+            body = "{\"code\":" + code + ",\"message\":\"" + message
                     + "\",\"data\":null,\"timestamp\":" + System.currentTimeMillis() + "}";
         }
         response.getWriter().write(body);

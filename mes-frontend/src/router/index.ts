@@ -19,6 +19,23 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/login/LoginView.vue')
   },
   {
+    path: '/oidc/callback',
+    name: 'OidcCallback',
+    component: () => import('@/views/login/OidcCallbackView.vue')
+  },
+  {
+    path: '/operator',
+    name: 'Operator',
+    component: () => import('@/views/operator/OperatorView.vue'),
+    meta: { permission: 'workorder:view' }
+  },
+  {
+    path: '/workorder/:id/traveler',
+    name: 'WorkOrderTraveler',
+    component: () => import('@/views/workorder/WorkOrderTravelerView.vue'),
+    meta: { permission: 'workorder:view' }
+  },
+  {
     path: '/',
     component: () => import('@/views/layout/MainLayout.vue'),
     redirect: '/dashboard',
@@ -39,6 +56,30 @@ const routes: RouteRecordRaw[] = [
         name: 'PlanningBoard',
         component: () => import('@/views/schedule/PlanningBoardView.vue'),
         meta: { permission: 'planning:view' }
+      },
+      {
+        path: 'scenario-workbench',
+        name: 'ScenarioWorkbench',
+        component: () => import('@/views/scenario-workbench/index.vue'),
+        meta: { permission: 'planning:view', title: '方案工作台' }
+      },
+      {
+        path: 'dispatch',
+        name: 'Dispatch',
+        component: () => import('@/views/dispatch/index.vue'),
+        meta: { permission: 'planning:view', title: '下发中心' }
+      },
+      {
+        path: 'exceptions',
+        name: 'Exceptions',
+        component: () => import('@/views/exceptions/index.vue'),
+        meta: { permission: 'device:view', title: '异常分级' }
+      },
+      {
+        path: 'plant-twin',
+        name: 'PlantTwin',
+        component: () => import('@/views/plant-twin/index.vue'),
+        meta: { permission: 'planning:view', title: '整厂孪生' }
       },
       {
         path: 'process',
@@ -103,6 +144,41 @@ const routes: RouteRecordRaw[] = [
         name: 'Permission',
         component: () => import('@/views/permission/PermissionView.vue'),
         meta: { permission: 'permission:manage' }
+      },
+      {
+        path: 'api-token',
+        name: 'ApiToken',
+        component: () => import('@/views/api-token/ApiTokenView.vue'),
+        meta: { permission: 'user:manage' }
+      },
+      {
+        path: 'audit-log',
+        name: 'AuditLog',
+        component: () => import('@/views/audit/AuditLogView.vue'),
+        meta: { permission: 'user:manage' }
+      },
+      {
+        path: 'webhook',
+        name: 'Webhook',
+        component: () => import('@/views/webhook/WebhookView.vue'),
+        meta: { permission: 'user:manage' }
+      },
+      {
+        path: 'api-docs',
+        name: 'ApiDocs',
+        component: () => import('@/views/api-docs/ApiDocsView.vue')
+      },
+      {
+        path: 'maintenance',
+        name: 'Maintenance',
+        component: () => import('@/views/maintenance/MaintenanceView.vue'),
+        meta: { permission: 'workorder:view' }
+      },
+      {
+        path: 'knowledge-base',
+        name: 'KnowledgeBase',
+        component: () => import('@/views/knowledge-base/KnowledgeBaseView.vue'),
+        meta: { permission: 'dashboard' }
       },
       {
         path: 'production-line',
@@ -172,6 +248,12 @@ router.beforeEach(async (to, _from, next) => {
     } else {
       next()
     }
+    return
+  }
+
+  // OIDC callback route handles its own token parsing and redirect.
+  if (to.path === '/oidc/callback') {
+    next()
     return
   }
   

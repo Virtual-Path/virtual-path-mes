@@ -1,0 +1,21 @@
+{{- range $key, $app := .Values.apps }}
+{{- if $app.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ if eq $key "gateway" }}mes-gateway{{ else if eq $key "frontend" }}mes-frontend{{ else if eq $key "ai" }}mes-ai{{ else }}mes-{{ $key }}{{ end }}
+  labels:
+    {{- include "vpm.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $key }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "vpm.selectorLabels" (dict "root" $ "component" $key) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $app.port }}
+      targetPort: http
+      protocol: TCP
+{{- end }}
+{{- end }}

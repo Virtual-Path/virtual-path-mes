@@ -1,0 +1,384 @@
+{
+  "snapshotId": "snp_3fb02fd62aa58e58",
+  "scenarioId": "scn_inspection_line",
+  "label": "Baseline inspection line",
+  "createdAt": "2026-12-25T14:19:56.701Z",
+  "contentHash": "b9161ebdd0bcf805b8b82d7eaf1d1fbaca41fda14d569bb39d8919bc837f41fe",
+  "runIds": [
+    "run_eca676f8e690d0a5"
+  ],
+  "runKpis": [
+    {
+      "runId": "run_eca676f8e690d0a5",
+      "scenarioId": "scn_inspection_line",
+      "seeds": [
+        101,
+        102
+      ],
+      "aggregate": {
+        "seedCount": 2,
+        "throughputUnits": 80.0,
+        "leadTimeAvgSec": 505.0262832315027,
+        "leadTimeP95Sec": 924.1535956018643,
+        "onTimeRate": 1.0,
+        "ordersCompleted": 1.0,
+        "ordersOnTime": 1.0,
+        "scrapUnits": 0.0,
+        "averageUtilization": 0.024141435628828395,
+        "maximumUtilization": 0.03569798638610261,
+        "stations": [
+          {
+            "stationId": "st_10",
+            "availableSec": 26400.0,
+            "processingSec": 640.0,
+            "setupSec": 0.0,
+            "blockedSec": 0.0,
+            "starvedSec": 10200.0,
+            "downSec": 0.0,
+            "idleSec": 15560.0,
+            "utilization": 0.024242424242424242,
+            "processingFraction": 0.024242424242424242,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.0,
+            "starvedFraction": 0.38636363636363635,
+            "downFraction": 0.0,
+            "idleFraction": 0.5893939393939394,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.024242424242424242,
+            "quality": 1.0,
+            "oee": 0.024242424242424242
+          },
+          {
+            "stationId": "st_20",
+            "availableSec": 26400.0,
+            "processingSec": 536.1500500269276,
+            "setupSec": 0.0,
+            "blockedSec": 240.21781028806345,
+            "starvedSec": 10250.670542058142,
+            "downSec": 0.0,
+            "idleSec": 15372.961597626865,
+            "utilization": 0.0203087140161715,
+            "processingFraction": 0.0203087140161715,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.009099159480608465,
+            "starvedFraction": 0.38828297507795995,
+            "downFraction": 0.0,
+            "idleFraction": 0.5823091514252601,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.020202020202020204,
+            "quality": 1.0,
+            "oee": 0.020202020202020204
+          },
+          {
+            "stationId": "st_30",
+            "availableSec": 26400.0,
+            "processingSec": 430.7587117842422,
+            "setupSec": 0.0,
+            "blockedSec": 509.83719891803594,
+            "starvedSec": 10218.691282699534,
+            "downSec": 0.0,
+            "idleSec": 15240.712806598189,
+            "utilization": 0.016316617870615235,
+            "processingFraction": 0.016316617870615235,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.019312015110531662,
+            "starvedFraction": 0.3870716394961945,
+            "downFraction": 0.0,
+            "idleFraction": 0.5772997275226586,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.01616161616161616,
+            "quality": 1.0,
+            "oee": 0.01616161616161616
+          },
+          {
+            "stationId": "st_40",
+            "availableSec": 26400.0,
+            "processingSec": 942.4268405931089,
+            "setupSec": 0.0,
+            "blockedSec": 0.0,
+            "starvedSec": 10227.987171537341,
+            "downSec": 0.0,
+            "idleSec": 15229.58598786955,
+            "utilization": 0.03569798638610261,
+            "processingFraction": 0.03569798638610261,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.0,
+            "starvedFraction": 0.3874237564976265,
+            "downFraction": 0.0,
+            "idleFraction": 0.5768782571162708,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.03636363636363636,
+            "quality": 1.0,
+            "oee": 0.03636363636363636
+          }
+        ],
+        "warnings": []
+      }
+    }
+  ],
+  "scenario": {
+    "schemaVersion": "1.0",
+    "scenarioId": "scn_inspection_line",
+    "name": "检测线 A 方案",
+    "description": "上料输送 → 视觉检测 → 分拣 → 装箱 的整线方案示例。",
+    "units": {
+      "length": "mm",
+      "time": "s",
+      "upAxis": "Y"
+    },
+    "zones": [
+      {
+        "id": "zone_1",
+        "name": "检测车间",
+        "lines": [
+          {
+            "id": "line_1",
+            "name": "检测线 A",
+            "stations": [
+              {
+                "id": "st_10",
+                "name": "上料输送",
+                "modelId": "eq.conveyor.belt@1.0.0",
+                "transform": {
+                  "pos": [
+                    2000.0,
+                    0.0,
+                    5000.0
+                  ],
+                  "rotY": 0.0,
+                  "scale": 1.0
+                },
+                "footprint": {
+                  "size": [
+                    3000.0,
+                    900.0
+                  ],
+                  "clearance": 600.0
+                },
+                "process": {
+                  "cycleTime": {
+                    "dist": "constant",
+                    "value": 8.0
+                  }
+                },
+                "buffer": {
+                  "out": {
+                    "capacity": 20
+                  }
+                }
+              },
+              {
+                "id": "st_20",
+                "name": "视觉检测",
+                "modelId": "eq.vision.station@1.0.0",
+                "transform": {
+                  "pos": [
+                    5600.0,
+                    0.0,
+                    5000.0
+                  ],
+                  "rotY": 0.0,
+                  "scale": 1.0
+                },
+                "footprint": {
+                  "size": [
+                    1200.0,
+                    1200.0
+                  ],
+                  "clearance": 800.0
+                },
+                "process": {
+                  "cycleTime": {
+                    "dist": "triangular",
+                    "min": 5.0,
+                    "mode": 6.0,
+                    "max": 9.0
+                  },
+                  "mtbf": 36000.0,
+                  "mttr": 600.0
+                },
+                "buffer": {
+                  "in": {
+                    "capacity": 10
+                  },
+                  "out": {
+                    "capacity": 10
+                  }
+                },
+                "tags": [
+                  "vision",
+                  "quality-gate"
+                ]
+              },
+              {
+                "id": "st_30",
+                "name": "分拣",
+                "modelId": "eq.sorter.delta@1.0.0",
+                "transform": {
+                  "pos": [
+                    8200.0,
+                    0.0,
+                    5000.0
+                  ],
+                  "rotY": 0.0,
+                  "scale": 1.0
+                },
+                "footprint": {
+                  "size": [
+                    1600.0,
+                    1600.0
+                  ],
+                  "clearance": 600.0
+                },
+                "process": {
+                  "cycleTime": {
+                    "dist": "triangular",
+                    "min": 4.0,
+                    "mode": 5.0,
+                    "max": 7.0
+                  }
+                }
+              },
+              {
+                "id": "st_40",
+                "name": "装箱",
+                "modelId": "eq.packer.carton@1.0.0",
+                "transform": {
+                  "pos": [
+                    11400.0,
+                    0.0,
+                    5000.0
+                  ],
+                  "rotY": 0.0,
+                  "scale": 1.0
+                },
+                "footprint": {
+                  "size": [
+                    2400.0,
+                    1800.0
+                  ],
+                  "clearance": 900.0
+                },
+                "process": {
+                  "cycleTime": {
+                    "dist": "normal",
+                    "mean": 12.0,
+                    "stdDev": 2.0,
+                    "min": 8.0,
+                    "max": 20.0
+                  },
+                  "setup": 120.0
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "products": [
+      {
+        "id": "p_A",
+        "name": "控制盒组件",
+        "route": [
+          "st_10",
+          "st_20",
+          "st_30",
+          "st_40"
+        ],
+        "bom": [
+          "mat_housing",
+          "mat_label"
+        ]
+      }
+    ],
+    "orders": [
+      {
+        "id": "wo_001",
+        "productId": "p_A",
+        "qty": 120,
+        "releaseAt": 0.0,
+        "dueAt": 28000.0,
+        "priority": 5
+      },
+      {
+        "id": "wo_002",
+        "productId": "p_A",
+        "qty": 80,
+        "releaseAt": 12000.0,
+        "dueAt": 28800.0,
+        "priority": 1
+      }
+    ],
+    "shifts": [
+      {
+        "id": "shift_day",
+        "name": "白班",
+        "start": 0.0,
+        "end": 28800.0,
+        "breaks": [
+          {
+            "start": 14400.0,
+            "end": 15000.0
+          }
+        ]
+      }
+    ],
+    "aisles": [
+      {
+        "id": "aisle_1",
+        "name": "主通道",
+        "width": 1600.0,
+        "minWidth": 1500.0
+      },
+      {
+        "id": "aisle_2",
+        "name": "设备检修通道",
+        "width": 1400.0,
+        "minWidth": 1200.0
+      }
+    ],
+    "connections": [
+      {
+        "from": "st_10",
+        "to": "st_20",
+        "type": "conveyor",
+        "travelTime": 2.0
+      },
+      {
+        "from": "st_20",
+        "to": "st_30",
+        "type": "conveyor",
+        "travelTime": 2.0
+      },
+      {
+        "from": "st_30",
+        "to": "st_40",
+        "type": "conveyor",
+        "travelTime": 3.0
+      }
+    ],
+    "simulation": {
+      "horizon": 28800.0,
+      "warmup": 1800.0,
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "detail": "standard"
+    },
+    "metadata": {
+      "author": "Virtual Path",
+      "createdAt": "2026-12-25T00:00:00Z",
+      "notes": "Inspection line reference scenario used by contract tests and M2 golden runs."
+    }
+  }
+}

@@ -43,6 +43,9 @@ public interface BomService {
 
     void validateBom(Long bomId);
 
+    /** Compare two BOM versions at material level. */
+    java.util.Map<String, Object> compareBoms(Long leftId, Long rightId);
+
     // Inventory
     List<Inventory> listInventory(Long materialId, String warehouse);
 

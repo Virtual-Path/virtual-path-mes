@@ -27,6 +27,7 @@
     "dev:build": "node scripts/dev.mjs build",
     "dev:db": "node scripts/dev.mjs db",
     "dev:help": "node scripts/dev.mjs help",
+    "demo:reset": "node scripts/demo-reset.mjs",
     "docs:check": "node scripts/check-docs.mjs"
   }
 }

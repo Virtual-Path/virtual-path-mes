@@ -1,7 +1,8 @@
 <Window x:Class="MESDeviceSimulator.LoginDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MES 认证登录" Height="330" Width="440"
+        xmlns:loc="clr-namespace:MESDeviceSimulator"
+        Title="{loc:Loc login.title}" Height="330" Width="440"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         Background="#1E293B" Foreground="#E2E8F0"
         FontFamily="Microsoft YaHei" FontSize="12">
@@ -17,33 +18,33 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Text="连接后端 API 需要先登录 mes-auth"
+            <TextBlock Grid.Row="0" Text="{loc:Loc login.heading}"
                        Foreground="#38BDF8" FontWeight="Bold" FontSize="13" Margin="0,0,0,4"/>
-            <TextBlock Grid.Row="1" Text="凭据将使用 Windows DPAPI（当前用户范围）加密保存在本机，不写入程序集。"
+            <TextBlock Grid.Row="1" Text="{loc:Loc login.hint}"
                        Foreground="#94A3B8" TextWrapping="Wrap" FontSize="11" Margin="0,0,0,14"/>
 
-            <TextBlock Grid.Row="2" Text="用户名" Foreground="#64748B" FontSize="11" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="2" Text="{loc:Loc login.username}" Foreground="#64748B" FontSize="11" Margin="0,0,0,4"/>
             <TextBox x:Name="UsernameInput" Height="32" Margin="0,0,0,12"
                      Background="#0F172A" Foreground="#E2E8F0" BorderBrush="#334155" BorderThickness="1"
                      Padding="8,5" VerticalContentAlignment="Center"/>
 
-            <TextBlock Grid.Row="3" Text="密码" Foreground="#64748B" FontSize="11" Margin="0,0,0,4"/>
+            <TextBlock Grid.Row="3" Text="{loc:Loc login.password}" Foreground="#64748B" FontSize="11" Margin="0,0,0,4"/>
             <PasswordBox x:Name="PasswordInput" Height="32" Margin="0,0,0,14"
                          Background="#0F172A" Foreground="#E2E8F0" BorderBrush="#334155" BorderThickness="1"
                          Padding="8,5" VerticalContentAlignment="Center"/>
 
-            <CheckBox x:Name="RememberCheck" Grid.Row="4" Content="在本机记住凭据（DPAPI 加密）"
+            <CheckBox x:Name="RememberCheck" Grid.Row="4" Content="{loc:Loc login.remember}"
                       Foreground="#94A3B8" Margin="0,0,0,8"/>
 
             <TextBlock x:Name="ErrorText" Grid.Row="5" Foreground="#F87171" TextWrapping="Wrap"
                        VerticalAlignment="Center" FontSize="11" Margin="0,0,0,8"/>
 
             <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="CancelButton" Content="取消" Width="88" Height="32" Margin="0,0,10,0"
+                <Button x:Name="CancelButton" Content="{loc:Loc login.cancel}" Width="88" Height="32" Margin="0,0,10,0"
                         Click="CancelButton_Click" IsCancel="True"
                         Background="#1E293B" Foreground="#E2E8F0" BorderBrush="#334155" BorderThickness="1"
                         Template="{StaticResource {x:Type Button}}" Cursor="Hand"/>
-                <Button x:Name="OkButton" Content="登录" Width="88" Height="32" IsDefault="True"
+                <Button x:Name="OkButton" Content="{loc:Loc login.ok}" Width="88" Height="32" IsDefault="True"
                         Click="OkButton_Click"
                         Background="#0EA5E9" Foreground="White" BorderBrush="#38BDF8" BorderThickness="1"
                         Template="{StaticResource {x:Type Button}}" Cursor="Hand"/>

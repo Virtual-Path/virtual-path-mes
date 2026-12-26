@@ -8,6 +8,7 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -61,19 +62,43 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
     private final String whitelist;
     private final String websocketPath;
     private final TokenBlacklistChecker blacklistChecker;
+    private ApiTokenAuthenticator apiTokenAuthenticator;
     private final SecretKey secretKey;
 
+    @Autowired
     public JwtAuthGlobalFilter(@Value("${jwt.secret:}") String secret,
-                               @Value("${mes.security.whitelist:/api/auth/login,/api/auth/register,/actuator/health,/api/ai/api/v1/health}") String whitelist,
+                               @Value("${mes.security.whitelist:/api/auth/login,/api/auth/register,/api/auth/oidc/**,/actuator/health,/actuator/prometheus,/api/ai/api/v1/health}") String whitelist,
                                @Value("${mes.security.websocket-path:/api/ws/**}") String websocketPath,
+                               ObjectProvider<TokenBlacklistChecker> blacklistCheckerProvider,
+                               ObjectProvider<ApiTokenAuthenticator> apiTokenAuthenticatorProvider) {
+        this(secret, whitelist, websocketPath, blacklistCheckerProvider);
+        this.apiTokenAuthenticator = apiTokenAuthenticatorProvider == null
+                ? null : apiTokenAuthenticatorProvider.getIfAvailable();
+    }
+
+    /** Compatibility constructor for tests / manual wiring without API token authentication. */
+    public JwtAuthGlobalFilter(String secret,
+                               String whitelist,
+                               String websocketPath,
                                ObjectProvider<TokenBlacklistChecker> blacklistCheckerProvider) {
         this.secret = secret;
         this.whitelist = whitelist;
         this.websocketPath = websocketPath;
         this.blacklistChecker = blacklistCheckerProvider.getIfAvailable();
+        this.apiTokenAuthenticator = null;
         byte[] keyBytes = secret == null ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
         // 密钥非法时不在构造期抛 WeakKeyException，由 validateSecret() 给出更明确的启动报错
         this.secretKey = keyBytes.length < MIN_SECRET_BYTES ? null : Keys.hmacShaKeyFor(keyBytes);
+    }
+
+    /** Constructor with explicit API token authenticator (used by tests). */
+    public JwtAuthGlobalFilter(String secret,
+                               String whitelist,
+                               String websocketPath,
+                               ObjectProvider<TokenBlacklistChecker> blacklistCheckerProvider,
+                               ApiTokenAuthenticator apiTokenAuthenticator) {
+        this(secret, whitelist, websocketPath, blacklistCheckerProvider);
+        this.apiTokenAuthenticator = apiTokenAuthenticator;
     }
 
     @PostConstruct
@@ -108,6 +133,14 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         String token = resolveToken(request, path);
         if (token == null) {
             return reject(sanitizedExchange, "未登录或Token缺失");
+        }
+
+        if (RedisApiTokenAuthenticator.isApiToken(token)) {
+            if (isAuthPath(path)) {
+                return rejectWithStatus(sanitizedExchange, HttpStatus.FORBIDDEN, 403,
+                        "API Token 不可访问登录 / 账号自助接口");
+            }
+            return authenticateApiToken(sanitizedExchange, token, chain);
         }
 
         Claims claims;
@@ -145,6 +178,36 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
                     log.error("Token 黑名单检查异常，按拒绝处理", e);
                     return reject(sanitizedExchange, "鉴权服务异常，请稍后重试");
                 });
+    }
+
+    private Mono<Void> authenticateApiToken(ServerWebExchange exchange, String token, GatewayFilterChain chain) {
+        if (apiTokenAuthenticator == null) {
+            log.error("API Token 鉴权组件未装配，拒绝请求");
+            return reject(exchange, "API Token 鉴权未配置");
+        }
+        return apiTokenAuthenticator.authenticate(token)
+                .flatMap(principal -> forwardApiToken(exchange, principal, chain))
+                .switchIfEmpty(Mono.defer(() -> reject(exchange, "API Token 无效或已过期")))
+                .onErrorResume(e -> {
+                    log.error("API Token 校验异常，按拒绝处理", e);
+                    return reject(exchange, "鉴权服务异常，请稍后重试");
+                });
+    }
+
+    private Mono<Void> forwardApiToken(ServerWebExchange exchange,
+                                       ApiTokenAuthenticator.ApiTokenPrincipal principal,
+                                       GatewayFilterChain chain) {
+        ServerHttpRequest mutated = exchange.getRequest().mutate()
+                .headers(headers -> {
+                    headers.remove(HDR_USER_ID);
+                    headers.remove(HDR_USER_NAME);
+                    headers.remove(HDR_USER_ROLE);
+                    headers.set(HDR_USER_ID, principal.ownerUserId() == null ? "" : principal.ownerUserId());
+                    headers.set(HDR_USER_NAME, "api-token:" + (principal.name() == null ? "" : principal.name()));
+                    headers.set(HDR_USER_ROLE, "API_TOKEN");
+                })
+                .build();
+        return chain.filter(exchange.mutate().request(mutated).build());
     }
 
     private Mono<Void> forward(ServerWebExchange exchange, Claims claims, GatewayFilterChain chain) {
@@ -202,11 +265,23 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         return false;
     }
 
+    private boolean isAuthPath(String path) {
+        if (path == null) {
+            return false;
+        }
+        String normalized = path.startsWith("/api/") ? path.substring(4) : path;
+        return normalized.equals("/auth") || normalized.startsWith("/auth/");
+    }
+
     private Mono<Void> reject(ServerWebExchange exchange, String message) {
-        exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+        return rejectWithStatus(exchange, HttpStatus.UNAUTHORIZED, CODE_UNAUTHORIZED, message);
+    }
+
+    private Mono<Void> rejectWithStatus(ServerWebExchange exchange, HttpStatus status, int code, String message) {
+        exchange.getResponse().setStatusCode(status);
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
         Map<String, Object> body = new HashMap<>();
-        body.put("code", CODE_UNAUTHORIZED);
+        body.put("code", code);
         body.put("message", message);
         body.put("data", null);
         body.put("timestamp", System.currentTimeMillis());
@@ -214,8 +289,8 @@ public class JwtAuthGlobalFilter implements GlobalFilter, Ordered {
         try {
             json = OBJECT_MAPPER.writeValueAsString(body);
         } catch (Exception e) {
-            log.warn("序列化 401 响应失败，回退到内置报文: {}", e.getMessage());
-            json = "{\"code\":" + CODE_UNAUTHORIZED + ",\"message\":\"" + message
+            log.warn("序列化 {} 响应失败，回退到内置报文: {}", status.value(), e.getMessage());
+            json = "{\"code\":" + code + ",\"message\":\"" + message
                     + "\",\"data\":null,\"timestamp\":" + System.currentTimeMillis() + "}";
         }
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);

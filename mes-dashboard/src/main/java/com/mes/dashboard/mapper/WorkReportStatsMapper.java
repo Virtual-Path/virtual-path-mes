@@ -17,10 +17,12 @@ public interface WorkReportStatsMapper {
 
     @Select("""
             SELECT DATE_FORMAT(wr.report_time, '%Y-%m-%d') AS statDate,
+                   HOUR(wr.report_time) AS reportHour,
                    wr.work_order_id AS workOrderId,
                    wo.workstation_id AS workstationId,
                    wo.order_no AS orderNo,
                    wo.product_name AS productName,
+                   wo.product_model AS productModel,
                    SUM(wr.report_quantity) AS outputQuantity,
                    SUM(COALESCE(wr.qualified_quantity, wr.report_quantity)) AS qualifiedQuantity,
                    SUM(COALESCE(wr.defective_quantity, 0)) AS defectiveQuantity
@@ -30,11 +32,15 @@ public interface WorkReportStatsMapper {
               AND wr.audit_status = 'APPROVED'
               AND wr.report_time >= #{start}
               AND wr.report_time < #{endExclusive}
-            GROUP BY DATE_FORMAT(wr.report_time, '%Y-%m-%d'), wr.work_order_id, wo.workstation_id, wo.order_no, wo.product_name
+            GROUP BY DATE_FORMAT(wr.report_time, '%Y-%m-%d'), HOUR(wr.report_time), wr.work_order_id, wo.workstation_id, wo.order_no, wo.product_name, wo.product_model
             ORDER BY statDate ASC, wr.work_order_id ASC
             """)
     List<WorkReportStatRow> selectApprovedReportStats(@Param("start") LocalDateTime start,
                                                       @Param("endExclusive") LocalDateTime endExclusive);
+
+    @Select("SELECT shift_code AS shiftCode, shift_name AS shiftName, start_time AS startTime, end_time AS endTime "
+            + "FROM mes_shift ORDER BY start_time ASC")
+    List<com.mes.dashboard.dto.ShiftRef> selectShifts();
 
     @Select("""
             SELECT LEFT(date_hour, 10) AS statDate,

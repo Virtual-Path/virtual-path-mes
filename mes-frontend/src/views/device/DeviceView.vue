@@ -99,6 +99,7 @@
               <div class="dc-card-info">
                 <span class="dc-card-name">{{ d.name }}</span>
                 <span class="dc-card-code">{{ d.code }}</span>
+                <span v-if="d.protocol" class="dc-protocol-badge">{{ protocolLabel(d.protocol) }}</span>
               </div>
               <div class="dc-card-top-right">
                 <span class="status-tag" :class="'status-tag--' + d.status"><i class="dc-status-dot" :class="'dc-status-dot--' + d.status"></i>{{ getStatusText(d.status) }}</span>
@@ -182,7 +183,7 @@
       <div v-if="detailData" class="dt-dlg-det">
         <div class="dt-dlg-det-head">
           <div class="dt-dlg-det-avatar"><el-icon size="26"><Monitor /></el-icon></div>
-          <div><strong>{{ detailData.name }}</strong><br><small>{{ detailData.code }}</small></div>
+          <div><strong>{{ detailData.name }}</strong><br><small>{{ detailData.code }}<template v-if="detailData.deviceType"> · {{ detailData.deviceType }}</template><template v-if="detailData.protocol"> · {{ protocolLabel(detailData.protocol) }}</template></small></div>
           <el-tag :type="getStatusType(detailData.status)" size="large">{{ getStatusText(detailData.status) }}</el-tag>
         </div>
         <div class="dt-dlg-det-kpis">
@@ -522,6 +523,15 @@
                 <el-option :label="$t('维护中')" value="MAINTENANCE" />
               </el-select>
             </el-form-item>
+            <el-form-item :label="$t('接入协议')" prop="protocol">
+              <el-select v-model="deviceForm.protocol" filterable allow-create clearable :placeholder="$t('请选择或输入接入协议')" style="width: 100%">
+                <el-option label="MQTT" value="MQTT" />
+                <el-option :label="$t('Modbus TCP')" value="MODBUS_TCP" />
+                <el-option label="OPC UA" value="OPC_UA" />
+                <el-option label="SECS/GEM" value="SECS_GEM" />
+                <el-option :label="$t('HTTP / 模拟器')" value="HTTP" />
+              </el-select>
+            </el-form-item>
             <el-form-item :label="$t('所属工位')" prop="workstationId">
               <el-select v-model="deviceForm.workstationId" filterable clearable :placeholder="$t('可选，选择所属工位')" style="width: 100%">
                 <el-option v-for="ws in deviceWorkstations" :key="ws.id" :label="`${ws.workstationCode || ''} ${ws.workstationName || ''}`.trim()" :value="String(ws.id)" />
@@ -614,7 +624,7 @@ const aiContext = computed(() => ({
     alarms: alarmList.value.length,
     devices: deviceList.value.slice(0, 30).map((d: any) => ({
       code: d.deviceCode, name: d.deviceName, status: d.status,
-      temperature: d.temperature, speed: d.speed, power: d.power,
+      protocol: d.protocol || '', temperature: d.temperature, speed: d.speed, power: d.power,
       utilization: d.utilization, lastHeartbeat: d.lastHeartbeat,
     })),
     activeAlarms: alarmList.value.slice(0, 20).map((a: any) => ({
@@ -806,7 +816,8 @@ const filteredDevices = computed(() => {
   let result = deviceList.value
   if (searchKeyword.value) {
     const kw = searchKeyword.value.toLowerCase()
-    result = result.filter(d => d.name?.toLowerCase().includes(kw) || d.code?.toLowerCase().includes(kw))
+    result = result.filter(d => d.name?.toLowerCase().includes(kw) || d.code?.toLowerCase().includes(kw)
+      || protocolLabel(d.protocol || '').toLowerCase().includes(kw))
   }
   if (statusFilter.value) result = result.filter(d => d.status === statusFilter.value)
   return result
@@ -819,6 +830,17 @@ const pagedDevices = computed(() => {
 
 const getStatusType = (s: string) => ({ running: 'success', idle: 'info', maintenance: 'warning', fault: 'danger' } as any)[s] || 'info'
 const getStatusText = (s: string) => ({ running: t('运行中'), idle: t('空闲'), maintenance: t('维护中'), fault: t('故障') } as any)[s] || t('未知')
+const protocolLabel = (p: string) => {
+  const key = String(p || '').toUpperCase()
+  const map: Record<string, string> = {
+    MQTT: 'MQTT',
+    MODBUS_TCP: 'Modbus TCP',
+    OPC_UA: 'OPC UA',
+    SECS_GEM: 'SECS/GEM',
+    HTTP: 'HTTP / 模拟器',
+  }
+  return map[key] ? t(map[key]) : p
+}
 const getAlarmClass = (l: string) => ({ high: 'danger', medium: 'warning', low: 'info' } as any)[l] || 'info'
 
 const calculateRuntime = (lastHeartbeat: string) => {
@@ -837,6 +859,7 @@ const mapDeviceItem = (item: any, i: number) => ({
   heartbeatRaw: item.lastHeartbeat,
   rawStatus: item.status || 'OFFLINE',
   deviceType: item.deviceType || '',
+  protocol: item.protocol || '',
   workstationId: item.workstationId != null ? String(item.workstationId) : '',
   productionLineId: item.productionLineId != null ? String(item.productionLineId) : '',
 })
@@ -1092,6 +1115,7 @@ const deviceForm = reactive<{
   deviceCode: string
   deviceName: string
   deviceType: string
+  protocol: string
   status: string
   workstationId: string
   productionLineId: string
@@ -1102,6 +1126,7 @@ const deviceForm = reactive<{
   deviceCode: '',
   deviceName: '',
   deviceType: '',
+  protocol: '',
   status: 'OFFLINE',
   workstationId: '',
   productionLineId: '',
@@ -1140,6 +1165,7 @@ const openDeviceForm = (d?: any) => {
       deviceCode: d.code || '',
       deviceName: d.name || '',
       deviceType: d.deviceType || '',
+      protocol: d.protocol || '',
       status,
       workstationId: d.workstationId || '',
       productionLineId: d.productionLineId || '',
@@ -1152,6 +1178,7 @@ const openDeviceForm = (d?: any) => {
       deviceCode: '',
       deviceName: '',
       deviceType: '',
+      protocol: '',
       status: 'OFFLINE',
       workstationId: '',
       productionLineId: '',
@@ -1178,6 +1205,7 @@ const submitDeviceForm = async () => {
       deviceCode: deviceForm.deviceCode.trim(),
       deviceName: deviceForm.deviceName.trim(),
       deviceType: deviceForm.deviceType?.trim() || null,
+      protocol: deviceForm.protocol?.trim() || null,
       status: deviceForm.status,
       workstationId: deviceForm.workstationId || null,
       productionLineId: deviceForm.productionLineId || null,
@@ -1660,6 +1688,20 @@ watch(locale, () => {
 .dc-card-info { flex: 1; min-width: 0; }
 .dc-card-name { display: block; font-size: 15px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dc-card-code { font-size: 12px; color: var(--accent); font-family: monospace; }
+.dc-protocol-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
 
 .dc-card-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 14px; }
 .dc-metric { text-align: center; }

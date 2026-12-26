@@ -75,3 +75,13 @@ Automatically scanned when any microservice starts (`@MapperScan("com.mes.common
 - [Development Guide](../docs/DEVELOPMENT.md)
 
 *Last updated: 2026-12-22*
+
+---
+
+## Additional Capabilities
+
+- `AuditService` / `AuditLog`: append-only `sys_audit_log` writer + structured `AUDIT` logger (never records secrets); `SysAuditLogMapper`.
+- `OutboxService`: transactional outbox writer producing canonical event envelopes (`sys_outbox_event`).
+- `SysApiToken`, `SysUserPermission`, `SysOutboxEvent`, `SysWebhookSubscription`, `SysWebhookDelivery` entities and mappers.
+- `PermissionService`: API token scope enforcement, role-only endpoint blocking for API tokens, and per-user ALLOW/DENY overrides (DENY precedence).
+- `TokenAuthFilter`: API token DB validation, `/auth/**` self-service denial, last-used tracking, audit logging; `/actuator/prometheus` whitelisted for internal metrics scraping.

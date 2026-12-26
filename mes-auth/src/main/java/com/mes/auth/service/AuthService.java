@@ -11,6 +11,8 @@ import com.mes.common.exception.BizException;
 import com.mes.common.exception.ErrorCode;
 import com.mes.common.result.Result;
 import com.mes.common.security.RedisTokenBlacklistChecker;
+import com.mes.common.security.UserContext;
+import com.mes.common.service.AuditService;
 import com.mes.common.utils.JwtUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -61,6 +63,9 @@ public class AuthService {
     private final PasswordPolicy passwordPolicy;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditService auditService;
+
     /**
      * Redis 不可用时的本地兜底登录失败计数（key=用户名）。
      * 仅在读取 Redis 抛异常时才会被用于判定锁定，正常路径完全依赖 Redis。
@@ -76,6 +81,7 @@ public class AuthService {
         String username = dto.getUsername();
         // 检查账户是否被锁定
         if (isAccountLocked(username)) {
+            auditLogin(username, null, "DENIED", "account_locked");
             throw new BizException(ErrorCode.USER_LOCKED);
         }
 
@@ -85,6 +91,7 @@ public class AuthService {
             // 与「密码错误」保持完全一致的失败处理：等时 BCrypt + 失败计数 + 同一错误码/文案
             passwordEncoder.matches(dto.getPassword(), DUMMY_PASSWORD_HASH);
             recordLoginFail(username);
+            auditLogin(username, null, "FAILURE", "unknown_user");
             throw new BizException(ErrorCode.USER_PASSWORD_ERROR.getCode(), GENERIC_LOGIN_ERROR);
         }
 
@@ -93,6 +100,7 @@ public class AuthService {
             passwordEncoder.matches(dto.getPassword(), DUMMY_PASSWORD_HASH);
             log.warn("禁用账号尝试登录 - 用户名: {}", username);
             recordLoginFail(username);
+            auditLogin(username, user.getId(), "FAILURE", "account_disabled");
             throw new BizException(ErrorCode.USER_PASSWORD_ERROR.getCode(), GENERIC_LOGIN_ERROR);
         }
 
@@ -104,10 +112,12 @@ public class AuthService {
         if (!matched) {
             log.warn("密码验证失败 - 用户名: {}", username);
             recordLoginFail(username);
+            auditLogin(username, user.getId(), "FAILURE", "bad_password");
             throw new BizException(ErrorCode.USER_PASSWORD_ERROR.getCode(), GENERIC_LOGIN_ERROR);
         }
         // 登录成功，清除失败计数
         clearLoginFail(username);
+        auditLogin(username, user.getId(), "SUCCESS", "password");
 
         // 生成Token
         Map<String, Object> claims = new HashMap<>();
@@ -130,6 +140,20 @@ public class AuthService {
      */
     public void logout(String token) {
         tokenBlacklist.blacklist(stripBearer(token));
+        if (auditService != null) {
+            Long userId = UserContext.getUserId();
+            auditService.record("auth.logout", "user", userId == null ? null : String.valueOf(userId),
+                    "SUCCESS", Map.of());
+        }
+    }
+
+    private void auditLogin(String username, Long userId, String result, String reason) {
+        if (auditService == null) {
+            return;
+        }
+        auditService.record("auth.login", userId, username, userId == null ? "ANONYMOUS" : "USER",
+                "user", userId == null ? username : String.valueOf(userId), result,
+                Map.of("reason", reason == null ? "" : reason), null);
     }
 
     /** 兼容 controller 传入裸 token 或带 "Bearer " 前缀的旧调用方式（大小写不敏感、带 trim） */
@@ -373,6 +397,9 @@ public class AuthService {
         // 同时将当前Token加入黑名单（双重保险）
         logout(token);
         log.info("用户 {} 修改密码成功，已吊销其全部旧 Token", user.getUsername());
+        if (auditService != null) {
+            auditService.record("auth.password.change", "user", String.valueOf(userId), "SUCCESS", Map.of());
+        }
     }
 
     public Map<String, Object> getSettings(String token) {

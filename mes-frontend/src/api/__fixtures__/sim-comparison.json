@@ -1,0 +1,480 @@
+{
+  "baselineRunId": "run_15e44d9fc022c212",
+  "runIds": [
+    "run_15e44d9fc022c212",
+    "run_e428ce71987d6cc3"
+  ],
+  "runs": [
+    {
+      "runId": "run_15e44d9fc022c212",
+      "scenarioId": "scn_inspection_line-f3cc0b9d",
+      "createdAt": "2026-12-25T14:19:50.890Z",
+      "detail": "standard",
+      "seeds": [
+        101,
+        102
+      ],
+      "aggregate": {
+        "seedCount": 2,
+        "throughputUnits": 80.0,
+        "leadTimeAvgSec": 519.2217554422289,
+        "leadTimeP95Sec": 942.2969412202283,
+        "onTimeRate": 1.0,
+        "ordersCompleted": 1.0,
+        "ordersOnTime": 1.0,
+        "scrapUnits": 0.0,
+        "averageUtilization": 0.02425401515331515,
+        "maximumUtilization": 0.03652776878387681,
+        "stations": [
+          {
+            "stationId": "st_10",
+            "availableSec": 26400.0,
+            "processingSec": 640.0,
+            "setupSec": 0.0,
+            "blockedSec": 0.0,
+            "starvedSec": 10200.0,
+            "downSec": 0.0,
+            "idleSec": 15560.0,
+            "utilization": 0.024242424242424242,
+            "processingFraction": 0.024242424242424242,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.0,
+            "starvedFraction": 0.38636363636363635,
+            "downFraction": 0.0,
+            "idleFraction": 0.5893939393939394,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.024242424242424242,
+            "quality": 1.0,
+            "oee": 0.024242424242424242
+          },
+          {
+            "stationId": "st_20",
+            "availableSec": 26400.0,
+            "processingSec": 529.0005394232303,
+            "setupSec": 0.0,
+            "blockedSec": 275.48415827323333,
+            "starvedSec": 10245.724850221115,
+            "downSec": 0.0,
+            "idleSec": 15349.790452082421,
+            "utilization": 0.020037899220576902,
+            "processingFraction": 0.020037899220576902,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.010435005995198234,
+            "starvedFraction": 0.3880956382659513,
+            "downFraction": 0.0,
+            "idleFraction": 0.5814314565182735,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.020202020202020204,
+            "quality": 1.0,
+            "oee": 0.020202020202020204
+          },
+          {
+            "stationId": "st_30",
+            "availableSec": 26400.0,
+            "processingSec": 427.8903648725018,
+            "setupSec": 0.0,
+            "blockedSec": 533.7688656027622,
+            "starvedSec": 10219.075080070157,
+            "downSec": 0.0,
+            "idleSec": 15219.265689454578,
+            "utilization": 0.016207968366382643,
+            "processingFraction": 0.016207968366382643,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.020218517636468265,
+            "starvedFraction": 0.38708617727538475,
+            "downFraction": 0.0,
+            "idleFraction": 0.5764873367217643,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.01616161616161616,
+            "quality": 1.0,
+            "oee": 0.01616161616161616
+          },
+          {
+            "stationId": "st_40",
+            "availableSec": 26400.0,
+            "processingSec": 964.3330958943479,
+            "setupSec": 0.0,
+            "blockedSec": 0.0,
+            "starvedSec": 10227.052177635134,
+            "downSec": 0.0,
+            "idleSec": 15208.614726470518,
+            "utilization": 0.03652776878387681,
+            "processingFraction": 0.03652776878387681,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.0,
+            "starvedFraction": 0.3873883400619369,
+            "downFraction": 0.0,
+            "idleFraction": 0.5760838911541863,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.03636363636363636,
+            "quality": 1.0,
+            "oee": 0.03636363636363636
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "runId": "run_e428ce71987d6cc3",
+      "scenarioId": "scn_inspection_line-f3cc0b9d-v2",
+      "createdAt": "2026-12-25T14:19:51.170Z",
+      "detail": "standard",
+      "seeds": [
+        1110,
+        1111
+      ],
+      "aggregate": {
+        "seedCount": 2,
+        "throughputUnits": 80.0,
+        "leadTimeAvgSec": 507.1016218737614,
+        "leadTimeP95Sec": 938.5234546099,
+        "onTimeRate": 1.0,
+        "ordersCompleted": 1.0,
+        "ordersOnTime": 1.0,
+        "scrapUnits": 0.0,
+        "averageUtilization": 0.02482654680692826,
+        "maximumUtilization": 0.03630743184420687,
+        "stations": [
+          {
+            "stationId": "st_10",
+            "availableSec": 26400.0,
+            "processingSec": 703.9999999999418,
+            "setupSec": 0.0,
+            "blockedSec": 0.0,
+            "starvedSec": 10200.0,
+            "downSec": 0.0,
+            "idleSec": 15496.000000000058,
+            "utilization": 0.026666666666664462,
+            "processingFraction": 0.026666666666664462,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.0,
+            "starvedFraction": 0.38636363636363635,
+            "downFraction": 0.0,
+            "idleFraction": 0.5869696969696991,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.02666666666666667,
+            "quality": 1.0,
+            "oee": 0.02666666666666667
+          },
+          {
+            "stationId": "st_20",
+            "availableSec": 26400.0,
+            "processingSec": 532.1101160861836,
+            "setupSec": 0.0,
+            "blockedSec": 205.65047564603537,
+            "starvedSec": 10301.913411326335,
+            "downSec": 0.0,
+            "idleSec": 15360.325996941445,
+            "utilization": 0.020155686215385743,
+            "processingFraction": 0.020155686215385743,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.007789790744168006,
+            "starvedFraction": 0.3902239928532703,
+            "downFraction": 0.0,
+            "idleFraction": 0.581830530187176,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.020202020202020204,
+            "quality": 1.0,
+            "oee": 0.020202020202020204
+          },
+          {
+            "stationId": "st_30",
+            "availableSec": 26400.0,
+            "processingSec": 427.05702603843747,
+            "setupSec": 0.0,
+            "blockedSec": 526.2303077067936,
+            "starvedSec": 10220.983402208012,
+            "downSec": 0.0,
+            "idleSec": 15225.729264046757,
+            "utilization": 0.016176402501455966,
+            "processingFraction": 0.016176402501455966,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.01993296620101491,
+            "starvedFraction": 0.38715846220484895,
+            "downFraction": 0.0,
+            "idleFraction": 0.5767321690926802,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.01616161616161616,
+            "quality": 1.0,
+            "oee": 0.01616161616161616
+          },
+          {
+            "stationId": "st_40",
+            "availableSec": 26400.0,
+            "processingSec": 958.5162006870614,
+            "setupSec": 0.0,
+            "blockedSec": 0.0,
+            "starvedSec": 10229.524117915094,
+            "downSec": 0.0,
+            "idleSec": 15211.959681397844,
+            "utilization": 0.03630743184420687,
+            "processingFraction": 0.03630743184420687,
+            "setupFraction": 0.0,
+            "blockedFraction": 0.0,
+            "starvedFraction": 0.38748197416345054,
+            "downFraction": 0.0,
+            "idleFraction": 0.5762105939923425,
+            "completedUnits": 80.0,
+            "scrapUnits": 0.0,
+            "availability": 1.0,
+            "performance": 0.03636363636363636,
+            "quality": 1.0,
+            "oee": 0.03636363636363636
+          }
+        ],
+        "warnings": []
+      }
+    }
+  ],
+  "kpis": [
+    {
+      "kpi": "throughputUnits",
+      "baseline": 80.0,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 80.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 80.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        }
+      ]
+    },
+    {
+      "kpi": "leadTimeAvgSec",
+      "baseline": 519.2217554422289,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 519.2217554422289,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 507.1016218737614,
+          "absoluteDelta": -12.120133568467452,
+          "percentageDelta": -2.334288469508477
+        }
+      ]
+    },
+    {
+      "kpi": "leadTimeP95Sec",
+      "baseline": 942.2969412202283,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 942.2969412202283,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 938.5234546099,
+          "absoluteDelta": -3.773486610328291,
+          "percentageDelta": -0.4004562092116961
+        }
+      ]
+    },
+    {
+      "kpi": "onTimeRate",
+      "baseline": 1.0,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 1.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 1.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        }
+      ]
+    },
+    {
+      "kpi": "ordersCompleted",
+      "baseline": 1.0,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 1.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 1.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        }
+      ]
+    },
+    {
+      "kpi": "ordersOnTime",
+      "baseline": 1.0,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 1.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 1.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        }
+      ]
+    },
+    {
+      "kpi": "scrapUnits",
+      "baseline": 0.0,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 0.0,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 0.0,
+          "absoluteDelta": 0.0
+        }
+      ]
+    },
+    {
+      "kpi": "averageUtilization",
+      "baseline": 0.02425401515331515,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 0.02425401515331515,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 0.02482654680692826,
+          "absoluteDelta": 0.0005725316536131092,
+          "percentageDelta": 2.3605644261125684
+        }
+      ]
+    },
+    {
+      "kpi": "maximumUtilization",
+      "baseline": 0.03652776878387681,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "value": 0.03652776878387681,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "value": 0.03630743184420687,
+          "absoluteDelta": -0.0002203369396699406,
+          "percentageDelta": -0.6032039377318779
+        }
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "stationId": "st_10",
+      "baseline": 0.024242424242424242,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "utilization": 0.024242424242424242,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "utilization": 0.026666666666664462,
+          "absoluteDelta": 0.0024242424242402194,
+          "percentageDelta": 9.999999999990905
+        }
+      ]
+    },
+    {
+      "stationId": "st_20",
+      "baseline": 0.020037899220576902,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "utilization": 0.020037899220576902,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "utilization": 0.020155686215385743,
+          "absoluteDelta": 0.00011778699480884114,
+          "percentageDelta": 0.5878210760132269
+        }
+      ]
+    },
+    {
+      "stationId": "st_30",
+      "baseline": 0.016207968366382643,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "utilization": 0.016207968366382643,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "utilization": 0.016176402501455966,
+          "absoluteDelta": -3.156586492667618e-05,
+          "percentageDelta": -0.1947552229442139
+        }
+      ]
+    },
+    {
+      "stationId": "st_40",
+      "baseline": 0.03652776878387681,
+      "values": [
+        {
+          "runId": "run_15e44d9fc022c212",
+          "utilization": 0.03652776878387681,
+          "absoluteDelta": 0.0,
+          "percentageDelta": 0.0
+        },
+        {
+          "runId": "run_e428ce71987d6cc3",
+          "utilization": 0.03630743184420687,
+          "absoluteDelta": -0.0002203369396699406,
+          "percentageDelta": -0.6032039377318779
+        }
+      ]
+    }
+  ]
+}

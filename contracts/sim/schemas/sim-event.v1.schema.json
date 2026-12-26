@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-sim/contracts/schemas/sim-event.v1.schema.json",
+  "title": "Virtual Path Sim Event v1",
+  "description": "One line of a simulation event log (NDJSON). Time t is in simulation seconds and must be non-decreasing across the whole log; ordering and state consistency are enforced by the simulation engine and are not expressible per line.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["t", "type", "entityId", "entityType"],
+  "properties": {
+    "t": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Simulation time in seconds since the start of the run."
+    },
+    "type": {
+      "enum": [
+        "job.arrive",
+        "job.start",
+        "job.finish",
+        "machine.state",
+        "buffer.push",
+        "buffer.pop",
+        "order.done",
+        "shift.change"
+      ]
+    },
+    "entityId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "maxLength": 128
+    },
+    "entityType": {
+      "enum": ["job", "machine", "buffer", "order", "shift"]
+    },
+    "state": {
+      "enum": ["idle", "setup", "processing", "blocked", "starved", "down"]
+    },
+    "orderId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "maxLength": 128
+    },
+    "productId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "maxLength": 128
+    },
+    "stationId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "maxLength": 128
+    },
+    "data": {
+      "type": "object",
+      "description": "Free-form event payload, for example qty, reason or duration."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "type": { "const": "machine.state" } },
+        "required": ["type"]
+      },
+      "then": { "required": ["state"] }
+    },
+    {
+      "if": {
+        "properties": { "type": { "const": "order.done" } },
+        "required": ["type"]
+      },
+      "then": { "required": ["orderId"] }
+    }
+  ]
+}

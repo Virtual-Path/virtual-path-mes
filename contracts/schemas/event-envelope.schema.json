@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-mes/schemas/event-envelope.schema.json",
+  "title": "Virtual Path MES Integration Event Envelope",
+  "description": "Canonical envelope for device telemetry/status and business integration events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "source",
+    "idempotencyKey",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Unique event identifier (UUID recommended)."
+    },
+    "eventType": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "maxLength": 128,
+      "description": "Dot-separated domain action, for example device.telemetry or workorder.updated."
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Major schema version of the payload contract."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "UTC ISO-8601 timestamp when the event occurred."
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Identifier propagated across HTTP calls, Kafka messages and logs."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Deterministic key used by consumers to ignore duplicate deliveries."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Event payload. Known device event types are validated against payload schemas."
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Producing system, for example mes-device-gateway or erp-connector."
+        },
+        "protocol": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_]{1,32}$",
+          "description": "Access protocol: MQTT, MODBUS_TCP, OPC_UA, SECS_GEM, HTTP or custom code."
+        },
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "connectorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "device.telemetry"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "device-telemetry-payload.schema.json"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "eventType": {
+            "const": "device.status"
+          }
+        },
+        "required": [
+          "eventType"
+        ]
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "device-status-payload.schema.json"
+          }
+        }
+      }
+    }
+  ]
+}

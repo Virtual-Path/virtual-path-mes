@@ -50,3 +50,7 @@ export function changePassword(data: {
 export function logout() {
   return request({ url: '/auth/logout', method: 'post' })
 }
+
+export function getOidcConfig() {
+  return request({ url: '/auth/oidc/config', method: 'get' })
+}

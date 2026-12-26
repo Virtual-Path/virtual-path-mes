@@ -22,10 +22,23 @@ model:
     version: "1.0.0"
 
 llm:
-  # 密钥只从环境变量 ZHIPU_API_KEY 读取（此文件中的占位不会生效）
+  # 密钥只从环境变量 ZHIPU_API_KEY 读取（此文件中的占位不会生效）。
+  # 可插拔 provider：LLM_PROVIDER = auto | zhipu | openai | ollama | mock
+  # OpenAI 兼容端点使用 OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL；
+  # 本地 Ollama / vLLM 使用 OLLAMA_BASE_URL（默认 http://localhost:11434/v1）与 OLLAMA_MODEL。
+  provider: "auto"
   api_key: ""
   model: "glm-4-flash"
   rate_limit: 60
+  max_input_chars: 4000
+  # 0 表示不限制每日 token 预算；生产可按成本设置例如 500000
+  max_daily_tokens: 0
+
+predictive:
+  anomaly_z_threshold: 3.0
+  min_points: 6
+  rul_min_points: 5
+  max_rul_hours: 8760
 
 redis:
   host: "localhost"

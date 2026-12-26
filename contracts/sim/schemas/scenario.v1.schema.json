@@ -1,0 +1,410 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://virtual-path.github.io/virtual-path-sim/contracts/schemas/scenario.v1.schema.json",
+  "title": "Virtual Path Sim Scenario v1",
+  "description": "Whole-plant scenario consumed by virtual-path-sim (rule validation, DES simulation, snapshot/compare) and rendered by virtual-path-core. Canonical units: millimetres, seconds, right-handed Y-up coordinate system (glTF-compatible).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "scenarioId",
+    "name",
+    "units",
+    "zones",
+    "products",
+    "orders",
+    "shifts",
+    "simulation"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0",
+      "description": "Scenario contract version."
+    },
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^scn_[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "maxLength": 128,
+      "description": "Stable scenario identifier, for example scn_inspection_line."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["length", "time", "upAxis"],
+      "properties": {
+        "length": { "const": "mm" },
+        "time": { "const": "s" },
+        "upAxis": { "const": "Y" }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/zone" }
+    },
+    "products": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/product" }
+    },
+    "orders": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/order" }
+    },
+    "shifts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/shift" }
+    },
+    "aisles": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/aisle" }
+    },
+    "connections": {
+      "type": "array",
+      "description": "Directed material-flow links between stations. When omitted, consecutive stations of every product route are treated as implicit conveyor links with zero travel time.",
+      "items": { "$ref": "#/$defs/connection" }
+    },
+    "simulation": { "$ref": "#/$defs/simulation" },
+    "metadata": { "$ref": "#/$defs/metadata" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$",
+      "maxLength": 128
+    },
+    "zone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "lines"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/line" }
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "stations"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "stations": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/station" }
+        }
+      }
+    },
+    "station": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "modelId", "transform", "footprint", "process"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "modelId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*(@[0-9]+\\.[0-9]+\\.[0-9]+)?$",
+          "maxLength": 128,
+          "description": "Equipment library model identifier, e.g. eq.cnc.vmc850@1.2.0."
+        },
+        "transform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pos"],
+          "properties": {
+            "pos": {
+              "type": "array",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "[x, y, z] in millimetres; Y is up and y is the equipment base elevation."
+            },
+            "rotY": {
+              "type": "number",
+              "default": 0,
+              "description": "Rotation around +Y in degrees, counter-clockwise seen from above."
+            },
+            "scale": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1
+            }
+          }
+        },
+        "footprint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size"],
+          "properties": {
+            "size": {
+              "type": "array",
+              "items": { "type": "number", "exclusiveMinimum": 0 },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[width (X), depth (Z)] in millimetres before rotY is applied."
+            },
+            "clearance": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Minimum required free gap around the footprint in millimetres."
+            }
+          }
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cycleTime"],
+          "properties": {
+            "cycleTime": { "$ref": "#/$defs/distribution" },
+            "setup": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Changeover/setup time in seconds per product change."
+            },
+            "mtbf": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Mean time between failures in seconds."
+            },
+            "mttr": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Mean time to repair in seconds."
+            },
+            "scrapRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "buffer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "in": { "$ref": "#/$defs/bufferCapacity" },
+            "out": { "$ref": "#/$defs/bufferCapacity" }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "bufferCapacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capacity"],
+      "properties": {
+        "capacity": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "distribution": {
+      "description": "Processing time distribution in seconds. Empirical samples are drawn uniformly with replacement.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "value"],
+          "properties": {
+            "dist": { "const": "constant" },
+            "value": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "min", "max"],
+          "properties": {
+            "dist": { "const": "uniform" },
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "min", "mode", "max"],
+          "properties": {
+            "dist": { "const": "triangular" },
+            "min": { "type": "number", "minimum": 0 },
+            "mode": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "mean", "stdDev"],
+          "properties": {
+            "dist": { "const": "normal" },
+            "mean": { "type": "number", "minimum": 0 },
+            "stdDev": { "type": "number", "exclusiveMinimum": 0 },
+            "min": { "type": "number", "minimum": 0, "description": "Optional lower truncation bound." },
+            "max": { "type": "number", "minimum": 0, "description": "Optional upper truncation bound." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "mu", "sigma"],
+          "properties": {
+            "dist": { "const": "lognormal" },
+            "mu": { "type": "number", "description": "Mean of the underlying normal distribution." },
+            "sigma": { "type": "number", "exclusiveMinimum": 0, "description": "Standard deviation of the underlying normal distribution." }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "mean"],
+          "properties": {
+            "dist": { "const": "exponential" },
+            "mean": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dist", "samples"],
+          "properties": {
+            "dist": { "const": "empirical" },
+            "samples": {
+              "type": "array",
+              "items": { "type": "number", "minimum": 0 },
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "route"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "route": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "minItems": 1,
+          "description": "Ordered station ids visited by the product."
+        },
+        "bom": {
+          "type": "array",
+          "description": "Material ids consumed per unit.",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "productId", "qty"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "productId": { "$ref": "#/$defs/id" },
+        "qty": { "type": "integer", "minimum": 1 },
+        "releaseAt": { "type": "number", "minimum": 0, "default": 0 },
+        "dueAt": { "type": "number", "minimum": 0 },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100, "default": 0 }
+      }
+    },
+    "shift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "exclusiveMinimum": 0 },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "number", "minimum": 0 },
+              "end": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "aisle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "width"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "width": { "type": "number", "exclusiveMinimum": 0, "description": "Actual clear width in millimetres." },
+        "minWidth": { "type": "number", "exclusiveMinimum": 0, "description": "Required minimum width in millimetres (rule AISLE_WIDTH_BELOW_MIN)." }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "to": { "$ref": "#/$defs/id" },
+        "type": { "enum": ["conveyor", "agv", "manual", "chute"], "default": "conveyor" },
+        "travelTime": { "type": "number", "minimum": 0, "default": 0, "description": "Deterministic travel time in seconds." }
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["horizon", "seeds"],
+      "properties": {
+        "horizon": { "type": "number", "exclusiveMinimum": 0, "description": "Simulation horizon in seconds." },
+        "warmup": { "type": "number", "minimum": 0, "default": 0, "description": "Warm-up period in seconds excluded from KPI aggregation." },
+        "seeds": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 1,
+          "description": "RNG seeds; each seed is one independent replication."
+        },
+        "detail": { "enum": ["minimal", "standard", "full"], "default": "standard" }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "author": { "type": "string", "maxLength": 128 },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        "notes": { "type": "string", "maxLength": 4000 }
+      }
+    }
+  }
+}

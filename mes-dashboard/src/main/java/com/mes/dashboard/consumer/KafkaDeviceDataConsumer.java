@@ -28,6 +28,8 @@ public class KafkaDeviceDataConsumer {
     private final DeviceStatusMapper deviceStatusMapper;
     private final AlarmMapper alarmMapper;
     private final com.mes.dashboard.service.TelemetryService telemetryService;
+    /** M5: 点位绑定运行时分发（无绑定时零开销，异常不影响遥测主链路） */
+    private final com.mes.dashboard.service.TwinPointDispatcher twinPointDispatcher;
     /** Spring 托管的 ObjectMapper；手写 new ObjectMapper() 会丢掉 JavaTimeModule 等全部定制 */
     private final ObjectMapper objectMapper;
 
@@ -104,6 +106,13 @@ public class KafkaDeviceDataConsumer {
 
         // 遥测写入 InfluxDB（历史趋势数据源）
         telemetryService.writeTelemetry(device);
+
+        // M5: 点位绑定分发 → WebSocket twin.point.update（整厂 3D 孪生实时状态）
+        try {
+            twinPointDispatcher.dispatch(deviceId, data);
+        } catch (Exception e) {
+            log.warn("Twin point dispatch failed for device {}: {}", deviceId, e.getMessage());
+        }
 
         log.debug("Updated device {} status", deviceId);
     }
@@ -261,6 +270,11 @@ public class KafkaDeviceDataConsumer {
             device.setStatus((String) status);
         }
 
+        Object dataType = data.get("dataType");
+        if (dataType instanceof String dataTypeText && !dataTypeText.isBlank()) {
+            device.setProtocol(mapProtocol(dataTypeText));
+        }
+
         Object workstationId = data.get("workstationId");
         if (workstationId instanceof Number) {
             device.setWorkstationId(((Number) workstationId).longValue());
@@ -270,5 +284,19 @@ public class KafkaDeviceDataConsumer {
         if (productionLineId instanceof Number) {
             device.setProductionLineId(((Number) productionLineId).longValue());
         }
+    }
+
+    private static String mapProtocol(String dataType) {
+        String normalized = dataType.trim().toLowerCase(java.util.Locale.ROOT)
+                .replace('_', '-')
+                .replace(' ', '-');
+        return switch (normalized) {
+            case "modbus-tcp", "modbus" -> "MODBUS_TCP";
+            case "opc-ua", "opcua" -> "OPC_UA";
+            case "secs-gem", "secs", "hsms", "secsgem" -> "SECS_GEM";
+            case "http", "simulate", "simulator" -> "HTTP";
+            case "mqtt", "telemetry", "" -> "MQTT";
+            default -> null;
+        };
     }
 }

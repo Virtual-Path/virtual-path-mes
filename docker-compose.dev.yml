@@ -56,6 +56,8 @@ services:
       MES_DASHBOARD_URI: http://mes-dashboard:8085
       MES_DASHBOARD_WS_URI: ws://mes-dashboard:8085
       MES_AI_URI: http://mes-ai-service:8087
+      # 仿真服务（virtual-path-sim）默认按容器名 mes-sim:8090 解析，可按实际部署覆盖
+      SIM_SERVICE_URI: ${SIM_SERVICE_URI:-http://mes-sim:8090}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
       # 网关与 Redis 同网络：必须与基础设施 Redis 的 requirepass 保持一致
       REDIS_HOST: redis
@@ -140,6 +142,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       INFLUXDB_URL: http://influxdb:8086
       INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:?INFLUXDB_TOKEN 未设置，请在 .env 中配置}
+      # M5: 节拍校准访问 virtual-path-sim（GET/PUT /api/v1/scenarios/{id}）
+      SIM_SERVICE_URL: ${SIM_SERVICE_URL:-http://mes-sim:8090}
     depends_on:
       mysql:
         condition: service_healthy

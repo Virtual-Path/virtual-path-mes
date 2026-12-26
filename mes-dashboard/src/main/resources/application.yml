@@ -67,6 +67,13 @@ influxdb:
   org: ${INFLUXDB_ORG:mes}
   bucket: ${INFLUXDB_BUCKET:mes_metrics}
 
+sim:
+  # M5: virtual-path-sim 服务地址（与 AI 编排器共用 SIM_SERVICE_URL；Docker 内为 http://mes-sim:8090）
+  # 用于节拍校准：GET/PUT {base}/api/v1/scenarios/{id}
+  base-url: ${SIM_SERVICE_URL:http://localhost:8090}
+  connect-timeout-ms: ${SIM_CONNECT_TIMEOUT_MS:2000}
+  read-timeout-ms: ${SIM_READ_TIMEOUT_MS:5000}
+
 jwt:
   secret: ${JWT_SECRET:}
   expiration: ${JWT_EXPIRATION:86400000}
@@ -80,8 +87,18 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
       show-details: when-authorized
+
+# M6: 方案下发（设备网关写命令）与异常分级 AI 诊断建议
+# 均带默认值/可关闭：未配置 AI_SERVICE_URL 时仅使用确定性规则建议
+mes:
+  device-gateway:
+    command-url: ${DEVICE_GATEWAY_URL:http://localhost:5000}
+    timeout-ms: ${DEVICE_GATEWAY_TIMEOUT_MS:3000}
+  ai:
+    url: ${AI_SERVICE_URL:}
+    timeout-ms: ${AI_TIMEOUT_MS:1500}
 

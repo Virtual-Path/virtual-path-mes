@@ -99,6 +99,8 @@ scripts/*
 !scripts/dev.mjs
 !scripts/check-docs.mjs
 !scripts/device-simulator.py
+!scripts/e2e_sim_orchestrator.py
+!scripts/verify-live-mes.py
 mqtt-broker.js
 *.exe
 *.pdb
@@ -107,6 +109,8 @@ mqtt-broker.js
 
 # ==================== Local Dev Artifacts ====================
 var/
+# AI orchestrator run traces (data/orchestrator/runs/<runId>.json)
+mes-ai-service/data/
 
 # ==================== Tooling State ====================
 .openchamber/

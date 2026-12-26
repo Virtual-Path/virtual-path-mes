@@ -579,6 +579,7 @@ Device master and real-time status; updated by dashboard simulation and Kafka de
 | device_code | varchar(50) | Device code | NOT NULL |
 | device_name | varchar(100) | Device name |  |
 | device_type | varchar(50) | Device type |  |
+| protocol | varchar(32) | Access protocol: MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom |  |
 | status | varchar(20) | Status: ONLINE/OFFLINE/MAINTENANCE/ALARM |  |
 | temperature | double | Temperature |  |
 | speed | double | Speed |  |
@@ -746,7 +747,7 @@ One-time migration marker used by `V10_1`; a marker row is inserted for each mig
 | migration | varchar(100) | Migration identifier (for example `V10_1`) | PK |
 | applied_at | datetime | Applied time | DEFAULT CURRENT_TIMESTAMP |
 
-**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21`), so fresh installs contain the same 32 tables as upgraded databases.
+**Description**: Created by `V10_1` / `V19` on the upgrade path and included in `sql/init.sql` (seeded with `V10_1` / `V20` / `V21` / `V22` / `V23` / `V24` / `V25` / `V26` / `V27` / `V28` / `V29`), so fresh installs contain the same 45 tables as upgraded databases.
 
 ---
 
@@ -775,6 +776,324 @@ Stores cumulative material issue and return totals for each work order + materia
 
 ---
 
+### 33. Scoped API Token Table sys_api_token
+
+Stores hashed API tokens for external integrations and service accounts; added by `V23__api_tokens.sql`. Plaintext tokens are shown only once on creation and are never stored.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| name | varchar(100) | Token display name | NOT NULL |
+| token_prefix | varchar(24) | First 16 characters of the raw token for identification | NOT NULL |
+| token_hash | char(64) | SHA-256 hex digest of the raw token | NOT NULL, UNIQUE |
+| scopes | varchar(1000) | Comma-separated permission codes from `sys_permission` | NOT NULL |
+| owner_user_id | bigint | Owner / creator user ID | NOT NULL |
+| expires_at | datetime | Expiration time | NOT NULL |
+| revoked_at | datetime | Revocation time; NULL means not revoked | |
+| last_used_at | datetime | Last successful use time | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete flag | DEFAULT 0 |
+| version | int | Optimistic lock version | DEFAULT 0 |
+| deleted_time | datetime | Deletion time | |
+| deleted_by | bigint | Deleting user ID | |
+
+**Indexes**: `uk_api_token_hash` (token_hash), `idx_api_token_owner` (owner_user_id), `idx_api_token_expires` (expires_at)
+
+**Description**:
+- Raw token format is `mes_pat_<base64url(32 random bytes)>`; only the SHA-256 hash is persisted
+- Scopes are validated against enabled `sys_permission` codes at creation; API tokens are limited to these scopes and cannot access role-only endpoints
+- Java services validate the database row on every request (expiry, revocation, owner status, scopes); the gateway validates active metadata cached in Redis at `auth:api-token:<token_hash>`
+- Revocation sets `revoked_at` and removes the Redis cache entry; see [API_TOKENS.md](API_TOKENS.md)
+
+---
+
+### 34. Audit Log Table sys_audit_log
+
+Append-only structured audit trail for authentication, token lifecycle, admin actions, webhook configuration and AI write confirmations; added by `V24__audit_log.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| actor_user_id | bigint | Actor user ID (owner for API tokens) | |
+| actor_name | varchar(100) | Actor display name or token name | |
+| actor_type | varchar(20) | USER / API_TOKEN / SYSTEM / ANONYMOUS | NOT NULL, DEFAULT 'USER' |
+| action | varchar(100) | Dot-separated action code | NOT NULL |
+| resource_type | varchar(100) | Resource type | |
+| resource_id | varchar(128) | Resource identifier | |
+| result | varchar(20) | SUCCESS / FAILURE / DENIED / PENDING | NOT NULL, DEFAULT 'SUCCESS' |
+| correlation_id | varchar(100) | Correlation / trace ID | |
+| ip_address | varchar(64) | Client IP address | |
+| detail | text | Sanitized JSON metadata (never secrets) | |
+| create_time | datetime | Event time | DEFAULT CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_audit_action_time` (action, create_time), `idx_audit_actor` (actor_user_id, create_time), `idx_audit_resource` (resource_type, resource_id), `idx_audit_time` (create_time)
+
+**Description**: Append-only through application APIs; retention defaults to 180 days (`mes.audit.retention-days`); see [AUDIT_LOG.md](AUDIT_LOG.md).
+
+---
+
+### 35. Transactional Outbox Table sys_outbox_event
+
+Stores canonical event envelopes for reliable webhook fan-out; added by `V25__outbox_webhooks.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| event_id | varchar(64) | Event UUID | NOT NULL, UNIQUE |
+| event_type | varchar(128) | Dot-separated event type | NOT NULL |
+| aggregate_type | varchar(100) | Aggregate type | |
+| aggregate_id | varchar(128) | Aggregate identifier | |
+| correlation_id | varchar(100) | Correlation ID | |
+| envelope | longtext | Canonical event envelope JSON | NOT NULL |
+| status | varchar(20) | PENDING / PUBLISHED / FAILED | NOT NULL, DEFAULT 'PENDING' |
+| retry_count | int | Dispatch retry count | NOT NULL, DEFAULT 0 |
+| next_retry_at | datetime | Next dispatch time | |
+| published_at | datetime | Fan-out completed time | |
+| last_error | varchar(500) | Last dispatch error | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_outbox_event_id` (event_id), `idx_outbox_status_next` (status, next_retry_at), `idx_outbox_type` (event_type), `idx_outbox_create_time` (create_time)
+
+---
+
+### 36. Webhook Subscription Table sys_webhook_subscription
+
+Stores active webhook endpoints, event filters and HMAC signing secrets; added by `V25__outbox_webhooks.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| name | varchar(100) | Subscription display name | NOT NULL |
+| url | varchar(500) | Target HTTP(S) endpoint | NOT NULL |
+| event_types | varchar(500) | Comma-separated event types or `*` | NOT NULL, DEFAULT '*' |
+| secret | varchar(255) | HMAC signing secret (never returned by list API) | NOT NULL |
+| active | tinyint | 1 active, 0 disabled | NOT NULL, DEFAULT 1 |
+| description | varchar(255) | Description | |
+| create_by | bigint | Creator user ID | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+| deleted | int | Logical delete flag | NOT NULL, DEFAULT 0 |
+
+**Indexes**: `idx_webhook_sub_active` (active, deleted)
+
+---
+
+### 37. Webhook Delivery Table sys_webhook_delivery
+
+Stores per-subscription delivery attempts, HTTP results, retry schedule and dead-letter status; added by `V25__outbox_webhooks.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| subscription_id | bigint | Subscription ID | NOT NULL |
+| outbox_event_id | bigint | Outbox event ID | |
+| event_id | varchar(64) | Event UUID | NOT NULL |
+| event_type | varchar(128) | Event type | NOT NULL |
+| url | varchar(500) | Target URL snapshot | NOT NULL |
+| request_body | longtext | Canonical envelope JSON sent | NOT NULL |
+| status | varchar(20) | PENDING / SUCCESS / FAILED / DEAD | NOT NULL, DEFAULT 'PENDING' |
+| attempt | int | Attempts made | NOT NULL, DEFAULT 0 |
+| max_attempts | int | Maximum attempts before DEAD | NOT NULL, DEFAULT 5 |
+| http_status | int | Last HTTP status code | |
+| error_message | varchar(500) | Last error message | |
+| next_retry_at | datetime | Next retry time | |
+| last_attempt_at | datetime | Last attempt time | |
+| delivered_at | datetime | Successful delivery time | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_webhook_delivery_due` (status, next_retry_at), `idx_webhook_delivery_sub` (subscription_id, create_time), `idx_webhook_delivery_event` (event_id)
+
+---
+
+### 38. User Permission Override Table sys_user_permission
+
+Per-user ALLOW / DENY permission overrides layered on top of role permissions; added by `V26__user_permissions.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| user_id | bigint | User ID | NOT NULL |
+| permission_code | varchar(100) | Permission code from `sys_permission` | NOT NULL |
+| effect | varchar(10) | ALLOW / DENY (DENY wins) | NOT NULL, DEFAULT 'ALLOW' |
+| remark | varchar(255) | Reason or note | |
+| create_by | bigint | Granted by user ID | |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_user_permission` (user_id, permission_code), `idx_user_permission_user` (user_id)
+
+---
+
+### 39. Predictive Maintenance Proposal Table ai_maintenance_proposal
+
+Stores predictive maintenance findings and approval decisions; approving creates a maintenance work order; added by `V27__maintenance_proposals.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| device_code | varchar(64) | Device code | NOT NULL |
+| device_name | varchar(128) | Device name | |
+| title | varchar(200) | Proposal title | NOT NULL |
+| description | text | Finding / reason | |
+| severity | varchar(20) | LOW / MEDIUM / HIGH | NOT NULL, DEFAULT 'MEDIUM' |
+| suggested_action | varchar(500) | Suggested maintenance action | |
+| status | varchar(20) | PENDING / APPROVED / REJECTED | NOT NULL, DEFAULT 'PENDING' |
+| work_order_id | bigint | Created maintenance work order ID | |
+| create_by | bigint | Creator user ID | |
+| decided_by | bigint | Approver / rejector user ID | |
+| decided_at | datetime | Decision time | |
+| decision_remark | varchar(500) | Decision remark | |
+| deleted | int | Logical delete flag | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_maint_proposal_status` (status, create_time), `idx_maint_proposal_device` (device_code), `idx_maint_proposal_wo` (work_order_id)
+
+---
+
+### 40. Twin Point Binding Table twin_point_binding
+
+Maps PLC / telemetry point keys to 3D twin model instance properties (M5); added by `V28__twin_point_binding.sql`. The runtime dispatcher (`TwinPointDispatcher`, triggered by the `mes-device-data` Kafka consumer) compiles enabled rows into an in-memory snapshot and broadcasts mapped values over `/ws/dashboard` as `twin.point.update`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| device_id | varchar(64) | Device code (`dash_device_status.device_code`) or `*` for any device | NOT NULL |
+| point_key | varchar(128) | Telemetry point key, e.g. `holding:40001`, `db:1:0`, `mqtt:speed`, `temperature` | NOT NULL |
+| model_instance_id | varchar(128) | 3D twin model instance id (scenario station id) | NOT NULL |
+| property | varchar(64) | Target model property: `state` / `runState` / `speed` / `temperature` / `utilization` ... | NOT NULL |
+| value_type | varchar(16) | `number` / `boolean` / `string` / `enum` | NOT NULL, DEFAULT 'number' |
+| mapping | json | Mapping spec: `scale`, `offset`, `enumMap`, `enumDefault`, `bitIndex`, `min`, `max`, `trueValue`, `falseValue` | |
+| enabled | tinyint(1) | 1 enabled / 0 disabled (only enabled rows are loaded into the runtime snapshot) | NOT NULL, DEFAULT 1 |
+| remark | varchar(255) | Remark | |
+| deleted | int | Logical delete flag (kept 0; CRUD uses physical delete) | DEFAULT 0 |
+| create_time | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| update_time | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_twin_binding_point` (device_id, point_key, model_instance_id, property), `idx_twin_binding_device` (device_id, enabled), `idx_twin_binding_model` (model_instance_id), `idx_twin_binding_property` (property)
+
+**Description**: Application-level validation mirrors the columns (device id / point key / model instance / property patterns, mapping keys and ranges). CRUD invalidates the runtime snapshot revision so the next Kafka telemetry record reloads enabled bindings.
+
+---
+
+### 41. Parameter Dispatch Batch Table dispatch_batch
+
+One parameter dispatch batch derived from a Scenario v1 document (M6): lifecycle status (`DRAFT` / `DRY_RUN` / `APPROVED` / `DISPATCHING` / `COMPLETED` / `FAILED` / `ROLLED_BACK`), approver and append-only event log; added by `V29__dispatch_exceptions.sql` and folded into `sql/init.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| scenario_id | varchar(128) | Source scenario id | |
+| scenario_json | longtext | Scenario v1 document snapshot used for command generation | |
+| snapshot_id | varchar(128) | Optional simulation snapshot id | |
+| version | int | Batch version (increments per scenario) | NOT NULL, DEFAULT 1 |
+| status | varchar(20) | `DRAFT` / `DRY_RUN` / `APPROVED` / `DISPATCHING` / `COMPLETED` / `FAILED` / `ROLLED_BACK` | NOT NULL, DEFAULT 'DRAFT' |
+| created_by | varchar(100) | Creator | |
+| approved_by | varchar(100) | Approver (`X-Approved-By` or authenticated user) | |
+| note | varchar(500) | Free-form note | |
+| events_json | longtext | Append-only JSON array of transition / audit events | |
+| created_at | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_dispatch_batch_status` (status, created_at), `idx_dispatch_batch_scenario` (scenario_id)
+
+---
+
+### 42. Parameter Dispatch Command Table dispatch_command
+
+One writable device point per row belonging to a dispatch batch; tracks send / ack / read-back / error state and is the unit of rollback (M6); added by `V29__dispatch_exceptions.sql` and folded into `sql/init.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| batch_id | bigint | Owning `dispatch_batch.id` | NOT NULL |
+| device_id | varchar(64) | Target device id | NOT NULL |
+| address | varchar(64) | Device point address (e.g. `holding:40001`) | NOT NULL |
+| data_type | varchar(20) | `UInt16` / `Int16` / `UInt32` / `Int32` / `Float32` / `Boolean` | NOT NULL, DEFAULT 'UInt16' |
+| value_text | varchar(100) | Resolved target value (text) | NOT NULL |
+| previous_value_text | varchar(100) | Value before dispatch (used for rollback; NULL = type default) | |
+| status | varchar(20) | `PENDING` / `SENT` / `ACKED` / `FAILED` / `ROLLED_BACK` | NOT NULL, DEFAULT 'PENDING' |
+| idempotency_key | varchar(160) | Unique idempotency key sent to the device gateway (`dsp-<batchId>-<seq>`, `-rb` suffix for rollback) | NOT NULL, UNIQUE |
+| sent_at | datetime | Time sent to the device gateway | |
+| acked_at | datetime | Time acknowledged by the device gateway | |
+| readback_value | varchar(100) | Value read back from the device after write | |
+| error_message | varchar(500) | Gateway / device error message | |
+| created_at | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_dispatch_command_idem` (idempotency_key), `idx_dispatch_command_batch` (batch_id, id), `idx_dispatch_command_device` (device_id, address)
+
+---
+
+### 43. Dispatch Whitelist Table dispatch_whitelist
+
+Writable-point allow-list enforced when creating and dry-running dispatch batches (M6); added by `V29__dispatch_exceptions.sql` and folded into `sql/init.sql`. Demo seeds: enabled `holding:*` / `coil:*` rows for `line-mes-01`, `PLC-01` (`holding:*`, `coil:*`, `holding:400*` UInt16) and `holding:*` rows for the shipped reference scenario ids `scn_inspection_line` and `scn_machining_cell`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| device_id | varchar(64) | Device id the rule applies to | NOT NULL |
+| address_pattern | varchar(100) | Exact address or prefix pattern ending with `*` (e.g. `holding:40001`, `holding:400*`, `holding:*`) | NOT NULL |
+| data_type | varchar(20) | Allowed data type, `*` = any | NOT NULL, DEFAULT '*' |
+| enabled | tinyint(1) | 1 = enabled, 0 = disabled | NOT NULL, DEFAULT 1 |
+| remark | varchar(255) | Remark | |
+| created_at | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `uk_dispatch_whitelist_device_pattern` (device_id, address_pattern)
+
+---
+
+### 44. Exception Grading Rule Table exception_rule
+
+Priority-ordered exception grading rules (M6): a flat predicate DSL condition is matched against facts and mapped to a level `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` with action flags; added by `V29__dispatch_exceptions.sql` and folded into `sql/init.sql`. Four demo rules are seeded (ids 1–4: critical device alarm auto-resolve, device fault degrade, quality defect rate degrade, order delay manual).
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| name | varchar(200) | Rule name | NOT NULL |
+| priority | int | Higher value = higher priority (ties broken by lower id) | NOT NULL, DEFAULT 100 |
+| enabled | tinyint(1) | 1 = enabled, 0 = disabled | NOT NULL, DEFAULT 1 |
+| condition_json | text | Predicate DSL condition (JSON object) | NOT NULL |
+| level | varchar(20) | `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` | NOT NULL, DEFAULT 'MANUAL' |
+| action_config | text | Action flags JSON, e.g. `{"notify":true,"markDegraded":true,"createMaintenanceProposal":false}` | |
+| created_at | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_exception_rule_enabled_priority` (enabled, priority)
+
+---
+
+### 45. Exception Case Table exception_case
+
+One evaluated exception case (M6): source, facts, matched rule, graded level / executed action, status, AI suggestion and handling info; added by `V29__dispatch_exceptions.sql` and folded into `sql/init.sql`.
+
+| Field | Type | Description | Constraints |
+|-----|------|------|------|
+| id | bigint | Primary key ID | PK, AUTO_INCREMENT |
+| source_type | varchar(20) | `ALARM` / `QUALITY` / `DEVICE` / `MANUAL` | NOT NULL |
+| source_id | varchar(128) | Source entity id (alarm id, work order id, ...) | |
+| device_id | varchar(64) | Related device id | |
+| title | varchar(255) | Case title | NOT NULL |
+| detail | varchar(1000) | Case detail | |
+| facts_json | text | Facts used for rule evaluation (JSON object) | |
+| rule_id | bigint | Matched `exception_rule.id` (NULL = default fallback MANUAL) | |
+| level | varchar(20) | `AUTO_RESOLVE` / `DEGRADE` / `MANUAL` | NOT NULL |
+| action | varchar(20) | Executed action (`AUTO_RESOLVE` / `DEGRADE` / `MANUAL`) | NOT NULL |
+| status | varchar(20) | `OPEN` / `AUTO_RESOLVED` / `DEGRADED` / `ESCALATED` / `RESOLVED` | NOT NULL, DEFAULT 'OPEN' |
+| ai_suggestion | text | AI / rule-based handling suggestion | |
+| handled_by | varchar(100) | Handler (`system` or user) | |
+| handled_at | datetime | Handled time | |
+| created_at | datetime | Creation time | DEFAULT CURRENT_TIMESTAMP |
+| updated_at | datetime | Update time | ON UPDATE CURRENT_TIMESTAMP |
+
+**Indexes**: `idx_exception_case_status` (status, created_at), `idx_exception_case_level` (level), `idx_exception_case_device` (device_id)
+
+---
+
 ## Table Relationship Diagram
 
 ```mermaid
@@ -782,6 +1101,12 @@ erDiagram
     sys_user ||--o{ wo_work_order : "create_by"
     sys_user ||--o{ wo_work_report : "operator_id"
     sys_user ||--o{ ai_chat_conversations : "user_id"
+    sys_user ||--o{ sys_api_token : "owner_user_id"
+    sys_user ||--o{ sys_user_permission : "user_id"
+    sys_user ||--o{ sys_audit_log : "actor_user_id"
+    sys_webhook_subscription ||--o{ sys_webhook_delivery : "subscription_id"
+    sys_outbox_event ||--o{ sys_webhook_delivery : "outbox_event_id"
+    ai_maintenance_proposal }o--|| wo_work_order : "work_order_id"
     proc_template ||--o{ wo_work_order : "process_template_id"
     proc_template ||--o{ proc_parameter : "template_id"
     proc_template ||--o{ proc_step : "template_id"
@@ -811,6 +1136,55 @@ erDiagram
         varchar real_name
         varchar role
         int token_version
+    }
+    sys_api_token {
+        bigint id PK
+        varchar name
+        char token_hash UK
+        varchar scopes
+        bigint owner_user_id FK
+        datetime expires_at
+    }
+    sys_user_permission {
+        bigint id PK
+        bigint user_id FK
+        varchar permission_code
+        varchar effect
+    }
+    sys_audit_log {
+        bigint id PK
+        varchar actor_name
+        varchar actor_type
+        varchar action
+        varchar result
+    }
+    sys_outbox_event {
+        bigint id PK
+        varchar event_id UK
+        varchar event_type
+        varchar status
+    }
+    sys_webhook_subscription {
+        bigint id PK
+        varchar name
+        varchar url
+        varchar event_types
+        tinyint active
+    }
+    sys_webhook_delivery {
+        bigint id PK
+        bigint subscription_id FK
+        varchar event_id
+        varchar status
+        int attempt
+    }
+    ai_maintenance_proposal {
+        bigint id PK
+        varchar device_code
+        varchar title
+        varchar severity
+        varchar status
+        bigint work_order_id FK
     }
     wo_work_order {
         bigint id PK
@@ -915,6 +1289,7 @@ erDiagram
         bigint id PK
         varchar device_code
         varchar device_type
+        varchar protocol
         bigint workstation_id FK
         bigint production_line_id FK
         varchar status
@@ -971,15 +1346,35 @@ erDiagram
 | qms_quality_record | idx_work_order_id | work_order_id |
 | qms_traceability | idx_sn | sn |
 | qms_traceability | idx_work_order_id | work_order_id |
+| sys_api_token | idx_api_token_expires | expires_at |
+| sys_api_token | idx_api_token_owner | owner_user_id |
+| sys_api_token | uk_api_token_hash | token_hash |
+| ai_maintenance_proposal | idx_maint_proposal_device | device_code |
+| ai_maintenance_proposal | idx_maint_proposal_status | status, create_time |
+| ai_maintenance_proposal | idx_maint_proposal_wo | work_order_id |
+| sys_audit_log | idx_audit_action_time | action, create_time |
+| sys_audit_log | idx_audit_actor | actor_user_id, create_time |
+| sys_audit_log | idx_audit_resource | resource_type, resource_id |
+| sys_audit_log | idx_audit_time | create_time |
 | sys_menu | uk_menu_code | menu_code |
 | sys_permission | uk_permission_code | permission_code |
+| sys_outbox_event | idx_outbox_create_time | create_time |
+| sys_outbox_event | idx_outbox_status_next | status, next_retry_at |
+| sys_outbox_event | idx_outbox_type | event_type |
+| sys_outbox_event | uk_outbox_event_id | event_id |
 | sys_role | uk_role_code | role_code |
 | sys_role_permission | idx_permission_id | permission_id |
 | sys_role_permission | idx_role_id | role_id |
 | sys_role_permission | uk_role_permission | role_id, permission_id |
 | sys_user | idx_role_id | role_id |
+| sys_user_permission | idx_user_permission_user | user_id |
+| sys_user_permission | uk_user_permission | user_id, permission_code |
 | sys_user | uk_employee_no | employee_no |
 | sys_user | uk_username | username, deleted |
+| sys_webhook_delivery | idx_webhook_delivery_due | status, next_retry_at |
+| sys_webhook_delivery | idx_webhook_delivery_event | event_id |
+| sys_webhook_delivery | idx_webhook_delivery_sub | subscription_id, create_time |
+| sys_webhook_subscription | idx_webhook_sub_active | active, deleted |
 | wo_material_issue | idx_wo_material_material | material_id |
 | wo_material_issue | uk_wo_material | work_order_id, material_id |
 | wo_schedule | idx_plan_time | planned_start, planned_end |
@@ -1002,7 +1397,7 @@ erDiagram
 
 ### Table Record Count Statistics
 
-Fresh `sql/init.sql` import (32 tables):
+Fresh `sql/init.sql` import (45 tables):
 
 | Table | Record Count |
 |-----|-------|
@@ -1015,6 +1410,11 @@ Fresh `sql/init.sql` import (32 tables):
 | dash_device_status | 12 |
 | dash_oee_data | 15 |
 | dash_production_stats | 14 |
+| dispatch_batch | 0 |
+| dispatch_command | 0 |
+| dispatch_whitelist | 7 |
+| exception_case | 0 |
+| exception_rule | 4 |
 | inventory | 11 |
 | inventory_transaction | 8 |
 | material | 11 |
@@ -1027,12 +1427,20 @@ Fresh `sql/init.sql` import (32 tables):
 | proc_template | 6 |
 | qms_quality_record | 10 |
 | qms_traceability | 4 |
-| schema_migration_marker | 3 |
+| schema_migration_marker | 11 |
+| ai_maintenance_proposal | 0 |
+| sys_api_token | 0 |
+| sys_audit_log | 0 |
 | sys_menu | 0 |
 | sys_permission | 30 |
 | sys_role | 5 |
 | sys_role_permission | 71 |
+| sys_outbox_event | 0 |
 | sys_user | 5 |
+| sys_user_permission | 0 |
+| sys_webhook_delivery | 0 |
+| sys_webhook_subscription | 0 |
+| twin_point_binding | 0 |
 | wo_material_issue | 0 |
 | wo_schedule | 0 |
 | wo_schedule_log | 0 |
@@ -1066,15 +1474,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 
 ## Demo Seed Data
 
-`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days and 2 shifts. `wo_material_issue` starts empty; work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
+`sql/init.sql` ships ready-to-run demo data, including 5 users (`admin / admin123`), 30 permission codes, 71 role-permission assignments for the 5 built-in roles, 8 work orders, 12 work reports, 6 process templates, 10 process parameters, 17 process steps, 4 workstations / 2 production lines, 1 BOM with 5 items, 11 materials, 11 inventory rows, 8 inventory transactions, 12 device status rows, 15 OEE rows, 14 production stats rows, 10 quality inspection records, 4 traceability records, 60 calendar days, 2 shifts, 7 dispatch whitelist rows (demo devices plus the shipped reference scenario ids) and 4 exception grading rules. `wo_material_issue`, `sys_api_token`, `sys_audit_log`, `sys_outbox_event`, `sys_webhook_subscription`, `sys_webhook_delivery`, `sys_user_permission`, `ai_maintenance_proposal`, `twin_point_binding`, `dispatch_batch`, `dispatch_command` and `exception_case` start empty; no API tokens or webhook subscriptions are seeded. Work orders can be linked to a product material and BOM on creation or while still in `CREATED` status. Use the common queries above or inspect `sql/init.sql` for exact rows.
 
 ---
 
 ## Version History
 
-> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V21`).
-> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; **all scripts can be safely executed repeatedly**.
-> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions.
+> **Execution method**: For a fresh database, first execute `sql/init.sql` (full latest schema + seed data); for upgrading an existing database, execute `V*.sql` in ascending version order (`V2 ~ V29`).
+> **Idempotency**: V2/V4/V5.5/V9/V14/V16/V17/V18/V20/V21 use stored procedures or existence checks (skip if the column/index already exists); V6/V7/V8 use `CREATE TABLE IF NOT EXISTS` / deduplicated inserts; V19 adds `bom_item.update_time` conditionally, normalizes legacy material types and aligns status/comments; V20 conditionally adds work-order product/BOM linkage columns and indexes and creates `wo_material_issue`; V21 conditionally adds `sys_user.token_version` and seeds `basic:view` / `inventory:view` permissions with role assignments; V22 conditionally adds `dash_device_status.protocol`; V23 uses `CREATE TABLE IF NOT EXISTS` for `sys_api_token` + `INSERT IGNORE` marker; V24/V25/V26/V27/V28/V29 create `sys_audit_log`, the outbox/webhook tables, `sys_user_permission`, `ai_maintenance_proposal`, `twin_point_binding`, `dispatch_batch`, `dispatch_command`, `dispatch_whitelist`, `exception_rule` and `exception_case` with `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE` markers and seeds; **all scripts can be safely executed repeatedly**.
+> **Note**: V9 removed the destructive statement that "uniformly resets all user passwords to admin123"; the `wo_work_report.audit_*` columns added in V18 treat legacy reports as `APPROVED` by default. V19 standardizes `material_type` codes (`RAW/SEMI/FINISHED/SUPPLY`), adds `bom_item.update_time`, and aligns status comments with the backend validation rules. V20 links work orders to product materials and BOMs and adds `wo_material_issue` plus the finished-goods posting flag. V21 adds `sys_user.token_version` for immediate token revocation and the `basic:view` / `inventory:view` read permissions. V22 adds `dash_device_status.protocol`; V23 adds `sys_api_token` for scoped integration tokens. V24 adds `sys_audit_log`; V25 adds outbox and webhook tables; V26 adds per-user permission overrides; V27 adds predictive maintenance proposals; V28 adds `twin_point_binding` for PLC/telemetry point → 3D twin model property bindings; V29 adds parameter dispatch (`dispatch_batch`, `dispatch_command`, `dispatch_whitelist` with demo seeds) and exception grading (`exception_rule` with four demo rules, `exception_case`).
 
 | Version | Date | Description |
 |-----|------|------|
@@ -1102,7 +1510,15 @@ SELECT id, template_name, template_code, status FROM proc_template;
 | V19 | 2026-12-20 | Add `bom_item.update_time`; normalize legacy Chinese `material_type` values to `RAW/SEMI/FINISHED/SUPPLY`; align `bom` / `mes_production_line` / `mes_workstation` status and `inventory_transaction.reference_type` comments; ensure `schema_migration_marker` exists on the upgrade path (idempotent) |
 | V20 | 2026-12-21 | Add `wo_work_order.product_id` / `bom_id` / `finished_stock_posted` with indexes; create `wo_material_issue` for material issue / return totals (idempotent) |
 | V21 | 2026-12-22 | Add `sys_user.token_version` for immediate token revocation; add `basic:view` / `inventory:view` read permissions and built-in role assignments (idempotent) |
+| V22 | 2026-12-22 | Add `dash_device_status.protocol` for the device connectivity source (MQTT / MODBUS_TCP / OPC_UA / SECS_GEM / HTTP / custom; idempotent) |
+| V23 | 2026-12-23 | Create `sys_api_token` for scoped API tokens (hashed secret, prefix, scopes, expiry, revocation, last-used tracking; idempotent) |
+| V24 | 2026-12-23 | Create `sys_audit_log` append-only audit log with action/actor/resource/time indexes (idempotent) |
+| V25 | 2026-12-23 | Create `sys_outbox_event`, `sys_webhook_subscription` and `sys_webhook_delivery` for signed webhook delivery (idempotent) |
+| V26 | 2026-12-24 | Create `sys_user_permission` for per-user ALLOW / DENY permission overrides (idempotent) |
+| V27 | 2026-12-24 | Create `ai_maintenance_proposal` for predictive maintenance approval workflow (idempotent) |
+| V28 | 2026-12-25 | Create `twin_point_binding` for PLC / telemetry point → 3D twin model property bindings with mapping spec (M5, idempotent) |
+| V29 | 2026-12-25 | Create `dispatch_batch`, `dispatch_command`, `dispatch_whitelist`, `exception_rule` and `exception_case`; seed demo whitelist rows (demo devices + shipped reference scenario ids) and 4 demo exception rules via `INSERT IGNORE` (M6, idempotent; folded into `sql/init.sql`) |
 
 ---
 
-*Last updated: 2026-12-22*
+*Last updated: 2026-12-25*

@@ -16,17 +16,20 @@ public sealed class IndustrialAdapterHostedService : BackgroundService
     private readonly GatewayConfig _config;
     private readonly DataCleanseService _cleanseService;
     private readonly AdapterStatusRegistry _status;
+    private readonly ActiveAdapterRegistry _activeAdapters;
     private readonly ILogger<IndustrialAdapterHostedService> _logger;
 
     public IndustrialAdapterHostedService(
         GatewayConfig config,
         DataCleanseService cleanseService,
         AdapterStatusRegistry status,
+        ActiveAdapterRegistry activeAdapters,
         ILogger<IndustrialAdapterHostedService> logger)
     {
         _config = config;
         _cleanseService = cleanseService;
         _status = status;
+        _activeAdapters = activeAdapters;
         _logger = logger;
     }
 
@@ -83,6 +86,8 @@ public sealed class IndustrialAdapterHostedService : BackgroundService
                 adapter = ProtocolAdapterFactory.Create(config);
                 await adapter.ConnectAsync(stoppingToken).ConfigureAwait(false);
                 _status.MarkConnected(config.Id);
+                // Expose the live polling connection to write commands (POST /api/commands).
+                _activeAdapters.Register(config.DeviceId, adapter);
                 failures = 0;
                 _logger.LogInformation(
                     "Adapter {AdapterId} ({Protocol}) connected for device {DeviceId}",
@@ -117,6 +122,7 @@ public sealed class IndustrialAdapterHostedService : BackgroundService
             {
                 if (adapter != null)
                 {
+                    _activeAdapters.Unregister(config.DeviceId, adapter);
                     try
                     {
                         await adapter.DisposeAsync().ConfigureAwait(false);

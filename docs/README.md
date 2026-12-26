@@ -13,6 +13,16 @@
 | [CHANGELOG.md](./CHANGELOG.md) | [CHANGELOG.zh-CN.md](./CHANGELOG.zh-CN.md) | Version history (includes v1.1.1: security hardening, core MES operations, login refresh) |
 | [DEVELOPMENT.md](./DEVELOPMENT.md) | [DEVELOPMENT.zh-CN.md](./DEVELOPMENT.zh-CN.md) | Development guide: environment setup, architecture, API debugging, ports |
 | [FRONTEND.md](./FRONTEND.md) | [FRONTEND.zh-CN.md](./FRONTEND.zh-CN.md) | Frontend architecture and i18n contributor guide: routes, permissions, stores, theming and translations |
+| [DEVICE_CONNECTIVITY.md](./DEVICE_CONNECTIVITY.md) | [DEVICE_CONNECTIVITY.zh-CN.md](./DEVICE_CONNECTIVITY.zh-CN.md) | Device connectivity guide: MQTT, Modbus TCP / OPC UA / SECS-GEM adapters, configuration reference, templates and troubleshooting |
+| [INTEGRATION_ARCHITECTURE.md](./INTEGRATION_ARCHITECTURE.md) | [INTEGRATION_ARCHITECTURE.zh-CN.md](./INTEGRATION_ARCHITECTURE.zh-CN.md) | Integration modularization plan: contracts, event envelope, connector boundaries, security, testing and phases |
+| [contracts/README.md](../contracts/README.md) | [README.zh-CN.md](../contracts/README.zh-CN.md) | Cross-language JSON Schema event envelope, device payload contracts, examples and contract tests |
+| [API_TOKENS.md](./API_TOKENS.md) | [API_TOKENS.zh-CN.md](./API_TOKENS.zh-CN.md) | Scoped API tokens: format, scopes, admin API, AI/gateway validation and security checklist |
+| [AUDIT_LOG.md](./AUDIT_LOG.md) | [AUDIT_LOG.zh-CN.md](./AUDIT_LOG.zh-CN.md) | Structured audit log: schema, actions, query/export API, retention and admin UI |
+| [WEBHOOKS.md](./WEBHOOKS.md) | [WEBHOOKS.zh-CN.md](./WEBHOOKS.zh-CN.md) | Transactional outbox, webhook subscriptions, HMAC signature verification and replay |
+| [SSO_OIDC.md](./SSO_OIDC.md) | [SSO_OIDC.zh-CN.md](./SSO_OIDC.zh-CN.md) | Generic OIDC single sign-on configuration, identity mapping and security notes |
+| [AI_OPERATIONS.md](./AI_OPERATIONS.md) | [AI_OPERATIONS.zh-CN.md](./AI_OPERATIONS.zh-CN.md) | Pluggable LLM providers, anomaly/RUL, predictive maintenance, knowledge base, metrics and evaluation |
+| [OBSERVABILITY.md](./OBSERVABILITY.md) | [OBSERVABILITY.zh-CN.md](./OBSERVABILITY.zh-CN.md) | Prometheus metrics, OpenTelemetry tracing, local Prometheus/Grafana stack and dashboards |
+| [HA_DEPLOYMENT.md](./HA_DEPLOYMENT.md) | [HA_DEPLOYMENT.zh-CN.md](./HA_DEPLOYMENT.zh-CN.md) | High-availability production topology, Helm chart usage, backups and scaling |
 | [DEPLOYMENT.md](./DEPLOYMENT.md) | [DEPLOYMENT.zh-CN.md](./DEPLOYMENT.zh-CN.md) | Deployment guide: Docker Compose, environment variables, production configuration |
 | [DATABASE.md](./DATABASE.md) | [DATABASE.zh-CN.md](./DATABASE.zh-CN.md) | Database design: schema, ER relationships, initialization and migrations |
 | [brand/README.md](./brand/README.md) | [brand/README.zh-CN.md](./brand/README.zh-CN.md) | Brand identity: logo concept, colors, typography and SVG / PNG assets |

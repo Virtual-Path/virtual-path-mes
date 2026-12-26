@@ -1,0 +1,41 @@
+{{- range $key, $app := .Values.apps }}
+{{- if $app.enabled }}
+{{- if $.Values.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mes-{{ $key }}
+  labels:
+    {{- include "vpm.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: mes-{{ $key }}
+  minReplicas: {{ $.Values.autoscaling.minReplicas }}
+  maxReplicas: {{ $.Values.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $.Values.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+{{- if and $.Values.podDisruptionBudget.enabled (gt (int (default 2 $app.replicas)) 1) }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mes-{{ $key }}
+  labels:
+    {{- include "vpm.labels" $ | nindent 4 }}
+spec:
+  minAvailable: {{ $.Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "vpm.selectorLabels" (dict "root" $ "component" $key) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

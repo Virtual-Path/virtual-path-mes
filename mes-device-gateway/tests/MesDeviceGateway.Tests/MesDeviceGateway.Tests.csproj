@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\MesDeviceGateway\MesDeviceGateway.csproj" />
+    <ProjectReference Include="..\..\src\MesDeviceGateway.Adapters.Sample\MesDeviceGateway.Adapters.Sample.csproj" />
   </ItemGroup>
 
   <ItemGroup>
