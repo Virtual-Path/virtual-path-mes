@@ -121,6 +121,18 @@ export default {
   '评分': 'Score',
   '生成失败': 'Generation failed',
   '生成完成：共 {n} 个候选方案': 'Generated {n} candidate scenarios',
+  '审批状态': 'Approval Status',
+  '已批准': 'Approved',
+  '未批准': 'Not Approved',
+  '批准': 'Approve',
+  '批准人': 'Approved By',
+  '批准时间': 'Approved At',
+  '批准运行': 'Approve Run',
+  '确认批准': 'Approve',
+  '确认批准编排运行 {runId}？批准后将记录审批人与批准时间。':
+    'Approve orchestrator run {runId}? The approver and approval time will be recorded.',
+  '方案运行已批准': 'Orchestrator run approved',
+  '批准失败': 'Approval failed',
 
   // Comparison dialog
   '方案对比': 'Run Comparison',

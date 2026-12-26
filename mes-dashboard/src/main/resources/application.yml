@@ -101,4 +101,7 @@ mes:
   ai:
     url: ${AI_SERVICE_URL:}
     timeout-ms: ${AI_TIMEOUT_MS:1500}
+  # M5: 遥测携带 cycleTime / cycle_time 时同步写入 InfluxDB station_cycle_time（默认开启）
+  influx:
+    cycle-time-enabled: ${MES_INFLUX_CYCLE_TIME_ENABLED:true}
 

@@ -68,4 +68,12 @@ public class ExceptionCase {
     /** Parsed facts, populated on read for client convenience. */
     @TableField(exist = false)
     private Map<String, Object> facts;
+
+    /**
+     * Linked maintenance proposal id (transient): populated on evaluate when the matched rule's
+     * {@code createMaintenanceProposal} action created or reused an open proposal.
+     */
+    @TableField(exist = false)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long maintenanceProposalId;
 }

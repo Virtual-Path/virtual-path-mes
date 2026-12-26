@@ -107,6 +107,17 @@ public class KafkaDeviceDataConsumer {
         // 遥测写入 InfluxDB（历史趋势数据源）
         telemetryService.writeTelemetry(device);
 
+        // 实测节拍：遥测记录携带 cycleTime / cycle_time（秒）时同步写入 station_cycle_time，
+        // 供节拍校准读取；异常/非法值跳过，任何失败都不影响遥测主链路。
+        try {
+            Double cycleTime = extractCycleTime(data);
+            if (cycleTime != null) {
+                telemetryService.writeStationCycleTime(extractStationId(data, deviceId), cycleTime);
+            }
+        } catch (Exception e) {
+            log.debug("Station cycle-time handling failed for device {}: {}", deviceId, e.getMessage());
+        }
+
         // M5: 点位绑定分发 → WebSocket twin.point.update（整厂 3D 孪生实时状态）
         try {
             twinPointDispatcher.dispatch(deviceId, data);
@@ -286,7 +297,125 @@ public class KafkaDeviceDataConsumer {
         }
     }
 
-    private static String mapProtocol(String dataType) {
+    private static final String[] CYCLE_TIME_KEYS = {"cycleTime", "cycle_time"};
+    private static final String[] STATION_ID_KEYS = {"stationId", "station_id"};
+    private static final String[] NESTED_CONTAINERS = {"data", "params"};
+
+    /**
+     * 从遥测消息中提取工位实测节拍（秒）：查找 {@code cycleTime} / {@code cycle_time}
+     * （顶层优先，其次 {@code data} / {@code params} 子对象）。未携带节拍时返回 null；
+     * 携带但非法（非数字、NaN/Infinity）或非正值时返回 null 并记录 debug 日志。
+     */
+    static Double extractCycleTime(Map<String, Object> data) {
+        if (data == null) {
+            return null;
+        }
+        boolean present = false;
+        Object raw = null;
+        String key = null;
+        for (String candidate : CYCLE_TIME_KEYS) {
+            if (data.containsKey(candidate)) {
+                present = true;
+                raw = data.get(candidate);
+                key = candidate;
+                break;
+            }
+        }
+        if (!present) {
+            for (String container : NESTED_CONTAINERS) {
+                Object nested = data.get(container);
+                if (!(nested instanceof Map<?, ?> nestedMap)) {
+                    continue;
+                }
+                for (String candidate : CYCLE_TIME_KEYS) {
+                    if (nestedMap.containsKey(candidate)) {
+                        present = true;
+                        raw = nestedMap.get(candidate);
+                        key = candidate;
+                        break;
+                    }
+                }
+                if (present) {
+                    break;
+                }
+            }
+        }
+        if (!present) {
+            return null;
+        }
+        Double value = toPositiveFinite(raw);
+        if (value == null) {
+            log.debug("Ignoring invalid cycle time for key {}: {}", key, raw);
+        }
+        return value;
+    }
+
+    private static Double toPositiveFinite(Object raw) {
+        double value;
+        if (raw instanceof Number number) {
+            value = number.doubleValue();
+        } else if (raw instanceof String text && !text.isBlank()) {
+            try {
+                value = Double.parseDouble(text.trim());
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        } else {
+            return null;
+        }
+        if (!Double.isFinite(value) || value <= 0d) {
+            return null;
+        }
+        return value;
+    }
+
+    /**
+     * 工位 ID：顶层 {@code stationId} / {@code station_id} → {@code data} / {@code params}
+     * 子对象的 {@code stationId} / {@code station_id} → 设备 ID（{@code deviceId}）兜底。
+     */
+    static String extractStationId(Map<String, Object> data, String fallbackDeviceId) {
+        if (data != null) {
+            String direct = firstText(data, STATION_ID_KEYS);
+            if (direct != null) {
+                return direct;
+            }
+            for (String container : NESTED_CONTAINERS) {
+                Object nested = data.get(container);
+                if (nested instanceof Map<?, ?> nestedMap) {
+                    String found = firstText(nestedMap, STATION_ID_KEYS);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+        }
+        return fallbackDeviceId;
+    }
+
+    private static String firstText(Map<?, ?> map, String[] keys) {
+        for (String key : keys) {
+            Object value = map.get(key);
+            if (value instanceof String text && !text.isBlank()) {
+                return text.trim();
+            }
+            if (value instanceof Number number) {
+                return String.valueOf(number);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 转义行协议 tag 值：{@code \ , = space} 在行协议中有语法含义，必须转义；反斜杠最先转义。
+     */
+    private static String escapeTag(String value) {
+        return value.replace("\\", "\\\\")
+                .replace(",", "\\,")
+                .replace(" ", "\\ ")
+                .replace("=", "\\=");
+    }
+
+    private String mapProtocol(String dataType) {
         String normalized = dataType.trim().toLowerCase(java.util.Locale.ROOT)
                 .replace('_', '-')
                 .replace(' ', '-');

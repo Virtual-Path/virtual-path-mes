@@ -60,6 +60,30 @@
           </div>
         </div>
 
+        <div class="result-approval">
+          <div class="approval-status">
+            <span class="approval-label">{{ $t('审批状态') }}:</span>
+            <el-tag size="small" effect="dark" :type="result.approved ? 'success' : 'info'" data-testid="approval-badge">
+              {{ result.approved ? $t('已批准') : $t('未批准') }}
+            </el-tag>
+            <span v-if="result.approved" class="approval-meta">
+              <span>{{ $t('批准人') }}: <b data-testid="approval-by">{{ result.approvedBy || '-' }}</b></span>
+              <span>{{ $t('批准时间') }}: <b data-testid="approval-at">{{ formatDateTime(result.approvedAt) }}</b></span>
+            </span>
+          </div>
+          <el-button
+            type="success"
+            size="small"
+            data-testid="approve-run"
+            :loading="approving"
+            :disabled="approving || !result.runId || result.approved === true"
+            @click="handleApprove"
+          >
+            <el-icon><CircleCheck /></el-icon>{{ result.approved ? $t('已批准') : $t('批准') }}
+          </el-button>
+        </div>
+        <el-alert v-if="approveError" :title="approveError" type="error" :closable="false" show-icon data-testid="approve-error" />
+
         <el-alert v-if="result.recommended" type="success" :closable="false" show-icon>
           <template #title>
             <span>{{ $t('推荐方案') }}: <b>{{ result.recommended }}</b></span>
@@ -117,12 +141,12 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
-import { MagicStick, Trophy } from '@element-plus/icons-vue'
-import { generateScenario } from '@/api/scenario'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { CircleCheck, MagicStick, Trophy } from '@element-plus/icons-vue'
+import { approveOrchestratorRun, generateScenario } from '@/api/scenario'
 import type { OrchestratorResult, ScenarioSummary } from '@/api/scenario'
 import KpiGrid from './KpiGrid.vue'
-import { extractErrorMessage, formatScore, severityLabelKey, severityTagType } from './helpers'
+import { extractErrorMessage, formatDateTime, formatScore, severityLabelKey, severityTagType } from './helpers'
 
 const props = withDefaults(
   defineProps<{
@@ -151,6 +175,8 @@ const form = reactive({
 const generating = ref(false)
 const error = ref('')
 const result = ref<OrchestratorResult | null>(null)
+const approving = ref(false)
+const approveError = ref('')
 
 const onVisibleChange = (value: boolean) => {
   emit('update:modelValue', value)
@@ -159,7 +185,10 @@ const onVisibleChange = (value: boolean) => {
 watch(
   () => props.modelValue,
   (visible) => {
-    if (visible) error.value = ''
+    if (visible) {
+      error.value = ''
+      approveError.value = ''
+    }
   },
 )
 
@@ -177,6 +206,7 @@ const handleGenerate = async () => {
   }
   generating.value = true
   error.value = ''
+  approveError.value = ''
   try {
     const response = await generateScenario({
       goal,
@@ -191,6 +221,46 @@ const handleGenerate = async () => {
     error.value = extractErrorMessage(err, t('生成失败'))
   } finally {
     generating.value = false
+  }
+}
+
+/** Approve the current orchestration run after confirmation, then refresh its trace approval fields. */
+const handleApprove = async () => {
+  const current = result.value
+  if (!current || !current.runId || current.approved === true || approving.value) return
+  try {
+    await ElMessageBox.confirm(
+      t('确认批准编排运行 {runId}？批准后将记录审批人与批准时间。', { runId: current.runId }),
+      t('批准运行'),
+      {
+        confirmButtonText: t('确认批准'),
+        cancelButtonText: t('取消'),
+        type: 'success',
+      },
+    )
+  } catch {
+    return
+  }
+  approving.value = true
+  approveError.value = ''
+  try {
+    const approved = await approveOrchestratorRun(current.runId)
+    if (result.value && result.value.runId === current.runId) {
+      result.value = {
+        ...result.value,
+        approved: approved.approved,
+        approvedAt: approved.approvedAt,
+        approvedBy: approved.approvedBy,
+        traceRef: approved.traceRef || result.value.traceRef,
+        status: approved.status || result.value.status,
+      }
+    }
+    ElMessage.success(t('方案运行已批准'))
+  } catch (err) {
+    approveError.value = extractErrorMessage(err, t('批准失败'))
+    ElMessage.error(approveError.value)
+  } finally {
+    approving.value = false
   }
 }
 </script>
@@ -257,6 +327,39 @@ const handleGenerate = async () => {
   padding: 4px 10px;
 }
 .meta-chip b {
+  color: var(--text-primary, #0f172a);
+  font-weight: 600;
+}
+.result-approval {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light, #e5e7eb);
+  background: var(--bg-hover, rgba(148, 163, 184, 0.08));
+}
+.approval-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 12.5px;
+  color: var(--text-muted, #64748b);
+}
+.approval-label {
+  font-weight: 600;
+  color: var(--text-secondary, #475569);
+}
+.approval-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.approval-meta b {
   color: var(--text-primary, #0f172a);
   font-weight: 600;
 }

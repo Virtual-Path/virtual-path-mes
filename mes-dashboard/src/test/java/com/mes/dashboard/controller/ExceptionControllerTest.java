@@ -17,6 +17,7 @@ import com.mes.dashboard.exception.ExceptionRuleValidator;
 import com.mes.dashboard.exception.ExceptionService;
 import com.mes.dashboard.mapper.ExceptionCaseMapper;
 import com.mes.dashboard.mapper.ExceptionRuleMapper;
+import com.mes.dashboard.mapper.MaintenanceProposalMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +60,8 @@ class ExceptionControllerTest {
     private ExceptionRuleMapper ruleMapper;
     @Mock
     private ExceptionCaseMapper caseMapper;
+    @Mock
+    private MaintenanceProposalMapper maintenanceProposalMapper;
     @Mock
     private ExceptionAiClient aiClient;
     @Mock
@@ -117,7 +120,7 @@ class ExceptionControllerTest {
         ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
         ExceptionRuleService ruleService = new ExceptionRuleService(ruleMapper,
                 new ExceptionRuleValidator(mapper), auditService);
-        ExceptionService exceptionService = new ExceptionService(ruleMapper, caseMapper,
+        ExceptionService exceptionService = new ExceptionService(ruleMapper, caseMapper, maintenanceProposalMapper,
                 new ExceptionPredicateEvaluator(mapper), new AiSuggestionService(aiClient),
                 new DegradedStateRegistry(), notifier, auditService, mapper);
         ExceptionController controller = new ExceptionController(ruleService, exceptionService);

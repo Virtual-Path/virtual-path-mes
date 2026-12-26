@@ -26,6 +26,9 @@
           <el-icon><Refresh /></el-icon>&nbsp;{{ $t('刷新') }}
         </el-button>
         <el-switch v-model="autoRefresh" size="small" :active-text="$t('自动刷新')" inline-prompt />
+        <el-button size="small" data-testid="planning-save-snapshot" @click="snapshotVisible = true">
+          <el-icon><Camera /></el-icon>&nbsp;{{ $t('保存方案快照') }}
+        </el-button>
         <el-button size="small" class="ai-btn" @click="aiVisible = true">
           <el-icon><MagicStick /></el-icon>&nbsp;{{ $t('AI 助手') }}
         </el-button>
@@ -469,6 +472,8 @@
       </template>
     </el-dialog>
 
+    <SaveSnapshotDialog v-model="snapshotVisible" :default-label="snapshotDefaultLabel" />
+
     <AiAssistant
       v-if="aiVisible"
       :visible="true"
@@ -497,8 +502,9 @@ import {
   releasePlanning,
   clearPlanningLogs
 } from '@/api/services'
-import { MagicStick, Warning, DataAnalysis, Document, ZoomOut, ZoomIn, Aim } from '@element-plus/icons-vue'
+import { MagicStick, Warning, DataAnalysis, Document, ZoomOut, ZoomIn, Aim, Camera } from '@element-plus/icons-vue'
 import AiAssistant from '@/components/ai/AiAssistant.vue'
+import SaveSnapshotDialog from './SaveSnapshotDialog.vue'
 
 const { t, locale } = useI18n()
 
@@ -640,6 +646,18 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 const windowRange = ref<string[]>([])
 const windowStart = ref('')
 const windowEnd = ref('')
+
+/* ===== 保存方案快照（当前看板上下文作为默认备注） ===== */
+const snapshotVisible = ref(false)
+const snapshotDefaultLabel = computed(() => {
+  const pad = (v: number) => String(v).padStart(2, '0')
+  const today = new Date()
+  const todayText = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
+  const start = (windowStart.value || '').slice(0, 10) || todayText
+  const end = (windowEnd.value || '').slice(0, 10)
+  const range = end && end !== start ? `${start} ~ ${end}` : start
+  return `${t('生产调度看板')} ${range}`
+})
 const SNAP_MS = 30 * 60 * 1000
 /** 甘特每日像素宽度（可缩放，横向滚动用） */
 const zoomLevel = ref(1)

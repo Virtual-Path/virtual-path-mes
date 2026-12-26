@@ -21,6 +21,15 @@ public interface TelemetryService {
     void writeTelemetry(String deviceCode, String status, double temperature, double speed, double pressure, double power);
 
     /**
+     * 写入工位实测节拍点（InfluxDB measurement {@code station_cycle_time}，tag {@code station_id}，
+     * field {@code cycle_time}，单位秒）。非法/非正值、未配置 InfluxDB 或关闭开关时静默跳过。
+     *
+     * @param stationId        工位 ID（tag 值）
+     * @param cycleTimeSeconds 实测节拍（秒，必须为正的有限数）
+     */
+    void writeStationCycleTime(String stationId, double cycleTimeSeconds);
+
+    /**
      * 查询设备历史遥测（按 interval 降采样聚合）
      * @param deviceCode 设备编码
      * @param hours 回溯小时数

@@ -29,8 +29,8 @@ MES management console built with Vue 3 + TypeScript + Vite.
 | `/alarm` | Alarm center (level distribution / time-slot charts / batch operations / export / AI analysis in details) | Alarm distribution / root cause localization / handling priority |
 | `/ai-assistant` | AI Production Assistant (Agent chat) | Built-in capability cards |
 | `/workorder` | Work order management | Delivery risk / progress bottleneck / anomaly troubleshooting / capacity load |
-| `/planning-board` | Production planning board (Gantt chart + drag-and-drop scheduling) | Capacity load / conflict check / delivery optimization |
-| `/scenario-workbench` | Scenario Workbench (scenario validation, snapshots, simulation runs & comparison, AI scenario generation) | — |
+| `/planning-board` | Production planning board (Gantt chart + drag-and-drop scheduling; "Save Scenario Snapshot" toolbar dialog picks a sim scenario, prefills the note from board context and creates a snapshot via `/sim/v1/scenarios/{id}/snapshots`) | Capacity load / conflict check / delivery optimization |
+| `/scenario-workbench` | Scenario Workbench (scenario validation, snapshots, simulation runs & comparison, AI scenario generation with orchestration-run approval badge / approver / time and confirm-then-approve via `POST /ai/orchestrator/runs/{runId}/approve`) | — |
 | `/dispatch` | Dispatch Center (batch list, create from Scenario JSON / file / simulation scenario, detail drawer with dry-run / approve / dispatch / rollback, commands & event log, writable-point whitelist management) | — |
 | `/exceptions` | Exception Grading (grading rules CRUD with condition/action JSON editor, cases with level/action/status tags, evaluate dialog with presets, detail drawer with AI suggestion, facts, escalate / resolve, degraded device strip) | — |
 | `/plant-twin` | Plant Twin (plant-level 3D twin from sim scenarios / built-in demo fixture, live `twin.point.update` state + demo mode, station detail, point-binding config dialog, cycle-time calibration fit/apply) | — |

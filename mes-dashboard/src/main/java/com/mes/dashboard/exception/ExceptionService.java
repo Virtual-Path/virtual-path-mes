@@ -8,8 +8,10 @@ import com.mes.common.security.UserContext;
 import com.mes.common.service.AuditService;
 import com.mes.dashboard.entity.ExceptionCase;
 import com.mes.dashboard.entity.ExceptionRule;
+import com.mes.dashboard.entity.MaintenanceProposal;
 import com.mes.dashboard.mapper.ExceptionCaseMapper;
 import com.mes.dashboard.mapper.ExceptionRuleMapper;
+import com.mes.dashboard.mapper.MaintenanceProposalMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ public class ExceptionService {
 
     private final ExceptionRuleMapper ruleMapper;
     private final ExceptionCaseMapper caseMapper;
+    private final MaintenanceProposalMapper maintenanceProposalMapper;
     private final ExceptionPredicateEvaluator evaluator;
     private final AiSuggestionService aiSuggestionService;
     private final DegradedStateRegistry degradedRegistry;
@@ -129,6 +132,22 @@ public class ExceptionService {
             degradedRegistry.markDegraded(deviceId, entity.getId(), title);
         }
         boolean createMaintenanceProposal = actionFlag(actionConfig, "createMaintenanceProposal", false);
+        MaintenanceProposalOutcome proposalOutcome = null;
+        if (createMaintenanceProposal) {
+            proposalOutcome = createOrReuseMaintenanceProposal(
+                    entity, matched, level, title, detail, sourceType, sourceId, deviceId, now);
+            if (proposalOutcome.proposalId() != null) {
+                attachMaintenanceProposalToCase(entity, proposalOutcome.proposalId());
+            }
+            if (PROPOSAL_RESULT_FAILED.equals(proposalOutcome.result())) {
+                Map<String, Object> failureDetail = new LinkedHashMap<>();
+                if (deviceId != null) {
+                    failureDetail.put("deviceId", deviceId);
+                }
+                failureDetail.put("error", truncate(proposalOutcome.error(), 200));
+                audit("EXCEPTION_MAINTENANCE_PROPOSAL", entity.getId(), "FAILURE", failureDetail);
+            }
+        }
         // MANUAL always pushes a notification; AUTO_RESOLVE / DEGRADE notify only when actionConfig.notify is true.
         boolean notify = level == ExceptionLevel.MANUAL || actionFlag(actionConfig, "notify", false);
         if (notify) {
@@ -144,6 +163,16 @@ public class ExceptionService {
         auditDetail.put("ruleName", matched == null ? AiSuggestionService.FALLBACK_RULE_NAME : matched.getName());
         auditDetail.put("markDegraded", level == ExceptionLevel.DEGRADE && deviceId != null && markDegraded);
         auditDetail.put("createMaintenanceProposal", createMaintenanceProposal);
+        if (proposalOutcome != null) {
+            auditDetail.put("maintenanceProposalResult", proposalOutcome.result());
+            auditDetail.put("maintenanceProposalCreated", PROPOSAL_RESULT_CREATED.equals(proposalOutcome.result()));
+            if (proposalOutcome.proposalId() != null) {
+                auditDetail.put("maintenanceProposalId", String.valueOf(proposalOutcome.proposalId()));
+            }
+            if (proposalOutcome.error() != null) {
+                auditDetail.put("maintenanceProposalError", truncate(proposalOutcome.error(), 200));
+            }
+        }
         if (deviceId != null) {
             auditDetail.put("deviceId", deviceId);
         }
@@ -306,6 +335,137 @@ public class ExceptionService {
 
     public List<Map<String, Object>> listDegraded() {
         return degradedRegistry.snapshot();
+    }
+
+    /* ==================== Maintenance proposal action ==================== */
+
+    private static final String PROPOSAL_STATUS_PENDING = "PENDING";
+    private static final String PROPOSAL_RESULT_CREATED = "CREATED";
+    private static final String PROPOSAL_RESULT_DUPLICATE = "DUPLICATE";
+    private static final String PROPOSAL_RESULT_SKIPPED = "SKIPPED";
+    private static final String PROPOSAL_RESULT_FAILED = "FAILED";
+
+    /** Outcome of the {@code createMaintenanceProposal} exception action. */
+    private record MaintenanceProposalOutcome(String result, Long proposalId, String error) {
+    }
+
+    /**
+     * Creates a {@code PENDING} {@code ai_maintenance_proposal} row for the case's device unless an
+     * open proposal for that device already exists. Never throws: failures are logged, audited by
+     * the caller and never fail the evaluate request.
+     */
+    private MaintenanceProposalOutcome createOrReuseMaintenanceProposal(ExceptionCase entity,
+                                                                        ExceptionRule rule,
+                                                                        ExceptionLevel level,
+                                                                        String title,
+                                                                        String detail,
+                                                                        String sourceType,
+                                                                        String sourceId,
+                                                                        String deviceId,
+                                                                        LocalDateTime now) {
+        if (deviceId == null) {
+            log.debug("Skipping maintenance proposal for exception case {}: deviceId is missing", entity.getId());
+            return new MaintenanceProposalOutcome(PROPOSAL_RESULT_SKIPPED, null, "deviceId is required");
+        }
+        String deviceCode = truncate(deviceId, 64);
+        try {
+            MaintenanceProposal existing = findOpenProposal(deviceCode);
+            if (existing != null) {
+                log.debug("Reusing open maintenance proposal {} for device {} (exception case {})",
+                        existing.getId(), deviceCode, entity.getId());
+                return new MaintenanceProposalOutcome(PROPOSAL_RESULT_DUPLICATE, existing.getId(), null);
+            }
+            MaintenanceProposal proposal = new MaintenanceProposal();
+            proposal.setDeviceCode(deviceCode);
+            proposal.setTitle(truncate("异常分级维护建议: " + title, 200));
+            proposal.setDescription(buildProposalDescription(entity, rule, level, title, detail, sourceType, sourceId));
+            proposal.setSeverity(proposalSeverity(level));
+            proposal.setSuggestedAction(truncate(entity.getAiSuggestion(), 500));
+            proposal.setStatus(PROPOSAL_STATUS_PENDING);
+            proposal.setCreateBy(UserContext.getUserId());
+            proposal.setDeleted(0);
+            proposal.setCreateTime(now);
+            proposal.setUpdateTime(now);
+            maintenanceProposalMapper.insert(proposal);
+            log.info("Created maintenance proposal {} for exception case {} (device={}, source=exception)",
+                    proposal.getId(), entity.getId(), deviceCode);
+            return new MaintenanceProposalOutcome(PROPOSAL_RESULT_CREATED, proposal.getId(), null);
+        } catch (Exception e) {
+            log.warn("Failed to create maintenance proposal for exception case {} (device={}): {}",
+                    entity.getId(), deviceCode, e.getMessage());
+            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            return new MaintenanceProposalOutcome(PROPOSAL_RESULT_FAILED, null, message);
+        }
+    }
+
+    /** Finds the oldest open (PENDING, not deleted) proposal for the device, if any. */
+    private MaintenanceProposal findOpenProposal(String deviceCode) {
+        List<MaintenanceProposal> open = maintenanceProposalMapper.selectList(
+                new LambdaQueryWrapper<MaintenanceProposal>()
+                        .eq(MaintenanceProposal::getDeviceCode, deviceCode)
+                        .eq(MaintenanceProposal::getStatus, PROPOSAL_STATUS_PENDING)
+                        .eq(MaintenanceProposal::getDeleted, 0)
+                        .orderByAsc(MaintenanceProposal::getId)
+                        .last("LIMIT 1"));
+        if (open == null || open.isEmpty()) {
+            return null;
+        }
+        return open.get(0);
+    }
+
+    private static String proposalSeverity(ExceptionLevel level) {
+        if (level == ExceptionLevel.DEGRADE) {
+            return "HIGH";
+        }
+        if (level == ExceptionLevel.MANUAL) {
+            return "MEDIUM";
+        }
+        return "LOW";
+    }
+
+    private static String buildProposalDescription(ExceptionCase entity, ExceptionRule rule, ExceptionLevel level,
+                                                   String title, String detail, String sourceType, String sourceId) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("source=exception\n");
+        sb.append("来源: exception (").append(sourceType == null ? "MANUAL" : sourceType);
+        if (sourceId != null) {
+            sb.append(" / ").append(sourceId);
+        }
+        sb.append(")\n");
+        sb.append("异常案例: #").append(entity.getId()).append(' ').append(title).append('\n');
+        sb.append("处置级别: ").append(level == null ? ExceptionLevel.MANUAL.name() : level.name()).append('\n');
+        if (rule != null) {
+            sb.append("命中规则: ").append(rule.getName());
+            if (rule.getId() != null) {
+                sb.append(" (#").append(rule.getId()).append(')');
+            }
+            sb.append('\n');
+        }
+        if (detail != null) {
+            sb.append("异常详情: ").append(detail).append('\n');
+        }
+        if (StringUtils.hasText(entity.getFactsJson())) {
+            sb.append("异常事实: ").append(truncate(entity.getFactsJson(), 2000));
+        }
+        return sb.toString().trim();
+    }
+
+    /** Appends a stable reference to the proposal id on the case detail and persists it (best effort). */
+    private void attachMaintenanceProposalToCase(ExceptionCase entity, Long proposalId) {
+        entity.setMaintenanceProposalId(proposalId);
+        String reference = "maintenanceProposalId=" + proposalId;
+        String currentDetail = entity.getDetail();
+        if (currentDetail != null && currentDetail.contains(reference)) {
+            return;
+        }
+        String appended = StringUtils.hasText(currentDetail) ? currentDetail + "\n" + reference : reference;
+        entity.setDetail(truncate(appended, 1000));
+        try {
+            caseMapper.updateById(entity);
+        } catch (Exception e) {
+            log.warn("Failed to reference maintenance proposal {} on exception case {}: {}",
+                    proposalId, entity.getId(), e.getMessage());
+        }
     }
 
     /* ==================== Helpers ==================== */

@@ -143,6 +143,10 @@ export interface OrchestratorResult {
   status?: string
   goal?: string
   createdAt?: string
+  /** Whether the orchestration run trace has been approved (`POST /ai/orchestrator/runs/{runId}/approve`). */
+  approved?: boolean
+  approvedAt?: string
+  approvedBy?: string
   raw?: Record<string, unknown>
 }
 
@@ -993,6 +997,21 @@ function hasFlag(src: Record<string, unknown>, keys: string[]): boolean {
   return keys.some((key) => src[key] === true)
 }
 
+/** Tolerantly read a boolean flag (`true`, `"true"`, `1`) from the first matching key. */
+function pickFlag(src: Record<string, unknown>, keys: string[]): boolean | undefined {
+  for (const key of keys) {
+    const value = src[key]
+    if (typeof value === 'boolean') return value
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase()
+      if (normalized === 'true' || normalized === '1') return true
+      if (normalized === 'false' || normalized === '0') return false
+    }
+    if (typeof value === 'number' && Number.isFinite(value)) return value !== 0
+  }
+  return undefined
+}
+
 function normalizeCandidate(raw: unknown, index: number, recommendedId?: string): OrchestratorCandidate {
   const src = isRecord(raw) ? raw : {}
   const scenarioId = text(pick(src, 'scenarioId', 'scenario_id', 'id', 'candidateId', 'candidate_id'))
@@ -1050,6 +1069,9 @@ export function normalizeOrchestratorResult(raw: unknown): OrchestratorResult {
     status: text(pick(src, 'status', 'state')) || undefined,
     goal: text(pick(src, 'goal', 'objective', 'prompt')) || undefined,
     createdAt: text(pick(src, 'createdAt', 'created_at', 'createTime', 'create_time', 'timestamp')) || undefined,
+    approved: pickFlag(src, ['approved', 'isApproved', 'is_approved']) ?? false,
+    approvedAt: text(pick(src, 'approvedAt', 'approved_at', 'approvalTime', 'approval_time', 'approvedTime')) || undefined,
+    approvedBy: text(pick(src, 'approvedBy', 'approved_by', 'approver', 'approvedUser')) || undefined,
     raw: src,
   }
 }
@@ -1153,4 +1175,24 @@ export async function listOrchestratorRuns(): Promise<OrchestratorResult[]> {
 export async function getOrchestratorRun(runId: string): Promise<OrchestratorResult> {
   const res = await request.get<unknown, unknown>(`/ai/orchestrator/runs/${encodeURIComponent(runId)}`)
   return normalizeOrchestratorResult(res)
+}
+
+/**
+ * `POST /ai/orchestrator/runs/{runId}/approve` → updated run summary.
+ *
+ * The backend wraps the summary as `{ success: true, run: {...} }`; the returned
+ * `OrchestratorResult` carries `approved`, `approvedAt` and `approvedBy` (and an
+ * empty `candidates` list when the response is a summary only). Approval is
+ * idempotent server-side: re-approving keeps the first approver/time.
+ */
+export async function approveOrchestratorRun(runId: string): Promise<OrchestratorResult> {
+  const res = await request.post<unknown, unknown>(`/ai/orchestrator/runs/${encodeURIComponent(runId)}/approve`)
+  const result = normalizeOrchestratorResult(res)
+  // The request succeeded, so the run is approved unless the payload explicitly says otherwise.
+  const explicit = pickFlag(result.raw || {}, ['approved', 'isApproved', 'is_approved'])
+  return {
+    ...result,
+    runId: result.runId || runId,
+    approved: explicit === false ? false : true,
+  }
 }

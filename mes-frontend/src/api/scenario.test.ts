@@ -14,6 +14,7 @@ vi.mock('./index', () => ({
 
 import {
   ORCHESTRATOR_TIMEOUT_MS,
+  approveOrchestratorRun,
   compareRuns,
   computeComparisonRows,
   createScenario,
@@ -691,5 +692,69 @@ describe('AI orchestrator API', () => {
   it('propagates orchestrator errors', async () => {
     post.mockRejectedValueOnce(new Error('orchestrator unavailable'))
     await expect(generateScenario({ goal: 'x' })).rejects.toThrow('orchestrator unavailable')
+  })
+
+  it('normalizes approval fields on orchestration runs (camelCase and snake_case)', () => {
+    const pending = normalizeOrchestratorResult({ runId: 'orch-p', candidates: [] })
+    expect(pending.approved).toBe(false)
+    expect(pending.approvedAt).toBeUndefined()
+    expect(pending.approvedBy).toBeUndefined()
+
+    const approved = normalizeOrchestratorResult({
+      run_id: 'orch-a',
+      candidates: [],
+      approved: true,
+      approved_at: '2026-12-26T08:30:00Z',
+      approved_by: 'admin',
+    })
+    expect(approved).toMatchObject({
+      runId: 'orch-a',
+      approved: true,
+      approvedAt: '2026-12-26T08:30:00Z',
+      approvedBy: 'admin',
+    })
+
+    const stringFlag = normalizeOrchestratorResult({ runId: 'orch-s', is_approved: 'true', approvedTime: '2026-12-26T09:00:00Z' })
+    expect(stringFlag.approved).toBe(true)
+    expect(stringFlag.approvedAt).toBe('2026-12-26T09:00:00Z')
+  })
+
+  it('approves an orchestration run and returns the updated summary with approval fields', async () => {
+    post.mockResolvedValueOnce({
+      success: true,
+      run: {
+        runId: 'orch-1',
+        goal: 'Balance line',
+        traceRef: 'data/orchestrator/runs/orch-1.json',
+        approved: true,
+        approvedAt: '2026-12-26T08:30:00Z',
+        approvedBy: 'admin',
+        candidateCount: 2,
+      },
+    })
+    const approved = await approveOrchestratorRun('orch-1')
+    expect(post).toHaveBeenCalledWith('/ai/orchestrator/runs/orch-1/approve')
+    expect(approved).toMatchObject({
+      runId: 'orch-1',
+      goal: 'Balance line',
+      traceRef: 'data/orchestrator/runs/orch-1.json',
+      approved: true,
+      approvedAt: '2026-12-26T08:30:00Z',
+      approvedBy: 'admin',
+      candidates: [],
+    })
+
+    // Path parameter is URL-encoded and a bare summary body is accepted too.
+    post.mockResolvedValueOnce({ runId: 'orch/2', approved: true, approvedBy: 'bob' })
+    const encoded = await approveOrchestratorRun('orch/2')
+    expect(post).toHaveBeenLastCalledWith('/ai/orchestrator/runs/orch%2F2/approve')
+    expect(encoded).toMatchObject({ runId: 'orch/2', approved: true, approvedBy: 'bob' })
+
+    // A successful approve defaults to approved=true even when the summary omits the flag.
+    post.mockResolvedValueOnce({ success: true, run: { runId: 'orch-3', traceRef: 't-3' } })
+    await expect(approveOrchestratorRun('orch-3')).resolves.toMatchObject({ runId: 'orch-3', approved: true })
+
+    post.mockRejectedValueOnce(new Error('编排运行记录不存在'))
+    await expect(approveOrchestratorRun('orch-missing')).rejects.toThrow('编排运行记录不存在')
   })
 })

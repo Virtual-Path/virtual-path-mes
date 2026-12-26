@@ -34,6 +34,7 @@
 ### 时序存储
 
 - 设备遥测写入 InfluxDB（`INFLUXDB_TOKEN` 未配置时优雅降级），行协议字段转义
+- **工位实测节拍写入**：`mes-device-data` Kafka 遥测记录携带节拍时，消费者同时向 `mes_metrics` bucket（`influxdb.bucket` / `influxdb.org`）写入 `station_cycle_time,station_id=<stationId> cycle_time=<秒>`，为 `/dashboard/sim-calibration` 节拍校准提供真实实测数据源。遥测契约：指标键 `cycleTime` 或 `cycle_time`（单位秒，正的有限数值或数值字符串），可位于顶层或 `data` / `params` 子对象；工位 ID 依次取顶层 `stationId` / `station_id`、`data` / `params` 内的 `stationId` / `station_id`，缺失时回退到消息的 `deviceId` / `deviceCode`。未携带节拍键的记录不受影响；非法或非正值跳过并记录 debug 日志；节拍写入失败绝不影响设备状态更新、`device_telemetry` 写入与孪生分发。开关 `mes.influx.cycle-time-enabled`（默认 `true`）。示例消息：`{"deviceId":"DEV-001","stationId":"st_20","status":"RUNNING","cycleTime":12.5,"data":{"temperature":48.0}}`
 
 ### 方案下发（`/dashboard/dispatch`）
 
@@ -56,6 +57,7 @@
 - `POST /dashboard/exceptions/evaluate` 选择优先级最高且启用的匹配规则（无匹配时兜底 `MANUAL`、`ruleId = null`），创建 `exception_case` 并执行分级动作：
   `AUTO_RESOLVE` → `AUTO_RESOLVED`，处理人 `system`；`DEGRADE` → `DEGRADED`，将设备登记进内存 `DegradedStateRegistry`（`markDegraded:false` 时除外），案例解决时清除；`MANUAL` → 保持 `OPEN` 并始终推送 WebSocket 通知（`AUTO_RESOLVE`/`DEGRADE` 仅在 `notify:true` 时通知）。
 - 案例状态迁移：升级 `OPEN → ESCALATED`（推送 WebSocket 通知）；解决 `OPEN | ESCALATED | DEGRADED → RESOLVED`；`AUTO_RESOLVED` / `RESOLVED` 拒绝继续迁移。
+- **`createMaintenanceProposal` 动作**：命中规则的 `actionConfig.createMaintenanceProposal=true` 时，评估会为案例 `deviceId` 向 `ai_maintenance_proposal`（`V27`，来源 `exception`）插入一条 `PENDING` 记录（标题 `异常分级维护建议: <案例标题>`，描述以 `source=exception` 开头并包含案例/规则/级别/事实，严重级别 `DEGRADE→HIGH` / `MANUAL→MEDIUM` / `AUTO_RESOLVE→LOW`，`suggested_action` 取 `aiSuggestion`）；若该设备已存在未关闭（`PENDING` 且未删除）的建议，则复用其 id 不重复插入。建议 id 以瞬态字段 `maintenanceProposalId` 返回、追加到 `exception_case.detail`（`maintenanceProposalId=<id>`），并写入 `EXCEPTION_EVALUATE` 审计详情（`maintenanceProposalResult`：`CREATED` / `DUPLICATE` / `SKIPPED` / `FAILED` 及 `maintenanceProposalId`）。审批生成维护工单仍在 `mes-workorder`（`/workorder/maintenance-proposal`）。缺少 `deviceId` 时跳过创建；mapper 异常会记录日志并写入审计（`EXCEPTION_MAINTENANCE_PROPOSAL` `FAILURE`），绝不影响评估请求成功返回。
 - `aiSuggestion`：配置了 `AI_SERVICE_URL` 时调用 `POST {AI_SERVICE_URL}/api/v1/predict/device/fault`（携带数值型事实，短超时默认 1500 ms）；任何异常、超时或未配置都会回退到确定性的规则建议文本，AI 故障绝不影响评估请求。
 - 通知复用既有 `/ws/dashboard` WebSocket，推送 `{"type":"EXCEPTION","timestamp":...,"data":{...}}`。评估 / 升级 / 解决与规则变更均写入审计（`EXCEPTION_*`）。
 
@@ -109,7 +111,7 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 
 ## 相关数据表
 
-`dash_device_status` · `dash_production_stats` · `dash_oee_data` · `dash_alarm_event` · `bom` · `bom_item` · `material` · `inventory` · `inventory_transaction` · `dispatch_batch` · `dispatch_command` · `dispatch_whitelist` · `exception_rule` · `exception_case` · `twin_point_binding`
+`dash_device_status` · `dash_production_stats` · `dash_oee_data` · `dash_alarm_event` · `bom` · `bom_item` · `material` · `inventory` · `inventory_transaction` · `dispatch_batch` · `dispatch_command` · `dispatch_whitelist` · `exception_rule` · `exception_case` · `ai_maintenance_proposal` · `twin_point_binding`
 
 ## 相关文档
 
@@ -125,5 +127,5 @@ Spring Boot 3.3.13 · MyBatis-Plus · WebSocket · Kafka · InfluxDB 2.x · Knif
 - **生产报表钻取**：`GET /dashboard/report/production?dimension=day|shift|workstation|workOrder|product`；班次按 `mes_shift` 时间段分组，产品按型号/名称分组。
 - **BOM 版本对比**：`GET /dashboard/bom/compare?leftId=&rightId=` 返回物料级新增/减少/用量变化/未变化明细与汇总计数。
 - **可观测性**：暴露 `/actuator/prometheus` 供内网抓取；包含 Micrometer OpenTelemetry 链路桥接。
-- **M5 配置**：`SIM_SERVICE_URL`（或 `sim.base-url`；Docker 开发环境为 `http://mes-sim:8090`）以及可选的 `sim.connect-timeout-ms` / `sim.read-timeout-ms`；节拍校准读取 `INFLUXDB_URL` / `INFLUXDB_TOKEN` / `INFLUXDB_ORG` / `INFLUXDB_BUCKET`（InfluxDB 未配置时优雅禁用）。
-- **M5 遥测来源**：实测节拍读取 measurement `station_cycle_time`、tag `station_id`、field `cycle_time`（秒，非负）。拟合的 `from`/`to` 支持 ISO-8601 瞬时时间、带偏移量的时间、UTC 本地时间、纯日期（`to` 含当天）与毫秒时间戳。
+- **M5 配置**：`SIM_SERVICE_URL`（或 `sim.base-url`；Docker 开发环境为 `http://mes-sim:8090`）以及可选的 `sim.connect-timeout-ms` / `sim.read-timeout-ms`；节拍校准读取 `INFLUXDB_URL` / `INFLUXDB_TOKEN` / `INFLUXDB_ORG` / `INFLUXDB_BUCKET`（InfluxDB 未配置时优雅禁用）；遥测节拍写入由 `mes.influx.cycle-time-enabled` 控制（默认 `true`）。
+- **M5 遥测来源**：实测节拍读取 measurement `station_cycle_time`、tag `station_id`、field `cycle_time`（秒，非负）。拟合的 `from`/`to` 支持 ISO-8601 瞬时时间、带偏移量的时间、UTC 本地时间、纯日期（`to` 含当天）与毫秒时间戳。`mes-device-data` Kafka 消费者会从携带 `cycleTime` / `cycle_time` 的遥测记录写入该 measurement（见上方「时序存储」）。

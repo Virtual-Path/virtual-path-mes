@@ -1,18 +1,20 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import ElementPlus from 'element-plus'
+import ElementPlus, { ElMessageBox } from 'element-plus'
 import { i18n } from '@/i18n'
 import { mountComponent, flushPromises } from '@/test/mount'
 import AiGenerateDialog from './AiGenerateDialog.vue'
 import type { OrchestratorResult, ScenarioSummary } from '@/api/scenario'
 
 const generateScenario = vi.fn()
+const approveOrchestratorRun = vi.fn()
 
 vi.mock('@/api/scenario', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/scenario')>()
   return {
     ...actual,
     generateScenario: (...args: unknown[]) => generateScenario(...args),
+    approveOrchestratorRun: (...args: unknown[]) => approveOrchestratorRun(...args),
   }
 })
 
@@ -75,6 +77,7 @@ beforeEach(() => {
   i18n.global.locale.value = 'zh-CN'
   document.body.innerHTML = ''
   generateScenario.mockReset()
+  approveOrchestratorRun.mockReset()
 })
 
 afterEach(() => {
@@ -193,6 +196,143 @@ describe('AiGenerateDialog', () => {
     expect(bodyText()).not.toContain('AI service unavailable')
     expect(bodyText()).toContain('AI 生成结果')
     expect(bodyText()).toContain('cand-b')
+    unmount()
+  })
+
+  it('shows pending approval status and approves the run after confirmation while keeping candidates', async () => {
+    generateScenario.mockResolvedValue(result)
+    const confirmSpy = vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm' as never)
+    let resolveApproval!: (value: OrchestratorResult) => void
+    approveOrchestratorRun.mockReturnValue(
+      new Promise<OrchestratorResult>((resolve) => {
+        resolveApproval = resolve
+      }),
+    )
+    const { host, unmount } = mountDialog()
+    await flushPromises()
+
+    await setGoal(host, 'Boost throughput')
+    findButton(host, '开始生成')!.click()
+    await flushPromises()
+    await flushPromises()
+
+    const badge = () => host.querySelector('[data-testid="approval-badge"]')
+    const approveBtn = () => host.querySelector<HTMLButtonElement>('[data-testid="approve-run"]')!
+    expect(badge()?.textContent).toContain('未批准')
+    expect(approveBtn().disabled).toBe(false)
+    expect(approveBtn().textContent).toContain('批准')
+    expect(host.querySelector('[data-testid="approval-by"]')).toBeNull()
+
+    // Confirmation is required before calling the API.
+    approveBtn().click()
+    await flushPromises()
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(String(confirmSpy.mock.calls[0][0])).toContain('orch-1')
+    expect(approveOrchestratorRun).toHaveBeenCalledWith('orch-1')
+
+    // Loading state: button is busy/disabled and a second click is ignored.
+    await flushPromises()
+    expect(approveBtn().classList.contains('is-loading')).toBe(true)
+    expect(approveBtn().disabled).toBe(true)
+    approveBtn().click()
+    await flushPromises()
+    expect(approveOrchestratorRun).toHaveBeenCalledTimes(1)
+
+    resolveApproval({
+      runId: 'orch-1',
+      traceRef: 'trace-1',
+      approved: true,
+      approvedAt: '2026-12-26T08:30:00Z',
+      approvedBy: 'admin',
+      candidates: [],
+    })
+    await flushPromises()
+    await flushPromises()
+
+    expect(badge()?.textContent).toContain('已批准')
+    expect(host.querySelector('[data-testid="approval-by"]')?.textContent).toBe('admin')
+    expect(host.querySelector('[data-testid="approval-at"]')?.textContent).toMatch(/2026-12-2[56] \d{2}:\d{2}/)
+    expect(approveBtn().disabled).toBe(true)
+    expect(approveBtn().textContent).toContain('已批准')
+    // Candidates from the generation result are preserved after merging approval fields.
+    expect(host.querySelectorAll('.candidate-card')).toHaveLength(2)
+    expect(bodyText()).not.toContain('批准失败')
+    confirmSpy.mockRestore()
+    unmount()
+  })
+
+  it('does not approve when the confirmation dialog is cancelled', async () => {
+    generateScenario.mockResolvedValue(result)
+    const confirmSpy = vi.spyOn(ElMessageBox, 'confirm').mockRejectedValueOnce('cancel' as never)
+    const { host, unmount } = mountDialog()
+    await flushPromises()
+
+    await setGoal(host, 'Cancel approval')
+    findButton(host, '开始生成')!.click()
+    await flushPromises()
+    await flushPromises()
+
+    host.querySelector<HTMLButtonElement>('[data-testid="approve-run"]')!.click()
+    await flushPromises()
+    await flushPromises()
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1)
+    expect(approveOrchestratorRun).not.toHaveBeenCalled()
+    expect(host.querySelector('[data-testid="approval-badge"]')?.textContent).toContain('未批准')
+    confirmSpy.mockRestore()
+    unmount()
+  })
+
+  it('shows approval errors, stays pending and recovers on retry', async () => {
+    generateScenario.mockResolvedValue(result)
+    const confirmSpy = vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm' as never)
+    approveOrchestratorRun
+      .mockRejectedValueOnce(new Error('orchestrator unavailable'))
+      .mockResolvedValueOnce({ runId: 'orch-1', approved: true, approvedAt: '2026-12-26T09:00:00Z', approvedBy: 'bob', candidates: [] })
+    const { host, unmount } = mountDialog()
+    await flushPromises()
+
+    await setGoal(host, 'Retry approval')
+    findButton(host, '开始生成')!.click()
+    await flushPromises()
+    await flushPromises()
+
+    host.querySelector<HTMLButtonElement>('[data-testid="approve-run"]')!.click()
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+
+    expect(host.querySelector('[data-testid="approve-error"]')?.textContent).toContain('orchestrator unavailable')
+    expect(host.querySelector('[data-testid="approval-badge"]')?.textContent).toContain('未批准')
+    const retryBtn = host.querySelector<HTMLButtonElement>('[data-testid="approve-run"]')!
+    expect(retryBtn.disabled).toBe(false)
+
+    retryBtn.click()
+    await flushPromises()
+    await flushPromises()
+    await flushPromises()
+
+    expect(approveOrchestratorRun).toHaveBeenCalledTimes(2)
+    expect(host.querySelector('[data-testid="approve-error"]')).toBeNull()
+    expect(host.querySelector('[data-testid="approval-badge"]')?.textContent).toContain('已批准')
+    expect(host.querySelector('[data-testid="approval-by"]')?.textContent).toBe('bob')
+    confirmSpy.mockRestore()
+    unmount()
+  })
+
+  it('disables approval when the generation result has no run id', async () => {
+    generateScenario.mockResolvedValue({ runId: '', candidates: [] })
+    const { host, unmount } = mountDialog()
+    await flushPromises()
+
+    await setGoal(host, 'No run id')
+    findButton(host, '开始生成')!.click()
+    await flushPromises()
+    await flushPromises()
+
+    const btn = host.querySelector<HTMLButtonElement>('[data-testid="approve-run"]')!
+    expect(btn.disabled).toBe(true)
+    expect(host.querySelector('[data-testid="approval-badge"]')?.textContent).toContain('未批准')
     unmount()
   })
 })

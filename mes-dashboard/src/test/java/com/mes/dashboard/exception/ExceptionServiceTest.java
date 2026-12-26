@@ -6,11 +6,14 @@ import com.mes.common.exception.BizException;
 import com.mes.common.service.AuditService;
 import com.mes.dashboard.entity.ExceptionCase;
 import com.mes.dashboard.entity.ExceptionRule;
+import com.mes.dashboard.entity.MaintenanceProposal;
 import com.mes.dashboard.mapper.ExceptionCaseMapper;
 import com.mes.dashboard.mapper.ExceptionRuleMapper;
+import com.mes.dashboard.mapper.MaintenanceProposalMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -42,6 +45,8 @@ class ExceptionServiceTest {
     @Mock
     private ExceptionCaseMapper caseMapper;
     @Mock
+    private MaintenanceProposalMapper maintenanceProposalMapper;
+    @Mock
     private ExceptionAiClient aiClient;
     @Mock
     private ExceptionNotifier notifier;
@@ -54,17 +59,30 @@ class ExceptionServiceTest {
     private final List<ExceptionRule> rules = new ArrayList<>();
     private final Map<Long, ExceptionCase> cases = new LinkedHashMap<>();
     private final AtomicLong caseIds = new AtomicLong(700);
+    private final List<MaintenanceProposal> proposals = new ArrayList<>();
+    private final AtomicLong proposalIds = new AtomicLong(900);
 
     @BeforeEach
     void setUp() {
         rules.clear();
         cases.clear();
+        proposals.clear();
+        proposalIds.set(900);
         degradedRegistry = new DegradedStateRegistry();
         AiSuggestionService suggestionService = new AiSuggestionService(aiClient);
-        service = new ExceptionService(ruleMapper, caseMapper, new ExceptionPredicateEvaluator(mapper),
+        service = new ExceptionService(ruleMapper, caseMapper, maintenanceProposalMapper, new ExceptionPredicateEvaluator(mapper),
                 suggestionService, degradedRegistry, notifier, auditService, mapper);
 
         lenient().when(ruleMapper.selectList(any())).thenAnswer(inv -> new ArrayList<>(rules));
+        lenient().when(maintenanceProposalMapper.selectList(any())).thenReturn(new ArrayList<>());
+        lenient().when(maintenanceProposalMapper.insert(any(MaintenanceProposal.class))).thenAnswer(inv -> {
+            MaintenanceProposal proposal = inv.getArgument(0);
+            if (proposal.getId() == null) {
+                proposal.setId(proposalIds.incrementAndGet());
+            }
+            proposals.add(proposal);
+            return 1;
+        });
         lenient().when(caseMapper.insert(any(ExceptionCase.class))).thenAnswer(inv -> {
             ExceptionCase entity = inv.getArgument(0);
             if (entity.getId() == null) {
@@ -427,6 +445,161 @@ class ExceptionServiceTest {
         assertEquals(400, badStatus.getCode());
         BizException badLevel = assertThrows(BizException.class, () -> service.listCases(null, "NOPE"));
         assertEquals(400, badLevel.getCode());
+    }
+
+    /* ==================== createMaintenanceProposal action ==================== */
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createMaintenanceProposalActionInsertsPendingProposalAndReferencesIt() {
+        rules.add(rule(4, "Order delay above 30 min", 40, 1, "{\"delayMinutesGt\":30}", "MANUAL",
+                "{\"notify\":true,\"markDegraded\":false,\"createMaintenanceProposal\":true}"));
+
+        ExceptionCase created = service.evaluate(evaluateRequest("Order late", "MANUAL", "DEV-42",
+                Map.of("delayMinutes", 45)));
+
+        assertEquals(1, proposals.size());
+        MaintenanceProposal proposal = proposals.get(0);
+        assertEquals("DEV-42", proposal.getDeviceCode());
+        assertEquals("PENDING", proposal.getStatus());
+        assertEquals("MEDIUM", proposal.getSeverity());
+        assertEquals("异常分级维护建议: Order late", proposal.getTitle());
+        assertNotNull(proposal.getDescription());
+        assertTrue(proposal.getDescription().contains("source=exception"), proposal.getDescription());
+        assertTrue(proposal.getDescription().contains("Order late"));
+        assertTrue(proposal.getDescription().contains("MANUAL"));
+        assertTrue(proposal.getDescription().contains("delayMinutes"));
+        assertEquals(created.getAiSuggestion(), proposal.getSuggestedAction());
+        assertEquals(0, proposal.getDeleted());
+        assertNotNull(proposal.getCreateTime());
+        assertNotNull(proposal.getUpdateTime());
+
+        assertNotNull(created.getMaintenanceProposalId());
+        assertEquals(proposal.getId(), created.getMaintenanceProposalId());
+        assertTrue(created.getDetail().contains("maintenanceProposalId=" + proposal.getId()));
+        verify(caseMapper).updateById(created);
+
+        ArgumentCaptor<Map<String, Object>> auditCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).record(eq("EXCEPTION_EVALUATE"), eq("EXCEPTION_CASE"),
+                eq(String.valueOf(created.getId())), eq("SUCCESS"), auditCaptor.capture());
+        Map<String, Object> detail = auditCaptor.getValue();
+        assertEquals(true, detail.get("createMaintenanceProposal"));
+        assertEquals("CREATED", detail.get("maintenanceProposalResult"));
+        assertEquals(true, detail.get("maintenanceProposalCreated"));
+        assertEquals(String.valueOf(proposal.getId()), detail.get("maintenanceProposalId"));
+        verify(auditService, never()).record(eq("EXCEPTION_MAINTENANCE_PROPOSAL"), any(), any(), any(), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createMaintenanceProposalReusesExistingOpenProposalForSameDevice() {
+        MaintenanceProposal existing = new MaintenanceProposal();
+        existing.setId(77L);
+        existing.setDeviceCode("DEV-42");
+        existing.setStatus("PENDING");
+        existing.setDeleted(0);
+        when(maintenanceProposalMapper.selectList(any())).thenReturn(List.of(existing));
+        rules.add(rule(4, "Order delay above 30 min", 40, 1, "{\"delayMinutesGt\":30}", "MANUAL",
+                "{\"notify\":false,\"createMaintenanceProposal\":true}"));
+
+        ExceptionCase created = service.evaluate(evaluateRequest("Order late", "MANUAL", "DEV-42",
+                Map.of("delayMinutes", 45)));
+
+        assertTrue(proposals.isEmpty());
+        verify(maintenanceProposalMapper, never()).insert(any(MaintenanceProposal.class));
+        assertEquals(77L, created.getMaintenanceProposalId());
+        assertTrue(created.getDetail().contains("maintenanceProposalId=77"));
+        verify(caseMapper).updateById(created);
+
+        ArgumentCaptor<Map<String, Object>> auditCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).record(eq("EXCEPTION_EVALUATE"), eq("EXCEPTION_CASE"),
+                eq(String.valueOf(created.getId())), eq("SUCCESS"), auditCaptor.capture());
+        assertEquals("DUPLICATE", auditCaptor.getValue().get("maintenanceProposalResult"));
+        assertEquals(false, auditCaptor.getValue().get("maintenanceProposalCreated"));
+        assertEquals("77", auditCaptor.getValue().get("maintenanceProposalId"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createMaintenanceProposalFailureIsLoggedAuditedAndDoesNotFailEvaluate() {
+        when(maintenanceProposalMapper.selectList(any())).thenThrow(new RuntimeException("proposal table unavailable"));
+        rules.add(rule(5, "Quality defect degrade", 60, 1, "{\"qualityDefectRateGt\":0.05}", "DEGRADE",
+                "{\"notify\":false,\"markDegraded\":true,\"createMaintenanceProposal\":true}"));
+
+        ExceptionCase created = service.evaluate(evaluateRequest("Defect spike", "QUALITY", "DEV-55",
+                Map.of("qualityDefectRate", 0.08)));
+
+        assertNotNull(created.getId());
+        assertEquals(ExceptionCase.STATUS_DEGRADED, created.getStatus());
+        assertEquals("DEGRADE", created.getLevel());
+        assertTrue(degradedRegistry.isDegraded("DEV-55"));
+        assertNull(created.getMaintenanceProposalId());
+        assertFalse(created.getDetail().contains("maintenanceProposalId="));
+        assertTrue(proposals.isEmpty());
+        verify(caseMapper, never()).updateById(any(ExceptionCase.class));
+
+        ArgumentCaptor<Map<String, Object>> evaluateAudit = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).record(eq("EXCEPTION_EVALUATE"), eq("EXCEPTION_CASE"),
+                eq(String.valueOf(created.getId())), eq("SUCCESS"), evaluateAudit.capture());
+        assertEquals("FAILED", evaluateAudit.getValue().get("maintenanceProposalResult"));
+        assertEquals(false, evaluateAudit.getValue().get("maintenanceProposalCreated"));
+        assertTrue(String.valueOf(evaluateAudit.getValue().get("maintenanceProposalError")).contains("proposal table unavailable"));
+        assertFalse(evaluateAudit.getValue().containsKey("maintenanceProposalId"));
+
+        ArgumentCaptor<Map<String, Object>> failureAudit = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).record(eq("EXCEPTION_MAINTENANCE_PROPOSAL"), eq("EXCEPTION_CASE"),
+                eq(String.valueOf(created.getId())), eq("FAILURE"), failureAudit.capture());
+        assertEquals("DEV-55", failureAudit.getValue().get("deviceId"));
+        assertTrue(String.valueOf(failureAudit.getValue().get("error")).contains("proposal table unavailable"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createMaintenanceProposalInsertFailureAlsoDoesNotFailEvaluate() {
+        when(maintenanceProposalMapper.insert(any(MaintenanceProposal.class))).thenThrow(new RuntimeException("duplicate key"));
+        rules.add(rule(6, "Fault degrade with proposal", 80, 1, "{\"deviceStatus\":\"FAULT\"}", "DEGRADE",
+                "{\"notify\":false,\"markDegraded\":false,\"createMaintenanceProposal\":true}"));
+
+        ExceptionCase created = service.evaluate(evaluateRequest("Axis fault", "DEVICE", "DEV-77",
+                Map.of("deviceStatus", "FAULT")));
+
+        assertEquals(ExceptionCase.STATUS_DEGRADED, created.getStatus());
+        assertNull(created.getMaintenanceProposalId());
+        assertEquals("FAILED", auditDetail(created).get("maintenanceProposalResult"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void createMaintenanceProposalSkipsWithoutDeviceAndWhenFlagIsFalse() {
+        rules.add(rule(6, "Order delay manual", 40, 1, "{\"delayMinutesGt\":30}", "MANUAL",
+                "{\"notify\":false,\"createMaintenanceProposal\":true}"));
+        ExceptionCase noDevice = service.evaluate(evaluateRequest("Order late", "MANUAL", null,
+                Map.of("delayMinutes", 45)));
+
+        assertTrue(proposals.isEmpty());
+        verify(maintenanceProposalMapper, never()).insert(any(MaintenanceProposal.class));
+        assertNull(noDevice.getMaintenanceProposalId());
+        assertEquals("SKIPPED", auditDetail(noDevice).get("maintenanceProposalResult"));
+        assertNull(auditDetail(noDevice).get("maintenanceProposalId"));
+
+        rules.clear();
+        rules.add(rule(1, "critical auto", 100, 1, "{\"alarmLevel\":\"CRITICAL\"}", "AUTO_RESOLVE",
+                "{\"notify\":false,\"createMaintenanceProposal\":false}"));
+        ExceptionCase auto = service.evaluate(evaluateRequest("a", "ALARM", "DEV-01", Map.of("alarmLevel", "CRITICAL")));
+
+        assertNull(auto.getMaintenanceProposalId());
+        verify(maintenanceProposalMapper, never()).insert(any(MaintenanceProposal.class));
+        Map<String, Object> autoAudit = auditDetail(auto);
+        assertEquals(false, autoAudit.get("createMaintenanceProposal"));
+        assertFalse(autoAudit.containsKey("maintenanceProposalResult"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> auditDetail(ExceptionCase exceptionCase) {
+        ArgumentCaptor<Map<String, Object>> auditCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(auditService).record(eq("EXCEPTION_EVALUATE"), eq("EXCEPTION_CASE"),
+                eq(String.valueOf(exceptionCase.getId())), eq("SUCCESS"), auditCaptor.capture());
+        return auditCaptor.getValue();
     }
 
     @Test

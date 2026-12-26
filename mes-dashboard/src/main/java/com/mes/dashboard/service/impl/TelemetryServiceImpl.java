@@ -30,12 +30,19 @@ import java.util.Map;
 public class TelemetryServiceImpl implements TelemetryService {
 
     private static final String MEASUREMENT = "device_telemetry";
+    private static final String CYCLE_TIME_MEASUREMENT = "station_cycle_time";
+    private static final String CYCLE_TIME_TAG = "station_id";
+    private static final String CYCLE_TIME_FIELD = "cycle_time";
 
     @org.springframework.beans.factory.annotation.Value("${influxdb.bucket:mes_metrics}")
     private String bucketKey = "mes_metrics";
 
     @org.springframework.beans.factory.annotation.Value("${influxdb.org:mes}")
     private String orgKey = "mes";
+
+    /** 是否把遥测中携带的工位节拍同步写入 station_cycle_time（默认开启）。 */
+    @org.springframework.beans.factory.annotation.Value("${mes.influx.cycle-time-enabled:true}")
+    private boolean cycleTimeEnabled = true;
 
     /**
      * InfluxDB 客户端（可选注入：未配置 INFLUXDB_URL/INFLUXDB_TOKEN 时为 null，历史遥测降级不可用但不影响启动）
@@ -82,6 +89,36 @@ public class TelemetryServiceImpl implements TelemetryService {
             writeApi.writeRecord(bucketKey, orgKey, WritePrecision.S, line);
         } catch (Exception e) {
             log.debug("Write telemetry to InfluxDB failed: {}", e.getMessage());
+        }
+    }
+
+    @Override
+    public void writeStationCycleTime(String stationId, double cycleTimeSeconds) {
+        if (!cycleTimeEnabled) {
+            log.debug("Station cycle-time write disabled (mes.influx.cycle-time-enabled=false)");
+            return;
+        }
+        if (!isEnabled()) {
+            log.debug("InfluxDB not configured; skipping station cycle-time write");
+            return;
+        }
+        String normalizedStationId = stationId == null ? "" : stationId.trim();
+        if (normalizedStationId.isEmpty()) {
+            log.debug("Skipping station cycle-time write: blank stationId");
+            return;
+        }
+        if (!Double.isFinite(cycleTimeSeconds) || cycleTimeSeconds <= 0d) {
+            log.debug("Skipping station cycle-time write for {}: invalid value {}", normalizedStationId, cycleTimeSeconds);
+            return;
+        }
+        try {
+            WriteApiBlocking writeApi = influxDBClient.getWriteApiBlocking();
+            String line = CYCLE_TIME_MEASUREMENT
+                    + "," + CYCLE_TIME_TAG + "=" + escapeTag(normalizedStationId)
+                    + " " + CYCLE_TIME_FIELD + "=" + Double.toString(cycleTimeSeconds);
+            writeApi.writeRecord(bucketKey, orgKey, WritePrecision.S, line);
+        } catch (Exception e) {
+            log.debug("Write station cycle time to InfluxDB failed for {}: {}", normalizedStationId, e.getMessage());
         }
     }
 
